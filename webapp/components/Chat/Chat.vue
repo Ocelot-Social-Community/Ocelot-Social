@@ -545,6 +545,8 @@ export default {
         )
         .join('\n')
     },
+    // The input row, only where the viewer may write: a member who may only read the group's chat
+    // gets the conversation without it.
     selectedRoomProfile() {
       if (!this.selectedRoom) return null
       return this.selectedRoom.isGroupRoom
@@ -572,8 +574,12 @@ export default {
         : this.selectedRoom.roomName
     },
     selectedRoomWritable() {
-      // Only the conference chat of a video call that is over is read-only.
-      return !this.selectedRoom || this.selectedRoom.isWritable !== false
+      // Read-only: the conference chat of a video call that is over (isWritable), and a group
+      // chat the member may read but not write in (canWrite: group.chat.read without write).
+      return (
+        !this.selectedRoom ||
+        (this.selectedRoom.isWritable !== false && this.selectedRoom.canWrite !== false)
+      )
     },
     textMessages() {
       return {
@@ -2020,6 +2026,12 @@ export default {
             }
           : null,
         userProfile: null,
+        // A group room may be readable without being writable (group.chat.read without
+        // group.chat.write). Unknown counts as writable: the backend refuses anyway, and a missing
+        // field must not silence a direct conversation.
+        canWrite: isGroupRoom
+          ? (room.group?.myGroupPermissions?.includes('group.chat.write') ?? true)
+          : true,
         index: room.lastMessage ? room.lastMessage.date : room.createdAt,
         avatar: room.avatar?.w320 || room.avatar,
         lastMessage: room.lastMessage ? this.buildLastMessage(room.lastMessage) : { content: '' },
