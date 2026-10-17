@@ -37,3 +37,14 @@ export { OsMenu, OsMenuItem, menuItemVariants, type MenuItemVariants } from './O
 export { OsValidationHint } from './OsValidationHint'
 export { OsToggleGroup, type ToggleGroupActivation, type ToggleGroupOption } from './OsToggleGroup'
 export { OsFieldset } from './OsFieldset'
+export {
+  OsTooltip,
+  vOsTooltip,
+  createTooltip,
+  normalizeTooltipValue,
+  TOOLTIP_DELAY,
+  type Tooltip,
+  type TooltipOptions,
+  type TooltipPlacement,
+  type TooltipValue,
+} from './OsTooltip'
