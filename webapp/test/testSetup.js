@@ -4,6 +4,7 @@ import { config, createLocalVue } from '@vue/test-utils'
 import Vuex from 'vuex'
 import VTooltip from 'v-tooltip'
 import { options as tooltipOptions } from '~/plugins/v-tooltip'
+import { vOsTooltip } from '@ocelot-social/ui'
 import Filters from '~/plugins/vue-filters'
 import InfiniteLoading from '~/plugins/vue-infinite-loading'
 import Directives from '~/plugins/vue-directives'
@@ -73,6 +74,7 @@ global.localVue = createLocalVue()
 
 global.localVue.use(Vuex)
 global.localVue.use(VTooltip, tooltipOptions)
+global.localVue.directive('os-tooltip', vOsTooltip)
 global.localVue.use(Filters)
 global.localVue.use(Directives)
 global.localVue.use(InfiniteLoading)
