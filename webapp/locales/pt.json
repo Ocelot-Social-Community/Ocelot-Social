@@ -1352,6 +1352,19 @@
   "map": {
     "alertMessage": "O mapa não pode ser acessado: O token do Mapbox não está configurado no servidor!",
     "blockedMessage": "Não foi possível carregar o mapa. O seu navegador ou um bloqueador de scripts (por exemplo, o NoScript) provavelmente está a bloquear {domain}. Permita-o e recarregue a página. Verifique também a sua ligação à internet.",
+    "controls": {
+      "enterFullscreen": "Tela cheia",
+      "exitFullscreen": "Sair da tela cheia",
+      "findMyLocation": "Mostrar minha localização",
+      "locationNotAvailable": "Localização indisponível",
+      "logo": "Logotipo do Mapbox",
+      "mapFeedback": "Feedback sobre o mapa",
+      "resetBearing": "Orientar para o norte",
+      "search": "Buscar um lugar",
+      "toggleAttribution": "Mostrar ou ocultar as fontes",
+      "zoomIn": "Aproximar",
+      "zoomOut": "Afastar"
+    },
     "createEvent": {
       "pickLocation": "Criar um novo evento aqui",
       "resolvingLocation": "Buscando o endereço…"

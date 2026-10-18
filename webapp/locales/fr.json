@@ -1352,6 +1352,19 @@
   "map": {
     "alertMessage": "La carte n'est pas accessible : Le token Mapbox n'est pas configuré sur le serveur !",
     "blockedMessage": "La carte ne peut pas être chargée. Votre navigateur ou un bloqueur de scripts (p. ex. NoScript) bloque probablement {domain}. Veuillez l’autoriser et recharger la page. Vérifiez aussi votre connexion internet.",
+    "controls": {
+      "enterFullscreen": "Plein écran",
+      "exitFullscreen": "Quitter le plein écran",
+      "findMyLocation": "Afficher ma position",
+      "locationNotAvailable": "Position non disponible",
+      "logo": "Logo Mapbox",
+      "mapFeedback": "Commentaires sur la carte",
+      "resetBearing": "Réorienter vers le nord",
+      "search": "Rechercher un lieu",
+      "toggleAttribution": "Afficher ou masquer les sources",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière"
+    },
     "createEvent": {
       "pickLocation": "Créer un nouvel événement ici",
       "resolvingLocation": "Recherche de l'adresse…"

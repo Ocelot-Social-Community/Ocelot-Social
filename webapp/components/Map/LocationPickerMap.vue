@@ -18,6 +18,7 @@
         :styles="styles"
         :style-switcher-label="$t('map.styles.title')"
         :unavailable-label="$t('map.unavailable')"
+        :locale="mapboxLocale"
         @pin-change="onPinChange"
         @view-on-map="onViewOnMap"
       />
@@ -36,6 +37,7 @@
 <script>
 import { isEmpty } from 'lodash'
 import mapboxgl from 'mapbox-gl'
+import { mapboxLocale } from '~/utils/mapboxLocale'
 import { OsLocationMap } from '@ocelot-social/ui/ocelot'
 import Empty from '~/components/Empty/Empty'
 import mapboxBlocked from '~/mixins/mapboxBlocked'
@@ -183,6 +185,9 @@ export default {
     if (this.offThemeChange) this.offThemeChange()
   },
   computed: {
+    mapboxLocale() {
+      return mapboxLocale(this.$t)
+    },
     lat() {
       return this.hasCoordinates ? this.location.lat : null
     },
