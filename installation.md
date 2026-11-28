@@ -234,39 +234,41 @@ Build the two local packages first. Backend and webapp depend on them, and their
 
 ```bash
 # in main folder
-$ nvm install && nvm use
-$ (cd packages/branding && npm ci && npm run build)
-$ (cd packages/ui && npm ci && npm run build)
+nvm install && nvm use
+(cd packages/branding && npm ci && npm run build)
+(cd packages/ui && npm ci && npm run build)
 ```
 
-Repeat this after pulling changes to `packages/`.
+After pulling changes to `packages/`, build them again, run `npm ci` in `backend/` and `webapp/` and restart both: they hold copies of the packages, which a build alone does not refresh.
 
 Prepare the ENVs once, as described [above](#start-ocelot-social-via-docker-compose). The database and the other supporting services can still come from Docker Compose:
 
 ```bash
 # in main folder
-$ docker compose up neo4j minio minio-mc imagor mailserver
+docker compose up -d neo4j minio imagor mailserver
+# creates the bucket in the foreground: done, with exit code 0, once the bucket is there
+docker compose run --rm minio-mc
 ```
 
 To run Neo4j without Docker, see [neo4j](./neo4j/README.md#installation-without-docker).
 
-Install, prepare the database and start the backend:
+Install, prepare the database and start the backend. Seed only once the bucket is there (the command above), and migrate only once Neo4j answers at <http://localhost:7474>:
 
 ```bash
 # in folder backend/
-$ nvm use && npm ci
-$ npm run db:migrate -- init
-$ npm run db:migrate -- up
-$ npm run db:seed
-$ npm run dev
+nvm use && npm ci
+npm run db:migrate -- init
+npm run db:migrate -- up
+npm run db:seed
+npm run dev
 ```
 
 Then, in a second terminal, the webapp:
 
 ```bash
 # in folder webapp/
-$ nvm use && npm ci
-$ npm run dev
+nvm use && npm ci
+npm run dev
 ```
 
 The webapp is then at <http://localhost:3000>, the backend at <http://localhost:4000>. More in the READMEs of [backend](./backend/README.md#installation-without-docker) and [webapp](./webapp/README.md).
