@@ -37,7 +37,7 @@ Check the correct Docker installation by checking the version before proceeding.
 ```bash
 # use Docker version 24.0.6 or newer
 # includes Docker Compose
-$ docker --version
+docker --version
 ```
 
 ### Start Ocelot-Social via Docker Compose
@@ -47,25 +47,23 @@ $ docker --version
 Prepare ENVs once beforehand:
 
 ```bash
-# in folder webapp/
-$ cp .env.template .env
-
-# in folder backend/
-$ cp .env.template .env
+# in main folder
+cp webapp/.env.template webapp/.env
+cp backend/.env.template backend/.env
 ```
 
 For Development:
 
 ```bash
 # in main folder
-$ docker compose up
+docker compose up
 ```
 
 For Production:
 
 ```bash
 # in main folder
-$ docker compose -f docker-compose.yml up
+docker compose -f docker-compose.yml up
 ```
 
 This will start all required Docker containers.  
@@ -75,24 +73,24 @@ Prepare database once before you start by running the following command in a sec
 
 ```bash
 # in main folder while docker compose is up — development
-$ docker compose exec backend npm run db:migrate -- init
-$ docker compose exec backend npm run db:migrate -- up
+docker compose exec backend npm run db:migrate -- init
+docker compose exec backend npm run db:migrate -- up
 ```
 
 The production image carries only the compiled backend, so it migrates from the build — and it has no reset or seed:
 
 ```bash
 # in main folder while docker compose -f docker-compose.yml is up — production
-$ docker compose exec backend npm run prod:migrate -- init
-$ docker compose exec backend npm run prod:migrate -- up
+docker compose exec backend npm run prod:migrate -- init
+docker compose exec backend npm run prod:migrate -- up
 ```
 
-In development, clear and seed the database with demo data by running the following command as well in the second terminal:
+In development, you can start over with demo data by running the following commands in the second terminal. They **delete all data** in the database and **every file** in the bucket. They run only with `DB_WIPE_ALLOWED=true`, which the development stack sets (`docker-compose.override.yml`).
 
 ```bash
 # in main folder while docker compose is up — development only
-$ docker compose exec backend npm run db:reset
-$ docker compose exec backend npm run db:seed
+docker compose exec backend npm run db:reset -- --with-uploads
+docker compose exec backend npm run db:seed
 ```
 
 For a closer description see [backend](./backend/README.md).  
@@ -137,8 +135,8 @@ volume, not on the host:
 
 ```bash
 # in main folder, with the stack stopped
-$ docker compose rm -sf minio
-$ docker run --rm -v ocelot-social_minio_data:/data busybox \
+docker compose rm -sf minio
+docker run --rm -v ocelot-social_minio_data:/data busybox \
     chown -R 65532:65532 /data
 ```
 
@@ -170,8 +168,8 @@ part of it. See where the space actually goes:
 
 ```bash
 # in main folder
-$ docker system df
-$ docker compose exec minio df -h /data
+docker system df
+docker compose exec minio df -h /data
 ```
 
 **Free Docker's disk.** This is usually what helps. The build cache can always go;
@@ -196,12 +194,12 @@ again afterwards:
 
 ```bash
 # in main folder while docker compose is up, the backend in a container
-$ docker compose exec backend npm run db:reset -- --with-uploads
-$ docker compose exec backend npm run db:seed
+docker compose exec backend npm run db:reset -- --with-uploads
+docker compose exec backend npm run db:seed
 
 # in folder backend/, the backend run on the host
-$ npm run db:reset -- --with-uploads
-$ npm run db:seed
+npm run db:reset -- --with-uploads
+npm run db:seed
 ```
 
 Without `--with-uploads`, `db:reset` leaves the files alone, on purpose: on staging the
@@ -213,12 +211,12 @@ above, look up the real volume name first, and remove only that one volume:
 
 ```bash
 # in main folder
-$ docker volume ls --filter name=minio_data
-$ docker compose rm -sf minio minio-mc
-$ docker volume rm ocelot-social_minio_data
-$ docker compose up -d minio
+docker volume ls --filter name=minio_data
+docker compose rm -sf minio minio-mc
+docker volume rm ocelot-social_minio_data
+docker compose up -d minio
 # creates the bucket in the foreground: done, with exit code 0, once the bucket is there
-$ docker compose run --rm minio-mc
+docker compose run --rm minio-mc
 ```
 
 `minio-mc` creates the bucket only a few seconds after it starts. Run in the
@@ -252,14 +250,27 @@ docker compose run --rm minio-mc
 
 To run Neo4j without Docker, see [neo4j](./neo4j/README.md#installation-without-docker).
 
-Install, prepare the database and start the backend. Seed only once the bucket is there (the command above), and migrate only once Neo4j answers at <http://localhost:7474>:
+Install the backend and prepare the database; migrate only once Neo4j answers at <http://localhost:7474>:
 
 ```bash
 # in folder backend/
 nvm use && npm ci
 npm run db:migrate -- init
 npm run db:migrate -- up
+```
+
+Optionally, start over with demo data, once the bucket is there (the command above). This **deletes all data** in the database and **every file** in the bucket; skip it to keep what you have. Both commands run only with `DB_WIPE_ALLOWED=true` in `backend/.env`. The template sets it; add it to an older `.env`. Never set it in production.
+
+```bash
+# in folder backend/
+npm run db:reset -- --with-uploads
 npm run db:seed
+```
+
+Start the backend:
+
+```bash
+# in folder backend/
 npm run dev
 ```
 
