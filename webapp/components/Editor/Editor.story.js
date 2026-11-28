@@ -134,6 +134,21 @@ storiesOf('Editor', module)
     }),
     template: `<editor :mention-suggestions="() => users" :value="content" />`,
   }))
+  // Long enough to scroll the editor's top out of sight, so the menu bar sticks. Numbered
+  // paragraphs, so that a screenshot of the scrolled text says where it stands.
+  .add('Sticky menu bar', () => ({
+    components: { Editor },
+    store: helpers.store,
+    data: () => ({
+      users,
+      content: Array.from(
+        { length: 30 },
+        (_, index) =>
+          `<p>Paragraph ${index + 1}: At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>`,
+      ).join(''),
+    }),
+    template: `<editor :mention-suggestions="() => users" :value="content" />`,
+  }))
   .add('Embeds with plain link', () => ({
     components: { Editor },
     store: helpers.store,
