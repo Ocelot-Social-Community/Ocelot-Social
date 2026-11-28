@@ -53,11 +53,17 @@ jobs:
           token: ${{ github.token }}
           filters: .github/file-filters.yml
 
+  # Light and dark theme on a runner each, so the second one costs hardly any time.
   visual:
-    name: Visual Regression
+    name: Visual Regression (${{ matrix.project }})
     if: needs.files-changed.outputs.webapp == 'true'
     needs: files-changed
     runs-on: ubuntu-latest
+    strategy:
+      # A change of the look usually concerns both themes: report both, not only the first to fail.
+      fail-fast: false
+      matrix:
+        project: [chromium, chromium-dark]
 
     steps:
       - name: Checkout
@@ -101,14 +107,40 @@ jobs:
         run: npx playwright install chromium --with-deps
 
       - name: Run visual tests
-        run: npm run test:visual
+        run: npm run test:visual -- --project=${{ matrix.project }}
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: webapp-visual-test-results
+          name: webapp-visual-test-results-${{ matrix.project }}
           path: |
             webapp/test-results/
             webapp/playwright-report/
           retention-days: 7
+
+  # The required check: one name for the whole matrix, whatever runs in it.
+  visual-result:
+    name: Visual Regression
+    if: always()
+    needs: [files-changed, visual]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results
+        working-directory: .
+        env:
+          DETECTION: ${{ needs.files-changed.result }}
+          CHANGED: ${{ needs.files-changed.outputs.webapp }}
+          VISUAL: ${{ needs.visual.result }}
+        run: |
+          if [ "${DETECTION}" != "success" ]; then
+            echo "The file changes could not be detected"
+            exit 1
+          fi
+          if [ "${CHANGED}" != "true" ]; then
+            echo "No webapp changes detected, skipping."
+          elif [ "${VISUAL}" != "success" ]; then
+            echo "Visual tests failed"
+            exit 1
+          fi
+

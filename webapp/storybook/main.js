@@ -2,7 +2,13 @@ const path = require('path')
 
 module.exports = {
   stories: ['../components/**/*.story.js'],
-  addons: ['@storybook/addon-a11y', '@storybook/addon-actions', 'storybook-design-token'],
+  addons: [
+    '@storybook/addon-a11y',
+    '@storybook/addon-actions',
+    // The theme choice in the toolbar, see preview.js.
+    '@storybook/addon-toolbars',
+    'storybook-design-token',
+  ],
   framework: {
     name: '@storybook/vue-webpack5',
     options: {},

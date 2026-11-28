@@ -33,6 +33,17 @@ module.exports = defineConfig({
         launchOptions: { args: ['--disable-gpu'] },
       },
     },
+    // The same tests in the dark theme. The stories follow the browser's colour scheme
+    // (assets/css/theme-dark.css), so emulating it is all it takes; the baselines are the
+    // project's own, in __screenshots__/chromium-dark/.
+    {
+      name: 'chromium-dark',
+      use: {
+        ...devices['Desktop Chrome'],
+        colorScheme: 'dark',
+        launchOptions: { args: ['--disable-gpu'] },
+      },
+    },
   ],
 
   webServer: {
