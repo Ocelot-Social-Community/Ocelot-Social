@@ -89,8 +89,8 @@ In development, you can start over with demo data by running the following comma
 
 ```bash
 # in main folder while docker compose is up — development only
-docker compose exec backend npm run db:reset -- --with-uploads
-docker compose exec backend npm run db:seed
+docker compose exec backend npm run db:reset -- --with-uploads &&
+  docker compose exec backend npm run db:seed
 ```
 
 For a closer description see [backend](./backend/README.md).  
@@ -194,12 +194,12 @@ again afterwards:
 
 ```bash
 # in main folder while docker compose is up, the backend in a container
-docker compose exec backend npm run db:reset -- --with-uploads
-docker compose exec backend npm run db:seed
+docker compose exec backend npm run db:reset -- --with-uploads &&
+  docker compose exec backend npm run db:seed
 
 # in folder backend/, the backend run on the host
-npm run db:reset -- --with-uploads
-npm run db:seed
+npm run db:reset -- --with-uploads &&
+  npm run db:seed
 ```
 
 Without `--with-uploads`, `db:reset` leaves the files alone, on purpose: on staging the
@@ -263,8 +263,8 @@ Optionally, start over with demo data, once the bucket is there (the command abo
 
 ```bash
 # in folder backend/
-npm run db:reset -- --with-uploads
-npm run db:seed
+npm run db:reset -- --with-uploads &&
+  npm run db:seed
 ```
 
 Start the backend:
