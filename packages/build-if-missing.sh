@@ -21,10 +21,13 @@ build() {
   work="$(mktemp -d)"
   tar -C "$1" --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$work" -xf -
   (cd "$work" && npm ci --no-audit --no-fund && npm run build)
-  rm -rf "$1/dist"
-  cp -R "$work/dist" "$1/dist"
+  rm -rf "$1/dist.new"
+  cp -R "$work/dist" "$1/dist.new"
   # This container runs as root: on a Linux host the folder would otherwise not be the developer's.
-  chown -R "$(stat -c '%u:%g' "$1")" "$1/dist"
+  chown -R "$(stat -c '%u:%g' "$1")" "$1/dist.new"
+  # Renamed into place last, so an interrupted run never leaves a dist/ that counts as complete.
+  rm -rf "$1/dist"
+  mv "$1/dist.new" "$1/dist"
   rm -rf "$work"
 }
 
