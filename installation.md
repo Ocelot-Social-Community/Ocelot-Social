@@ -9,19 +9,19 @@ Clone the repository, this will create a new folder called `Ocelot-Social`:
 Using HTTPS:
 
 ```bash
-$ git clone https://github.com/Ocelot-Social-Community/Ocelot-Social.git
+git clone https://github.com/Ocelot-Social-Community/Ocelot-Social.git
 ```
 
 Using SSH:
 
 ```bash
-$ git clone git@github.com:Ocelot-Social-Community/Ocelot-Social.git
+git clone git@github.com:Ocelot-Social-Community/Ocelot-Social.git
 ```
 
 Change into the new folder.
 
 ```bash
-$ cd Ocelot-Social
+cd Ocelot-Social
 ```
 
 ## Docker Installation
@@ -42,7 +42,7 @@ $ docker --version
 
 ### Start Ocelot-Social via Docker Compose
 
-***ATTENTION:** For using Docker commands in Apple Silicon environments see [here](https://github.com/Ocelot-Social-Community/Ocelot-Social/blob/master/CONTRIBUTING.md#apple-silicon-platform).*
+***ATTENTION:** For using Docker commands in Apple Silicon environments see the [notes on the Apple Silicon platform](./CONTRIBUTING.md#apple-silicon-platform).*
 
 Prepare ENVs once beforehand:
 
@@ -106,7 +106,7 @@ runs as UID `65532` where the old one ran as root, and the `minio_data` volume
 written by the old image is owned by root. MinIO therefore cannot write to it and
 aborts on startup:
 
-```
+```text
 FATAL Unable to initialize backend: Unable to write to the backend
 Error: unable to rename (/data/.minio.sys/tmp -> …) file access denied,
        drive may be faulty, please investigate
@@ -123,7 +123,7 @@ substitute it in **both** commands below — the examples say
 `ocelot-social`:
 
 ```bash
-$ docker volume ls --filter name=minio_data
+docker volume ls --filter name=minio_data
 ```
 
 Getting that name wrong is worse than a typo. `docker run -v` CREATES any volume it
@@ -146,8 +146,8 @@ If the uploads are expendable, discarding the volume works just as well. Remove 
 that one volume — `docker compose down -v` would take the Neo4j data with it:
 
 ```bash
-$ docker compose rm -sf minio
-$ docker volume rm ocelot-social_minio_data
+docker compose rm -sf minio
+docker volume rm ocelot-social_minio_data
 ```
 
 ### MinIO Storage Full
@@ -178,7 +178,7 @@ $ docker compose exec minio df -h /data
 the next build only takes longer:
 
 ```bash
-$ docker builder prune -af
+docker builder prune -af
 ```
 
 `docker system df` also lists volumes as reclaimable. Do not reach for
@@ -228,4 +228,45 @@ upload before the bucket exists fails, and the seed stops with it. As the files 
 
 ## Local Installation
 
-For a full documentation of the local installation see [summary](./SUMMARY.md).
+Without Docker, backend and webapp run directly on your machine. The Node version they are built and tested with is pinned in `.nvmrc`; the [node version manager](https://github.com/nvm-sh/nvm) `nvm` installs and selects it.
+
+Build the two local packages first. Backend and webapp depend on them, and their `dist/` folders are not committed:
+
+```bash
+# in main folder
+$ nvm install && nvm use
+$ (cd packages/branding && npm ci && npm run build)
+$ (cd packages/ui && npm ci && npm run build)
+```
+
+Repeat this after pulling changes to `packages/`.
+
+Prepare the ENVs once, as described [above](#start-ocelot-social-via-docker-compose). The database and the other supporting services can still come from Docker Compose:
+
+```bash
+# in main folder
+$ docker compose up neo4j minio minio-mc imagor mailserver
+```
+
+To run Neo4j without Docker, see [neo4j](./neo4j/README.md#installation-without-docker).
+
+Install, prepare the database and start the backend:
+
+```bash
+# in folder backend/
+$ nvm use && npm ci
+$ npm run db:migrate -- init
+$ npm run db:migrate -- up
+$ npm run db:seed
+$ npm run dev
+```
+
+Then, in a second terminal, the webapp:
+
+```bash
+# in folder webapp/
+$ nvm use && npm ci
+$ npm run dev
+```
+
+The webapp is then at <http://localhost:3000>, the backend at <http://localhost:4000>. More in the READMEs of [backend](./backend/README.md#installation-without-docker) and [webapp](./webapp/README.md).
