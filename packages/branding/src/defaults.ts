@@ -137,6 +137,8 @@ export const brandingDefaults: BrandingConfig = {
   // No extra assets by default; a brand references its served content here.
   assets: {
     css: [],
+    // Authoring only — the build folds it into `css` (see schema.ts).
+    tokens: null,
     html: {},
     favicon: null,
     icon: null,

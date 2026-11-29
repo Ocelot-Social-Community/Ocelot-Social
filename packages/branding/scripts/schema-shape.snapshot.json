@@ -9,6 +9,7 @@
     "assets.html: object",
     "assets.icon: null",
     "assets.iconSizes: null",
+    "assets.tokens: null",
     "badges.trophyBadgesSelectedMax: number",
     "category.max: number",
     "category.min: number",
@@ -87,7 +88,8 @@
       "map",
       "login.layout",
       "registration.layout",
-      "assets.css"
+      "assets.css",
+      "assets.tokens"
     ],
     "identity": [
       "metadata",

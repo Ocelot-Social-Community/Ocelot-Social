@@ -573,6 +573,74 @@ test('an unparseable stylesheet ships unchanged rather than failing the pack', (
   assert.equal(outSpecifyRoot(broken), broken)
 })
 
+const tokensBrand = (tokens, { css = [], sheets = { 'tokens.css': tokens } } = {}) =>
+  brandDir({
+    config: `export default (d) => d({ assets: ${JSON.stringify({ tokens: 'assets/tokens.css', css })} })\n`,
+    assets: sheets,
+  })
+
+test('assets.tokens: framework tokens build, and the sheet is loaded last with its :root raised', async () => {
+  const dir = tokensBrand(':root { --color-primary: red }', {
+    css: ['assets/tokens.css', 'assets/theme.css'],
+    sheets: {
+      'tokens.css': ':root { --color-primary: red }',
+      'theme.css': ':root { --my-own: 1px }',
+    },
+  })
+  const built = await buildBrandArchive(dir)
+  const files = readTarGz(built.gz)
+  const config = composeArchive(files)
+
+  assert.deepEqual(config.assets.css, [
+    '/branding/acme/assets/theme.css',
+    '/branding/acme/assets/tokens.css',
+  ])
+  assert.equal(config.assets.tokens, null)
+  assert.equal(config.theme.tokens['color-primary'], 'red')
+  assert.match(String(files.get('assets/tokens.css')), /:root:root \{ --color-primary: red/)
+})
+
+test('assets.tokens: every unknown name fails the build, wherever it is declared', async () => {
+  const dir = tokensBrand(
+    ':root { --color-primry: red; --color-primary: red }\n@media print { .card { --my-own: 1px } }',
+  )
+
+  await assert.rejects(buildBrandArchive(dir), (err) => {
+    assert.match(err.message, /acme: assets\.tokens 'assets\/tokens\.css'/)
+    assert.match(err.message, /no framework token: --color-primry, --my-own\./)
+    return true
+  })
+})
+
+test('assets.tokens: a missing file fails the build', async () => {
+  const dir = tokensBrand('', { sheets: {} })
+
+  await assert.rejects(buildBrandArchive(dir), /'assets\/tokens\.css' does not exist/)
+})
+
+test('assets.tokens: a file that is no CSS fails the build', async () => {
+  const dir = tokensBrand(':root { --color-primary: red')
+
+  await assert.rejects(buildBrandArchive(dir), /is not parseable CSS/)
+})
+
+test('assets.tokens: a file outside assets/ fails the build', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: 'https://example.org/tokens.css' } })\n`,
+  })
+
+  await assert.rejects(buildBrandArchive(dir), /must be a file under assets\//)
+})
+
+test('assets.css takes any name, with assets.tokens beside it or without', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
+    assets: { 'theme.css': ':root { --third-party-thing: 1px }' },
+  })
+
+  await assert.doesNotReject(buildBrandArchive(dir))
+})
+
 test('a stylesheet listed in assets.css that does not exist is reported', async () => {
   const dir = brandDir({
     config: `export default (d) => d({ assets: { css: ['missing.css'] } })\n`,

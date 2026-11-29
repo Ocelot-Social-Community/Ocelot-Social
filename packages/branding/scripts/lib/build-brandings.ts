@@ -464,6 +464,51 @@ function loadThemeFromStylesheets(
 }
 
 /**
+ * `assets.tokens` — the stylesheet that may only declare names of the framework. Checks it and folds it
+ * into `assets.css`, as the last sheet, so that nothing after the build has to know about it.
+ *
+ * THROWS, unlike the other findings of this build: a brand that names this file asks for exactly this
+ * check, and a file that cannot be read or parsed cannot be checked. Every declaration counts, whatever
+ * its selector or at-rule: a name the framework does not know does nothing anywhere.
+ */
+function foldTokenStylesheet(dir: string, id: string, config: BrandingConfig): void {
+  const rel = config.assets.tokens
+  if (rel == null) {
+    return
+  }
+  const fail = (reason: string): never => {
+    throw new Error(`${id}: assets.tokens '${rel}' ${reason}`)
+  }
+  // Only what lies under assets/ is packed, and only what is packed gets its `:root` raised.
+  if (!rel.startsWith('assets/')) {
+    fail('must be a file under assets/')
+  }
+  const file = join(dir, rel)
+  if (!existsSync(file)) {
+    fail('does not exist')
+  }
+  const unknown = new Set<string>()
+  try {
+    postcss.parse(readFileSync(file, 'utf8')).walkDecls(/^--/, (decl) => {
+      if (!Object.hasOwn(FRAMEWORK_TOKENS, decl.prop.slice(2))) {
+        unknown.add(decl.prop)
+      }
+    })
+  } catch (err) {
+    fail(`is not parseable CSS — ${(err as Error).message}`)
+  }
+  if (unknown.size) {
+    fail(
+      `declares names that are no framework token: ${[...unknown].join(', ')}. Renamed or removed ` +
+        `tokens are named in the release notes; variables of your own belong in a stylesheet listed ` +
+        `in assets.css.`,
+    )
+  }
+  config.assets.css = [...config.assets.css.filter((sheet) => sheet !== rel), rel]
+  config.assets.tokens = null
+}
+
+/**
  * `:root` → `:root:root` in a packed stylesheet — see loadThemeFromStylesheets for why.
  *
  * Rewrites SELECTORS, which is why it parses rather than replaces text: to a regex a `}` inside a
@@ -850,6 +895,8 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
+  // First: from here on the token stylesheet is one of `assets.css` like any other.
+  foldTokenStylesheet(dir, id, config)
   // Theme authored as CSS: the brand's stylesheets are the single source. Only the PWA colour is
   // lifted out of them into the config; the declarations themselves stay in the files.
   const declaredTokens = loadThemeFromStylesheets(dir, id, config, warnings)
