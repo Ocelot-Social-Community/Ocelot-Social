@@ -82,13 +82,8 @@ You can talk to our core team on [Discord](https://discord.gg/AJSX9DCSUA). And o
 * Alex (@ogerly)
 * Hannes (@elweyn5803)
 * Mathias (@mahula)
-* Markus (@maeckes#1133)
-
-<!-- * Robert (@roschaefer)
-* Matt (@mattwr18)
-* Alina (@alina-beck)
-* Martin (@datenbrei), our head of IT
-* and sometimes Dennis (@DennisHack), the founder of Human Connection -->
+* Max (@Bettelstab)
+* Sebastian
 
 ## Meetings and Pair Programming Sessions
 
@@ -114,14 +109,6 @@ Open-Source Community Meeting
 * bi-weekly on Mondays 13:00 (when there is no sprint retrospective)
 * the link will be posted in the [Discord chat](https://discord.gg/AJSX9DCSUA) and on the [Agile Ventures website](https://www.agileventures.org/events?utf8=%E2%9C%93&project_id=220&commit=Filter+by+Project)
 * all contributors welcome!
-
-Meet the team
-
-* every Monday 21:00 (at the moment only in German)
-* details here https://human-connection.org/veranstaltungen/
-* via this [zoom link](https://zoom.us/j/936943532)
-* all contributors and users of the network welcome!
-* users of the network chat with the Human Connection team and discuss current questions and issues
 
 Sprint planning
 
