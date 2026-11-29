@@ -5,7 +5,7 @@
 // serverMiddleware, branding plugin, backend bootstrap, maintenance) read the manifest and COMPOSE the
 // effective config (discover.composeArchive).
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, join, posix, resolve } from 'node:path'
 
 import postcss from 'postcss'
 
@@ -479,11 +479,17 @@ function foldTokenStylesheet(dir: string, id: string, config: BrandingConfig): v
   const fail = (reason: string): never => {
     throw new Error(`${id}: assets.tokens '${rel}' ${reason}`)
   }
-  // Only what lies under assets/ is packed, and only what is packed gets its `:root` raised.
-  if (!rel.startsWith('assets/')) {
+  // Only what lies under assets/ is packed, and only what is packed gets its `:root` raised. Asked of
+  // the normalized path: `assets/../tokens.css` starts like one that does and is none.
+  const path = posix.normalize(rel)
+  if (!path.startsWith('assets/')) {
     fail('must be a file under assets/')
   }
-  const file = join(dir, rel)
+  // The webapp serves a stylesheet by its extension: under any other the browser does not apply it.
+  if (!path.toLowerCase().endsWith('.css')) {
+    fail('must be a .css file')
+  }
+  const file = join(dir, path)
   if (!existsSync(file)) {
     fail('does not exist')
   }
@@ -504,7 +510,10 @@ function foldTokenStylesheet(dir: string, id: string, config: BrandingConfig): v
         `in assets.css.`,
     )
   }
-  config.assets.css = [...config.assets.css.filter((sheet) => sheet !== rel), rel]
+  config.assets.css = [
+    ...config.assets.css.filter((sheet) => posix.normalize(sheet) !== path),
+    path,
+  ]
   config.assets.tokens = null
 }
 

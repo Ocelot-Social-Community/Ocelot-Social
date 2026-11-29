@@ -632,6 +632,36 @@ test('assets.tokens: a file outside assets/ fails the build', async () => {
   await assert.rejects(buildBrandArchive(dir), /must be a file under assets\//)
 })
 
+test('assets.tokens: a path that leaves assets/ again fails the build', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: 'assets/../tokens.css' } })\n`,
+    files: { 'tokens.css': ':root { --color-primary: red }' },
+  })
+
+  await assert.rejects(buildBrandArchive(dir), /must be a file under assets\//)
+})
+
+test('assets.tokens: a file that is not .css fails the build', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: 'assets/tokens.scss' } })\n`,
+    assets: { 'tokens.scss': ':root { --color-primary: red }' },
+  })
+
+  await assert.rejects(buildBrandArchive(dir), /must be a \.css file/)
+})
+
+test('assets.tokens: the path is packed normalized, once, whatever the extension is written like', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: './assets/css/../Tokens.CSS', css: ['assets/Tokens.CSS'] } })\n`,
+    assets: { 'Tokens.CSS': ':root { --color-primary: red }' },
+  })
+  const built = await buildBrandArchive(dir)
+
+  assert.deepEqual(composeArchive(readTarGz(built.gz)).assets.css, [
+    '/branding/acme/assets/Tokens.CSS',
+  ])
+})
+
 test('assets.css takes any name, with assets.tokens beside it or without', async () => {
   const dir = brandDir({
     config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
