@@ -65,12 +65,22 @@ const OPAQUE_FROM = 40
 // rest of it. A weight that cannot be read here (a var() or a calc()) counts as covering: a surface that
 // should be there is missed more.
 function tintFallback(mixed, other) {
-  const own = parseFloat(mixed.weight)
-  const others = parseFloat(other.weight)
+  const [own, others] = [mixed, other].map(({ weight }) =>
+    weight === undefined ? undefined : parseFloat(weight),
+  )
+  if (Number.isNaN(own) || Number.isNaN(others)) return mixed.colour
   let percent = 50
-  if (mixed.weight !== undefined) percent = own + others > 100 ? (own * 100) / (own + others) : own
-  else if (other.weight !== undefined) percent = 100 - others
+  if (own !== undefined) percent = own + others > 100 ? (own * 100) / (own + others) : own
+  else if (others !== undefined) percent = 100 - others
   return percent < OPAQUE_FROM ? 'transparent' : mixed.colour
+}
+
+// Where the next color-mix() starts, -1 without one. Not in a string: `content: 'color-mix(…)'` is text.
+function mixAt(value) {
+  for (const match of value.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|color-mix\(/g)) {
+    if (match[0] === 'color-mix(') return match.index
+  }
+  return -1
 }
 
 // color-mix(in <space>, A, B …) without color-mix: its first colour, A. With `transparent` as the other
@@ -79,7 +89,7 @@ function tintFallback(mixed, other) {
 // is the one that is mixed from, so it is the brand's own, only not darkened.
 function withoutColorMix(value) {
   for (;;) {
-    const at = value.indexOf('color-mix(')
+    const at = mixAt(value)
     if (at === -1) return value
     const open = at + 'color-mix('.length
     let depth = 1
@@ -123,7 +133,7 @@ function fallbackDecls(rule) {
     if (winners.get(decl.prop)?.important && !decl.important) continue
     winners.set(decl.prop, decl)
   }
-  const mixes = (decl) => decl.value.includes('color-mix(')
+  const mixes = (decl) => mixAt(decl.value) !== -1
   const first = decls.findIndex((decl) => !decl.prop.startsWith('--') && mixes(decl))
   return decls.filter((decl, index) => {
     if (!decl.prop.startsWith('--')) return first !== -1 && index >= first
@@ -159,7 +169,12 @@ module.exports = () => ({
     root.walkRules(':root', (rule) => {
       if (rule.parent.type !== 'root') return
       rule.walkDecls(/^--/, (decl) => {
-        if (!decl.value.includes('light-dark(')) return
+        // A later declaration that is no pair takes the token out of the blocks, which come after it.
+        if (!decl.value.includes('light-dark(')) {
+          light.delete(decl.prop)
+          dark.delete(decl.prop)
+          return
+        }
         light.set(decl.prop, lightOf(decl.value))
         dark.set(decl.prop, darkOf(decl.value))
       })

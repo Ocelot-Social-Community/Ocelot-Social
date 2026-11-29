@@ -167,6 +167,15 @@ describe('the plugin', () => {
       expect(inner).toContain('--b: rgb(0 0 0)')
     })
 
+    it('keeps the colour where either weight cannot be read, whatever the other says', async () => {
+      const out = await run(
+        ':root { --a: color-mix(in srgb, red 10%, transparent var(--fade)); --b: color-mix(in srgb, red var(--w), transparent 90%); }',
+      )
+      const inner = out.slice(out.indexOf(MIX))
+      expect(inner).toContain('--a: red')
+      expect(inner).toContain('--b: red')
+    })
+
     it('comes once, next to the pairs block when there is one', async () => {
       const out = await run(
         ':root { --a: color-mix(in srgb, red, black 10%); --b: light-dark(#fff, #000); }',
@@ -290,6 +299,26 @@ describe('the plugin', () => {
       expect(out.indexOf('--a: red')).toBeGreaterThan(-1)
       expect(out.indexOf('--a: red')).toBeLessThan(out.indexOf('@media print'))
       expect(out.indexOf('--a: blue')).toBeGreaterThan(out.indexOf('@media print'))
+    })
+
+    it('leaves a string alone that only names the function', async () => {
+      const css = '.a::before { content: "color-mix(in srgb, red, blue)"; }'
+      expect(await run(css)).toBe(css)
+    })
+
+    it('takes a mix apart that stands beside a string naming the function', async () => {
+      const [copy] = await copies(
+        ".a { --label: 'color-mix(' color-mix(in srgb, red, black 10%); }",
+      )
+      expect(copy).toContain("--label: 'color-mix(' red")
+    })
+
+    it('does not let an earlier pair come back over a later mix of the same token', async () => {
+      const out = await run(
+        ':root { --b: light-dark(#fff, #000); --a: light-dark(red, blue); --a: color-mix(in srgb, green, black 10%); }',
+      )
+      expect(out).toContain('--a: green')
+      expect(out).not.toMatch(/--a: red/)
     })
 
     it('leaves the steps of an animation alone', async () => {
