@@ -167,6 +167,16 @@ describe('the plugin', () => {
       expect(inner).toContain('--b: rgb(0 0 0)')
     })
 
+    it('takes a calc() for the weight, before the colour or after it', async () => {
+      const out = await run(
+        ':root { --a: color-mix(in srgb, calc(60%) red, transparent); --b: color-mix(in srgb, red calc(60%), black); --c: color-mix(in srgb, calc(10%) red, black); }',
+      )
+      const inner = out.slice(out.indexOf(MIX))
+      expect(inner).toContain('--a: red')
+      expect(inner).toContain('--b: red')
+      expect(inner).toContain('--c: red')
+    })
+
     it('keeps the colour where either weight cannot be read, whatever the other says', async () => {
       const out = await run(
         ':root { --a: color-mix(in srgb, red 10%, transparent var(--fade)); --b: color-mix(in srgb, red var(--w), transparent 90%); }',
