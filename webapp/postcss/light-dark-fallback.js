@@ -33,7 +33,7 @@ const SUPPORTS_MIX = 'not (color: color-mix(in srgb, red, blue))'
 
 // The two halves of a colour argument, `<colour> <weight>` in either order, the weight optional. A weight
 // is a percentage, or a calc() or var() beside the colour: `var(--bar) var(--bar-opacity)`. A percentage or
-// a calc() is never the colour; of two var()s the second is the weight.
+// a calc() is never the colour. A var() beside a colour written out is the weight; of two var()s, the second.
 function colourAndWeight(argument) {
   const parts = []
   let depth = 0
@@ -49,7 +49,9 @@ function colourAndWeight(argument) {
   if (part) parts.push(part)
   if (parts.length < 2) return { colour: parts[0], weight: undefined }
   const isWeight = (text) => /^([\d.]+%$|calc\()/i.test(text)
-  const at = isWeight(parts[0]) ? 0 : parts.length - 1
+  const isVar = (text) => /^var\(/i.test(text)
+  const leads = isWeight(parts[0]) || (isVar(parts[0]) && !isVar(parts[1]) && !isWeight(parts[1]))
+  const at = leads ? 0 : parts.length - 1
   const weight = parts[at]
   parts.splice(at, 1)
   return { colour: parts.join(' '), weight }
