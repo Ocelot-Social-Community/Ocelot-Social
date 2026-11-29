@@ -136,12 +136,140 @@ describe('the plugin', () => {
       expect(out.slice(out.indexOf(MIX))).toContain('--b: transparent')
     })
 
+    it('keeps the colour of a mix with transparent from half its weight on', async () => {
+      const out = await run(
+        ':root { --a: color-mix(in srgb, red 50%, transparent); --b: color-mix(in srgb, red 49%, transparent); --c: color-mix(in srgb, red, transparent); --d: color-mix(in srgb, red, transparent 60%); --e: color-mix(in srgb, transparent, red 90%); }',
+      )
+      const inner = out.slice(out.indexOf(MIX))
+      expect(inner).toContain('--a: red')
+      expect(inner).toContain('--b: transparent')
+      expect(inner).toContain('--c: red')
+      expect(inner).toContain('--d: transparent')
+      expect(inner).toContain('--e: red')
+    })
+
+    it('keeps the colour of a mix with transparent whose weight is a var() or a calc()', async () => {
+      const out = await run(
+        ':root { --a: color-mix(in srgb, var(--bar) var(--opacity), transparent); --b: color-mix(in srgb, rgb(0 0 0) calc(var(--o) * 1%), transparent); }',
+      )
+      const inner = out.slice(out.indexOf(MIX))
+      expect(inner).toMatch(/--a: var\(--bar\);/)
+      expect(inner).toContain('--b: rgb(0 0 0)')
+    })
+
     it('comes once, next to the pairs block when there is one', async () => {
       const out = await run(
         ':root { --a: color-mix(in srgb, red, black 10%); --b: light-dark(#fff, #000); }',
       )
       expect(out.match(/@supports not \(color: light-dark/g)).toHaveLength(1)
       expect(out.slice(out.indexOf(MIX))).toContain('--a: red')
+    })
+  })
+
+  describe('a rule that mixes', () => {
+    const MIX = '@supports not (color: color-mix(in srgb, red, blue))'
+    const flat = (css) => css.replace(/\s+/g, ' ')
+    const copies = async (css) => {
+      const out = postcss.parse(await run(css))
+      const found = []
+      out.walkAtRules('supports', (at) => found.push(flat(at.toString())))
+      return found
+    }
+
+    it('gets a copy without the mix right after it, with the same selector', async () => {
+      const out = await run(
+        '.a:hover { color: color-mix(in srgb, var(--danger), black 10%); } .b { color: red; }',
+      )
+      expect(flat(out)).toContain(`${MIX} {.a:hover { color: var(--danger)`)
+      expect(out.indexOf(MIX)).toBeGreaterThan(out.indexOf('.a:hover {'))
+      expect(out.indexOf(MIX)).toBeLessThan(out.indexOf('.b {'))
+    })
+
+    it('copies only the declarations that mix, and keeps !important', async () => {
+      const [copy] = await copies(
+        '.a { width: 2px; background: color-mix(in srgb, var(--s) 14%, transparent) !important; border-color: var(--s); }',
+      )
+      expect(copy).toContain('background: transparent !important')
+      expect(copy).not.toContain('width')
+      expect(copy).not.toContain('border-color')
+    })
+
+    it('takes a nested mix over several lines apart', async () => {
+      const [copy] = await copies(`.a {
+        background: color-mix(
+          in srgb,
+          color-mix(in srgb, var(--warning), var(--yellow)),
+          black 30%
+        );
+      }`)
+      expect(copy).toContain('background: var(--warning)')
+    })
+
+    it('keeps the bars of a call, whose weight is a token, covering', async () => {
+      const [copy] = await copies(`.bar {
+        background: color-mix(
+          in srgb,
+          var(--bar-color) var(--bar-opacity),
+          transparent
+        );
+      }`)
+      expect(copy).toContain('background: var(--bar-color)')
+    })
+
+    it('mixes inside a var() fallback and a longer value', async () => {
+      const [copy] = await copies(
+        '.a { border-color: var(--x, color-mix(in srgb, var(--w, rgb(1, 2, 3)), black 20%)) transparent; box-shadow: 0 2px 10px color-mix(in srgb, var(--ink) 25%, transparent); }',
+      )
+      expect(copy).toContain('border-color: var(--x, var(--w, rgb(1, 2, 3))) transparent')
+      expect(copy).toContain('box-shadow: 0 2px 10px transparent')
+    })
+
+    it('stays inside the @media of its rule', async () => {
+      const out = await run('@media print { .a { color: color-mix(in srgb, red, black 10%); } }')
+      expect(flat(out)).toMatch(
+        /^@media print \{ \.a \{.*@supports not .*\.a \{ color: red;? \} \} \}$/,
+      )
+    })
+
+    it('keeps the selector a scoped style has been given, and a list of selectors', async () => {
+      const [copy] = await copies(
+        '.a[data-v-1], .b .c[data-v-1] { color: color-mix(in srgb, red, black 10%); }',
+      )
+      expect(copy).toContain('.a[data-v-1], .b .c[data-v-1] { color: red')
+    })
+
+    it('leaves out a mix that a later declaration of the rule overrides', async () => {
+      const css = '.a { color: color-mix(in srgb, red, black 10%); color: blue; }'
+      expect(await run(css)).toBe(css)
+    })
+
+    it('leaves out a mix that an !important declaration overrides', async () => {
+      const css = '.a { color: blue !important; color: color-mix(in srgb, red, black 10%); }'
+      expect(await run(css)).toBe(css)
+    })
+
+    it('copies the mix that comes last', async () => {
+      const [copy] = await copies('.a { color: blue; color: color-mix(in srgb, red, black 10%); }')
+      expect(copy).toContain('color: red')
+      expect(copy).not.toContain('color: blue')
+    })
+
+    it('leaves the steps of an animation alone', async () => {
+      const css = '@keyframes x { from { color: color-mix(in srgb, red, black 10%); } }'
+      expect(await run(css)).toBe(css)
+    })
+
+    it('covers a :root inside a media block, and a plain declaration of a top-level :root', async () => {
+      const found = await copies(
+        ':root { accent-color: color-mix(in srgb, red, black 10%); } @media print { :root { --a: color-mix(in srgb, blue, black 10%); } }',
+      )
+      expect(found).toHaveLength(2)
+      expect(found[0]).toContain('accent-color: red')
+      expect(found[1]).toContain('--a: blue')
+    })
+
+    it('does not copy the tokens of a top-level :root a second time', async () => {
+      expect(await copies(':root { --a: color-mix(in srgb, red, black 10%); }')).toHaveLength(1)
     })
   })
 })
