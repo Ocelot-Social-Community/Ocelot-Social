@@ -136,9 +136,9 @@ describe('the plugin', () => {
       expect(out.slice(out.indexOf(MIX))).toContain('--b: transparent')
     })
 
-    it('keeps the colour of a mix with transparent from half its weight on', async () => {
+    it('keeps the colour of a mix with transparent from a weight of 40% on', async () => {
       const out = await run(
-        ':root { --a: color-mix(in srgb, red 50%, transparent); --b: color-mix(in srgb, red 49%, transparent); --c: color-mix(in srgb, red, transparent); --d: color-mix(in srgb, red, transparent 60%); --e: color-mix(in srgb, transparent, red 90%); }',
+        ':root { --a: color-mix(in srgb, red 40%, transparent); --b: color-mix(in srgb, red 39%, transparent); --c: color-mix(in srgb, red, transparent); --d: color-mix(in srgb, red, transparent 70%); --e: color-mix(in srgb, transparent, red 90%); }',
       )
       const inner = out.slice(out.indexOf(MIX))
       expect(inner).toContain('--a: red')
@@ -150,7 +150,7 @@ describe('the plugin', () => {
 
     it('scales both weights down where they add up to more than 100%', async () => {
       const out = await run(
-        ':root { --a: color-mix(in srgb, red 60%, transparent 90%); --b: color-mix(in srgb, red 90%, transparent 60%); --c: color-mix(in srgb, red 40%, transparent 20%); }',
+        ':root { --a: color-mix(in srgb, red 60%, transparent 100%); --b: color-mix(in srgb, red 90%, transparent 60%); --c: color-mix(in srgb, red 30%, transparent 20%); }',
       )
       const inner = out.slice(out.indexOf(MIX))
       expect(inner).toContain('--a: transparent')

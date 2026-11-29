@@ -54,11 +54,13 @@ function colourAndWeight(argument) {
   return { colour: parts.join(' '), weight }
 }
 
-// A mix with `transparent` is a hint of a colour below this weight, and the colour itself from it on.
-const OPAQUE_FROM = 50
+// A mix with `transparent` is a hint of a colour below this weight, and the colour itself from it on. The
+// hints in the styles weigh up to 30%; from 40% on something is to be seen: the lit divider beside the
+// videos (40%), the icons that cannot be worked (45%).
+const OPAQUE_FROM = 40
 
 // What stands in for a mix of `colour` with `transparent`: nothing for a hint of a colour, the colour for
-// one that covers at least half, such as the bars of a call over the video. What it covers is its weight,
+// one that is there to be seen, such as the bars of a call over the video. What it covers is its weight,
 // scaled down as CSS does where both weights add up to more than 100%; with the other weight alone, the
 // rest of it. A weight that cannot be read here (a var() or a calc()) counts as covering: a surface that
 // should be there is missed more.
