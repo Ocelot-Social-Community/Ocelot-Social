@@ -148,6 +148,16 @@ describe('the plugin', () => {
       expect(inner).toContain('--e: red')
     })
 
+    it('scales both weights down where they add up to more than 100%', async () => {
+      const out = await run(
+        ':root { --a: color-mix(in srgb, red 60%, transparent 90%); --b: color-mix(in srgb, red 90%, transparent 60%); --c: color-mix(in srgb, red 40%, transparent 20%); }',
+      )
+      const inner = out.slice(out.indexOf(MIX))
+      expect(inner).toContain('--a: transparent')
+      expect(inner).toContain('--b: red')
+      expect(inner).toContain('--c: transparent')
+    })
+
     it('keeps the colour of a mix with transparent whose weight is a var() or a calc()', async () => {
       const out = await run(
         ':root { --a: color-mix(in srgb, var(--bar) var(--opacity), transparent); --b: color-mix(in srgb, rgb(0 0 0) calc(var(--o) * 1%), transparent); }',
@@ -185,13 +195,13 @@ describe('the plugin', () => {
       expect(out.indexOf(MIX)).toBeLessThan(out.indexOf('.b {'))
     })
 
-    it('copies only the declarations that mix, and keeps !important', async () => {
+    it('copies from the first mix on, not what stands before it, and keeps !important', async () => {
       const [copy] = await copies(
         '.a { width: 2px; background: color-mix(in srgb, var(--s) 14%, transparent) !important; border-color: var(--s); }',
       )
       expect(copy).toContain('background: transparent !important')
+      expect(copy).toContain('border-color: var(--s)')
       expect(copy).not.toContain('width')
-      expect(copy).not.toContain('border-color')
     })
 
     it('takes a nested mix over several lines apart', async () => {
@@ -238,20 +248,48 @@ describe('the plugin', () => {
       expect(copy).toContain('.a[data-v-1], .b .c[data-v-1] { color: red')
     })
 
-    it('leaves out a mix that a later declaration of the rule overrides', async () => {
-      const css = '.a { color: color-mix(in srgb, red, black 10%); color: blue; }'
-      expect(await run(css)).toBe(css)
+    // What overrides a mix in the rule has to override it in the copy too.
+    it.each([
+      ['a later declaration', 'color: color-mix(in srgb, red, black 10%); color: blue'],
+      [
+        'a longhand of a mixed shorthand',
+        'background: color-mix(in srgb, red, black 10%); background-color: blue',
+      ],
+      [
+        'a longhand of another name',
+        'border-color: color-mix(in srgb, red, black 10%); border-top-color: blue',
+      ],
+      [
+        'a shorthand over a mixed longhand',
+        'background-color: color-mix(in srgb, red, black 10%); background: blue',
+      ],
+    ])('repeats %s after the mix', async (_, declarations) => {
+      const [copy] = await copies(`.a { ${declarations}; }`)
+      expect(copy).toContain(declarations.replace('color-mix(in srgb, red, black 10%)', 'red'))
     })
 
-    it('leaves out a mix that an !important declaration overrides', async () => {
-      const css = '.a { color: blue !important; color: color-mix(in srgb, red, black 10%); }'
-      expect(await run(css)).toBe(css)
-    })
-
-    it('copies the mix that comes last', async () => {
-      const [copy] = await copies('.a { color: blue; color: color-mix(in srgb, red, black 10%); }')
+    it('keeps an !important declaration beside the mix it overrides', async () => {
+      const [copy] = await copies(
+        '.a { color: blue !important; color: color-mix(in srgb, red, black 10%); }',
+      )
       expect(copy).toContain('color: red')
       expect(copy).not.toContain('color: blue')
+    })
+
+    it('leaves out a mixing custom property that a later declaration overrides', async () => {
+      const css = '.a { --c: color-mix(in srgb, red, black 10%); --c: blue; }'
+      expect(await run(css)).toBe(css)
+    })
+
+    it('puts the fallback of a token before a later rule that declares it again', async () => {
+      const out = flat(
+        await run(
+          ':root { --a: color-mix(in srgb, red, black 10%); } @media print { :root { --a: color-mix(in srgb, blue, black 10%); } }',
+        ),
+      )
+      expect(out.indexOf('--a: red')).toBeGreaterThan(-1)
+      expect(out.indexOf('--a: red')).toBeLessThan(out.indexOf('@media print'))
+      expect(out.indexOf('--a: blue')).toBeGreaterThan(out.indexOf('@media print'))
     })
 
     it('leaves the steps of an animation alone', async () => {

@@ -14,9 +14,10 @@
 //
 // color-mix() (Chrome 111) is older than light-dark() (Chrome 123), but a browser can lack both: a token that mixes
 // gets its mix taken out under `@supports not (color: color-mix(…))`. A pair: the same three blocks once
-// more inside the block above. Any other token: one `:root` block of its own. See withoutColorMix.
+// more inside the block above. See withoutColorMix.
 //
-// A rule of a component that mixes gets its copy without the mix right after it, see appendRuleFallbacks.
+// Any other rule that mixes, a token block or the style of a component, gets its copy without the mix right
+// after it, see appendRuleFallbacks.
 //
 // The pairs stay one declaration in the source (see theme-dark.css); this is only the fallback.
 // A brand's `:root:root` colour replaces the pair in both themes in a current browser. So no block here
@@ -57,12 +58,16 @@ function colourAndWeight(argument) {
 const OPAQUE_FROM = 50
 
 // What stands in for a mix of `colour` with `transparent`: nothing for a hint of a colour, the colour for
-// one that covers at least half, such as the bars of a call over the video. A weight that cannot be read
-// here (a var() or a calc()) counts as covering: a surface that should be there is missed more.
+// one that covers at least half, such as the bars of a call over the video. What it covers is its weight,
+// scaled down as CSS does where both weights add up to more than 100%; with the other weight alone, the
+// rest of it. A weight that cannot be read here (a var() or a calc()) counts as covering: a surface that
+// should be there is missed more.
 function tintFallback(mixed, other) {
+  const own = parseFloat(mixed.weight)
+  const others = parseFloat(other.weight)
   let percent = 50
-  if (mixed.weight !== undefined) percent = parseFloat(mixed.weight)
-  else if (other.weight !== undefined) percent = 100 - parseFloat(other.weight)
+  if (mixed.weight !== undefined) percent = own + others > 100 ? (own * 100) / (own + others) : own
+  else if (other.weight !== undefined) percent = 100 - others
   return percent < OPAQUE_FROM ? 'transparent' : mixed.colour
 }
 
@@ -99,33 +104,40 @@ function withoutColorMix(value) {
   }
 }
 
-// The declarations of a rule that mix and win in it: a later one of the same property without a mix (or an
-// !important one) overrides the mix, and a copy of the mix after the rule would override that in turn.
-function winningMixes(rule) {
-  const winners = new Map()
-  for (const node of rule.nodes) {
-    if (node.type !== 'decl') continue
-    const winner = winners.get(node.prop)
-    if (winner && winner.important && !node.important) continue
-    winners.delete(node.prop)
-    winners.set(node.prop, node)
-  }
-  return [...winners.values()].filter((decl) => decl.value.includes('color-mix('))
-}
-
 const isTopLevelRoot = (rule) => rule.selector === ':root' && rule.parent.type === 'root'
 
-// Every rule outside the tokens that mixes (the styles of the components): right after it, the same
+// The declarations a copy of the rule has to repeat for a browser before color-mix(), in their order.
+//
+// A custom property stands for itself: the one that wins in the rule (the last, or the !important one), if
+// it mixes. Not a pair of a top-level :root, which has blocks of its own, see below.
+//
+// Any other property can share its ground with another (`background` and `background-color`, `border-color`
+// and `border-top-color`). So from the first one that mixes, all of them are repeated: whatever overrode
+// the mix in the rule overrides it in the copy too.
+function fallbackDecls(rule) {
+  const decls = rule.nodes.filter((node) => node.type === 'decl')
+  const winners = new Map()
+  for (const decl of decls) {
+    if (winners.get(decl.prop)?.important && !decl.important) continue
+    winners.set(decl.prop, decl)
+  }
+  const mixes = (decl) => decl.value.includes('color-mix(')
+  const first = decls.findIndex((decl) => !decl.prop.startsWith('--') && mixes(decl))
+  return decls.filter((decl, index) => {
+    if (!decl.prop.startsWith('--')) return first !== -1 && index >= first
+    if (winners.get(decl.prop) !== decl || !mixes(decl)) return false
+    return !(isTopLevelRoot(rule) && decl.value.includes('light-dark('))
+  })
+}
+
+// Every rule that mixes, a token block as much as the styles of a component: right after it, the same
 // selector with the mixes taken out, for a browser before color-mix(). Same selector and same place in the
-// cascade, so it wins over the rule it copies and over nothing else. The custom properties of a top-level
-// :root are left to the token blocks below.
+// cascade, so it wins over the rule it copies and over nothing that comes later.
 function appendRuleFallbacks(root, { AtRule }) {
   const found = []
   root.walkRules((rule) => {
     if (rule.parent.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return
-    const decls = winningMixes(rule).filter(
-      (decl) => !(isTopLevelRoot(rule) && decl.prop.startsWith('--')),
-    )
+    const decls = fallbackDecls(rule)
     if (decls.length) found.push([rule, decls])
   })
   for (const [rule, decls] of found) {
@@ -142,27 +154,15 @@ module.exports = () => ({
     appendRuleFallbacks(root, { AtRule })
     const light = new Map()
     const dark = new Map()
-    const mixOnly = new Map()
     root.walkRules(':root', (rule) => {
       if (rule.parent.type !== 'root') return
       rule.walkDecls(/^--/, (decl) => {
-        if (!decl.value.includes('light-dark(')) {
-          if (decl.value.includes('color-mix(')) mixOnly.set(decl.prop, withoutColorMix(decl.value))
-          return
-        }
+        if (!decl.value.includes('light-dark(')) return
         light.set(decl.prop, lightOf(decl.value))
         dark.set(decl.prop, darkOf(decl.value))
       })
     })
-    // A token that mixes and is no pair: the same without the mix, for a browser before color-mix().
-    const appendMixOnly = () => {
-      if (!mixOnly.size) return
-      const noMix = new AtRule({ name: 'supports', params: SUPPORTS_MIX })
-      const rule = new Rule({ selector: ':root' })
-      for (const [prop, value] of mixOnly) rule.append(new Declaration({ prop, value }))
-      root.append(noMix.append(rule))
-    }
-    if (!light.size) return appendMixOnly()
+    if (!light.size) return
     const block = (selector, values) => {
       const rule = new Rule({ selector })
       for (const [prop, value] of values) rule.append(new Declaration({ prop, value }))
@@ -194,7 +194,6 @@ module.exports = () => ({
       supports.append(noMix)
     }
     root.append(supports)
-    appendMixOnly()
   },
 })
 module.exports.postcss = true
