@@ -41,23 +41,31 @@ fail() {
   exit 1
 }
 
+require_running() {
+  if [ -z "$(docker compose ps --status running --quiet "$1")" ]; then
+    fail "$1 is not running"
+  fi
+}
+
+# Backend and webapp stay up under their watchers after a crash, so the logs tell it first.
+require_resolved() {
+  if docker compose logs --no-color "$1" | grep -E "$broken"; then
+    fail "$1 cannot resolve a module"
+  fi
+}
+
 pending=("${checks[@]}")
 while [ "${#pending[@]}" -gt 0 ]; do
   waiting=()
   for check in "${pending[@]}"; do
     read -r service url <<< "$check"
-    if [ -z "$(docker compose ps --status running --quiet "$service")" ]; then
-      fail "$service is not running"
-    fi
+    require_running "$service"
     if docker compose exec -T "$service" node -e "$probe" "$url" && compiled "$service"; then
       echo "$service answers after ${SECONDS}s"
     else
       waiting+=("$check")
     fi
-    # Backend and webapp stay up under their watchers after a crash, so the logs tell it first.
-    if docker compose logs --no-color "$service" | grep -E "$broken"; then
-      fail "$service cannot resolve a module"
-    fi
+    require_resolved "$service"
   done
   # An empty array counts as unset for `set -u` in older versions of bash.
   pending=(${waiting[@]+"${waiting[@]}"})
@@ -68,3 +76,13 @@ while [ "${#pending[@]}" -gt 0 ]; do
     sleep 10
   fi
 done
+
+# A service that answered early may have stopped, or logged a missing module, while the others were
+# still starting.
+for check in "${checks[@]}"; do
+  read -r service url <<< "$check"
+  require_running "$service"
+  docker compose exec -T "$service" node -e "$probe" "$url" || fail "$service no longer answers"
+  require_resolved "$service"
+done
+echo "all services are up after ${SECONDS}s"
