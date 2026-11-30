@@ -70,7 +70,17 @@ $ docker compose -f docker-compose.yml up
 
 This will start all required Docker containers.
 
-In development the containers use `packages/branding` and `packages/ui` from your checkout. The `packages` service builds their `dist/` folders if they are missing, which makes the first start take longer. It leaves an existing `dist/` alone: after the sources of one of these packages changed (for example after `git pull`), delete its `dist/` or build it on the host.
+In development the containers use `packages/branding` and `packages/ui` from your checkout. The `packages` service builds their `dist/` folders if they are missing, which makes the first start take longer. It leaves an existing `dist/` alone. The backend and the webapps also keep their own copies of these packages in their `node_modules`. So after the sources of one of these packages changed (for example after `git pull`), remove both and start again:
+
+```bash
+# in main folder — development
+$ docker compose stop
+$ rm -rf packages/branding/dist packages/ui/dist
+$ docker compose run --rm --no-deps backend rm -rf node_modules/@ocelot-social node_modules/.package-lock.json
+$ docker compose run --rm --no-deps webapp rm -rf node_modules/@ocelot-social node_modules/.package-lock.json
+$ docker compose run --rm --no-deps webapp-storybook rm -rf node_modules/@ocelot-social node_modules/.package-lock.json
+$ docker compose up
+```
 
 In development, make sure your database is running on `http://localhost:7474/browser/` — production publishes only the Bolt port `7687`, not the Neo4j Browser.
 

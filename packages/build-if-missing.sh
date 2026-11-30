@@ -19,6 +19,8 @@ build() {
   # Built in a copy: installing in the mounted folder would put Linux binaries into the host's
   # node_modules.
   work="$(mktemp -d)"
+  # A failed build exits right away (set -e) and must not leave the installed dependencies behind.
+  trap 'rm -rf "$work"' EXIT
   tar -C "$1" --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$work" -xf -
   (cd "$work" && npm ci --no-audit --no-fund && npm run build)
   rm -rf "$1/dist.new"

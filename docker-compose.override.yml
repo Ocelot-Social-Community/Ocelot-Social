@@ -2,7 +2,7 @@ services:
 
   # Builds packages/branding and packages/ui into the host folders if their dist/ is missing, then
   # exits. The services that mount those folders wait for it. It does not rebuild an existing dist/:
-  # after changing the sources of a package, build it on the host (or delete its dist/).
+  # see installation.md for what to remove after the sources of a package changed.
   packages:
     # the Node image of the Dockerfiles
     image: node:26.13.1-alpine
