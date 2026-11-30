@@ -2,7 +2,8 @@ services:
 
   # Builds packages/branding and packages/ui into the host folders if their dist/ is missing, then
   # exits. The services that mount those folders wait for it. It does not rebuild an existing dist/:
-  # see installation.md for what to remove after the sources of a package changed.
+  # after changing the sources of a package, delete its dist/ (or build it on the host) and restart
+  # the stack.
   packages:
     # the Node image of the Dockerfiles
     image: node:26.13.1-alpine
@@ -15,6 +16,8 @@ services:
     image: ghcr.io/ocelot-social-community/ocelot-social/webapp:local-development
     build:
       target: development
+    # the command of the Dockerfile's development stage, after packages/refresh-copies.sh
+    command: /bin/sh -c "/bin/sh /packages/refresh-copies.sh && npm install --include=dev && npm run dev"
     depends_on:
       packages:
         condition: service_completed_successfully
@@ -27,6 +30,7 @@ services:
       - ./packages/ui:/packages/ui
       - /packages/ui/node_modules
       - ./packages/branding:/packages/branding
+      - ./packages/refresh-copies.sh:/packages/refresh-copies.sh:ro
       # The brand archives, at the path the code looks in by default (no env needed — see
       # @ocelot-social/branding discover.DEFAULT_ROOTS). Build them with
       # `npm --prefix packages/branding run build:dev-brandings`, then pick one in the admin
@@ -52,6 +56,8 @@ services:
         condition: service_completed_successfully
     build:
       target: development
+    # the command of the Dockerfile's development stage, after packages/refresh-copies.sh
+    command: /bin/sh -c "/bin/sh /packages/refresh-copies.sh && npm install --include=dev && npm run dev"
     environment:
       - NODE_ENV=development
       # db:reset and db:seed may wipe the development database (backend/src/db/assertWipeAllowed.ts).
@@ -69,6 +75,7 @@ services:
     volumes:
       - ./backend:/app
       - ./packages/branding:/packages/branding
+      - ./packages/refresh-copies.sh:/packages/refresh-copies.sh:ro
       # Same archives, same default path (see the webapp service). The backend reads them only — it is
       # where every other service acquires them from, over GET /branding/…. Pin one for the backend
       # (its group limits / e-mail identity don't live-switch) with $OCELOT_ACTIVE_BRANDING.
@@ -208,7 +215,7 @@ services:
       context: .
       dockerfile: ./webapp/Dockerfile
       target: development
-    command: /bin/sh -c "npm install && node scripts/fix-storybook-webpack.js && npm run storybook"
+    command: /bin/sh -c "/bin/sh /packages/refresh-copies.sh && npm install && node scripts/fix-storybook-webpack.js && npm run storybook"
     depends_on:
       packages:
         condition: service_completed_successfully
@@ -222,6 +229,7 @@ services:
       - ./packages/ui:/packages/ui
       - /packages/ui/node_modules
       - ./packages/branding:/packages/branding
+      - ./packages/refresh-copies.sh:/packages/refresh-copies.sh:ro
 
   ui:
     image: ghcr.io/ocelot-social-community/ocelot-social/ui:local-development
