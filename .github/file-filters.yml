@@ -36,6 +36,27 @@ maintenance: &maintenance
   # offers exactly the languages the webapp does, so ADDING a webapp locale breaks it here.
   - 'webapp/locales/**/*'
 
+# What can keep the development stack from coming up on a fresh checkout (test-quick-start.yml): the
+# compose files, the images, their dependencies and env templates, and the packages built at start.
+# Application sources are left to the tests of their own pipelines.
+quick-start: &quick-start
+  - '.github/actions/docker-hub-mirror/**'
+  - '.github/file-filters.yml'
+  - '.github/scripts/quick-start-check.sh'
+  - '.github/workflows/test-quick-start.yml'
+  - '.dockerignore'
+  - 'docker-compose.yml'
+  - 'docker-compose.override.yml'
+  - 'neo4j/**/*'
+  - 'minio/**/*'
+  - '{backend,webapp}/{Dockerfile,package.json,package-lock.json,.npmrc,.env.template}'
+  - '{backend,webapp}/scripts/**/*'
+  - 'webapp/nuxt.config.js'
+  - 'webapp/storybook/**/*'
+  - 'maintenance/{Dockerfile,package.json,package-lock.json,nuxt.config.ts}'
+  - 'packages/*.sh'
+  - 'packages/{branding,ui}/**/*'
+
 backend: &backend
   - '.github/actions/docker-hub-mirror/**'
   - '.github/workflows/test-backend.yml'
