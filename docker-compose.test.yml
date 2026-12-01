@@ -120,7 +120,7 @@ services:
   # The backend's own image is not used: the stub has no dependencies, only Node, which runs the
   # TypeScript file as it is.
   mapbox:
-    image: node:26.12.1-alpine
+    image: node:26.13.1-alpine
     working_dir: /stub
     command: node server.ts
     volumes:
