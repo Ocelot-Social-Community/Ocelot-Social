@@ -403,7 +403,7 @@ for (const { name, doc } of workflows) {
       const configFile = step.with?.['config-file']
       const heal = steps
         .slice(0, index)
-        .find((s) => typeof s?.run === 'string' && s.run.includes(HEAL_SCRIPT) && configFile && s.run.includes(configFile))
+        .find((s) => typeof s?.run === 'string' && s.run.includes(HEAL_SCRIPT) && configFile && s.run.split(/\s+/).includes(configFile))
       if (!heal) {
         fail(name, `job \`${jobId}\` runs release-please with ${configFile ?? 'no config-file'} but no earlier step runs ${HEAL_SCRIPT} with that config — one failed write of overflowing release notes would then block every later run`)
       } else if (heal['continue-on-error'] !== true) {

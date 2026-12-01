@@ -139,8 +139,22 @@ test('deletions and repeated SHAs in the history are skipped', async () => {
   const hasNotes = github.hasNotes
   github.hasNotes = async (ref) => (checked.push(ref), hasNotes(ref))
   await healReleaseNotes({ github, labels: [DEFAULT_LABEL] })
-  assert.deepEqual(checked, [NOTES, 'bare', 'good'])
+  assert.deepEqual(checked, [NOTES, 'bare', 'x', 'good'])
   assert.equal(github.heads[NOTES], 'good')
+})
+
+test("an entry's `before` is a candidate too — the entry that pushed it may be beyond the listed page", async () => {
+  const checked = []
+  const github = fakeRepo({
+    heads: { [NOTES]: 'bare' },
+    withNotes: ['good'],
+    activity: { [NOTES]: [{ activity_type: 'force_push', before: 'good', after: 'bare' }] },
+    pulls: [openPr()],
+  })
+  const hasNotes = github.hasNotes
+  github.hasNotes = async (ref) => (checked.push(ref), hasNotes(ref))
+  assert.deepEqual(await healReleaseNotes({ github, labels: [DEFAULT_LABEL] }), [{ branch: NOTES, status: 'restored', sha: 'good' }])
+  assert.deepEqual(checked, [NOTES, 'bare', 'good'])
 })
 
 test('no commit with the file in the history is an error that says what to do', async () => {

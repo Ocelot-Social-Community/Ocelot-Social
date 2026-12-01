@@ -127,17 +127,21 @@ export async function healReleaseNotes({ github, labels, log = () => {} }) {
 
     // Newest first. Any entry's `after` may be the one: a plain `push` is what the "Saving release
     // notes" commit looks like, but the creation of an earlier generation of the branch is just as
-    // good. A force-reset lists the same SHA as one entry's `after` and the next one's `before`, so
-    // each candidate is looked at once.
+    // good. Each entry's `before` is looked at right after its `after`: it is the state the branch
+    // left, and the activity listing is a single page, so the entry that pushed it may lie beyond
+    // that page. Within the page, a force-reset lists the same SHA as one entry's `before` and the
+    // next one's `after`, so each candidate is looked at once.
     const history = await github.refActivity(branch)
     const tried = new Set()
     let sha
-    for (const { after } of history) {
-      if (!after || NULL_SHA.test(after) || tried.has(after)) continue
-      tried.add(after)
-      if (await github.hasNotes(after)) {
-        sha = after
-        break
+    candidates: for (const { after, before } of history) {
+      for (const candidate of [after, before]) {
+        if (!candidate || NULL_SHA.test(candidate) || tried.has(candidate)) continue
+        tried.add(candidate)
+        if (await github.hasNotes(candidate)) {
+          sha = candidate
+          break candidates
+        }
       }
     }
     if (!sha) {
