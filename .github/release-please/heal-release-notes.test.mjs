@@ -166,6 +166,20 @@ test('no commit with the file in the history is an error that says what to do', 
   })
 })
 
+test('for a merged pull request, the error does not suggest a placeholder — the body becomes the release', async () => {
+  const github = fakeRepo({
+    heads: { [NOTES]: 'bare' },
+    activity: { [NOTES]: [{ after: 'bare' }] },
+    pulls: [openPr(), { number: 9, state: 'closed', merged: true, body: overflowBody() }],
+  })
+  await assert.rejects(healReleaseNotes({ github, labels: [DEFAULT_LABEL] }), (error) => {
+    assert.ok(error instanceof NotesLostError)
+    assert.match(error.message, /already merged.*complete release notes/s)
+    assert.doesNotMatch(error.message, /short placeholder so/)
+    return true
+  })
+})
+
 test('a linked branch that is not a release-please notes branch is never touched', async () => {
   // A changelog entry is free text from a commit subject and can carry the overflow sentence too.
   const lines = []

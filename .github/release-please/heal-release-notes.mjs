@@ -98,10 +98,16 @@ export async function healReleaseNotes({ github, labels, log = () => {} }) {
   // merged ones still labelled pending, which it tags and cuts a release from. A closed, unmerged
   // one is only read back when it carries the snooze label, which nothing here uses.
   const pulls = (await github.releasePullRequests(labels)).filter((pr) => pr.state === 'open' || pr.merged)
-  const branches = []
+  // Notes branch → whether a merged pull request links it: the way out when no copy of the notes is
+  // left depends on that.
+  const branches = new Map()
   for (const pr of pulls) {
     const branch = notesBranchOf(pr.body)
-    if (!branch || branches.includes(branch)) continue
+    if (!branch) continue
+    if (branches.has(branch)) {
+      if (pr.merged) branches.set(branch, true)
+      continue
+    }
     if (!NOTES_BRANCH.test(branch)) {
       log(`${branch}: not a release-please notes branch (\`release-please--…--release-notes\`) — left alone.`)
       continue
@@ -113,12 +119,12 @@ export async function healReleaseNotes({ github, labels, log = () => {} }) {
       log(`${branch}: linked from #${pr.number}, whose notes branch is ${head}${NOTES_SUFFIX} — left alone.`)
       continue
     }
-    branches.push(branch)
+    branches.set(branch, Boolean(pr.merged))
   }
-  if (branches.length === 0) log(`No release pull request labelled ${JSON.stringify(labels)} links overflowed notes.`)
+  if (branches.size === 0) log(`No release pull request labelled ${JSON.stringify(labels)} links overflowed notes.`)
 
   const results = []
-  for (const branch of branches) {
+  for (const [branch, merged] of branches) {
     if (await github.hasNotes(branch)) {
       log(`${branch}: ${RELEASE_NOTES_FILENAME} is present.`)
       results.push({ branch, status: 'intact' })
@@ -145,10 +151,18 @@ export async function healReleaseNotes({ github, labels, log = () => {} }) {
       }
     }
     if (!sha) {
+      // An open pull request's body is rewritten by the next run, so any text will do. A merged
+      // one's body is parsed into the release instead: text without release-please's markers and
+      // version headings makes it skip the pull request, and no release is cut at all.
+      const wayOut = merged
+        ? 'The pull request is already merged, so its body becomes the release: restore the file on that branch by hand, ' +
+          "or replace the body with the complete release notes in release-please's format (header, one section per " +
+          'released version, footer) — a placeholder would make release-please skip the release.'
+        : 'Restore the file on that branch by hand, or replace the pull request body with a short placeholder so ' +
+          'release-please regenerates it.'
       throw new NotesLostError(
         `${branch} has no ${RELEASE_NOTES_FILENAME}, and none of the ${tried.size} commits in its recent history has one either. ` +
-          'release-please cannot parse the release pull request without it. Restore the file on that branch by hand, ' +
-          'or replace the pull request body with a short placeholder so release-please regenerates it.',
+          `release-please cannot parse the release pull request without it. ${wayOut}`,
       )
     }
 
