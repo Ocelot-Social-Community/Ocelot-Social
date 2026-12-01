@@ -55,8 +55,9 @@
             </template>
           </os-button>
         </template>
+        <!-- Only where it would mute somebody: see muteSkip. -->
         <os-button
-          v-if="isModerator && !muting && !filterOpen"
+          v-if="isModerator && mutable && !muting && !filterOpen"
           data-test="call-participants-mute-all"
           variant="primary"
           appearance="outline"
@@ -398,19 +399,33 @@
           </template>
         </dropdown>
         <!--
-          Ticked: muted by "mute all"; whoever is not ticked is spared. Whoever is given the floor
-          is spared: their tick is free again once the floor is taken back.
+          Ticked: muted by "mute all"; whoever is not ticked is spared. A box only for whom "mute
+          all" could mute at all (see muteSkip); the others get a mark in its place that says why
+          not. It follows the room while choosing: given the floor, made a moderator or the
+          microphone switched off, the box goes at once; back again, it is as it was.
         -->
-        <input
-          v-if="muting"
-          type="checkbox"
-          class="call-participants__pick"
-          :checked="!spared.includes(person.userId)"
-          :disabled="busy || floor.includes(person.userId)"
-          :aria-label="$t('videoCall.participants.muteName', { name: person.name })"
-          :data-test="'mute-all-pick-' + person.userId"
-          @change="spare(person.userId, !$event.target.checked)"
-        />
+        <template v-if="muting">
+          <input
+            v-if="!muteSkip(person)"
+            type="checkbox"
+            class="call-participants__pick"
+            :checked="!spared.includes(person.userId)"
+            :disabled="busy"
+            :aria-label="$t('videoCall.participants.muteName', { name: person.name })"
+            :data-test="'mute-all-pick-' + person.userId"
+            @change="spare(person.userId, !$event.target.checked)"
+          />
+          <span
+            v-else
+            v-tooltip="$t('videoCall.participants.muteSkip.' + muteSkip(person))"
+            class="call-participants__pick call-participants__pick-none"
+            role="img"
+            :aria-label="$t('videoCall.participants.muteSkip.' + muteSkip(person))"
+            :data-test="'mute-all-skip-' + person.userId"
+          >
+            –
+          </span>
+        </template>
       </li>
       <li
         v-if="filtering && !shown.length"
@@ -659,7 +674,7 @@ export default {
           'moderator',
           this.icons.shield,
           this.$t('videoCall.participants.filterChip.moderator'),
-          (person) => this.moderation.everyone || this.isNamedModerator(person.userId),
+          (person) => this.moderates(person.userId),
         ),
         chip(
           'sharing',
@@ -697,14 +712,14 @@ export default {
           this.chosenChips.every((chip) => chip.matches(person)),
       )
     },
-    // How many "mute all" would mute: everybody not spared and not given the floor whose
-    // microphone is on.
+    // Whether "mute all" would mute anybody, as the room is now: else it is not offered.
+    mutable() {
+      return this.people.some((person) => !this.muteSkip(person))
+    },
+    // How many "mute all" would mute: whoever it could mute at all and is not spared.
     muteCount() {
       return this.people.filter(
-        (person) =>
-          person.micOn &&
-          !this.spared.includes(person.userId) &&
-          !this.floor.includes(person.userId),
+        (person) => !this.muteSkip(person) && !this.spared.includes(person.userId),
       ).length
     },
   },
@@ -779,6 +794,22 @@ export default {
     isNamedModerator(userId) {
       return this.moderation.moderators.includes(userId)
     },
+    // Named as a moderator, or everybody moderates.
+    moderates(userId) {
+      return this.moderation.everyone || this.isNamedModerator(userId)
+    },
+    // Why "mute all" could not mute somebody, or null if it could: oneself, whoever moderates
+    // and whoever has the floor are spared by the server as well; a microphone that is off has
+    // nothing to mute. The floor is the one being chosen with while choosing (see toggleFloor),
+    // the room's otherwise.
+    muteSkip(person) {
+      if (person.isMe) return 'self'
+      if (this.moderates(person.userId)) return 'moderator'
+      const floor = this.muting ? this.floor : this.moderation.speakers
+      if (floor.includes(person.userId)) return 'floor'
+      if (!person.micOn) return 'micOff'
+      return null
+    },
     hasFloor(userId) {
       return this.moderation.speakers.includes(userId)
     },
@@ -789,7 +820,7 @@ export default {
     badges(person) {
       const marks = [
         person.isMe && { key: 'you', text: this.$t('videoCall.you') },
-        (this.moderation.everyone || this.isNamedModerator(person.userId)) && {
+        this.moderates(person.userId) && {
           key: 'moderator',
           text: this.isNamedModerator(person.userId)
             ? this.$t('videoCall.participants.moderator')
@@ -1225,9 +1256,8 @@ export default {
       // What was sent counts, not what is ticked while it is on its way. Who has the floor is
       // not sent: the server spares whoever has it when the request arrives, as given and taken
       // at once (toggleFloor) — by this moderator or by another one meanwhile.
-      // Whether oneself is muted along with the others is the server's to say, too: given the
-      // floor meanwhile, one is spared. It tells one's own devices as it tells everybody else's,
-      // and the buttons follow (VideoCall: microphoneMuted, self).
+      // Nor is who moderates: the server spares them as they are when it arrives, oneself
+      // included.
       // Those spared only for having the floor are not named either: taken back meanwhile, the
       // server would spare them all the same.
       const done = await this.mutate(
@@ -1574,6 +1604,12 @@ export default {
 }
 .call-participants__pick {
   flex: 0 0 auto;
+}
+/* In place of a box nobody needs: as wide, so that the rows stay in line. */
+.call-participants__pick-none {
+  width: 1rem;
+  text-align: center;
+  color: var(--text-color-soft);
 }
 .call-participants__floor {
   flex: 0 0 auto;
