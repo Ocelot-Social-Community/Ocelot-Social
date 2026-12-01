@@ -754,6 +754,7 @@ const withDeadline = (request) => {
 }
 import { saveDevicePreference } from './devicePreferences'
 import { createAudioWatchdog } from './audioWatchdog'
+import { loadLiveKit } from './loadLiveKit'
 import { inertAround, takeFocus, trapFocus } from './dialogFocus'
 
 // How long a participant keeps the speaking treatment after LiveKit drops them
@@ -2735,7 +2736,7 @@ export default {
         if (!this.groupId) throw new Error('Missing group id')
         const payload = await this.takeJoinPayload(this.groupId)
 
-        const livekit = await import('livekit-client')
+        const livekit = await loadLiveKit()
         const {
           Room,
           RoomEvent,
@@ -3415,7 +3416,7 @@ export default {
       if (!groupId) return
       const promise = (async () => {
         // Loads the client library chunk as well, the other half of the wait.
-        await import('livekit-client')
+        await loadLiveKit()
         return this.fetchJoinPayload(groupId)
       })()
       // A failure here is not the user's business yet: connect() asks again
