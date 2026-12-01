@@ -467,13 +467,25 @@ function loadThemeFromStylesheets(
  * `assets.tokens` — the stylesheet that may only declare names of the framework. Checks it and folds it
  * into `assets.css`, as the last sheet, so that nothing after the build has to know about it.
  *
- * THROWS, unlike the other findings of this build: a brand that names this file asks for exactly this
- * check, and a file that cannot be read or parsed cannot be checked. Every declaration counts, whatever
+ * Without the field it only warns. With it, it THROWS, unlike the other findings of this build: a brand
+ * that names this file asks for exactly this check, and a file that cannot be read or parsed cannot be checked. Every declaration counts, whatever
  * its selector or at-rule: a name the framework does not know does nothing anywhere.
  */
-function foldTokenStylesheet(dir: string, id: string, config: BrandingConfig): void {
+function foldTokenStylesheet(
+  dir: string,
+  id: string,
+  config: BrandingConfig,
+  warnings: string[],
+): void {
   const rel = config.assets.tokens
   if (rel == null) {
+    // A warning, never an error: a brand is free to leave it out, but then nothing tells it when a
+    // token it sets is renamed or removed.
+    warnings.push(
+      `  ! ${id}: no assets.tokens — framework token overrides in a file of their own are checked ` +
+        `against the framework, so a renamed or removed token fails the build instead of doing ` +
+        `nothing (README: "Framework tokens in a file of their own")`,
+    )
     return
   }
   const fail = (reason: string): never => {
@@ -905,7 +917,7 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
   // First: from here on the token stylesheet is one of `assets.css` like any other.
-  foldTokenStylesheet(dir, id, config)
+  foldTokenStylesheet(dir, id, config, warnings)
   // Theme authored as CSS: the brand's stylesheets are the single source. Only the PWA colour is
   // lifted out of them into the config; the declarations themselves stay in the files.
   const declaredTokens = loadThemeFromStylesheets(dir, id, config, warnings)

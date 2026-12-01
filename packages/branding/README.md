@@ -55,8 +55,8 @@ typo, stops the build in place of going nowhere. The check uses the token list o
 and runs wherever the brand is built.
 
 `assets.css` stays free: variables of your own and those of third-party tools belong there, with any
-name. A brand without `assets.tokens` builds as before. The token file is loaded after the sheets of
-`assets.css`. It needs a release of this package that knows the field: with an older one a
+name. A brand without `assets.tokens` builds as before, with a warning that points to the field. The
+token file is loaded after the sheets of `assets.css`. It needs a release of this package that knows the field: with an older one a
 `brand.config.ts` that sets it does not build (unknown property), and a `brand.config.mjs` ignores it, so
 the file is not loaded.
 

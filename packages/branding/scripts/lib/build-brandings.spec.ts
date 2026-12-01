@@ -198,11 +198,13 @@ test('buildBrandArchive namespaces asset paths', async () => {
   assert.equal(config.logos.signupPath, '/branding/acme/assets/logo-squared.svg')
   // the referenced asset is bundled into the archive
   assert.ok(files.has('assets/logo-squared.svg'))
-  // The two warnings this fixture draws are about the icon slot it leaves empty and the SVG logo that
-  // cannot stand in as OG image — both pinned in their own blocks below, and orthogonal to the
+  // The warnings this fixture draws are about the icon slot and the token file it leaves out and the
+  // SVG logo that cannot stand in as OG image — all pinned in their own blocks, and orthogonal to the
   // namespacing this test is about.
   assert.deepEqual(
-    built.warnings.filter((w) => !w.includes('assets.icon') && !w.includes('ogImage')),
+    built.warnings.filter(
+      (w) => !w.includes('assets.icon') && !w.includes('ogImage') && !w.includes('assets.tokens'),
+    ),
     [],
   )
 })
@@ -219,7 +221,7 @@ test('buildBrandArchive leaves an external path alone whatever the case of its s
   assert.equal(config.logos.headerPath, 'HTTPS://cdn.example/logo.svg')
   assert.equal(config.metadata.ogImage, '/img/custom/logo-squared.png') // a data: logo stands in for nothing
   assert.deepEqual(
-    built.warnings.filter((w) => !w.includes('assets.icon')),
+    built.warnings.filter((w) => !w.includes('assets.icon') && !w.includes('assets.tokens')),
     [],
   )
 })
@@ -669,6 +671,14 @@ test('assets.css takes any name, with assets.tokens beside it or without', async
   })
 
   await assert.doesNotReject(buildBrandArchive(dir))
+})
+
+test('assets.tokens: a brand without it builds, with a warning that points to it', async () => {
+  const without = await buildBrandArchive(brandDir({ config: `export default (d) => d({})\n` }))
+  const withIt = await buildBrandArchive(tokensBrand(':root { --color-primary: red }'))
+
+  assert.match(without.warnings.join('\n'), /acme: no assets\.tokens — /)
+  assert.equal(withIt.warnings.join('\n').includes('assets.tokens'), false)
 })
 
 test('a stylesheet listed in assets.css that does not exist is reported', async () => {
