@@ -30,7 +30,7 @@
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/test-utils": "^4.4.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^10.8.1",
     "eslint-config-it4c": "^0.14.1",
