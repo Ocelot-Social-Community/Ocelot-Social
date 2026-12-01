@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "nanotar": "^0.3.0",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.34",
     "tslib": "^2.9.1"
   }
 }
