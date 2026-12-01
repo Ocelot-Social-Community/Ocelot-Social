@@ -2144,6 +2144,12 @@
       "muteForMe": "Mute for me",
       "muteMicrophone": "Mute microphone",
       "muteName": "Mute {name}",
+      "muteSkip": {
+        "floor": "Whoever has the floor is not muted",
+        "micOff": "Microphone already off",
+        "moderator": "Moderators are not muted",
+        "self": "You are not muted by this"
+      },
       "muteWhom": "Whom to mute?",
       "open": "Show the participants",
       "openProfile": "Open profile",

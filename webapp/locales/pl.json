@@ -2144,6 +2144,12 @@
       "muteForMe": "Wycisz dla mnie",
       "muteMicrophone": "Wycisz mikrofon",
       "muteName": "Wycisz: {name}",
+      "muteSkip": {
+        "floor": "Osoba z głosem nie jest wyciszana",
+        "micOff": "Mikrofon już wyłączony",
+        "moderator": "Moderatorzy nie są wyciszani",
+        "self": "To nie wycisza ciebie"
+      },
       "muteWhom": "Kogo wyciszyć?",
       "open": "Pokaż uczestników",
       "openProfile": "Otwórz profil",
