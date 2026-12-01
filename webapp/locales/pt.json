@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Videochamada de grupo",
     "dismissNotice": "Ocultar",
+    "dock": {
+      "back": "Voltar",
+      "restore": "Voltar à videochamada em {name}"
+    },
     "enableAudio": "Ativar som",
     "enterFullscreen": "Tela cheia",
     "errorBackToPrejoin": "Alterar configurações",

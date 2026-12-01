@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Videochiamata di gruppo",
     "dismissNotice": "Nascondi",
+    "dock": {
+      "back": "Torna",
+      "restore": "Torna alla videochiamata in {name}"
+    },
     "enableAudio": "Attiva audio",
     "enterFullscreen": "Schermo intero",
     "errorBackToPrejoin": "Modifica impostazioni",

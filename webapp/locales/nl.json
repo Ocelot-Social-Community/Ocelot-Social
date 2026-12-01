@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Groepsvideogesprek",
     "dismissNotice": "Verbergen",
+    "dock": {
+      "back": "Terug",
+      "restore": "Terug naar het videogesprek in {name}"
+    },
     "enableAudio": "Geluid inschakelen",
     "enterFullscreen": "Volledig scherm",
     "errorBackToPrejoin": "Instellingen wijzigen",

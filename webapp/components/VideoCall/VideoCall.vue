@@ -24,6 +24,64 @@
       @mouseleave="pointerOnParked = false"
       @transitionend.self="measureStage"
     >
+      <!--
+        On a phone the minimized call is this bar below the page's header: the page beneath stays
+        usable, a tap on the bar brings the call back. Everything else of the call is kept mounted
+        but out of sight (video-call--docked): the tiles hold the <audio> elements the call is
+        heard through, and their hidden <video> elements let LiveKit's adaptive stream pause the
+        pictures nobody sees.
+      -->
+      <div v-if="docked" class="video-call__dock" data-test="video-call-dock">
+        <button
+          type="button"
+          class="video-call__dock-info"
+          data-test="video-call-dock-info"
+          :aria-label="dockRestoreLabel"
+          @click="toggleMinimize"
+        >
+          <span class="video-call__dock-live" aria-hidden="true" />
+          <span class="video-call__dock-title">{{ titleLabel }}</span>
+          <span v-if="uniqueParticipantCount" class="video-call__dock-count" aria-hidden="true">
+            {{ uniqueParticipantCount }}
+          </span>
+          <span
+            v-if="hasNotices"
+            class="video-call__dock-notices"
+            data-test="video-call-dock-notices"
+            aria-hidden="true"
+          >
+            <os-icon :icon="icons.warning" />
+          </span>
+        </button>
+        <os-button
+          data-test="video-call-dock-mic"
+          :variant="micEnabled ? 'default' : 'danger'"
+          appearance="outline"
+          size="sm"
+          circle
+          :aria-label="micAction"
+          :loading="devicesStarting.audioinput > 0"
+          @click="toggleMic"
+        >
+          <template #icon>
+            <os-icon :icon="micEnabled ? icons.microphone : icons.microphoneSlash" />
+          </template>
+        </os-button>
+        <os-button
+          data-test="video-call-dock-back"
+          variant="primary"
+          appearance="filled"
+          size="sm"
+          :aria-label="dockRestoreLabel"
+          @click="toggleMinimize"
+        >
+          <template #icon>
+            <os-icon :icon="icons.expand" />
+          </template>
+          {{ $t('videoCall.dock.back') }}
+        </os-button>
+      </div>
+
       <room-header
         class="video-call__header"
         compact
@@ -78,8 +136,9 @@
             </template>
           </os-button>
           <os-button
-            v-if="canMinimize && phase === 'in-call'"
+            v-if="phase === 'in-call'"
             v-tooltip="minimizeLabel"
+            data-test="video-call-minimize"
             variant="primary"
             appearance="outline"
             size="sm"
@@ -1066,8 +1125,9 @@ export default {
     showChatSidebar() {
       // Embedded in the maximized call view. In the minimized/parked state the
       // chat continues to live in the chat-modul (layouts/default.vue). On a
-      // phone the call is always maximized and the chat takes the place below
-      // a single small tile (see mobileChatOpen).
+      // phone the chat takes the place below a single small tile (see
+      // mobileChatOpen); docked, it stays there out of sight, open again as the
+      // call comes back.
       return (
         this.phase === 'in-call' &&
         (this.chatOpenForThisCall || this.participantsOpen) &&
@@ -1319,16 +1379,13 @@ export default {
       if (!this.groupId || !this.groupSlug) return null
       return { name: 'groups-id-slug', params: { id: this.groupId, slug: this.groupSlug } }
     },
-    canMinimize() {
-      return !this.isMobile
-    },
     isPreJoinModal() {
       return this.phase === 'prejoin'
     },
     isMaximized() {
       // During prejoin we render as a centered modal — not maximized.
       if (this.isPreJoinModal) return false
-      return this.isMobile || !this.minimized || this.phase !== 'in-call'
+      return !this.minimized || this.phase !== 'in-call'
     },
     // On a phone, and in fullscreen, the maximized call fills the screen: its header and
     // control bar lie on the videos, see-through, and move out of the way by themselves —
@@ -1358,6 +1415,7 @@ export default {
     // What the page's header and footer do meanwhile (layouts/default.vue). In fullscreen
     // they stay away, also with the chat open on a phone: the call is all there is.
     pageBars() {
+      if (this.docked) return 'docked'
       if (this.inFullscreen) return 'hidden'
       if (this.barsOverlay) return this.barsHidden ? 'hidden' : 'overlay'
       if (this.barsManual) return this.barsCollapsed ? 'collapsed' : 'manual'
@@ -1376,6 +1434,7 @@ export default {
     },
     modeClass() {
       if (this.isPreJoinModal) return 'video-call--modal'
+      if (this.docked) return 'video-call--docked'
       return this.isMaximized ? 'video-call--maximized' : 'video-call--minimized'
     },
     onCallRoute() {
@@ -1383,9 +1442,19 @@ export default {
     },
     parked() {
       // The call sits in the corner as a small window: during an active call —
-      // not during the prejoin modal — and never on a phone, where the call is
-      // always maximized.
+      // not during the prejoin modal — and not on a phone, where the minimized
+      // call is a bar below the page's header instead (see docked).
       return this.phase === 'in-call' && this.minimized && !this.isMobile
+    },
+    // On a phone the minimized call shrinks to a bar below the page's header: a corner
+    // window would take too much of the small screen and lie on the page's own buttons.
+    docked() {
+      return this.phase === 'in-call' && this.minimized && this.isMobile
+    },
+    dockRestoreLabel() {
+      return this.$t('videoCall.dock.restore', {
+        name: this.groupName || this.$t('videoCall.title'),
+      })
     },
     hasNotices() {
       return !!(
@@ -2028,13 +2097,14 @@ export default {
     },
     openParticipants() {
       this.setParticipantsOpen(true)
-      // In the parked window there is no sidebar: the list needs the call maximized.
-      if (this.minimized && !this.isMobile) this.toggleMinimize()
+      // In the parked window and the bar on a phone there is no sidebar: the list needs the call
+      // maximized.
+      if (this.minimized) this.toggleMinimize()
     },
     // Shows that person large, as a click on their tile does — in the call brought up from the
     // corner, where it was parked.
     spotlightPerson(userId) {
-      if (this.minimized && !this.isMobile) this.toggleMinimize()
+      if (this.minimized) this.toggleMinimize()
       // On a phone the open list keeps the stage to one tile, the one speaking: closed, the
       // person shows.
       if (this.isMobile && this.participantsShown) this.closeInCallChat()
@@ -4293,6 +4363,112 @@ export default {
   /*  the rounded tile inside showed the window's square corner behind it. */
   border-radius: var(--border-radius-base);
   overflow: hidden;
+}
+
+.video-call--docked {
+  /*  The bar of the minimized call on a phone: right below the page's header, following it */
+  /*  as it moves away on scrolling. The page leaves it room (layouts/default.vue, */
+  /*  --call-dock-height). Below the page chrome, so the header's menus open over it. */
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  height: var(--call-dock-height);
+  z-index: var(--z-index-call-maximized);
+  box-shadow: var(--box-shadow-base);
+  background: var(--window-bar-background);
+  /*  The page header slides away and back in 0.3s (HeaderMenu): the bar keeps pace. */
+  transition: top 0.3s ease;
+}
+
+/*  The rest of the call stays mounted, out of sight: the tiles play its audio. */
+.video-call--docked > :not(.video-call__dock) {
+  display: none;
+}
+
+.video-call__dock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xx-small);
+  height: 100%;
+  padding: 0 var(--space-x-small);
+  box-sizing: border-box;
+}
+
+.video-call__dock-info {
+  flex: 1;
+  min-width: 0;
+  /*  The whole bar is the target that brings the call back, as high as a finger needs. */
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xx-small);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/*  Says at a glance that the call is still on. */
+.video-call__dock-live {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--border-radius-rounded);
+  background: var(--color-success);
+  animation: video-call-dock-live 2s ease-in-out infinite;
+}
+
+@keyframes video-call-dock-live {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.video-call__dock-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--font-weight-bold);
+}
+
+.video-call__dock-count {
+  flex: none;
+  background: var(--color-primary);
+  color: var(--color-primary-inverse);
+  padding: 2px var(--space-x-small);
+  border-radius: var(--border-radius-rounded);
+  font-size: var(--font-size-small);
+  min-width: 28px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.video-call__dock-notices {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--border-radius-rounded);
+  font-size: 12px;
+  color: var(--color-warning-contrast);
+  background: var(--color-warning);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-call--docked {
+    transition: none;
+  }
+
+  .video-call__dock-live {
+    animation: none;
+  }
 }
 
 .video-call--modal {

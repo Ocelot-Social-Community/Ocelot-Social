@@ -340,6 +340,11 @@ describe('videoCall store', () => {
         expect(state.pageBars).toBe('collapsed')
       })
 
+      it('knows the bar the minimized call shrinks to on a phone', () => {
+        mutations.SET_PAGE_BARS(state, 'docked')
+        expect(state.pageBars).toBe('docked')
+      })
+
       it('falls back to normal for anything else', () => {
         state.pageBars = 'hidden'
         mutations.SET_PAGE_BARS(state, 'sideways')

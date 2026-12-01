@@ -1,0 +1,58 @@
+import Vuex from 'vuex'
+import { storiesOf } from '@storybook/vue'
+import VideoCall from '~/components/VideoCall/VideoCall.vue'
+import StoryRouter from '~/storybook/storyRouter'
+import helpers from '~/storybook/helpers'
+import * as videoCall from '~/store/videoCall'
+import * as chat from '~/store/chat'
+
+helpers.init()
+
+// The call's own store, as the app has it: the shared story store has no videoCall or chat.
+const callStore = () => {
+  const store = new Vuex.Store({
+    modules: {
+      videoCall: { namespaced: true, ...videoCall },
+      chat: { namespaced: true, ...chat },
+      auth: {
+        namespaced: true,
+        getters: { user: () => ({ id: 'u1', name: 'Peter Lustig' }) },
+      },
+    },
+  })
+  // Without a group id the call asks no server for a token: the story stays offline.
+  store.commit('videoCall/OPEN', { groupId: null, groupName: 'Yoga Practice' })
+  store.commit('videoCall/SET_MINIMIZED', true)
+  return store
+}
+
+// A page as a phone shows it: the page header, the bar of the minimized call right below it, and
+// the page beneath, moved down by the bar (layouts/default.vue, --call-dock-height). The call is
+// taken past joining straight into the call; with no room there are no tiles, which the bar does
+// not show anyway. See VideoCall.visual.spec.js.
+const dockedCall = (data = {}) => ({
+  components: { VideoCall },
+  store: callStore(),
+  mounted() {
+    Object.assign(this.$refs.call, { phase: 'in-call', ...data })
+  },
+  template: `
+    <div style="--header-height: 56px; --call-dock-height: 48px">
+      <div
+        style="position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 2600;
+          background: var(--color-header-background); box-shadow: var(--box-shadow-base)"
+      />
+      <main style="padding: calc(56px + 48px + 16px) 16px 16px">
+        <h2>A post on the page beneath</h2>
+        <p>The page stays in reach while the call goes on: it starts below the call's bar.</p>
+      </main>
+      <video-call ref="call" />
+    </div>`,
+})
+
+storiesOf('VideoCall', module)
+  .addDecorator(StoryRouter())
+  .add('docked on a phone', () => dockedCall())
+  .add('docked on a phone, muted, with a notice', () =>
+    dockedCall({ micEnabled: false, audioBlocked: true }),
+  )
