@@ -37,6 +37,29 @@ The archive is a **library of bucket instances** (`manifest.json` + sparse `frag
 
 **i18n overrides** can be authored inline (`locales: { de: { … } }` in the config) or, more conveniently, as conventional JSON files in the brand dir: `locales/<code>.json` (whole locale) and/or `locales/<code>/<feature>.json` (modular — a locale split into per‑feature namespace files so a feature owns its slice). The build deep‑merges them all into `locales` (file wins per leaf). Either way the runtime is identical — the modular split is authoring‑only, not runtime tree‑shaking.
 
+### Framework tokens in a file of their own
+
+Optional. Overrides of framework tokens can go into one stylesheet named by `assets.tokens`:
+
+```ts
+assets: {
+  tokens: 'assets/css/tokens.css', // framework tokens only, checked
+  css: ['assets/css/theme.css'], // anything, not checked
+}
+```
+
+Every `--custom-property` declared in that file, under whatever selector or at-rule, must be a framework
+token (`FRAMEWORK_TOKENS`). Otherwise the build fails and names the unknown ones, as it does when the
+file is missing, lies outside `assets/` or is no CSS. So a token that Ocelot renamed or removed, or a
+typo, stops the build in place of going nowhere. The check uses the token list of the installed package
+and runs wherever the brand is built.
+
+`assets.css` stays free: variables of your own and those of third-party tools belong there, with any
+name. A brand without `assets.tokens` builds as before, with a warning that points to the field. The
+token file is loaded after the sheets of `assets.css`. It needs a release of this package that knows the field: with an older one a
+`brand.config.ts` that sets it does not build (unknown property), and a `brand.config.mjs` ignores it, so
+the file is not loaded.
+
 ### Several brands in one repo
 
 A brand repo keeps its brands under `brandings/<name>/`, one folder each, and may hold several — for
@@ -57,7 +80,7 @@ The branding config is split into six **buckets**. Every leaf of the config exce
 
 | Bucket       | Owns                                                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`      | The look: `theme` (colours, fonts), `donation`, `map`, the login and registration layouts, `assets.css`                         |
+| `theme`      | The look: `theme` (colours, fonts), `donation`, `map`, the login and registration layouts, `assets.css`, `assets.tokens`        |
 | `identity`   | Who the instance is: `metadata` (names, organisation, jurisdiction), `about`                                                    |
 | `logos`      | The marks: `logos`, `assets.favicon`, `assets.icon`, `assets.iconSizes` (the sizes stay with their icon)                        |
 | `legal`      | Static and legal content: `termsAndConditions`, `assets.html`, `links.pages`                                                    |

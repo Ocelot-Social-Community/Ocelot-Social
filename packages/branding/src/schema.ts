@@ -358,6 +358,13 @@ export interface BrandingConfig {
      * brand ships custom rules. Declare anything that has a theme token as a `:root` property: those
      * re-theme the webapp AND packages/ui at once, and rules here can read them back via var(--…). */
     css: string[]
+    /** One stylesheet for overrides of framework tokens only, e.g. 'assets/css/tokens.css'. Optional.
+     * Every `--custom-property` it declares must be a name in FRAMEWORK_TOKENS, or the brand build
+     * fails: a token the framework renamed, removed or never had would otherwise go nowhere without a
+     * word. Variables of the brand's own, or of a third-party tool, belong under `css`, which takes any
+     * name. For the build only: it checks the file, appends it to `css` (loaded last) and packs `null`.
+     */
+    tokens: string | null
     /** Static-page HTML per page per locale code, e.g. `html.imprint.de = 'html/de/imprint.html'`.
      * Loaded at runtime by the InternalPage view (replaces the build-bundled html i18n). */
     html: Partial<Record<LinkPageKey, Record<string, string>>>

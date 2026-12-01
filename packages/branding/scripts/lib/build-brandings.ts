@@ -5,7 +5,7 @@
 // serverMiddleware, branding plugin, backend bootstrap, maintenance) read the manifest and COMPOSE the
 // effective config (discover.composeArchive).
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, join, posix, resolve } from 'node:path'
 
 import postcss from 'postcss'
 
@@ -464,6 +464,72 @@ function loadThemeFromStylesheets(
 }
 
 /**
+ * `assets.tokens` — the stylesheet that may only declare names of the framework. Checks it and folds it
+ * into `assets.css`, as the last sheet, so that nothing after the build has to know about it.
+ *
+ * Without the field it only warns. With it, it THROWS, unlike the other findings of this build: a brand
+ * that names this file asks for exactly this check, and a file that cannot be read or parsed cannot be checked. Every declaration counts, whatever
+ * its selector or at-rule: a name the framework does not know does nothing anywhere.
+ */
+function foldTokenStylesheet(
+  dir: string,
+  id: string,
+  config: BrandingConfig,
+  warnings: string[],
+): void {
+  const rel = config.assets.tokens
+  if (rel == null) {
+    // A warning, never an error: a brand is free to leave it out, but then nothing tells it when a
+    // token it sets is renamed or removed.
+    warnings.push(
+      `  ! ${id}: no assets.tokens — framework token overrides in a file of their own are checked ` +
+        `against the framework, so a renamed or removed token fails the build instead of doing ` +
+        `nothing (README: "Framework tokens in a file of their own")`,
+    )
+    return
+  }
+  const fail = (reason: string): never => {
+    throw new Error(`${id}: assets.tokens '${rel}' ${reason}`)
+  }
+  // Only what lies under assets/ is packed, and only what is packed gets its `:root` raised. Asked of
+  // the normalized path: `assets/../tokens.css` starts like one that does and is none.
+  const path = posix.normalize(rel)
+  if (!path.startsWith('assets/')) {
+    fail('must be a file under assets/')
+  }
+  // The webapp serves a stylesheet by its extension: under any other the browser does not apply it.
+  if (!path.toLowerCase().endsWith('.css')) {
+    fail('must be a .css file')
+  }
+  const file = join(dir, path)
+  if (!existsSync(file)) {
+    fail('does not exist')
+  }
+  const unknown = new Set<string>()
+  try {
+    postcss.parse(readFileSync(file, 'utf8')).walkDecls(/^--/, (decl) => {
+      if (!Object.hasOwn(FRAMEWORK_TOKENS, decl.prop.slice(2))) {
+        unknown.add(decl.prop)
+      }
+    })
+  } catch (err) {
+    fail(`is not parseable CSS — ${(err as Error).message}`)
+  }
+  if (unknown.size) {
+    fail(
+      `declares names that are no framework token: ${[...unknown].join(', ')}. Renamed or removed ` +
+        `tokens are named in the release notes; variables of your own belong in a stylesheet listed ` +
+        `in assets.css.`,
+    )
+  }
+  config.assets.css = [
+    ...config.assets.css.filter((sheet) => posix.normalize(sheet) !== path),
+    path,
+  ]
+  config.assets.tokens = null
+}
+
+/**
  * `:root` → `:root:root` in a packed stylesheet — see loadThemeFromStylesheets for why.
  *
  * Rewrites SELECTORS, which is why it parses rather than replaces text: to a regex a `}` inside a
@@ -850,6 +916,8 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
+  // First: from here on the token stylesheet is one of `assets.css` like any other.
+  foldTokenStylesheet(dir, id, config, warnings)
   // Theme authored as CSS: the brand's stylesheets are the single source. Only the PWA colour is
   // lifted out of them into the config; the declarations themselves stay in the files.
   const declaredTokens = loadThemeFromStylesheets(dir, id, config, warnings)
