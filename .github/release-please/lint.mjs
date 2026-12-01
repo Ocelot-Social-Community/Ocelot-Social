@@ -395,17 +395,27 @@ for (const a of labelSets) {
 //    nothing to heal. Neither mistake turns anything red until the next failed notes write, which
 //    is exactly the situation the heal exists for.
 const HEAL_SCRIPT = 'release-please/heal-release-notes.mjs'
+// Whether a step runs the heal for `configFile`: its whole `run` is `node <heal script> <config>`,
+// each argument bare or quoted as one word. A command that merely mentions both paths (an `echo`,
+// a comment, a second command) is not a heal.
+function runsHealFor(step, configFile) {
+  if (typeof step?.run !== 'string' || !configFile) return false
+  const args = step.run.trim().split(/\s+/).map((arg) => arg.replace(/^(['"])(.*)\1$/, '$2'))
+  return args.length === 3 && args[0] === 'node' && (args[1] === `.github/${HEAL_SCRIPT}` || args[1] === `./.github/${HEAL_SCRIPT}`) && args[2] === configFile
+}
 for (const { name, doc } of workflows) {
   for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
     const steps = job?.steps ?? []
     steps.forEach((step, index) => {
       if (typeof step?.uses !== 'string' || !step.uses.startsWith('googleapis/release-please-action@')) return
       const configFile = step.with?.['config-file']
-      const heal = steps
-        .slice(0, index)
-        .find((s) => typeof s?.run === 'string' && s.run.includes(HEAL_SCRIPT) && configFile && s.run.split(/\s+/).includes(configFile))
+      const heal = steps.slice(0, index).find((s) => runsHealFor(s, configFile))
       if (!heal) {
-        fail(name, `job \`${jobId}\` runs release-please with ${configFile ?? 'no config-file'} but no earlier step runs ${HEAL_SCRIPT} with that config — one failed write of overflowing release notes would then block every later run`)
+        fail(name, `job \`${jobId}\` runs release-please with ${configFile ?? 'no config-file'} but no earlier step runs \`node .github/${HEAL_SCRIPT} <config>\` with that config — one failed write of overflowing release notes would then block every later run`)
+      } else if (heal.if !== step.if) {
+        // Same condition, same verdict: the heal then runs whenever release-please does. Comparing
+        // the expressions is stricter than needed, but evaluating them is not something a lint can do.
+        fail(name, `job \`${jobId}\` runs ${HEAL_SCRIPT} under \`if: ${heal.if ?? '(none)'}\` but release-please under \`if: ${step.if ?? '(none)'}\` — release-please could then run without the heal`)
       } else if (heal['continue-on-error'] !== true) {
         // The heal must never be what stops a release: a transient API failure in it would then
         // block runs that needed no healing at all, which is the failure it exists to remove.
