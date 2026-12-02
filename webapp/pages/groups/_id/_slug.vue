@@ -521,19 +521,14 @@ export default {
       return Boolean(this.group?.id) && this.canInGroup('group.read', this.group)
     },
     isAllowedSeeingGroupMembers() {
-      // One right instead of the visibility/showMembers/membership cascade this used to be.
-      if (this.canInGroup('group.members.read', this.group)) return true
-      if (!this.group) return false
-      if (this.group.visibility === 'public') return true
-      if (['closed', 'hidden'].includes(this.group.visibility) && this.isGroupMemberNonePending)
-        return true
-      // non-members can see the member list of a closed group when the owner enabled showMembers
-      if (this.group.visibility === 'closed' && this.group.showMembers === true) return true
-      return false
+      // The right alone, no fallback on the visibility or the membership: without it the
+      // backend answers neither the member list nor the count (null), whatever the group is.
+      return this.canInGroup('group.members.read', this.group)
     },
     membersListSubtitle() {
       if (!this.group || !this.isGroupMemberNonePending) return null
-      if (this.group.visibility === 'public' || this.group.showMembers === true) {
+      // A public group may keep its member list to itself too, so the visibility says nothing.
+      if (this.group.showMembers === true) {
         return this.$t('group.membersListVisibleToNonMembers')
       }
       return this.$t('group.membersListNotVisibleToNonMembers')
