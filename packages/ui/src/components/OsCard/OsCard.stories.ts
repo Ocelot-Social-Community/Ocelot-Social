@@ -76,14 +76,14 @@ export const SimpleWrapper: Story = {
       <div data-testid="simple-wrapper" class="flex flex-col gap-4" style="max-width: 400px">
         <OsCard>
           <h3 style="margin: 0 0 8px; font-weight: 600">Card Title</h3>
-          <p style="margin: 0; color: #666">Some card content goes here. Cards provide a contained surface for related information.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">Some card content goes here. Cards provide a contained surface for related information.</p>
         </OsCard>
         <OsCard>
           <p style="margin: 0">A minimal card with just text.</p>
         </OsCard>
         <OsCard>
           <h3 style="margin: 0 0 8px; font-weight: 600">Another Card</h3>
-          <p style="margin: 0; color: #666">Cards stack naturally in a flex column layout.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">Cards stack naturally in a flex column layout.</p>
         </OsCard>
       </div>
     `,
@@ -110,11 +110,11 @@ export const Highlight: Story = {
       <div data-testid="highlight" class="flex flex-col gap-4" style="max-width: 400px">
         <OsCard :highlight="true">
           <h3 style="margin: 0 0 8px; font-weight: 600">Pinned Post</h3>
-          <p style="margin: 0; color: #666">This card is highlighted with a colored border, used for pinned or featured content.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">This card is highlighted with a colored border, used for pinned or featured content.</p>
         </OsCard>
         <OsCard>
           <h3 style="margin: 0 0 8px; font-weight: 600">Normal Post</h3>
-          <p style="margin: 0; color: #666">This card has no highlight for comparison.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">This card has no highlight for comparison.</p>
         </OsCard>
       </div>
     `,
@@ -138,7 +138,7 @@ export const HeroImage: Story = {
             />
           </template>
           <h3 style="margin: 0 0 8px; font-weight: 600">Pinned Post with Image</h3>
-          <p style="margin: 0; color: #666">Combines hero image, highlight border, and article semantics.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">Combines hero image, highlight border, and article semantics.</p>
         </OsCard>
         <OsCard>
           <template #heroImage>
@@ -149,11 +149,11 @@ export const HeroImage: Story = {
             />
           </template>
           <h3 style="margin: 0 0 8px; font-weight: 600">Post with Hero Image</h3>
-          <p style="margin: 0; color: #666">The image spans the full card width. Content below has its own padding.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">The image spans the full card width. Content below has its own padding.</p>
         </OsCard>
         <OsCard>
           <h3 style="margin: 0 0 8px; font-weight: 600">Card without Image</h3>
-          <p style="margin: 0; color: #666">A regular card for comparison.</p>
+          <p style="margin: 0; color: light-dark(#666, #b1abba)">A regular card for comparison.</p>
         </OsCard>
       </div>
     `,

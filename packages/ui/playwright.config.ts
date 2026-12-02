@@ -41,6 +41,17 @@ export default defineConfig({
         launchOptions: { args: ['--disable-gpu'] },
       },
     },
+    // The same tests in the dark theme. Storybook's tokens follow the browser's colour scheme
+    // (.storybook/storybook.css), so emulating it is all it takes; the baselines are the
+    // project's own, in __screenshots__/chromium-dark/.
+    {
+      name: 'chromium-dark',
+      use: {
+        ...devices['Desktop Chrome'],
+        colorScheme: 'dark',
+        launchOptions: { args: ['--disable-gpu'] },
+      },
+    },
   ],
 
   /* Run Storybook before starting the tests */

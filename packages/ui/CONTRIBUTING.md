@@ -118,6 +118,15 @@ The guard is a safety net, not a full CSS parser — review still has to catch w
 - **Not recognised:** any other named colour (`background: red`), and literals built at runtime
   (string concatenation, values from props).
 
+### Visual tests in light and dark
+
+The visual tests (`*.visual.spec.ts`) run twice: as `chromium` in the light theme and as
+`chromium-dark` in the dark one, each with its own reference images in `__screenshots__/`.
+`npm run test:visual:docker` renders both as CI does. In Storybook the toolbar switches the theme.
+
+The dark values of Storybook's tokens are in `.storybook/storybook.css`. A story takes its own
+colours from tokens or from `light-dark()`, so that it is readable in both themes.
+
 ### Vue 2/3 Compatibility
 
 Always import from `vue-demi`, not `vue`:

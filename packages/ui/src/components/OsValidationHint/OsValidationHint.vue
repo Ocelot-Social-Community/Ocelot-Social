@@ -69,7 +69,8 @@
         const badgeStyle =
           props.variant === 'warning'
             ? ({
-                '--color-default': 'var(--color-warning)',
+                // filled surface under the contrast colour: darker than --color-warning in dark themes
+                '--color-default': 'var(--color-warning-fill,var(--color-warning))',
                 '--color-default-contrast': 'var(--color-warning-contrast)',
               } as Record<string, string>)
             : undefined
