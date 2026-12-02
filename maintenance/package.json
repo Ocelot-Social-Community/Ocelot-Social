@@ -16,7 +16,7 @@
     "brand:reset": "node tools/brand.mjs --reset"
   },
   "dependencies": {
-    "@nuxtjs/i18n": "^10.6.0",
+    "@nuxtjs/i18n": "^10.7.0",
     "@ocelot-social/ui": "file:../packages/ui",
     "clsx": "^2.1.1",
     "floating-vue": "^5.4.0",
