@@ -10,22 +10,27 @@
         'disabled-content': group.disabled,
       }"
     >
-      <h2 class="title hyphenate-text">{{ group.name }}</h2>
-      <div class="slug-location">
-        <!-- group slug -->
-        <div>
-          <p class="ds-text ds-text-soft">
-            {{ `&${group.slug}` }}
-          </p>
+      <header class="header">
+        <avatar-image :profile="group" class="header__avatar" />
+        <div class="header__text">
+          <h2 class="title hyphenate-text">{{ group.name }}</h2>
+          <div class="slug-location">
+            <!-- group slug -->
+            <div>
+              <p class="ds-text ds-text-soft">
+                {{ `&${group.slug}` }}
+              </p>
+            </div>
+            <!-- group location -->
+            <div class="location-item">
+              <p class="ds-text ds-text-soft" v-if="group && group.location">
+                <os-icon :icon="icons.mapMarker" />
+                {{ group && group.location ? group.location.name : '' }}
+              </p>
+            </div>
+          </div>
         </div>
-        <!-- group location -->
-        <div class="location-item">
-          <p class="ds-text ds-text-soft" v-if="group && group.location">
-            <os-icon :icon="icons.mapMarker" />
-            {{ group && group.location ? group.location.name : '' }}
-          </p>
-        </div>
-      </div>
+      </header>
       <!-- TODO: replace editor content with tiptap render view -->
       <!-- eslint-disable-next-line vue/no-v-html -->
       <div class="content hyphenate-text" v-html="descriptionExcerpt" />
@@ -84,6 +89,7 @@
 import { OsBadge, OsCard, OsIcon } from '@ocelot-social/ui'
 import { branding } from '@ocelot-social/branding'
 import { iconRegistry } from '~/utils/iconRegistry'
+import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import Category from '~/components/Category'
 import GroupContentMenu from '~/components/ContentMenu/GroupContentMenu'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
@@ -93,6 +99,7 @@ export default {
   name: 'GroupTeaser',
   mixins: [GetCategories, groupRights],
   components: {
+    AvatarImage,
     Category,
     GroupContentMenu,
     OsBadge,
@@ -181,16 +188,31 @@ export default {
   flex-direction: column;
   height: 100%;
 
-  > .title {
-    font-size: 32px;
-  }
-
-  > .slug-location {
+  > .header {
     display: flex;
+    align-items: center;
+    gap: var(--space-small);
     margin-bottom: var(--space-small);
 
-    > .location-item {
-      margin-left: var(--space-small);
+    > .header__avatar {
+      flex-shrink: 0;
+    }
+
+    > .header__text {
+      /* lets long names wrap (hyphenate-text) instead of pushing the card wider */
+      min-width: 0;
+
+      > .title {
+        font-size: 32px;
+      }
+
+      > .slug-location {
+        display: flex;
+
+        > .location-item {
+          margin-left: var(--space-small);
+        }
+      }
     }
   }
 
