@@ -97,6 +97,48 @@ describe('GroupAvatarPopover', () => {
     })
   })
 
+  // The backend answers null for a count the viewer may not see.
+  describe('statistics', () => {
+    const counts = (membersCount, postsCount) => {
+      const wrapper = Wrapper({ groupData: { ...group, membersCount, postsCount } })
+      return {
+        members: wrapper.queryByText('group.membersCount'),
+        posts: wrapper.queryByText('common.post'),
+        list: wrapper.container.querySelector('.statistics'),
+        text: wrapper.container.textContent,
+      }
+    }
+
+    it('leaves out both counts and the list when both are null', () => {
+      const { members, posts, list, text } = counts(null, null)
+      expect(members).toBeNull()
+      expect(posts).toBeNull()
+      expect(list).toBeNull()
+      expect(text).not.toContain('null')
+    })
+
+    it('shows the posts when only the members are hidden', () => {
+      const { members, posts, text } = counts(null, 4)
+      expect(members).toBeNull()
+      expect(posts).not.toBeNull()
+      expect(text).not.toContain('null')
+    })
+
+    it('shows the members when only the posts are hidden', () => {
+      const { members, posts, text } = counts(12, null)
+      expect(members).not.toBeNull()
+      expect(posts).toBeNull()
+      expect(text).not.toContain('null')
+    })
+
+    it('still shows a count of 0', () => {
+      const { members, posts, list } = counts(0, 0)
+      expect(members).not.toBeNull()
+      expect(posts).not.toBeNull()
+      expect(list.querySelectorAll('.os-number-count')).toHaveLength(2)
+    })
+  })
+
   it('shows the group name and slug', () => {
     const wrapper = Wrapper()
     expect(wrapper.getByText('Journalism Collective')).toBeTruthy()

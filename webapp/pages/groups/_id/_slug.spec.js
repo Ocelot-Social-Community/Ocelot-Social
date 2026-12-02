@@ -192,6 +192,7 @@ describe('GroupProfileSlug', () => {
       location: null,
       isMutedByMe: false,
       membersCount: 4,
+      showMembers: true,
       // ...groupRights('usual'),
     }
     schoolForCitizens = {
@@ -435,6 +436,11 @@ describe('GroupProfileSlug', () => {
               group: {
                 ...yogaPractice,
                 ...groupRights('pending'),
+                // inherited from the non-member role of a public group
+                myGroupPermissions: [
+                  ...groupRights('pending').myGroupPermissions,
+                  'group.members.read',
+                ],
               },
             }
           })
@@ -1129,6 +1135,39 @@ describe('GroupProfileSlug', () => {
         mockError,
       )
       consoleSpy.mockRestore()
+    })
+  })
+
+  // The right alone decides: without group.members.read the backend answers null for the count,
+  // whatever the visibility of the group or the membership of the viewer.
+  describe('the member list follows group.members.read', () => {
+    const renderGroup = (group) => Wrapper(() => ({ group: { ...group, membersCount: null } }))
+
+    it.each([
+      ['a non-member of a public group', () => yogaPractice, null],
+      ['a member of a closed group', () => schoolForCitizens, 'usual'],
+    ])('shows no count to %s without the right', (_, group, role) => {
+      const { container } = renderGroup({
+        ...group(),
+        ...groupRightsWithout(role || 'none', 'group.members.read'),
+        myGroupRole: role ? { name: role, label: null } : null,
+      })
+      expect(container.querySelector('.os-number')).toBeNull()
+      expect(
+        container.querySelector('group-page-member-list-stub').getAttribute('allowedtosee'),
+      ).toBe(null)
+    })
+
+    it.each([
+      [true, 'group.membersListVisibleToNonMembers'],
+      [false, 'group.membersListNotVisibleToNonMembers'],
+    ])('tells a member of a public group with showMembers %s: %s', (showMembers, key) => {
+      const { container } = Wrapper(() => ({
+        group: { ...yogaPractice, ...groupRights('usual'), showMembers },
+      }))
+      expect(container.querySelector('group-page-member-list-stub').getAttribute('subtitle')).toBe(
+        key,
+      )
     })
   })
 

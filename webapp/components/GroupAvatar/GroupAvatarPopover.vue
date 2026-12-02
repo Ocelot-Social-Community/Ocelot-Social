@@ -33,14 +33,16 @@
         </os-badge>
       </div>
       <p v-if="resolvedGroup.about" class="group-about">{{ resolvedGroup.about }}</p>
-      <ul class="statistics">
-        <li>
+      <!-- A count is null when the viewer may not see it (group.members.read /
+           group.content.read) — each one is left out on its own, 0 is still shown. -->
+      <ul v-if="hasMembersCount || hasPostsCount" class="statistics">
+        <li v-if="hasMembersCount">
           <os-number
             :count="resolvedGroup.membersCount"
             :label="$t('group.membersCount', {}, resolvedGroup.membersCount)"
           />
         </li>
-        <li v-if="resolvedGroup.postsCount !== undefined">
+        <li v-if="hasPostsCount">
           <os-number
             :count="resolvedGroup.postsCount"
             :label="$t('common.post', null, resolvedGroup.postsCount)"
@@ -119,6 +121,12 @@ export default {
   computed: {
     resolvedGroup() {
       return this.group || (this.Group && this.Group[0]) || null
+    },
+    hasMembersCount() {
+      return this.resolvedGroup?.membersCount != null
+    },
+    hasPostsCount() {
+      return this.resolvedGroup?.postsCount != null
     },
     // Confirmed gone (content settled, nothing came back) — don't navigate to a group we already
     // know doesn't exist, even though groupLink is still set. A failed query must NOT count as
