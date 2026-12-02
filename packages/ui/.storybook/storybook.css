@@ -3,56 +3,107 @@
 
 /* Watercolor theme for Storybook - vibrant colors inspired by aquarelle paints */
 /* All colors meet WCAG AA contrast requirements (4.5:1 for normal text) */
+/* Every colour carries the light and the dark value, as in the webapp: light-dark(light, dark). */
+/* In dark, --color-<name> is brighter (text and borders), --color-<name>-fill (filled surfaces) not. */
 :root {
+  color-scheme: light dark;
+
   font-family: 'Inter Variable', system-ui, sans-serif;
 
   /* Default (Buff / Raw Umber) - neutral button */
-  --color-default: #d8c9b8;
-  --color-default-hover: #c4b19c;
-  --color-default-active: #a89478;
-  --color-default-contrast: #3d2e1e;
+  --color-default: light-dark(#d8c9b8, #3a3740);
+  --color-default-hover: light-dark(#c4b19c, #4b4554);
+  --color-default-active: light-dark(#a89478, #645c70);
+  --color-default-contrast: light-dark(#3d2e1e, #e5e3e8);
   --color-default-contrast-inverse: #ffffff;
 
   /* Primary (Ultramarine Blue) */
-  --color-primary: #4a5a9e;
+  --color-primary: light-dark(#4a5a9e, #98a8e8);
+  --color-primary-fill: #4a5a9e;
   --color-primary-hover: #5e6db2;
   --color-primary-active: #3b4882;
   --color-primary-contrast: #ffffff;
 
   /* Secondary (Dioxazine Violet) */
-  --color-secondary: #7b519a;
+  --color-secondary: light-dark(#7b519a, #bd93dc);
+  --color-secondary-fill: #7b519a;
   --color-secondary-hover: #9068ad;
   --color-secondary-active: #654280;
   --color-secondary-contrast: #ffffff;
 
   /* Danger (Alizarin Crimson) */
-  --color-danger: #b83a4e;
+  --color-danger: light-dark(#b83a4e, #ee8294);
+  --color-danger-fill: #b83a4e;
   --color-danger-hover: #cc5567;
   --color-danger-active: #9a2e3f;
   --color-danger-contrast: #ffffff;
 
   /* Warning (Yellow Ochre / Raw Sienna) - dark amber, works as text on white */
-  --color-warning: #946b1d;
+  --color-warning: light-dark(#946b1d, #d6a84c);
+  --color-warning-fill: #946b1d;
   --color-warning-hover: #a87c28;
   --color-warning-active: #7d5a15;
   --color-warning-contrast: #ffffff;
 
   /* Success (Viridian Green) */
-  --color-success: #3d7a5e;
+  --color-success: light-dark(#3d7a5e, #72c29b);
+  --color-success-fill: #3d7a5e;
   --color-success-hover: #509470;
   --color-success-active: #30644c;
   --color-success-contrast: #ffffff;
 
   /* Info (Cerulean Blue) */
-  --color-info: #387598;
+  --color-info: light-dark(#387598, #72b2d6);
+  --color-info-fill: #387598;
   --color-info-hover: #4e8bae;
   --color-info-active: #2d6080;
   --color-info-contrast: #ffffff;
 
   /* Disabled (Payne's Grey - muted watercolor grey) */
-  --color-disabled: #c4bdb5;
-  --color-disabled-contrast: #5a4f45;
+  --color-disabled: light-dark(#c4bdb5, #4b4554);
+  --color-disabled-contrast: light-dark(#5a4f45, #b1abba);
 
   /* Text */
-  --color-text-soft: #6b5e7b;
+  --color-text-soft: light-dark(#6b5e7b, #b1abba);
+
+  /* Surfaces, text, borders and shadows the components read. Light: the same value as the */
+  /* component's own fallback; dark: the webapp's (webapp/assets/css/root-tokens.css). */
+  --background-color-base: light-dark(white, rgb(25, 23, 28));
+  --background-color-soft: light-dark(#faf9fa, rgb(30, 29, 34));
+  --background-color-hover: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
+  --text-color-base: light-dark(#4b4554, rgb(212, 208, 218));
+  --text-color-strong: light-dark(#333, rgb(239, 238, 241));
+  --border-color-softest: light-dark(#eee, rgb(48, 46, 54));
+  --shadow-color: light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.5));
+  --shadow-color-strong: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.7));
+  --map-control-background: light-dark(white, rgb(25, 23, 28));
+
+  /* White text sits on these two, so they take the filled colour (light: unchanged) */
+  --os-action-button-color: var(--color-primary-fill);
+  --os-ribbon-pinned-bg: var(--color-warning-fill);
+  --os-ribbon-pinned-bg-shadow: color-mix(in srgb, var(--color-warning-fill), black 20%);
+
+  /* The page the stories lie on */
+  --story-background: light-dark(white, rgb(25, 23, 28));
+  --story-text: light-dark(black, rgb(212, 208, 218));
+
+  /* The greys the stories label things with (Tailwind's text-gray-500 and the like) */
+  --color-gray-200: light-dark(oklch(92.8% 0.006 264.531), rgb(58, 55, 64));
+  --color-gray-400: light-dark(oklch(70.7% 0.022 261.325), rgb(151, 143, 163));
+  --color-gray-500: light-dark(oklch(55.1% 0.027 264.364), rgb(177, 171, 186));
+  --color-gray-600: light-dark(oklch(44.6% 0.03 256.802), rgb(203, 199, 209));
+}
+
+/* The toolbar's theme choice; without the attribute the page follows prefers-color-scheme. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--story-background);
+  color: var(--story-text);
 }

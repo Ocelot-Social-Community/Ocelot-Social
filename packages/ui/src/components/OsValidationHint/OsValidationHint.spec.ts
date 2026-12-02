@@ -175,7 +175,7 @@ describe('osValidationHint', () => {
       const badge = wrapper.find('.os-badge')
 
       expect((badge.element as HTMLElement).style.getPropertyValue('--color-default')).toBe(
-        'var(--color-warning)',
+        'var(--color-warning-fill,var(--color-warning))',
       )
     })
 
