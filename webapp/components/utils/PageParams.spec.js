@@ -1,9 +1,16 @@
 import { PageParams } from './PageParams'
+import { leaveFor } from '~/utils/externalLinks'
 
-const external = (target) =>
+// The navigation in this tab, seen through its own function: jsdom cannot replace window.location.
+jest.mock('~/utils/externalLinks', () => ({
+  ...jest.requireActual('~/utils/externalLinks'),
+  leaveFor: jest.fn(),
+}))
+
+const external = (target, url = 'https://example.org/imprint') =>
   new PageParams({
     name: 'imprint',
-    externalLink: { url: 'https://example.org/imprint', target },
+    externalLink: { url, target },
     internalPage: { pageRoute: '/imprint' },
   })
 
@@ -22,6 +29,7 @@ describe('PageParams', () => {
 
     afterEach(() => {
       open.mockRestore()
+      leaveFor.mockClear()
     })
 
     it('goes to an internal page with the router', () => {
@@ -51,14 +59,22 @@ describe('PageParams', () => {
     )
 
     it('without a call, leaves for an external page meant for this tab in this tab', () => {
-      // jsdom cannot navigate and only reports the attempt; what matters is that nothing else
-      // happens instead.
-      const error = jest.spyOn(console, 'error').mockImplementation(() => {})
       const component = componentWith('idle')
       external('_self').redirectToPage(component)
-      error.mockRestore()
+      expect(leaveFor).toHaveBeenCalledWith('https://example.org/imprint')
       expect(open).not.toHaveBeenCalled()
       expect(component.$router.back).not.toHaveBeenCalled()
     })
+
+    it.each(['mailto:support@example.org', 'tel:+4912345', `${window.location.origin}/support`])(
+      'during a call, goes on as configured for "%s", which is no page of another site',
+      (url) => {
+        const component = componentWith('in-call')
+        external('_self', url).redirectToPage(component)
+        expect(leaveFor).toHaveBeenCalledWith(url)
+        expect(open).not.toHaveBeenCalled()
+        expect(component.$router.back).not.toHaveBeenCalled()
+      },
+    )
   })
 })

@@ -1,4 +1,4 @@
-import { externalHrefOf, openInNewTab } from './externalLinks'
+import { externalHrefOf, leavesSiteFor, openInNewTab } from './externalLinks'
 
 const ORIGIN = window.location.origin
 
@@ -80,6 +80,30 @@ describe('externalHrefOf', () => {
 
   it('leaves clicks beside links and links without href', () => {
     expect(hrefOfClickOn({})).toBeNull()
+  })
+})
+
+describe('leavesSiteFor', () => {
+  it('gives the absolute URL of a web page on another site', () => {
+    expect(leavesSiteFor('https://example.org/a?b=c', ORIGIN)).toBe('https://example.org/a?b=c')
+    expect(leavesSiteFor('http://example.org', ORIGIN)).toBe('http://example.org/')
+  })
+
+  it('reads a relative address against the base', () => {
+    expect(leavesSiteFor('page', ORIGIN, 'https://example.org/dir/')).toBe(
+      'https://example.org/dir/page',
+    )
+    expect(leavesSiteFor('/groups', ORIGIN)).toBeNull()
+  })
+
+  it.each([
+    `${ORIGIN}/groups`,
+    'mailto:someone@example.org',
+    'tel:+4912345',
+    'javascript:void(0)',
+    'http://[not a host',
+  ])('gives null for "%s"', (href) => {
+    expect(leavesSiteFor(href, ORIGIN)).toBeNull()
   })
 })
 

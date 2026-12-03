@@ -19,9 +19,16 @@ export function externalHrefOf(event, origin) {
   if (!link || link.hasAttribute('download')) return null
   const target = (link.getAttribute('target') || '').trim().toLowerCase()
   if (!SAME_TAB_TARGETS.includes(target)) return null
+  return leavesSiteFor(link.getAttribute('href'), origin, link.baseURI || origin)
+}
+
+// The absolute URL when `href` is a web page on another site, else null: a page of this site, or
+// something other than a web page (mailto:, tel:, javascript:, …), or no URL at all. A relative
+// `href` is read against `base`.
+export function leavesSiteFor(href, origin, base = origin) {
   let url
   try {
-    url = new URL(link.getAttribute('href'), link.baseURI || origin)
+    url = new URL(href, base)
   } catch {
     return null
   }
@@ -31,3 +38,9 @@ export function externalHrefOf(event, origin) {
 }
 
 export const openInNewTab = (href) => window.open(href, '_blank', 'noopener,noreferrer')
+
+// Leaves for `href` in this tab. Its own function so that tests can see the navigation: jsdom
+// cannot replace window.location.
+export const leaveFor = (href) => {
+  window.location.href = href
+}
