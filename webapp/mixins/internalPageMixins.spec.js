@@ -12,8 +12,17 @@ jest.mock('~/constants/links.js', () => ({
 describe('internalPageMixins', () => {
   const built = internalPageMixins()
 
-  it('forces the basic layout', () => {
-    expect(built.layout).toBe('basic')
+  describe('layout', () => {
+    const layoutFor = (isLoggedIn) =>
+      built.layout({ store: { getters: { 'auth/isLoggedIn': isLoggedIn } } })
+
+    it('is the default layout when logged in, so a running video call goes on', () => {
+      expect(layoutFor(true)).toBe('default')
+    })
+
+    it('is the basic layout for visitors', () => {
+      expect(layoutFor(false)).toBe('basic')
+    })
   })
 
   it('declares the InternalPage component', () => {
