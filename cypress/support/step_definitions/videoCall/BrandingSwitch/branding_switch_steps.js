@@ -19,7 +19,7 @@ const setComposition = (composition) =>
 defineStep('the branding composition is {string}', setComposition)
 defineStep('an admin sets the branding composition to {string}', setComposition)
 
-// The call's phase is what utils/reloadWhenIdle.js asks. A marker on the window tells whether the
+// The call's phase is what utils/reloadGuard.js asks. A marker on the window tells whether the
 // page was reloaded since: a reload replaces the window object and the marker with it.
 defineStep('I am in a video call', () => {
   cy.window().should('have.property', '$nuxt')
@@ -31,7 +31,7 @@ defineStep('I am in a video call', () => {
 
 defineStep('the page has not been reloaded', () => {
   cy.window().its('__inTheCallSince').should('be.a', 'number')
-  cy.window().its('$nuxt.$store.getters').its('videoCall/reloadPending').should('equal', true)
+  cy.window().its('$nuxt.$store.getters').its('reload/pending').should('equal', true)
 })
 
 defineStep('I leave the video call', () => {

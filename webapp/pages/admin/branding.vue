@@ -255,7 +255,7 @@ import {
   setBrandingCompositionMutation,
 } from '~/graphql/BrandingMutations'
 import { discoverThemeTokens, summarizeStylesheet } from '~/utils/themeTokens.js'
-import { reloadWhenIdle } from '~/utils/reloadWhenIdle'
+import { requestReload } from '~/utils/reloadGuard'
 
 /**
  * Fetches a brand's own stylesheets (config.assets.css, already namespaced to /branding/<id>/…) and
@@ -664,7 +664,7 @@ export default {
         })
         // Broadcast via policyChanged; reload to fully apply (config + assets + static HTML + theme)
         // — after the admin's own call, if they are in one (#10353).
-        if (reloadWhenIdle(this.$store)) this.appliedAfterCall()
+        if (requestReload(this.$store)) this.appliedAfterCall()
       } catch (error) {
         this.$toast.error(this.$t('admin.branding.error'))
         this.saving = null
@@ -751,7 +751,7 @@ export default {
         // Server accepted it → commit locally, then reload to fully apply the recomposed branding.
         this.composition = next
         this.clearPending(bucket)
-        if (reloadWhenIdle(this.$store)) this.appliedAfterCall()
+        if (requestReload(this.$store)) this.appliedAfterCall()
       } catch (error) {
         // Leave this.composition + pending untouched so the failed change stays pending (retry/cancel).
         this.$toast.error(this.$t('admin.branding.error'))

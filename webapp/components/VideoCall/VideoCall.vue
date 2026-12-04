@@ -1044,7 +1044,7 @@ export default {
       groupChatUnread: 'videoCall/groupChatUnread',
       lastChatTab: 'videoCall/lastChatTab',
       participantsOpen: 'videoCall/participantsOpen',
-      reloadPending: 'videoCall/reloadPending',
+      reloadPending: 'reload/pending',
       getShowChat: 'chat/showChat',
       currentUser: 'auth/user',
     }),
