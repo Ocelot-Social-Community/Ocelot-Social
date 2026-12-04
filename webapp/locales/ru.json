@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Групповой видеозвонок",
     "dismissNotice": "Скрыть",
+    "dock": {
+      "back": "Назад",
+      "restore": "Назад к видеозвонку в {name}"
+    },
     "enableAudio": "Включить звук",
     "enterFullscreen": "Во весь экран",
     "errorBackToPrejoin": "Изменить настройки",

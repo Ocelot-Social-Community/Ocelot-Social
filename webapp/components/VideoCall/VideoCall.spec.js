@@ -1318,6 +1318,160 @@ describe('VideoCall', () => {
     })
   })
 
+  describe('the minimized call on a phone', () => {
+    const { computed } = VideoCall
+    const PHONE = 400
+    const onPhone = async (state = {}) => {
+      const built = factory({
+        show: true,
+        groupId: 'g1',
+        groupName: 'Yoga',
+        groupSlug: 'yoga',
+        routeName: 'groups-id-slug',
+        routeParams: { id: 'g2', slug: 'other' },
+        ...state,
+      })
+      await built.wrapper.setData({ phase: 'in-call', windowWidth: PHONE })
+      return built
+    }
+    const dock = (wrapper) => wrapper.find('[data-test="video-call-dock"]')
+    const audioTile = (key) => ({
+      key,
+      identity: key,
+      userId: key,
+      isLocal: false,
+      isScreen: false,
+      videoTrack: null,
+      audioTrack: {},
+    })
+
+    it('offers to minimize the maximized call', async () => {
+      const { wrapper, setMinimized } = await onPhone()
+      expect(wrapper.vm.isMaximized).toBe(true)
+      expect(dock(wrapper).exists()).toBe(false)
+      await wrapper.find('[data-test="video-call-minimize"]').trigger('click')
+      expect(setMinimized).toHaveBeenCalledWith(expect.anything(), true)
+    })
+
+    it('shrinks to a bar below the page header, which leaves the page usable', async () => {
+      const { wrapper, setPageBars } = await onPhone({ minimized: true })
+      expect(wrapper.vm.docked).toBe(true)
+      expect(wrapper.vm.parked).toBe(false)
+      expect(wrapper.vm.isMaximized).toBe(false)
+      const call = wrapper.find('.video-call').classes()
+      expect(call).toContain('video-call--docked')
+      expect(call).not.toContain('video-call--maximized')
+      expect(call).not.toContain('video-call--minimized')
+      expect(dock(wrapper).text()).toContain('Yoga')
+      // Neither on the call nor away: the page's header and footer are as on any page, and
+      // the page makes room for the bar.
+      expect(wrapper.vm.pageBars).toBe('docked')
+      expect(setPageBars).toHaveBeenLastCalledWith(expect.anything(), 'docked')
+    })
+
+    it('keeps every tile mounted, so the call stays audible', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
+      expect(wrapper.findAllComponents({ name: 'VideoTile' })).toHaveLength(2)
+    })
+
+    it('shows how many take part, once anybody does', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      expect(wrapper.find('.video-call__dock-count').exists()).toBe(false)
+      await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
+      expect(wrapper.find('.video-call__dock-count').text()).toBe('2')
+    })
+
+    it.each([['video-call-dock-info'], ['video-call-dock-back']])(
+      'comes back maximized with one tap on %s',
+      async (target) => {
+        const { wrapper, setMinimized } = await onPhone({ minimized: true })
+        await wrapper.find(`[data-test="${target}"]`).trigger('click')
+        expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+        // Over the page it was minimized on, which stays as it is.
+        expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
+      },
+    )
+
+    it("comes back on the call's own URL from its group's page", async () => {
+      const { wrapper } = await onPhone({
+        minimized: true,
+        routeParams: { id: 'g1', slug: 'yoga' },
+      })
+      await wrapper.find('[data-test="video-call-dock-back"]').trigger('click')
+      expect(wrapper.vm.$router.push).toHaveBeenCalledWith(
+        { name: 'call-id-slug', params: { id: 'g1', slug: 'yoga' } },
+        expect.any(Function),
+        expect.any(Function),
+      )
+    })
+
+    it('names the call it brings back', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      expect(wrapper.vm.dockRestoreLabel).toBe('videoCall.dock.restore:{"name":"Yoga"}')
+      const { wrapper: unnamed } = await onPhone({ minimized: true, groupName: null })
+      expect(unnamed.vm.dockRestoreLabel).toBe('videoCall.dock.restore:{"name":"videoCall.title"}')
+    })
+
+    it('switches the microphone from the bar', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      const room = {
+        localParticipant: {
+          isMicrophoneEnabled: true,
+          setMicrophoneEnabled: jest.fn().mockResolvedValue(),
+        },
+      }
+      wrapper.vm.refreshTiles = jest.fn()
+      await wrapper.setData({ room, micEnabled: true })
+      await wrapper.find('[data-test="video-call-dock-mic"]').trigger('click')
+      await flushPromises()
+      expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(false)
+      expect(wrapper.vm.micEnabled).toBe(false)
+    })
+
+    it('flags notices waiting in the call', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      expect(wrapper.find('[data-test="video-call-dock-notices"]').exists()).toBe(false)
+      await wrapper.setData({ audioBlocked: true })
+      expect(wrapper.find('[data-test="video-call-dock-notices"]').exists()).toBe(true)
+    })
+
+    it('shrinks to the bar, not ending the call, when the system back leaves its URL', async () => {
+      const { wrapper, setMinimized, close } = await onPhone({
+        routeName: 'call-id-slug',
+        routeParams: { id: 'g1', slug: 'yoga' },
+      })
+      await wrapper.vm.$options.watch.$route.call(wrapper.vm, { name: 'groups-id-slug' })
+      expect(setMinimized).toHaveBeenCalledWith(expect.anything(), true)
+      expect(close).not.toHaveBeenCalled()
+      expect(wrapper.vm.phase).toBe('in-call')
+    })
+
+    it('keeps the chat open beneath, for when the call comes back', () => {
+      const docked = { phase: 'in-call', chatOpenForThisCall: true, parked: false }
+      expect(computed.showChatSidebar.call(docked)).toBe(true)
+      expect(computed.mobileChatOpen.call({ isMobile: true, showChatSidebar: true })).toBe(true)
+    })
+
+    it('comes back for the list of participants', async () => {
+      const { wrapper, setMinimized } = await onPhone({ minimized: true })
+      wrapper.vm.openParticipants()
+      expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+    })
+
+    it('is no bar before the call is on, nor on a desktop', () => {
+      expect(computed.docked.call({ phase: 'connecting', minimized: true, isMobile: true })).toBe(
+        false,
+      )
+      expect(computed.docked.call({ phase: 'in-call', minimized: true, isMobile: false })).toBe(
+        false,
+      )
+      expect(computed.docked.call({ phase: 'in-call', minimized: false, isMobile: true })).toBe(
+        false,
+      )
+    })
+  })
+
   describe('leave', () => {
     it('navigates away from the call route, cleans up and closes', async () => {
       const { wrapper, close } = factory({

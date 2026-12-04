@@ -228,6 +228,10 @@
      header. Consumers now reference the token bare. */
   --header-height: 66px;
   --footer-height: 0px;
+  /* The bar a minimized video call shrinks to on a phone, right below the page header: 0 without
+     it, its height while it shows (layouts/default.vue, layout-default--call-docked). What stands or
+     sticks below the header adds it to --header-height. */
+  --call-dock-height: 0px;
   /**
  * @tokens Size Width
  * @presenter Spacing

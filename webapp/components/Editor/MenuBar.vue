@@ -203,7 +203,7 @@ export default {
    opens at the link button, never opens out of sight (#4666). */
 .editor-menubar {
   position: sticky;
-  top: var(--header-height);
+  top: calc(var(--header-height) + var(--call-dock-height));
   z-index: var(--z-index-sticky);
   background-color: var(--background-color-base);
   /* A narrow margin around the tools: where the stuck bar is detached from the editor's top and
