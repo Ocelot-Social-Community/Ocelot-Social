@@ -29,6 +29,7 @@ import { pagingClause } from './helpers/paging'
 import { postFilterToCypher, postOrderClause } from './helpers/postFilter'
 import Resolver from './helpers/Resolver'
 import { shoutsVisibleTo } from './helpers/shoutVisibility'
+import { untagPosts } from './helpers/unusedTags'
 import { viewerScope } from './helpers/viewerGroups'
 import { images } from './images/images'
 import { createOrUpdateLocations } from './users/location'
@@ -572,6 +573,7 @@ export default {
         )
         const [post] = deletePostTransactionResponse.records.map((record) => record.get('post'))
         await images(context.config).deleteImage(post, 'HERO_IMAGE', { transaction })
+        await untagPosts(transaction, [args.id])
         return post
       })
       try {
