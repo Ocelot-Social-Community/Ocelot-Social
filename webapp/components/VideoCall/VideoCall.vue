@@ -5075,6 +5075,13 @@ export default {
   opacity: 0;
 }
 
+/*  The tile's name lies where the control bar comes in: white on its light glass, it would */
+/*  show through it. It fades out while the bar is there, and comes back with the picture */
+/*  (VideoTile, --video-tile-bottom-opacity; #11152). */
+.video-call--parked-bars:is(:has(:focus-visible), .video-call--bars-held) {
+  --video-tile-bottom-opacity: 0;
+}
+
 /*  The parked window's notices, unfolded: in the corner of the button that unfolds them, */
 /*  above the control bar while it shows (control bar of small buttons 31px, compact header */
 /*  44px). Scrolling rather than running under the bars when the picture cannot hold them. */
