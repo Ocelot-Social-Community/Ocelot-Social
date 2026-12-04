@@ -271,29 +271,24 @@ export default {
       // Those with the floor keep their word: as it is now, not as the moderator saw it when
       // choosing — another moderator may have given or taken it meanwhile. The floor itself is
       // left alone; giving and taking it is setVideoCallFloor's.
-      const spared = new Set([...exceptUserIds, ...state.speakerIds])
-      const muted = present.filter((userId) => !spared.has(userId))
+      // Whoever moderates is spared as well — oneself included — as it is now, too: made a
+      // moderator, or everybody let moderate, while the list was open, a tick still set there
+      // mutes nobody who moderates.
+      const muted = present.filter(
+        (userId) =>
+          !exceptUserIds.includes(userId) &&
+          !state.speakerIds.includes(userId) &&
+          !moderates(state, userId),
+      )
       const affected = connections.filter(
         (connection) => connection.userId && muted.includes(connection.userId),
       )
       await muteTracks(client, roomName, affected, SOURCES.microphone)
-      const others = muted.filter((userId) => userId !== me.id)
       await notify(
         client,
         roomName,
         { type: 'microphoneMuted', by: me.name },
-        identitiesOf(connections, others),
-      )
-      // Muted along with the others, one's own devices are told as well, so that their buttons
-      // follow — without being told who did it.
-      await notify(
-        client,
-        roomName,
-        { type: 'microphoneMuted', self: true },
-        identitiesOf(
-          connections,
-          muted.filter((userId) => userId === me.id),
-        ),
+        identitiesOf(connections, muted),
       )
       await settleAndPublishModeration(context, groupId)
       return muted.length

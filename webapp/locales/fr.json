@@ -2144,6 +2144,12 @@
       "muteForMe": "Couper le son pour moi",
       "muteMicrophone": "Couper le micro",
       "muteName": "Couper le micro de {name}",
+      "muteSkip": {
+        "floor": "Qui a la parole n’est pas coupé",
+        "micOff": "Micro déjà coupé",
+        "moderator": "Les modérateurs ne sont pas coupés",
+        "self": "Cela ne coupe pas ton micro"
+      },
       "muteWhom": "Qui mettre en sourdine ?",
       "open": "Afficher les participants",
       "openProfile": "Ouvrir le profil",

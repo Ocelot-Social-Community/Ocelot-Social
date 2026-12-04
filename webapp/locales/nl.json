@@ -2144,6 +2144,12 @@
       "muteForMe": "Voor mij dempen",
       "muteMicrophone": "Microfoon dempen",
       "muteName": "{name} dempen",
+      "muteSkip": {
+        "floor": "Wie het woord heeft, wordt niet gedempt",
+        "micOff": "Microfoon staat al uit",
+        "moderator": "Moderatoren worden niet gedempt",
+        "self": "Jij wordt hierdoor niet gedempt"
+      },
       "muteWhom": "Wie dempen?",
       "open": "Deelnemers tonen",
       "openProfile": "Profiel openen",

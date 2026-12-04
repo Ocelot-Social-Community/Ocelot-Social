@@ -1,10 +1,13 @@
-# Video-call e2e (PreJoin only, no LiveKit connect)
+# Video-call e2e (no LiveKit server)
 
 What these specs cover:
 - The video-call button only renders for public-group members with
   `videoCallConfig.enabled === true`.
 - The PreJoin dialog opens / cancels correctly.
 - The mic and camera toggles flip the UI state.
+
+- A running call on a stand-in for the LiveKit client (`MuteAll.feature`): the participant
+  list and "mute all" while another moderator changes the moderation.
 
 What they do **not** cover:
 - A real LiveKit `room.connect()` / WebRTC media exchange.
@@ -33,3 +36,17 @@ How the backend plays along:
   can be exercised. Note that, since we no longer exercise the connect
   path, the actual reachability of `LIVEKIT_URL` no longer matters for
   this spec.
+
+A running call without LiveKit:
+- `cypress/support/fakeLiveKit.js` is a stand-in for the `livekit-client` library: a room that
+  connects at once, a local participant whose devices switch without media, and remote
+  participants as the scenario names them. A step puts it on the page's window as
+  `__fakeLiveKit` (`window:before:load`); the webapp takes it instead of the real library only
+  under Cypress (`webapp/components/VideoCall/loadLiveKit.js`).
+- What the server would change in the room arrives as the room's metadata (`fake.setMetadata`),
+  as the backend writes it (`moderationMetadata`).
+- The GraphQL operations that need a LiveKit server (`joinGroupVideoCall`,
+  `muteAllInVideoCall`) are answered with `cy.intercept`; what the server does with them is
+  tested in the backend's specs.
+- It covers the webapp's side of a call, not the library's or WebRTC's: whatever the stand-in
+  does not know of the library is not tested here.

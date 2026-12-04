@@ -540,7 +540,7 @@ describe('muteAllInVideoCall', () => {
     expect(told()).toEqual([{ type: 'microphoneMuted', by: 'Ute', to: ['udo', 'adam'] }])
   })
 
-  it('mutes the moderator too when they are not spared', async () => {
+  it('never mutes the moderator who asks, not even when they are not named', async () => {
     inCall('ute', 'udo')
     await open('ute')
     as('ute')
@@ -549,12 +549,41 @@ describe('muteAllInVideoCall', () => {
       variables: { groupId: 'g1', exceptUserIds: [] },
     })
 
-    expect(result.data?.muteAllInVideoCall).toBe(2)
-    // Their own devices follow as well, without being told who did it.
-    expect(told()).toEqual([
-      { type: 'microphoneMuted', by: 'Ute', to: ['udo'] },
-      { type: 'microphoneMuted', self: true, to: ['ute'] },
+    expect(result.data?.muteAllInVideoCall).toBe(1)
+    expect(room.mutePublishedTrack.mock.calls.map((call) => (call as unknown[])[2])).toEqual([
+      'udo-mic',
     ])
+    expect(told()).toEqual([{ type: 'microphoneMuted', by: 'Ute', to: ['udo'] }])
+  })
+
+  it('spares whoever moderates as it is now, though the list still ticks them', async () => {
+    inCall('ute', 'udo', 'adam', 'olga')
+    const sessionId = await open('ute')
+    // Made a moderator by another one while Ute was choosing, who did not see it yet.
+    await setModerator(database.driver, sessionId, 'udo', { moderator: true })
+    as('ute')
+    const result = await mutate({
+      mutation: MuteAll,
+      variables: { groupId: 'g1', exceptUserIds: ['ute'] },
+    })
+
+    expect(result.data?.muteAllInVideoCall).toBe(2)
+    expect(told()).toEqual([{ type: 'microphoneMuted', by: 'Ute', to: ['adam', 'olga'] }])
+  })
+
+  it('mutes nobody while everybody moderates, switched on after the list was opened', async () => {
+    inCall('ute', 'udo', 'adam')
+    const sessionId = await open('ute')
+    await setEveryoneModerates(database.driver, sessionId, true)
+    as('ute')
+    const result = await mutate({
+      mutation: MuteAll,
+      variables: { groupId: 'g1', exceptUserIds: ['ute'] },
+    })
+
+    expect(result.data?.muteAllInVideoCall).toBe(0)
+    expect(room.mutePublishedTrack).not.toHaveBeenCalled()
+    expect(told()).toEqual([])
   })
 
   it('is for moderators', async () => {

@@ -2144,6 +2144,12 @@
       "muteForMe": "Hesht për mua",
       "muteMicrophone": "Hesht mikrofonin",
       "muteName": "Hesht {name}",
+      "muteSkip": {
+        "floor": "Kush ka fjalën nuk heshtet",
+        "micOff": "Mikrofoni është tashmë i fikur",
+        "moderator": "Moderatorët nuk heshten",
+        "self": "Kjo nuk të hesht ty"
+      },
       "muteWhom": "Kë të heshtësh?",
       "open": "Shfaq pjesëmarrësit",
       "openProfile": "Hap profilin",
