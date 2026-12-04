@@ -196,7 +196,7 @@ const buildStore = (state = {}) => {
         'videoCall/groupChatUnread': () => state.groupChatUnread ?? 0,
         'videoCall/lastChatTab': () => state.lastChatTab ?? 'call',
         'videoCall/participantsOpen': (vuexState) => vuexState.participantsOpen,
-        'videoCall/reloadPending': () => state.reloadPending ?? false,
+        'reload/pending': () => state.reloadPending ?? false,
         'chat/showChat': () => state.chat ?? { showChat: false, chatUserId: null, groupId: null },
         'auth/user': () => state.user ?? { id: 'u1', name: 'Alice', avatar: { url: 'a.png' } },
       },

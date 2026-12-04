@@ -1,9 +1,9 @@
 import BrandingPage from './branding.vue'
-import { reloadWhenIdle } from '~/utils/reloadWhenIdle'
+import { requestReload } from '~/utils/reloadGuard'
 
-// The reload decision (now, or after the admin's own call) is utils/reloadWhenIdle.js's; here only
+// The reload decision (now, or after the admin's own call) is utils/reloadGuard.js's; here only
 // what the page does with its answer.
-jest.mock('~/utils/reloadWhenIdle', () => ({ reloadWhenIdle: jest.fn(() => false) }))
+jest.mock('~/utils/reloadGuard', () => ({ requestReload: jest.fn(() => false) }))
 
 // Both fetch-driven suites below install their own URL fixture on the global. Restoring it after every
 // test keeps a later one from silently answering out of an earlier one's fixture — the failure mode is
@@ -80,7 +80,7 @@ describe('admin/branding applying a switch', () => {
   })
 
   beforeEach(() => {
-    reloadWhenIdle.mockClear()
+    requestReload.mockClear()
   })
 
   it.each([
@@ -94,7 +94,7 @@ describe('admin/branding applying a switch', () => {
 
     await save(ctx)
 
-    expect(reloadWhenIdle).toHaveBeenCalledWith(ctx.$store)
+    expect(requestReload).toHaveBeenCalledWith(ctx.$store)
     expect(ctx.$toast.success).not.toHaveBeenCalled()
   })
 
@@ -107,7 +107,7 @@ describe('admin/branding applying a switch', () => {
   ])(
     'says that saving %s takes effect after the call, and unlocks the page',
     async (_what, save) => {
-      reloadWhenIdle.mockReturnValueOnce(true)
+      requestReload.mockReturnValueOnce(true)
       const ctx = makeCtx()
 
       await save(ctx)
