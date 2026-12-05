@@ -95,6 +95,28 @@ export function cancelPendingReload(store) {
 }
 
 /**
+ * Warn before unload (#10478): a reload the user starts — or closing the tab, or typing a new
+ * address — goes past the app, so only `beforeunload` sees it. Whatever blocks a reload the app
+ * asks for is what such a reload would lose as well, so the browser asks first while anything
+ * blocks. Its dialog and text are its own; setting `returnValue` (the legacy opt-in) is what makes
+ * it appear. Mobile browsers fire `beforeunload` unreliably, iOS Safari mostly not at all.
+ *
+ * No conflict with `requestReload`: it reloads only when nothing blocks, so this never asks then.
+ */
+export function warnIfBlocked(store, event) {
+  if (reloadBlockers(store).length === 0) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+/** Lets the browser ask before the page is left while anything blocks. Returns the remover. */
+export function listenBeforeUnload(store) {
+  const listener = (event) => warnIfBlocked(store, event)
+  window.addEventListener('beforeunload', listener)
+  return () => window.removeEventListener('beforeunload', listener)
+}
+
+/**
  * The first blocker: a video call that is connecting or running (#10353). The call lives in the
  * layout and survives navigation, but not a reload: it would drop the LiveKit connection for this
  * participant. Registered once per store by plugins/reload-guard.js.

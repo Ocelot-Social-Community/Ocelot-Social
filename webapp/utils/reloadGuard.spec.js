@@ -8,10 +8,12 @@ import { reloadPage } from '~/utils/reloadPage'
 
 import {
   cancelPendingReload,
+  listenBeforeUnload,
   registerCallBlocker,
   registerReloadBlocker,
   reloadBlockers,
   requestReload,
+  warnIfBlocked,
 } from './reloadGuard'
 
 // See utils/reloadPage.js: the reload is asserted through its module seam.
@@ -243,6 +245,75 @@ describe('reloadGuard', () => {
       cancelPendingReload(store)
 
       expect(store.getters['reload/pending']).toBe(false)
+    })
+  })
+
+  describe('before unload (#10478)', () => {
+    // What the browser hands the listener. jsdom keeps returnValue as the legacy boolean twin of
+    // defaultPrevented, so whether the browser would ask is read from the latter, as in
+    // mixins/warnBeforeUnload.spec.js.
+    const beforeUnload = () => new Event('beforeunload', { cancelable: true })
+    const asks = (event) => event.defaultPrevented
+
+    it('lets the page go when nothing is registered', () => {
+      const event = beforeUnload()
+      warnIfBlocked(buildStore(), event)
+      expect(asks(event)).toBe(false)
+    })
+
+    it('asks while any blocker blocks, and no more once it lets go or is unregistered', () => {
+      const store = buildStore()
+      const state = Vue.observable({ blocking: true })
+      const unregister = registerReloadBlocker(store, 'draft', { isBlocking: () => state.blocking })
+
+      const whileBlocking = beforeUnload()
+      warnIfBlocked(store, whileBlocking)
+      expect(asks(whileBlocking)).toBe(true)
+
+      state.blocking = false
+      const afterLettingGo = beforeUnload()
+      warnIfBlocked(store, afterLettingGo)
+      expect(asks(afterLettingGo)).toBe(false)
+
+      state.blocking = true
+      unregister()
+      const afterUnregistering = beforeUnload()
+      warnIfBlocked(store, afterUnregistering)
+      expect(asks(afterUnregistering)).toBe(false)
+    })
+
+    it.each(['connecting', 'in-call'])('asks while the call is %s', (phase) => {
+      const event = beforeUnload()
+      warnIfBlocked(buildStoreWithCall(phase), event)
+      expect(asks(event)).toBe(true)
+    })
+
+    it.each(['idle', 'prejoin', 'error'])('lets the page go while the call is %s', (phase) => {
+      const event = beforeUnload()
+      warnIfBlocked(buildStoreWithCall(phase), event)
+      expect(asks(event)).toBe(false)
+    })
+
+    it('stops asking once the call has ended', () => {
+      const store = buildStoreWithCall('in-call')
+      store.commit('videoCall/SET_PHASE', 'idle')
+      const event = beforeUnload()
+      warnIfBlocked(store, event)
+      expect(asks(event)).toBe(false)
+    })
+
+    it('listens on the window until it is removed', () => {
+      const store = buildStoreWithCall('in-call')
+      const remove = listenBeforeUnload(store)
+
+      const listened = beforeUnload()
+      window.dispatchEvent(listened)
+      expect(asks(listened)).toBe(true)
+
+      remove()
+      const afterRemoving = beforeUnload()
+      window.dispatchEvent(afterRemoving)
+      expect(asks(afterRemoving)).toBe(false)
     })
   })
 })
