@@ -1,3 +1,6 @@
+import { callInProgress } from '~/utils/reloadWhenIdle'
+import { leaveFor, leavesSiteFor, openInNewTab } from '~/utils/externalLinks'
+
 export class PageParams {
   constructor(pageParams) {
     this.name = pageParams.name
@@ -37,8 +40,18 @@ export class PageParams {
     } else if (typeof window !== 'undefined') {
       if (this.externalLink.target === '_blank') {
         window.open(this.externalLink.url, this.externalLink.target)
+      } else if (
+        thisComponent.$store &&
+        callInProgress(thisComponent.$store) &&
+        leavesSiteFor(this.externalLink.url, window.location.origin)
+      ) {
+        // Leaving the site in this tab would end the running video call (#11263): the page opens
+        // in a new tab, and this tab goes back to where the user came from. The same rule as for a
+        // click on a link: a mailto:, tel: or a page of this site goes on as configured.
+        openInNewTab(this.externalLink.url)
+        thisComponent.$router.back()
       } else {
-        window.location.href = this.externalLink.url
+        leaveFor(this.externalLink.url)
       }
     }
   }
