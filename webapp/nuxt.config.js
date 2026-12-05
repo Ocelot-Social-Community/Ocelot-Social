@@ -271,6 +271,8 @@ export default {
     { src: '~/plugins/v-mapbox.js', mode: 'client' },
     { src: '~/plugins/vue-advanced-chat.js', mode: 'client' },
     { src: '~/plugins/onlineStatus.js', mode: 'client' },
+    // While a video call runs, links to other sites open in a new tab (#11263).
+    { src: '~/plugins/keep-call-on-external-links.js', mode: 'client' },
   ],
 
   router: {
