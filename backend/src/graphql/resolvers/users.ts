@@ -23,6 +23,7 @@ import { orderClause } from './helpers/ordering'
 import { pagingClause } from './helpers/paging'
 import Resolver from './helpers/Resolver'
 import { shoutsVisibleTo } from './helpers/shoutVisibility'
+import { untagPosts } from './helpers/unusedTags'
 import { images } from './images/images'
 import { NEIGHBORHOOD_REVERSE_GEOCODE_TYPES, resolveLocationInput } from './users/location'
 
@@ -456,12 +457,17 @@ export default {
                     userId,
                   },
                 )
+                const resources = txResult.records.map((record) => record.get('resource'))
+                if (node === 'Post') {
+                  // One row per comment of a post, so the same post can come back more than once.
+                  await untagPosts(transaction, [
+                    ...new Set(resources.map((post) => post.id as string)),
+                  ])
+                }
                 return Promise.all(
-                  txResult.records
-                    .map((record) => record.get('resource'))
-                    .map(async (resource) =>
-                      images(context.config).deleteImage(resource, 'HERO_IMAGE', { transaction }),
-                    ),
+                  resources.map(async (resource) =>
+                    images(context.config).deleteImage(resource, 'HERO_IMAGE', { transaction }),
+                  ),
                 )
               }),
             )
