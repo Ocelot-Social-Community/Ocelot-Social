@@ -253,6 +253,8 @@ export default {
     { src: '~/plugins/policy-subscribe.js', ssr: false },
     // Live branding switch: reload when the activeBranding policy value diverges from the
     // server-rendered brand. After policy-subscribe so the policy store is live.
+    // Before branding-subscribe: a reload it asks for waits for a running video call (#10354).
+    { src: '~/plugins/reload-guard.js', ssr: false },
     { src: '~/plugins/branding-subscribe.js', ssr: false },
     { src: '~/plugins/permissions.js', ssr: true },
     { src: '~/plugins/permissions-subscribe.js', ssr: false },

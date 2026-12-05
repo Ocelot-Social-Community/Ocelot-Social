@@ -36,9 +36,6 @@ export const state = () => {
     // 'manual': solid around the maximized call on a desktop; 'collapsed': moved out of the
     // way there, by the user's button.
     pageBars: 'normal',
-    // A full reload is due (a new branding, #10353) but waits for this call to end:
-    // utils/reloadWhenIdle.js sets it, the call shows it as a notice.
-    reloadPending: false,
   }
 }
 
@@ -131,9 +128,6 @@ export const mutations = {
       ? pageBars
       : 'normal'
   },
-  SET_RELOAD_PENDING(state, pending) {
-    state.reloadPending = !!pending
-  },
 }
 
 export const getters = {
@@ -184,8 +178,5 @@ export const getters = {
   },
   pageBars(state) {
     return state.pageBars
-  },
-  reloadPending(state) {
-    return state.reloadPending
   },
 }
