@@ -1,0 +1,485 @@
+import {
+  createAudioPlayoutGuard,
+  audioReplayWanted,
+  AUDIO_REPLAY_SWITCH,
+  isWebKit,
+  AUDIO_PLAYOUT_SETTLE_MS,
+  AUDIO_PLAYOUT_MEASURE_MS,
+} from './audioPlayoutGuard'
+
+const Track = {
+  Source: {
+    Microphone: 'microphone',
+    ScreenShareAudio: 'screen_share_audio',
+    Camera: 'camera',
+  },
+}
+
+// An <audio> element as far as the guard looks at it.
+const audioElement = (stream = { getTracks: () => [{}] }) => {
+  const el = {
+    paused: false,
+    readyState: 4,
+    muted: false,
+    volume: 1,
+    assigned: [],
+    play: jest.fn(() => Promise.resolve()),
+  }
+  let src = stream
+  Object.defineProperty(el, 'srcObject', {
+    get: () => src,
+    set: (value) => {
+      el.assigned.push(value)
+      src = value
+    },
+  })
+  return el
+}
+
+const audioTrack = (elements = [audioElement()]) => {
+  const track = {
+    energy: 0,
+    attachedElements: elements,
+    mediaStreamTrack: { muted: false, readyState: 'live' },
+    getReceiverStats: jest.fn(async () => ({ totalAudioEnergy: track.energy })),
+  }
+  return track
+}
+
+const publication = (source = Track.Source.Microphone, track = audioTrack()) => ({
+  source,
+  track,
+  isSubscribed: true,
+  isMuted: false,
+})
+
+const participant = (identity, pubs) => ({
+  identity,
+  isSpeaking: false,
+  audioTrackPublications: new Map(pubs.map((pub, i) => [`${identity}-${i}`, pub])),
+})
+
+// A has muted (or not yet), C keeps talking: the call of #11083, seen by B.
+const setup = (opts = {}) => {
+  const aMic = publication()
+  const cMic = publication()
+  const a = participant('a', [aMic])
+  const c = participant('c', [cMic])
+  const room = {
+    canPlaybackAudio: true,
+    localParticipant: { identity: 'b' },
+    remoteParticipants: new Map([
+      ['a', a],
+      ['c', c],
+    ]),
+  }
+  const logger = { info: jest.fn() }
+  const guard = createAudioPlayoutGuard({
+    room,
+    Track,
+    replay: opts.replay !== undefined ? opts.replay : true,
+    isPaused: opts.isPaused,
+    logger,
+  })
+  return { a, c, aMic, cMic, room, logger, guard }
+}
+
+const muteA = ({ guard, a, aMic }) => {
+  aMic.isMuted = true
+  guard.onMuteChanged(aMic, a, true)
+}
+
+const settle = async () => {
+  jest.advanceTimersByTime(AUDIO_PLAYOUT_SETTLE_MS)
+  await Promise.resolve()
+}
+
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
+const logged = (logger, text) => logger.info.mock.calls.filter(([msg]) => msg.includes(text))
+
+describe('audioPlayoutGuard', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  describe('isWebKit', () => {
+    const nav = (userAgent, maxTouchPoints = 0) => ({ userAgent, maxTouchPoints })
+
+    it('knows Safari on a Mac', () => {
+      expect(
+        isWebKit(
+          nav(
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+          ),
+        ),
+      ).toBe(true)
+    })
+
+    it('knows every browser on an iPhone, Chrome included', () => {
+      expect(
+        isWebKit(
+          nav(
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1',
+          ),
+        ),
+      ).toBe(true)
+    })
+
+    it('knows an iPad passing itself off as a Mac', () => {
+      expect(
+        isWebKit(
+          nav(
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+            5,
+          ),
+        ),
+      ).toBe(true)
+    })
+
+    it('does not take Chrome or Edge on a Mac for WebKit', () => {
+      expect(
+        isWebKit(
+          nav(
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+          ),
+        ),
+      ).toBe(false)
+      expect(
+        isWebKit(
+          nav(
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
+          ),
+        ),
+      ).toBe(false)
+    })
+
+    it('does not take Firefox for WebKit', () => {
+      expect(
+        isWebKit(nav('Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0')),
+      ).toBe(false)
+    })
+
+    it('says no without a navigator', () => {
+      expect(isWebKit(null)).toBe(false)
+      expect(isWebKit({})).toBe(false)
+    })
+
+    it('reads the navigator of the page by default', () => {
+      expect(typeof isWebKit()).toBe('boolean')
+    })
+  })
+
+  describe('audioReplayWanted', () => {
+    const safari = {
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+    }
+    const chrome = { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0' }
+    const storage = (value) => ({
+      getItem: jest.fn((key) => (key === AUDIO_REPLAY_SWITCH ? value : null)),
+    })
+
+    it('is on in WebKit', () => {
+      expect(audioReplayWanted(safari, storage(null))).toBe(true)
+      expect(audioReplayWanted(safari, null)).toBe(true)
+    })
+
+    it('is off outside WebKit', () => {
+      expect(audioReplayWanted(chrome, storage(null))).toBe(false)
+    })
+
+    it('is switched off for a test', () => {
+      expect(audioReplayWanted(safari, storage('off'))).toBe(false)
+    })
+
+    it('holds its default when the storage refuses', () => {
+      const refusing = {
+        getItem: () => {
+          throw new Error('SecurityError')
+        },
+      }
+      expect(audioReplayWanted(safari, refusing)).toBe(true)
+    })
+
+    it('reads the page by default', () => {
+      expect(typeof audioReplayWanted()).toBe('boolean')
+    })
+  })
+
+  describe('with the replay on (WebKit), when A mutes', () => {
+    it('replays the audio of the others, not that of A', async () => {
+      const call = setup()
+      const cEl = call.cMic.track.attachedElements[0]
+      const aEl = call.aMic.track.attachedElements[0]
+      const stream = cEl.srcObject
+      muteA(call)
+      expect(cEl.assigned).toEqual([])
+      await settle()
+      // The stream anew: dropped, then the same one again — and played.
+      expect(cEl.assigned).toEqual([null, stream])
+      expect(cEl.play).toHaveBeenCalled()
+      expect(aEl.assigned).toEqual([])
+      expect(logged(call.logger, 'replayed after the switch: c microphone')).toHaveLength(1)
+    })
+
+    it('replays the sound of a shared screen as well', async () => {
+      const call = setup()
+      const share = publication(Track.Source.ScreenShareAudio)
+      call.c.audioTrackPublications.set('c-share', share)
+      muteA(call)
+      await settle()
+      expect(share.track.attachedElements[0].assigned).toHaveLength(2)
+    })
+
+    it('does not call play() while the browser blocks the playback', async () => {
+      const call = setup()
+      call.room.canPlaybackAudio = false
+      muteA(call)
+      await settle()
+      const cEl = call.cMic.track.attachedElements[0]
+      expect(cEl.assigned).toHaveLength(2)
+      expect(cEl.play).not.toHaveBeenCalled()
+    })
+
+    it('ignores a rejected play()', async () => {
+      const call = setup()
+      call.cMic.track.attachedElements[0].play.mockReturnValue(Promise.reject(new Error('no')))
+      muteA(call)
+      await settle()
+      await flush()
+      expect(call.cMic.track.attachedElements[0].play).toHaveBeenCalled()
+    })
+
+    it('leaves elements without a stream and tracks not subscribed alone', async () => {
+      const call = setup()
+      const empty = audioElement(null)
+      call.cMic.track.attachedElements = [empty]
+      call.c.audioTrackPublications.set('c-none', { ...publication(), track: undefined })
+      muteA(call)
+      await settle()
+      expect(empty.assigned).toEqual([])
+      expect(empty.play).not.toHaveBeenCalled()
+      expect(logged(call.logger, 'replayed')).toHaveLength(0)
+    })
+
+    it('copes with a track that lists no elements', async () => {
+      const call = setup()
+      delete call.cMic.track.attachedElements
+      muteA(call)
+      await settle()
+      expect(logged(call.logger, 'replayed')).toHaveLength(0)
+    })
+
+    it('replays once for a burst of switches, as from muting everyone', async () => {
+      const call = setup()
+      muteA(call)
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_SETTLE_MS / 2)
+      const dMic = publication()
+      const d = participant('d', [dMic])
+      call.room.remoteParticipants.set('d', d)
+      dMic.isMuted = true
+      call.guard.onMuteChanged(dMic, d, true)
+      await settle()
+      expect(call.cMic.track.attachedElements[0].assigned).toHaveLength(2)
+      const [switched] = logged(call.logger, 'microphone switched')
+      expect(switched[0]).toContain('a microphone off, d microphone off')
+    })
+
+    it('replays again when A unmutes', async () => {
+      const call = setup()
+      muteA(call)
+      await settle()
+      call.aMic.isMuted = false
+      call.guard.onMuteChanged(call.aMic, call.a, false)
+      await settle()
+      expect(call.cMic.track.attachedElements[0].assigned).toHaveLength(4)
+      expect(call.aMic.track.attachedElements[0].assigned).toHaveLength(2)
+      expect(logged(call.logger, 'a microphone on')).toHaveLength(1)
+    })
+  })
+
+  describe('with the replay off (outside WebKit, or switched off)', () => {
+    it('only looks, it does not replay', async () => {
+      const call = setup({ replay: false })
+      muteA(call)
+      await settle()
+      expect(call.cMic.track.attachedElements[0].assigned).toEqual([])
+      expect(logged(call.logger, '(replay off)')).toHaveLength(1)
+    })
+  })
+
+  describe('what is logged', () => {
+    it('is the state of every remote audio element right after the switch', async () => {
+      const call = setup({ replay: false })
+      call.cMic.track.attachedElements[0].paused = true
+      muteA(call)
+      await settle()
+      const [[, state]] = logged(call.logger, 'microphone switched')
+      expect(state).toEqual([
+        expect.objectContaining({ identity: 'a', muted: true }),
+        {
+          identity: 'c',
+          source: 'microphone',
+          subscribed: true,
+          muted: false,
+          trackMuted: false,
+          trackState: 'live',
+          elements: [{ paused: true, readyState: 4, muted: false, volume: 1, tracks: 1 }],
+        },
+      ])
+    })
+
+    it('copes with tracks and elements lacking what it looks at', async () => {
+      const call = setup({ replay: false })
+      call.cMic.track = undefined
+      call.aMic.track.mediaStreamTrack = undefined
+      call.aMic.track.attachedElements = [audioElement({})]
+      muteA(call)
+      await settle()
+      const [[, state]] = logged(call.logger, 'microphone switched')
+      expect(state[0]).toMatchObject({ trackMuted: null, trackState: null })
+      expect(state[0].elements[0].tracks).toBe(0)
+      expect(state[1]).toMatchObject({ trackMuted: null, elements: [] })
+    })
+
+    it('is, a few seconds later, the sound decoded meanwhile of everyone not muted', async () => {
+      const call = setup({ replay: false })
+      call.c.isSpeaking = true
+      call.cMic.track.energy = 1
+      muteA(call)
+      await settle()
+      await flush()
+      call.cMic.track.energy = 1.5
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_MEASURE_MS)
+      await flush()
+      const [[, decoded]] = logged(call.logger, 'decoded since')
+      expect(decoded).toEqual([
+        { identity: 'c', source: 'microphone', speaking: true, energy: 0.5 },
+      ])
+    })
+
+    it('leaves out audio of an unknown source', async () => {
+      const call = setup({ replay: false })
+      call.c.audioTrackPublications.set('c-odd', publication('unknown'))
+      muteA(call)
+      await settle()
+      const [[, state]] = logged(call.logger, 'microphone switched')
+      expect(state.map((s) => s.source)).toEqual(['microphone', 'microphone'])
+    })
+
+    it('says null where the browser reports no energy', async () => {
+      const call = setup({ replay: false })
+      call.cMic.track.getReceiverStats.mockRejectedValueOnce(new Error('gone'))
+      muteA(call)
+      await settle()
+      await flush()
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_MEASURE_MS)
+      await flush()
+      const [[, decoded]] = logged(call.logger, 'decoded since')
+      expect(decoded[0].energy).toBeNull()
+    })
+
+    it('says null where the stats carry no energy, or none at all', async () => {
+      const call = setup({ replay: false })
+      call.cMic.track.getReceiverStats.mockResolvedValueOnce({})
+      muteA(call)
+      await settle()
+      await flush()
+      call.cMic.track.getReceiverStats.mockResolvedValueOnce(undefined)
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_MEASURE_MS)
+      await flush()
+      const [[, decoded]] = logged(call.logger, 'decoded since')
+      expect(decoded[0].energy).toBeNull()
+    })
+  })
+
+  describe('switches that do not count', () => {
+    it('are our own, of a camera, or without a publication or participant', async () => {
+      const call = setup()
+      call.guard.onMuteChanged(publication(), call.room.localParticipant, true)
+      call.guard.onMuteChanged({ source: Track.Source.Camera }, call.a, true)
+      call.guard.onMuteChanged(null, call.a, true)
+      call.guard.onMuteChanged(call.aMic, null, true)
+      await settle()
+      expect(call.logger.info).not.toHaveBeenCalled()
+    })
+
+    it('are those while reconnecting', async () => {
+      const call = setup({ isPaused: () => true })
+      muteA(call)
+      await settle()
+      expect(call.logger.info).not.toHaveBeenCalled()
+      expect(call.cMic.track.attachedElements[0].assigned).toEqual([])
+    })
+  })
+
+  describe('once stopped', () => {
+    it('drops a switch still settling', async () => {
+      const call = setup()
+      muteA(call)
+      call.guard.stop()
+      await settle()
+      expect(call.logger.info).not.toHaveBeenCalled()
+    })
+
+    it('takes no further switches', async () => {
+      const call = setup()
+      call.guard.stop()
+      muteA(call)
+      await settle()
+      expect(call.logger.info).not.toHaveBeenCalled()
+    })
+
+    it('measures nothing more', async () => {
+      const call = setup({ replay: false })
+      muteA(call)
+      await settle()
+      await flush()
+      call.guard.stop()
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_MEASURE_MS)
+      await flush()
+      expect(logged(call.logger, 'decoded since')).toHaveLength(0)
+    })
+
+    it('measures nothing when stopped while the first stats come in', async () => {
+      const call = setup({ replay: false })
+      muteA(call)
+      await settle()
+      call.guard.stop()
+      await flush()
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_MEASURE_MS)
+      await flush()
+      expect(logged(call.logger, 'decoded since')).toHaveLength(0)
+    })
+
+    it('measures nothing when stopped while the last stats come in', async () => {
+      const call = setup({ replay: false })
+      muteA(call)
+      await settle()
+      await flush()
+      let release
+      call.cMic.track.getReceiverStats.mockImplementationOnce(
+        () => new Promise((resolve) => (release = resolve)),
+      )
+      jest.advanceTimersByTime(AUDIO_PLAYOUT_MEASURE_MS)
+      await flush()
+      call.guard.stop()
+      release({ totalAudioEnergy: 1 })
+      await flush()
+      expect(logged(call.logger, 'decoded since')).toHaveLength(0)
+    })
+
+    it('can be stopped twice', () => {
+      const call = setup()
+      call.guard.stop()
+      expect(() => call.guard.stop()).not.toThrow()
+    })
+  })
+})
