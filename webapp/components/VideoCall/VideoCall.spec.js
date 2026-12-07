@@ -128,6 +128,15 @@ jest.mock('./audioWatchdog', () => ({
   })),
 }))
 
+// So has the playout guard; here only whether it hears of the switches.
+jest.mock('./audioPlayoutGuard', () => ({
+  createAudioPlayoutGuard: jest.fn((opts) => ({
+    opts,
+    onMuteChanged: jest.fn(),
+    stop: jest.fn(),
+  })),
+}))
+
 const localVue = createLocalVue()
 localVue.use(Vuex)
 localVue.use(VTooltip)
@@ -2029,6 +2038,43 @@ describe('VideoCall', () => {
         expect(first.stop).toHaveBeenCalled()
         expect(wrapper.vm.audioWatchdog).not.toBe(first)
         expect(wrapper.vm.audioWatchdog.opts.room).toBe(wrapper.vm.room)
+      })
+    })
+
+    describe('somebody else switching their microphone (#11083)', () => {
+      it('is told to the playout guard of the call, muted and unmuted', async () => {
+        const { wrapper, room } = await connected()
+        const guard = wrapper.vm.audioPlayoutGuard
+        expect(guard.opts.room).toBe(room)
+        const { Track } = jest.requireMock('livekit-client')
+        const mic = { source: Track.Source.Microphone }
+        const bob = { identity: 'bob#1' }
+        room.handlers.TrackMuted(mic, bob)
+        expect(guard.onMuteChanged).toHaveBeenCalledWith(mic, bob, true)
+        room.handlers.TrackUnmuted(mic, bob)
+        expect(guard.onMuteChanged).toHaveBeenCalledWith(mic, bob, false)
+      })
+
+      it('is not looked at while reconnecting', async () => {
+        const { wrapper, room } = await connected()
+        const { isPaused } = wrapper.vm.audioPlayoutGuard.opts
+        expect(isPaused()).toBe(false)
+        room.handlers.Reconnecting()
+        expect(isPaused()).toBe(true)
+      })
+
+      it('goes unheeded before the call runs and once it is over', async () => {
+        const { wrapper, room } = await connected()
+        const guard = wrapper.vm.audioPlayoutGuard
+        await wrapper.vm.cleanup()
+        expect(guard.stop).toHaveBeenCalled()
+        expect(wrapper.vm.audioPlayoutGuard).toBeNull()
+        const { Track } = jest.requireMock('livekit-client')
+        expect(() => {
+          room.handlers.TrackMuted({ source: Track.Source.Microphone }, { identity: 'bob#1' })
+          room.handlers.TrackUnmuted({ source: Track.Source.Microphone }, { identity: 'bob#1' })
+        }).not.toThrow()
+        expect(guard.onMuteChanged).not.toHaveBeenCalled()
       })
     })
 
