@@ -97,7 +97,7 @@ Two things the root config does that a package config must not copy:
   downstream repositories resolve container images by exactly that string. The packages tag
   `ui-v0.0.4` and keep `true`.
 - **`pull-request-title-pattern: "chore(release): v${version}"`.** `release` is one of the scopes
-  [`test.lint_pr.yml`](../workflows/test.lint_pr.yml) allows; release-please's own default
+  [`test.lint.pr.yml`](../workflows/test.lint.pr.yml) allows; release-please's own default
   (`chore(master): release …`) would be rejected by that check. No `${component}` here, because the
   root has none — see "Adding a package" for why the packages need theirs.
 
