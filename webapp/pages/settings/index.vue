@@ -7,6 +7,7 @@
           id="name"
           model="name"
           icon="user"
+          ref="username"
           hide-error
           :label="
             $policy.get('askForRealName') === true
@@ -282,6 +283,13 @@ export default {
       return ''
     },
   },
+
+mounted() {
+  this.$nextTick(() => {
+    this.$refs.username.$el.querySelector('input').focus()
+  })
+},
+
   methods: {
     ...mapMutations({
       setCurrentUser: 'auth/SET_USER',

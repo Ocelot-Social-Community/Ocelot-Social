@@ -13,6 +13,7 @@
         model="email"
         type="email"
         icon="envelope"
+        ref="email"
         :label="$t('settings.email.labelEmail')"
       />
       <div class="ds-mb-large backendErrors" v-if="backendErrors">
@@ -97,6 +98,13 @@ export default {
       }
     },
   },
+
+mounted() {
+  this.$nextTick(() => {
+    this.$refs.email.$el.querySelector('input').focus()
+  })
+},
+
   methods: {
     onSubmit() {
       this.formSubmit(this.submit)

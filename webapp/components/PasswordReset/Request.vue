@@ -8,6 +8,7 @@
         model="email"
         name="email"
         icon="envelope"
+        ref="email"
       />
     </div>
     <div class="ds-mb-large">
@@ -71,6 +72,13 @@ export default {
       const email = this.formData.email
       return this.$t('components.password-reset.request.form.submitted', { email })
     },
+
+mounted() {
+  this.$nextTick(() => {
+    this.$refs.email.$el.querySelector('input').focus()
+  })
+},
+
   },
   methods: {
     handleInput() {
