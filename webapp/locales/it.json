@@ -2144,6 +2144,12 @@
       "muteForMe": "Silenzia per me",
       "muteMicrophone": "Silenzia microfono",
       "muteName": "Silenzia {name}",
+      "muteSkip": {
+        "floor": "Chi ha la parola non viene silenziato",
+        "micOff": "Microfono già spento",
+        "moderator": "I moderatori non vengono silenziati",
+        "self": "Questo non silenzia te"
+      },
       "muteWhom": "Chi silenziare?",
       "open": "Mostra i partecipanti",
       "openProfile": "Apri profilo",

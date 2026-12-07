@@ -2144,6 +2144,12 @@
       "muteForMe": "Für mich stummschalten",
       "muteMicrophone": "Mikrofon stummschalten",
       "muteName": "{name} stummschalten",
+      "muteSkip": {
+        "floor": "Wer das Wort hat, wird nicht stummgeschaltet",
+        "micOff": "Mikrofon schon aus",
+        "moderator": "Moderatoren werden nicht stummgeschaltet",
+        "self": "Du wirst dabei nicht stummgeschaltet"
+      },
       "muteWhom": "Wen stummschalten?",
       "open": "Teilnehmer anzeigen",
       "openProfile": "Profil öffnen",
