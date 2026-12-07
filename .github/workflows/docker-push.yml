@@ -270,13 +270,14 @@ jobs:
           docker buildx imagetools create --tag "${BRANCH_TAG}" "$(echo "${SOURCE}" | tr '[:upper:]' '[:lower:]')"
 
   ##############################################################################
-  # JOB: HAND THE RELEASE BRANCH'S IMAGES TO stage.ocelot.social ###############
+  # JOB: TELL stage.ocelot.social OF A BRANCH'S NEW IMAGES ######################
   ##############################################################################
-  # stage.ocelot.social runs what the next release will be: the branch release-please keeps for it
-  # follows master, so every merge moves it. stage builds its branded images on top of these, so
-  # it is told once all of them are in the registry — its publish workflow builds and rolls out.
-  # It gets the commit's `sha-<40 hex>` tag, not the moving branch tag: stage then builds exactly the
-  # commit that triggered it, and its images say which one that was.
+  # stage.ocelot.social builds its branded images on top of these. It is told of every branch
+  # whose images are in the registry now — the branch and the commit, nothing more. Whether it
+  # builds on them is stage's decision: OCELOT_VERSION in its .env names the branch it follows
+  # (normally the one release-please keeps for the next release, which every merge moves) or a
+  # commit it is pinned to, and every other call it skips. That way stage can follow a fix branch
+  # or hold one commit without a change here.
   #
   # stage is part of this project's own pipeline; no other instance is. They pull a version
   # themselves, and this workflow knows nothing of them.
@@ -285,7 +286,7 @@ jobs:
     needs: [images, build-and-push-images]
     if: >-
       github.event_name == 'push'
-      && github.ref == 'refs/heads/release-please--branches--master--components--ocelot-social'
+      && startsWith(github.ref, 'refs/heads/')
       && needs.images.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     steps:
@@ -300,10 +301,10 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: stage.ocelot.social
           permission-actions: write
-      # The images were built while the branch may have moved on (release-please rewrites it on
-      # every merge). An older build finishing last would hand stage an older commit after a newer
-      # one, so only the build of the branch's head dispatches. The build of the newer head does it
-      # once its images are in.
+      # The images were built while the branch may have moved on (release-please rewrites its branch
+      # on every merge). An older build finishing last would hand stage an older commit after a
+      # newer one, so only the build of the branch's head dispatches. The build of the newer head
+      # does it once its images are in.
       - name: Dispatch, if this is still the branch's head
         env:
           GH_TOKEN: ${{ github.token }}
@@ -311,7 +312,7 @@ jobs:
         run: |
           if ! head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq .object.sha 2> "${RUNNER_TEMP}/api-error.txt")"; then
             if grep -q 'HTTP 404' "${RUNNER_TEMP}/api-error.txt"; then
-              echo "::notice::${GITHUB_REF_NAME} is gone (released) — nothing to dispatch"
+              echo "::notice::${GITHUB_REF_NAME} is gone (merged, deleted or released) — nothing to dispatch"
               exit 0
             fi
             cat "${RUNNER_TEMP}/api-error.txt" >&2
@@ -323,5 +324,5 @@ jobs:
           fi
           GH_TOKEN="${APP_TOKEN}" gh workflow run publish.yml \
             --repo "${GITHUB_REPOSITORY_OWNER}/stage.ocelot.social" --ref master \
-            -f ocelot-version="sha-${GITHUB_SHA}"
-          echo "::notice::stage.ocelot.social builds sha-${GITHUB_SHA}"
+            -f ocelot-ref="${GITHUB_REF_NAME}" -f ocelot-sha="${GITHUB_SHA}"
+          echo "::notice::stage.ocelot.social told of ${GITHUB_REF_NAME} at ${GITHUB_SHA}; its .env decides"
