@@ -8,14 +8,18 @@ Thank you for contributing to the ocelot.social UI library!
 # Install dependencies
 npm install
 
-# Start development server
+# Start Storybook (http://localhost:6006)
 npm run dev
 
-# Run tests
+# Run unit tests
 npm test
 
-# Run linter
+# Run linter and type check
 npm run lint
+npm run typecheck
+
+# Check that every component is complete (stories, tests, colours)
+npm run verify
 ```
 
 ## Creating a New Component
@@ -24,50 +28,50 @@ npm run lint
 
 ```
 src/components/
-└── OsButton/
-    ├── OsButton.vue       # Component
-    ├── OsButton.spec.ts   # Tests
-    └── index.ts           # Export
+├── index.ts                    # Registers the component (exports + plugin)
+└── OsBadge/
+    ├── OsBadge.vue             # Component
+    ├── badge.variants.ts       # Class variants (cva), if the component has any
+    ├── OsBadge.spec.ts         # Unit tests
+    ├── OsBadge.stories.ts      # Storybook stories
+    ├── OsBadge.visual.spec.ts  # Visual regression + accessibility tests
+    ├── __screenshots__/        # Reference images of the visual tests
+    └── index.ts                # Exports of the component folder
 ```
+
+Composite components built from `Os*` primitives for the ocelot.social apps live in
+`src/ocelot/components/` and are exported from `src/ocelot/index.ts`.
 
 ### Naming Convention
 
 - All components use the `Os` prefix: `OsButton`, `OsCard`, `OsModal`
 - Files use PascalCase: `OsButton.vue`
+- The variants file is named after the component without the prefix, in lower case:
+  `badge.variants.ts` for `OsBadge` (`npm run verify` looks for it under that name)
 
-### Component Template
+### Starting Point
 
-```vue
-<script setup lang="ts">
-import { computed } from 'vue-demi'
+Take an existing component as the template instead of a copy in this guide, so the template is
+checked by lint, tests and `verify` like any other code. [`OsBadge`](./src/components/OsBadge/) is a
+compact one that shows the pattern all components follow:
 
-import type { Size, Variant } from '@/types'
+- `defineComponent` and a render function from `vue-demi`, with a separate Vue 2 branch
+- props typed with `PropType` and a JSDoc comment each
+- classes from a `cva` variants file, merged with the caller's class via `cn` from `#src/utils`
 
-interface Props {
-  /** Button size */
-  size?: Size
-  /** Visual variant */
-  variant?: Variant
-}
+Add the component to `src/components/index.ts`. That file is the single source of truth: from there
+it becomes a named export of the package and is registered by the plugin.
 
-const props = withDefaults(defineProps<Props>(), {
-  size: 'md',
-  variant: 'primary',
-})
+### What `npm run verify` requires
 
-const classes = computed(() => [
-  'os-button',
-  `os-button--${props.size}`,
-  `os-button--${props.variant}`,
-])
-</script>
+`scripts/check-completeness.ts` fails (CI: `ui-verify`) unless every component has:
 
-<template>
-  <button :class="classes">
-    <slot />
-  </button>
-</template>
-```
+- a story file `OsX.stories.ts`
+- a visual test file `OsX.visual.spec.ts` that calls `checkA11y()`
+- a unit test file `OsX.spec.ts` with a `describe('keyboard accessibility', …)` block
+- a visual test for every story except `Playground`
+- every value of every variant in its variants file demonstrated in a story
+- no literal colours in its source (see [Styling](#styling))
 
 ## Code Standards
 
@@ -75,17 +79,19 @@ const classes = computed(() => [
 
 - `strict: true` is enabled
 - All props must be typed
-- Use JSDoc comments for documentation
+- Every prop and slot gets a JSDoc comment (Storybook shows them as documentation)
 
 ### Props
 
-Use the complete Tailwind-based scales:
+Name props after the shared vocabulary in `src/types.d.ts`. A component picks the subset of
+values that makes sense for it (e.g. `OsButton` only has the sizes `sm` to `xl`) and may add its
+own (e.g. `OsButton`'s `default` variant):
 
-| Prop | Values |
-|------|--------|
-| `size` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` |
-| `rounded` | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full` |
-| `shadow` | `none`, `sm`, `md`, `lg`, `xl`, `2xl` |
+| Prop      | Values                                                         |
+| --------- | -------------------------------------------------------------- |
+| `size`    | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`                            |
+| `rounded` | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full`           |
+| `shadow`  | `none`, `sm`, `md`, `lg`, `xl`, `2xl`                          |
 | `variant` | `primary`, `secondary`, `danger`, `warning`, `success`, `info` |
 
 ### Styling
@@ -143,8 +149,10 @@ import { ref, computed } from 'vue'
 
 ### Requirements
 
-- **100% code coverage** is required
-- Tests must pass for both Vue 2.7 and Vue 3
+- **100% code coverage** is required (threshold in `vite.config.ts`)
+- The unit tests run with Vue 3. Vue 2.7 is covered by the [example apps](#example-apps), which CI
+  (`ui-compatibility`) lints, tests and builds against the built library. Code that only runs in
+  Vue 2 is excluded with `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`
 
 ### Writing Tests
 
@@ -182,46 +190,59 @@ npm run test:watch
 
 # With coverage
 npm run test:coverage
+
+# Visual tests (builds Storybook first)
+npm run test:visual
 ```
+
+The reference images are rendered in Docker, as in CI; render them locally with
+`npm run test:visual:docker`, otherwise fonts and anti-aliasing differ.
 
 ## Commit Conventions
 
-We use [Conventional Commits](https://www.conventionalcommits.org/) for automatic releases:
+We use [Conventional Commits](https://www.conventionalcommits.org/) for automatic releases
+(release-please). By convention, changes to this package use the scope `package/ui`:
 
 ```bash
-# Features (minor version bump)
-feat(button): add loading state
+# Features
+feat(package/ui): add loading state to OsButton
 
-# Bug fixes (patch version bump)
-fix(modal): correct focus trap behavior
+# Bug fixes
+fix(package/ui): correct focus trap behavior of OsModal
 
-# Breaking changes (major version bump)
-feat(input)!: rename value prop to modelValue
+# Breaking changes
+feat(package/ui)!: rename value prop to modelValue
 
 # Other types
-docs: update README
-test: add button accessibility tests
-chore: update dependencies
-refactor: simplify dropdown logic
+docs(package/ui): update README
+test(package/ui): add OsButton accessibility tests
+refactor(package/ui): simplify OsMenu logic
 ```
+
+While the package is below 1.0.0, a breaking change bumps the minor version and a feature the
+patch version.
 
 ## Pull Request Checklist
 
 Before submitting a PR, ensure:
 
-- [ ] Tests pass (`npm test`)
-- [ ] Linter passes (`npm run lint`)
-- [ ] Build succeeds (`npm run build`)
-- [ ] 100% code coverage maintained
-- [ ] New components have Histoire stories
-- [ ] Props have JSDoc documentation
+- [ ] Tests pass with 100% coverage (`npm run test:coverage`)
+- [ ] Linter and type check pass (`npm run lint`, `npm run typecheck`)
+- [ ] Completeness check passes (`npm run verify`)
+- [ ] Visual tests pass; changed reference images are rendered in Docker (`npm run test:visual:docker`)
+- [ ] Build, package validation and size limit pass (`npm run build`, `npm run validate`, `npm run size`)
+- [ ] New components are registered in `src/components/index.ts`
+- [ ] Props and slots have JSDoc documentation (checked in review, not yet by lint: #11306)
 - [ ] Commit messages follow Conventional Commits
 
 ## Example Apps
 
-Test your changes in the example apps:
+Test your changes in the example apps. They use the built package (`file:../..`), so build it
+first and again after each change:
 
 ```bash
+npm run build
+
 # Vue 3 + Tailwind
 cd examples/vue3-tailwind && npm install && npm run dev
 
