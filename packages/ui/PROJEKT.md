@@ -444,6 +444,7 @@ ds-chip + ds-tag → OsBadge (UI-Library): ✅
   - [x] Eigener Build (Nuxt 4 generate → statisches HTML + nginx + Docker)
 - [ ] Verbleibende ds-CSS-Klassen ablösen (`_ds-compat.scss` → eigene Utility-Klassen oder Tailwind)
 - [ ] Weitere Tier 2 Komponenten bei Bedarf (OsDropdown, OsAvatar)
+- [ ] OsButton: Test, dass ein deaktivierter Button keinen `click` meldet (bisher nur für `loading` geprüft)
 - [ ] Browser-Fehler untersuchen: `TypeError: Cannot read properties of undefined (reading 'heartO')` (ocelotIcons undefined im Browser trotz korrekter Webpack-Aliase)
 
 **Manuelle Setup-Aufgaben (außerhalb Code):**
@@ -1366,31 +1367,7 @@ Komponente entwickeln → Storybook Story schreiben → Build → Deploy auf Ser
 
 ### Komponenten-Protokoll
 
-Pro Komponente wird eine Status-Datei **im Komponenten-Ordner** geführt (Colocation):
-
-```
-packages/ui/src/components/OsButton/
-├── OsButton.vue
-├── OsButton.spec.ts
-├── button.variants.ts
-├── index.ts
-└── STATUS.md          ← Status-Datei hier
-```
-
-**Inhalt:**
-- Übersicht (Implementierungsstatus, Tests, A11y)
-- Implementierte Features (Props, Slots, Events)
-- Fehlende Features (aus KATALOG.md)
-- Test-Coverage
-- Architektur (Datei-Struktur, CVA-Pattern)
-- Nächste Schritte
-- Changelog
-
-**Begründung für Colocation:**
-- Status-Datei direkt beim Code auffindbar
-- Einfacher zu aktualisieren bei Änderungen
-- Kein separater docs/ Ordner notwendig
-- Folgt dem Prinzip "Code und Dokumentation zusammen"
+~~Pro Komponente eine colocated `STATUS.md`~~ → verworfen (2026-12-08): Nur OsButton bekam eine, und die blieb auf dem Stand vom Februar stehen. Status und offene Punkte stehen in diesem Dokument und in KATALOG.md, die API in JSDoc und Storybook, die Abdeckung in den Specs.
 
 ### Qualitätsanforderungen pro Komponente
 
@@ -1462,7 +1439,7 @@ Bei der Migration werden:
 | 43 | Vue 2 Minimum | Vue 2.7 | Erforderlich für `<script setup>` Support |
 | 69 | Varianten-System | CVA (class-variance-authority) | Typsichere Props, Composable, DX wie shadcn/ui |
 | 70 | Klassen-Utility | cn() (clsx + tailwind-merge) | Bedingte Klassen + Tailwind-Deduplizierung |
-| 71 | Komponenten-Status | STATUS.md im Komponenten-Ordner | Colocated mit Code, nicht in separatem docs/ |
+| 71 | Komponenten-Status | ~~STATUS.md im Komponenten-Ordner~~ PROJEKT.md + KATALOG.md | Verworfen 2026-12-08: einzige STATUS.md (OsButton) veraltete ungepflegt |
 
 ### Build & Distribution
 
@@ -1539,7 +1516,7 @@ Bei der Migration werden:
 |---|-------|--------------|------------|
 | 13 | Doku-Hosting | Eigener Server | Öffentlich zugängliche Komponenten-Doku |
 | 14 | Doku-Zugang | Öffentlich | Für alle Entwickler frei zugänglich |
-| 47 | Komponenten-Protokoll | STATUS.md im Komponenten-Ordner | Colocated: src/components/OsButton/STATUS.md |
+| 47 | Komponenten-Protokoll | ~~STATUS.md im Komponenten-Ordner~~ JSDoc + Storybook | Verworfen 2026-12-08, siehe #71 |
 | 52 | Docs-Generierung | vue-component-meta | Komponenten-Tabelle aus Code generiert |
 | 53 | Docs CI-Check | GitHub Workflow | Prüft JSDoc-Coverage und README-Aktualität |
 | 54 | Nach Migration | ARCHITECTURE.md | PROJEKT.md → ARCHITECTURE.md, KATALOG.md archivieren |
@@ -1887,6 +1864,7 @@ Bei der Migration werden:
 | 2026-03-23 | **ds-menu → OsMenu/OsMenuItem** | Neue packages/ui Komponenten: h() Render, vue-demi, provide/inject, dropdown Prop für Popup-Variante. CSS in src/styles/index.css (integriert in style.css Build). 17 Nutzungen in 11 Dateien migriert. Action-Menüs nutzen link-tag default 'a' statt router-link. router-link Stub global in testSetup.js. Vite closeBundle Hook: ui.css in style.css gemergt. 273 UI-Tests, 108 Webapp-Tests ✅. **0 ds-* Komponenten-Tags verbleibend in Webapp.** |
 | 2026-03-28 | **Maintenance-App entkoppelt (Session 35)** | Eigenständiges Nuxt 4-Projekt unter `maintenance/`. Vue 3, SSR off, `nuxt generate` → statisches HTML. Abhängigkeiten: @ocelot-social/ui (OsButton, OsIcon, OsCard), @nuxtjs/i18n v10 (11 Sprachen), floating-vue (VDropdown für LocaleSwitch), Tailwind CSS v4. Eigene LocaleSwitch-Komponente (OsButton ghost/circle + OsIcon language + VDropdown). Eigene Locale-Dateien, Branding-CSS, Docker + nginx. Tests: vitest + @nuxt/test-utils. Kein Vuex/Apollo/v-tooltip — **vollständig von Webapp entkoppelt. Validiert packages/ui als echten Shared Layer.** |
 | 2026-10-15 | **OsConfirmDialog + OsModal-Ausbau (#10283)** | Neue Komponente OsConfirmDialog auf OsModal: Texte nur als Props (i18n bleibt in der App), `variant` default/danger (Fokus auf die sichere Wahl, Ocelot-Farbregel für Abbrechen), `loading` sperrt beide Wege, meldet nur `confirm`/`cancel`/`update:open`. OsModal: `size` (sm/md/lg, CVA), `closeLabel`, Fokus beim Öffnen hinein (`data-autofocus` oder Panel) und beim Schließen zurück, Focus-Trap überspringt deaktivierte Controls und fängt Shift+Tab vom Panel; HTML-Attribute unter Vue 2 jetzt unter `attrs` (role/aria/id/data-testid fehlten bisher im Webapp-DOM). Webapp: `ConfirmModal` als Adapter (modalData-API unverändert, Params HTML-escaped), Success-Overlay + Verzögerungen raus, ReportModal `size="lg"`. Unit-Tests 100%, neue Visual-/Keyboard-Tests. |
+| 2026-12-08 | **STATUS.md aufgelöst** | `OsButton/STATUS.md` gelöscht (Stand Februar, alle Phasen längst umgesetzt), Konvention #47/#71 verworfen. Offenes nach PROJEKT.md (Disabled-Click-Test) und KATALOG.md (nicht übernommene Props `hover`, `padding`). |
 
 ---
 
@@ -1926,7 +1904,7 @@ Bei der Migration werden:
 
 **Tracking:**
 - Katalogisierung: `./KATALOG.md`
-- Komponenten-Status: `./src/components/*/STATUS.md` (colocated)
+- Komponenten-API: JSDoc + Storybook
 
 **Dokumentation:**
 - [Vue 3](https://vuejs.org/)
@@ -2120,7 +2098,6 @@ Nach Phase 5 (Migration abgeschlossen):
 ├── CONTRIBUTING.md     # Beitragende
 ├── CHANGELOG.md        # Automatisch via release-please
 ├── ARCHITECTURE.md     # Entscheidungen aus PROJEKT.md §2, §4, §5, §11, §15, §16
-├── src/components/*/STATUS.md  # Komponenten-Status (colocated, werden beibehalten)
 └── docs/
     └── archive/        # Historische Referenz (optional)
         ├── PROJEKT.md
