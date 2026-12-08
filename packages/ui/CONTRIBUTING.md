@@ -74,9 +74,12 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
   confirm that every test calls it)
 - a unit test file `OsX.spec.ts` with a `describe('keyboard accessibility', …)` block
 - a visual test for every story except `Playground`
-- every value of every variant in its variants file demonstrated in a story — only for variants
-  whose values are class arrays (`primary: [...]`, as in `OsButton`); string values (`primary: '...'`,
-  as in `OsBadge`) are not checked yet, so review has to cover them
+- every value of every variant in its variants file demonstrated in a story. This is a text search
+  for `variant="primary"`, `variant: 'primary'` and the like anywhere in the story file, so a match
+  in a comment or on another component counts too. It only covers values with an unquoted key and a
+  class array (`primary: [...]`, as in `OsButton`); string values (`primary: '...'`, as in
+  `OsBadge`) and quoted keys (`'2xl': [...]`) are not checked. Review has to confirm that each value
+  is really demonstrated
 - no literal colours in its source (see [Styling](#styling))
 
 ## Code Standards
@@ -134,8 +137,8 @@ The guard is a safety net, not a full CSS parser — review still has to catch w
 
 The visual tests (`*.visual.spec.ts`) run twice: as `chromium` in the light theme and as
 `chromium-dark` in the dark one, each with its own reference images in `__screenshots__/`.
-`npm run test:visual:docker` renders both in the same environment as CI and updates the reference
-images that differ. In Storybook the toolbar switches the theme.
+`npm run test:visual:docker` renders both in a local approximation of CI's runner and updates the
+reference images that differ. In Storybook the toolbar switches the theme.
 
 The dark values of Storybook's tokens are in `.storybook/storybook.css`. A story takes its own
 colours from tokens or from `light-dark()`, so that it is readable in both themes.
@@ -204,7 +207,7 @@ npm run test:visual
 
 `npm run test:visual` compares against the reference images. CI (`ui-visual`) runs it directly on
 the `ubuntu-latest` runner, so on another system fonts and anti-aliasing differ.
-`npm run test:visual:docker` reproduces that runner locally (Ubuntu 24.04, amd64, Playwright's
+`npm run test:visual:docker` approximates that runner locally (Ubuntu 24.04, amd64, Playwright's
 browser installed fresh) and **overwrites** every reference image that differs. It therefore passes
 for unintended changes too: look at each changed image in the diff before you commit it.
 
