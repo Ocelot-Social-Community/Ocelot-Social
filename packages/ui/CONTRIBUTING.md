@@ -160,9 +160,13 @@ import { ref, computed } from 'vue'
 ### Requirements
 
 - **100% code coverage** is required (threshold in `vite.config.ts`)
-- The unit tests run with Vue 3. Vue 2.7 is covered by the [example apps](#example-apps), which CI
-  (`ui-compatibility`) lints, tests and builds against the built library. Code that only runs in
-  Vue 2 is excluded with `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`
+- The unit tests run with Vue 3. Code that only runs in Vue 2 is excluded with
+  `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`
+- The [example apps](#example-apps) are linted, tested and built against the built library in CI
+  (`ui-compatibility`), also with Vue 2.7. They only load the stylesheet and render no component
+  yet, so no Vue 2 branch runs there, and a change to this package alone does not run the webapp's
+  tests either. Check a component you change in Vue 2 by hand, e.g. in the webapp after
+  `npm run build:file-packages`
 
 ### Writing Tests
 
@@ -205,7 +209,9 @@ npm run test:coverage
 npm run test:visual
 ```
 
-`npm run test:visual` compares against the reference images. CI (`ui-visual`) runs it directly on
+`npm run test:visual` compares against the reference images. Locally it builds Storybook first,
+but if a server already runs on port 6006, Playwright reuses it without building: stop it first, or
+the comparison runs against stale content. CI (`ui-visual`) runs it directly on
 the `ubuntu-latest` runner, so on another system fonts and anti-aliasing differ.
 `npm run test:visual:docker` approximates that runner locally (Ubuntu 24.04, amd64, Playwright's
 browser installed fresh) and **overwrites** every reference image that differs. It therefore passes
