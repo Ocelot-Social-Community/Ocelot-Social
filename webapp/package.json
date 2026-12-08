@@ -108,7 +108,7 @@
     "eslint-config-prettier": "~10.1.9",
     "eslint-plugin-jest": "^29.17.2",
     "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-vue": "^10.12.1",
+    "eslint-plugin-vue": "^10.13.0",
     "flush-promises": "^1.0.2",
     "globals": "^17.14.0",
     "http-server": "14.1.1",
