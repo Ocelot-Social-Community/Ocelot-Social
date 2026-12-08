@@ -1,7 +1,7 @@
 # @ocelot-social/ui — Architecture
 
 How the library is built and why. How to work on it is in [CONTRIBUTING.md](./CONTRIBUTING.md), what
-is still open in [PROJEKT.md](./PROJEKT.md), the inventory of the old webapp and styleguide
+is still open in [PLAN.md](./PLAN.md), the inventory of the old webapp and styleguide
 components in [KATALOG.md](./KATALOG.md).
 
 ## 1. Goal
@@ -284,7 +284,7 @@ accessibility. Variants nobody uses are not carried over.
 - `ui-release.yml` publishes to npm through **trusted publishing (OIDC)**, without an `NPM_TOKEN`
   and with a provenance attestation, and the same build to GitHub Packages. The npm trusted
   publisher pins the workflow file name; renaming the file breaks publishing.
-- Storybook is built in CI but not hosted publicly yet (see [PROJEKT.md](./PROJEKT.md)).
+- Storybook is built in CI but not hosted publicly yet (see [PLAN.md](./PLAN.md)).
 
 ## 10. Decision log
 
@@ -328,8 +328,8 @@ what holds now.
 | 15     | Release tool     | release-please (manifest)                                                     | Monorepo-capable, only `packages/ui` |
 | 17, 50 | CI workflows     | One workflow per check (§8)                                                   | A failing check is visible by name   |
 | 18     | npm publish      | On release, trusted publishing (OIDC)                                         | No long-lived token                  |
-| 19, 46 | Storybook deploy | ~~On release, webhook and script on a server~~ → open                         | Never built; see PROJEKT.md          |
-| 45     | Release check    | ~~Git-based check for unreleased UI changes before an ocelot release~~ → open | Never built; see PROJEKT.md          |
+| 19, 46 | Storybook deploy | ~~On release, webhook and script on a server~~ → open                         | Never built; see PLAN.md             |
+| 45     | Release check    | ~~Git-based check for unreleased UI changes before an ocelot release~~ → open | Never built; see PLAN.md             |
 
 ### Testing and quality
 
@@ -357,7 +357,7 @@ what holds now.
 | 65     | Defaults for custom properties | None in the library                                                            | The library is design-agnostic                      |
 | 66     | Branding hierarchy             | Webapp default, overridden per instance                                        |                                                     |
 | 67     | Validation                     | `validateCssVariables()` warns in development                                  |                                                     |
-| 68     | Branding test                  | A test that the default branding defines every required variable → open        | See PROJEKT.md                                      |
+| 68     | Branding test                  | A test that the default branding defines every required variable → open        | See PLAN.md                                         |
 | 72     | Webapp ↔ maintenance           | ~~Webapp as source of truth~~ → full decoupling                                | §6.3                                                |
 | 73     | Data decoupling                | ViewModels and mappers                                                         | §6.4                                                |
 
@@ -386,5 +386,5 @@ what holds now.
 | 47, 71 | Component status              | ~~`STATUS.md` per component~~ → dropped          | The only one (OsButton) went stale; the API is in JSDoc and Storybook |
 | 48     | Inventory                     | KATALOG.md                                       |                                                                       |
 | 49, 58 | Progress, complexity analysis | ~~Computed per phase~~ → dropped                 | The plan derives progress from its tasks                              |
-| 52, 53 | Generated docs, docs check    | vue-component-meta, JSDoc coverage in CI → open  | See PROJEKT.md                                                        |
-| 54     | After the migration           | ARCHITECTURE.md from PROJEKT.md                  | Done; PROJEKT.md keeps only the plan                                  |
+| 52, 53 | Generated docs, docs check    | vue-component-meta, JSDoc coverage in CI → open  | See PLAN.md                                                           |
+| 54     | After the migration           | ARCHITECTURE.md from PROJEKT.md                  | Done; PROJEKT.md became PLAN.md, which keeps only the plan            |
