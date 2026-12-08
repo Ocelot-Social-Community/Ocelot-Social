@@ -654,6 +654,8 @@ interface OsButtonProps {
 1. ~~secondary Variante~~ → ✅ Ja, implementiert als `variant="secondary"`
 2. ~~x-large Size~~ → ✅ Implementiert als `size="xl"`
 3. ~~bullet Form~~ → ✅ Nicht übernommen, `circle` + custom CSS reicht
+4. ~~hover Prop~~ → ✅ Nicht übernommen, CSS `:hover` reicht
+5. ~~padding Prop~~ → ✅ Nicht übernommen, Abstände kommen über `size`
 
 ---
 
@@ -1185,8 +1187,10 @@ $box-shadow-small-inset: inset 0 0 0 1px rgba(0,0,0,.05)
 |---------|--------|
 | `variant` (7 Varianten) | ✅ |
 | `appearance` (filled/outline/ghost) | ✅ |
-| `size` (xs/sm/md/lg/xl) | ✅ |
+| `size` (sm/md/lg/xl) | ✅ |
 | `icon` Slot | ✅ |
+| `suffix` Slot | ✅ |
+| `as` Prop (Link/Router ohne Abhängigkeit) | ✅ |
 | `circle` Prop | ✅ |
 | `loading` Prop | ✅ |
 | `disabled` mit hover/active-Override | ✅ |
