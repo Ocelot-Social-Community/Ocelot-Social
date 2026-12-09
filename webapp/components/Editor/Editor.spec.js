@@ -688,6 +688,30 @@ describe('Editor.vue', () => {
       })
     })
 
+    describe('moving the cursor from one typed hashtag into another', () => {
+      let view
+
+      beforeEach(async () => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        // Pasted plain text: the cursor ends behind the last word.
+        view.dispatch(view.state.tr.insertText('#aaa #bbb #ccc'))
+        await flushPromises()
+      })
+
+      it('opens the list for the word the cursor is put in', async () => {
+        expect(wrapper.vm.query).toBe('ccc')
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)))
+        await flushPromises()
+
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.query).toBe('aaa')
+        expect(wrapper.vm.suggestionRange).toEqual({ from: 1, to: 5 })
+      })
+    })
+
     describe('leaving and re-entering the editor with the list open', () => {
       let menu
 
