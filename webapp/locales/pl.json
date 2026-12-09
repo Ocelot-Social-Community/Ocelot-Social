@@ -1430,6 +1430,9 @@
     "owner": "Właściciel",
     "user": "Użytkownik"
   },
+  "noscript": {
+    "message": "JavaScript jest wyłączony. Włącz go w przeglądarce, w przeciwnym razie ta strona nie działa poprawnie, np. logowanie lub mapa."
+  },
   "notifications": {
     "comment": "Komentarz",
     "empty": "Przepraszamy, nie masz w tej chwili żadnych powiadomień.",

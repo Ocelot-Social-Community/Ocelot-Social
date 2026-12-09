@@ -1430,6 +1430,9 @@
     "owner": "Pronar",
     "user": "Përdorues"
   },
+  "noscript": {
+    "message": "JavaScript është i çaktivizuar. Aktivizoje në shfletuesin tënd, përndryshe kjo faqe nuk funksionon siç duhet, p.sh. hyrja ose harta."
+  },
   "notifications": {
     "comment": "Koment",
     "empty": "Na vjen keq, nuk ke asnjë njoftim për momentin.",

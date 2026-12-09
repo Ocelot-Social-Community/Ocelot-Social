@@ -1430,6 +1430,9 @@
     "owner": "Owner",
     "user": "User"
   },
+  "noscript": {
+    "message": "JavaScript is turned off. Please turn it on in your browser, otherwise this site does not work properly, e.g. logging in or the map."
+  },
   "notifications": {
     "comment": "Comment",
     "empty": "Sorry, you don't have any notifications at the moment.",

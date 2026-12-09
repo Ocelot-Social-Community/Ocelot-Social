@@ -1430,6 +1430,9 @@
     "owner": "Propriétaire",
     "user": "Utilisateur"
   },
+  "noscript": {
+    "message": "JavaScript est désactivé. Veuillez l’activer dans votre navigateur, sinon ce site ne fonctionne pas correctement, par exemple la connexion ou la carte."
+  },
   "notifications": {
     "comment": "Commentaire",
     "empty": "Désolé, vous n'avez pas de notifications pour le moment.",

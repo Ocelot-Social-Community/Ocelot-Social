@@ -1430,6 +1430,9 @@
     "owner": "Proprietário",
     "user": "Usuário"
   },
+  "noscript": {
+    "message": "O JavaScript está desativado. Ative-o no seu navegador; caso contrário, este site não funciona corretamente, por exemplo, o início de sessão ou o mapa."
+  },
   "notifications": {
     "comment": "Comentário",
     "empty": "Desculpe, você não tem notificações no momento.",
