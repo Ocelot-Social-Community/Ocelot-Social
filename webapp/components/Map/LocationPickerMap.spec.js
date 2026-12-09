@@ -58,6 +58,15 @@ describe('LocationPickerMap', () => {
       expect(mocks.$t).toHaveBeenCalledWith('map.blockedMessage', { domain: 'api.mapbox.com' })
     })
 
+    it('keeps the map while Mapbox has not answered yet', async () => {
+      global.fetch = jest.fn().mockReturnValue(new Promise(() => {}))
+      wrapper = Wrapper()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(false)
+    })
+
     it('keeps the map when Mapbox answers', async () => {
       global.fetch = jest.fn().mockResolvedValue({})
       wrapper = Wrapper()

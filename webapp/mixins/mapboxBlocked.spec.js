@@ -33,6 +33,13 @@ describe('mapboxBlocked mixin', () => {
     expect(vm.mapboxBlocked).toBe(false)
   })
 
+  it('is not blocked while Mapbox has not answered yet', async () => {
+    isMapboxReachable.mockReturnValue(new Promise(() => {}))
+    const vm = makeVm()
+    await flush()
+    expect(vm.mapboxBlocked).toBe(false)
+  })
+
   it('is blocked when the request is refused', async () => {
     isMapboxReachable.mockResolvedValue(false)
     const vm = makeVm()
