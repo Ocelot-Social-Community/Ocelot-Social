@@ -166,8 +166,9 @@ import { ref, computed } from 'vue'
   (`ui-compatibility`), also with Vue 2.7. They only load the stylesheet and render no component yet.
 - The Vue 2 branches run in the webapp's unit tests, which CI (`test-webapp`) also runs on changes
   to this package: they load the built library (`dist/index.cjs`) with the webapp's Vue 2.7. That
-  covers what the webapp uses and tests; check anything else in Vue 2 by hand, e.g. in the webapp
-  after `npm run build:file-packages` (run in `webapp/`)
+  covers what the webapp's tests render, not a component they stub (as `LocationPickerMap.spec.js`
+  does with `OsLocationMap`); check anything else in Vue 2 by hand, e.g. in the webapp after
+  `npm run build:file-packages` (run in `webapp/`)
 
 ### Writing Tests
 
