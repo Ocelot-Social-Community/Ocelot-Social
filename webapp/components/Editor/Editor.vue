@@ -383,8 +383,24 @@ export default {
       if (from < range.from || from > range.to) return false
       return !view.state.doc.resolve(range.from).parent.isInline
     },
+    // The plugin reads whatever is no text — a mention or hashtag node, a line break — as one more
+    // character of the word it stands next to, as long as it is no space and no "#" (measured: a
+    // typed "#Guten" right in front of a hashtag node gets a range that takes the node along).
+    // A pick from the list replaces that range, and the hashtag that followed was gone. A word ends
+    // where the text does.
+    wordOf({ range, query, view }) {
+      if (!view || !view.state.doc) return { range, query }
+      let end = range.to
+      view.state.doc.nodesBetween(range.from, range.to, (node, pos) => {
+        if (!node.isText && node.isInline && pos >= range.from) end = Math.min(end, pos)
+        return !node.isInline
+      })
+      if (end === range.to) return { range, query }
+      return { range: { from: range.from, to: end }, query: query.slice(0, end - range.from - 1) }
+    },
     openSuggestionList(props, suggestionType) {
-      const { query, range, command, view } = props
+      const { command, view } = props
+      const { query, range } = this.wordOf(props)
       if (!this.isBeingTyped({ range, view })) return
       this._activeSuggestion = { props, suggestionType }
       // Every list starts from scratch — nothing of a previous one, of whichever kind, carries
@@ -403,7 +419,8 @@ export default {
       this.insertMentionOrHashtag = command || this.insertMentionOrHashtag
     },
     updateSuggestionList(props, suggestionType) {
-      const { query, range, view } = props
+      const { view } = props
+      const { query, range } = this.wordOf(props)
       if (this.isBeingTyped({ range, view })) {
         this._activeSuggestion = { props, suggestionType }
       }

@@ -616,6 +616,78 @@ describe('Editor.vue', () => {
 
     // Regression: with the list open, moving the focus elsewhere hid it for good — tippy hid its
     // instance on the outside click, the editor still held one and so never showed it again.
+    // Pasting from the middle of a hashtag leaves its beginning as plain text, right in front of
+    // the hashtags that follow as nodes. The plugin takes the first node for part of the word.
+    describe('a typed hashtag right in front of a hashtag node', () => {
+      const WORD = '#GutenMorgenInfo'
+      let view
+
+      const hashtags = () => {
+        const found = []
+        view.state.doc.firstChild.forEach((node) => {
+          if (node.type.name === 'hashtag') found.push(node.attrs.id)
+        })
+        return found
+      }
+
+      const pressKey = (keyCode, key) => {
+        view.dom.dispatchEvent(
+          new KeyboardEvent('keydown', { keyCode, key, bubbles: true, cancelable: true }),
+        )
+      }
+
+      beforeEach(async () => {
+        propsData.hashtagSuggestions = jest
+          .fn()
+          .mockResolvedValue([{ id: 'changemedia', relation: 'popular' }])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        const { schema } = view.state
+        const tag = (id) => schema.nodes.hashtag.create({ id, label: id })
+        const paragraph = schema.nodes.paragraph.create(null, [
+          schema.text(WORD),
+          tag('Nachrichten'),
+          schema.text(' '),
+          tag('geopolitik'),
+        ])
+        view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, paragraph))
+        await flushPromises()
+        // A click into the word.
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 6)))
+        await flushPromises()
+      })
+
+      it('asks for the word and nothing else', () => {
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.suggestionRange).toEqual({ from: 1, to: 1 + WORD.length })
+        expect(wrapper.vm.query).toBe('GutenMorgenInfo')
+      })
+
+      it('keeps the hashtag that follows when Space turns the word into one', async () => {
+        pressKey(32, ' ')
+        await flushPromises()
+
+        expect(hashtags()).toEqual(['GutenMorgenInfo', 'Nachrichten', 'geopolitik'])
+      })
+
+      it('keeps the hashtag that follows when Enter picks an entry', async () => {
+        pressKey(13, 'Enter')
+        await flushPromises()
+
+        expect(hashtags()).toEqual(['changemedia', 'Nachrichten', 'geopolitik'])
+      })
+
+      it('opens no list with the cursor right behind the hashtag that follows', async () => {
+        view.dispatch(
+          view.state.tr.setSelection(TextSelection.create(view.state.doc, WORD.length + 2)),
+        )
+        await flushPromises()
+
+        expect(wrapper.vm.suggestionType).toBe('')
+      })
+    })
+
     describe('leaving and re-entering the editor with the list open', () => {
       let menu
 
