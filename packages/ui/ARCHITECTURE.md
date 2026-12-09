@@ -207,6 +207,9 @@ strong binding moves to the library**, at least for the time of the migration:
   without store composables.
 - **Boundaries:** a moved component that renders a bound one (directly or through another) takes
   it as a slot; a thin webapp wrapper fills it. The library never imports webapp code.
+- **Exception, the editor:** `Editor`, `MenuBar`, `MenuLegend`, `ContextMenu`, `SuggestionList`,
+  `ContentViewer` and `GroupDescription` stay in the webapp until it is decided whether they move
+  with tiptap as a peer dependency ([PLAN.md](./PLAN.md)); until then the rule above does not place them.
 - **Generic** components go to `@ocelot-social/ui`, **ocelot-specific** ones to the
   `@ocelot-social/ui/ocelot` entry point. The latter may leave the library again once the webapp
   runs on Vue 3.

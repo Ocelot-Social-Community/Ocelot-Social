@@ -55,6 +55,7 @@ Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 - [ ] Social media: `SocialMedia`, `SocialMediaListItem`, `Favicon`
 - [ ] Video call: `CallChatToolbar`, `DeviceSelectors`, `DeviceSettings`, `VideoTile`
 - [ ] Decision: the editor (`Editor`, `MenuBar`, `MenuLegend`, `ContextMenu`, `SuggestionList`, `ContentViewer`, `GroupDescription`) moves with tiptap as a peer dependency, or stays in the webapp
+  - [ ] If it moves: the embed query (`$apollo` in `defaultExtensions`) stays in the webapp and is injected as an embed loader, so the library stays free of API calls
 - [ ] Decision: the bound components are split into a webapp container (Apollo, store) and a presentational part in the library, or they wait for the Vue 3 migration
 
 ## Webapp

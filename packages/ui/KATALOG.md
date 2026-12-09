@@ -196,7 +196,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 26 | ConfirmModal | `Modal/ConfirmModal.vue` | 🏠 Bleibt Webapp | übersetzender Adapter um OsConfirmDialog — die Library-Seite ist OsConfirmDialog |
 | 27 | ConflictBanner | `ConflictBanner.vue` | 📦 `ui` | → OsAlert |
 | 28 | ContentMenu | `ContentMenu/ContentMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 29 | ContentViewer | `Editor/ContentViewer.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 29 | ContentViewer | `Editor/ContentViewer.vue` | ❓ Offen | Apollo: Embed-Abfrage über `defaultExtensions`, beim Umzug als Loader injizieren; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
 | 30 | ContextMenu | `Editor/ContextMenu.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
 | 31 | ContributionForm | `ContributionForm/ContributionForm.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin; Buttons → OsButton, ds-* → HTML |
 | 32 | CreateInvitation | `_new/features/Invitations/CreateInvitation.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events, Rechte → Props |
@@ -212,7 +212,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; Button → OsButton |
 | 43 | Dropdown | `Dropdown.vue` | 📦 `ui` | → OsDropdown |
 | 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | → OsDropdown (Filter-Variante) |
-| 45 | Editor | `Editor/Editor.vue` | ❓ Offen | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp; Rich-Text |
+| 45 | Editor | `Editor/Editor.vue` | ❓ Offen | Apollo: Embed-Abfrage über `defaultExtensions`, beim Umzug als Loader injizieren; Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp; Rich-Text |
 | 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
 | 48 | Empty | `Empty/Empty.vue` | 📦 `ui` | → OsEmptyState |
