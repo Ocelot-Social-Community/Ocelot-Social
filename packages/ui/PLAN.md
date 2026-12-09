@@ -19,7 +19,8 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 
 Everything in the webapp without a strong binding moves to the library, at least until the webapp
 runs on Vue 3: what is left behind is only what uses Apollo or the store, and what exists for the
-binding (PermissionGate, the translating ConfirmModal). A moved component that renders a bound one
+binding (PermissionGate, the translating ConfirmModal), and for now the editor, which would bring
+tiptap into the library. A moved component that renders a bound one
 takes it as a slot from a thin webapp wrapper. The list per component, with that boundary and
 what has to be resolved on the way (`$t`, links, `$toast`, …), is in [KATALOG.md](./KATALOG.md)
 (status 📦). A move is done when the library component exists and the webapp uses it; a decision
