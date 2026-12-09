@@ -1324,6 +1324,7 @@
   },
   "map": {
     "alertMessage": "Harta nuk mund të aksesohet: Tokeni i Mapbox nuk është vendosur në server!",
+    "blockedMessage": "Harta nuk mund të ngarkohet. Ka gjasa që shfletuesi yt ose një bllokues skriptesh (p.sh. NoScript) po e bllokon {domain}. Lejoje dhe ringarko faqen.",
     "createEvent": {
       "pickLocation": "Vendos këtu një ngjarje të re",
       "resolvingLocation": "Duke kërkuar adresën…"

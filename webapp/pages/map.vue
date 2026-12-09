@@ -1,7 +1,7 @@
 <!-- Example Reference: https://codesandbox.io/s/v-mapbox-with-nuxt-lbrt6?file=/pages/index.vue -->
 <template>
   <div class="map-page">
-    <client-only v-if="!isEmpty($env.MAPBOX_TOKEN)">
+    <client-only v-if="!isEmpty($env.MAPBOX_TOKEN) && !mapboxBlocked">
       <mgl-map
         :mapbox-gl="mapboxgl"
         :access-token="mapOptions.accessToken"
@@ -78,6 +78,12 @@
         </div>
       </mgl-map>
     </client-only>
+    <empty
+      v-else-if="mapboxBlocked"
+      class="map-blocked-notice"
+      icon="alert"
+      :message="mapboxBlockedMessage"
+    />
     <empty v-else icon="alert" :message="$t('map.alertMessage')" />
   </div>
 </template>
@@ -98,6 +104,7 @@ import { MAP_STYLES, defaultMapStyleUrl, mapStyleLabel } from '~/constants/mapSt
 import { profileUserQuery } from '~/graphql/User'
 import { mapQuery } from '~/graphql/MapQuery'
 import { queryLocations } from '~/graphql/location'
+import mapboxBlocked from '~/mixins/mapboxBlocked'
 import mobile from '~/mixins/mobile'
 import Empty from '~/components/Empty/Empty'
 import UserAvatarPopover from '~/components/UserAvatar/UserAvatarPopover'
@@ -143,7 +150,7 @@ const POPUP_SCROLL_FADE_SIZE = '56px'
 
 export default {
   name: 'Map',
-  mixins: [mobile(maxMobileWidth)],
+  mixins: [mapboxBlocked, mobile(maxMobileWidth)],
   components: {
     Empty,
     OsIcon,
@@ -1459,6 +1466,20 @@ export default {
 /*    code example: https: //codesandbox.io/embed/v-mapbox-map-demo-k1l1n?autoresize=1&fontsize=14&hidenavigation=1&theme=dark */
 @import 'mapbox-gl/dist/mapbox-gl.css';
 @import 'v-mapbox/dist/v-mapbox.css';
+
+/* The notice that stands in for the map when the browser blocks Mapbox: centred on the page, with a
+   line length that stays readable on a wide screen. */
+.map-blocked-notice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-blocked-notice .hc-empty-message {
+  display: inline-block;
+  max-width: 28em;
+}
 
 .map-page {
   position: fixed;
