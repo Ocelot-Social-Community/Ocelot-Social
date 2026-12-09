@@ -1,0 +1,33 @@
+import EventHandler from './eventHandler'
+
+const [plugin] = new EventHandler().plugins
+const transform = (html) => plugin.props.transformPastedHTML(html)
+
+const hashtag = (id) =>
+  `<a class="hashtag" href="/?hashtag=${id}" data-hashtag-id="${id}">#${id}</a>`
+
+describe('EventHandler', () => {
+  describe('transformPastedHTML', () => {
+    it('removes a tag with nothing but space in it', () => {
+      expect(transform('<p>one</p><p> </p><p>two</p>')).toBe('<p>one</p><p>two</p>')
+    })
+
+    describe('two hashtag links that touch (Safari leaves out the space between them)', () => {
+      it('puts the space back', () => {
+        expect(transform(`<p>${hashtag('a')}${hashtag('b')}${hashtag('c')}</p>`)).toBe(
+          `<p>${hashtag('a')} ${hashtag('b')} ${hashtag('c')}</p>`,
+        )
+      })
+
+      it('leaves the space that is there alone', () => {
+        const html = `<p>${hashtag('a')} ${hashtag('b')}<span class="Apple-converted-space"> </span>${hashtag('c')}</p>`
+        expect(transform(html)).toBe(html)
+      })
+
+      it('leaves a hashtag next to a plain link alone', () => {
+        const html = `<p>${hashtag('a')}<a href="https://ocelot.social">link</a></p>`
+        expect(transform(html)).toBe(html)
+      })
+    })
+  })
+})

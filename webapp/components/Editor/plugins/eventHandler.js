@@ -22,6 +22,13 @@ export default class EventHandler extends Extension {
           },
           transformPastedHTML(html) {
             html = html
+              // Safari leaves out the space between two hashtags at some places of the HTML it
+              // puts on the clipboard (the plain text has it), so two hashtag links that touch
+              // get their space back
+              .replace(
+                /(<a\b[^>]*data-hashtag-id[^>]*>[^<]*<\/a>)(?=<a\b[^>]*data-hashtag-id)/gim,
+                '$1 ',
+              )
               // remove all tags with "space only"
               .replace(/<[a-z-]+>[\s]+<\/[a-z-]+>/gim, '')
               // remove all iframes
