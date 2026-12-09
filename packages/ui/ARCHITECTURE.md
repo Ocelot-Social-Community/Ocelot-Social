@@ -378,16 +378,16 @@ what holds now.
 
 ### Component API
 
-| #   | Question       | Decision           | Reason                         |
-| --- | -------------- | ------------------ | ------------------------------ |
-| 26  | Prefix         | `Os`               |                                |
-| 27  | Browsers       | Modern only        |                                |
-| 28  | SSR            | Yes                | Nuxt                           |
-| 35  | Language       | English            | Code, comments, docs           |
-| 38  | File names     | PascalCase         |                                |
-| 39  | i18n           | Props only         | Fallbacks go with #11313       |
-| 40  | Breakpoints    | Tailwind default   |                                |
-| 55  | Library or app | Decision questions | §6.1                           |
+| #   | Question       | Decision           | Reason                   |
+| --- | -------------- | ------------------ | ------------------------ |
+| 26  | Prefix         | `Os`               |                          |
+| 27  | Browsers       | Modern only        |                          |
+| 28  | SSR            | Yes                | Nuxt                     |
+| 35  | Language       | English            | Code, comments, docs     |
+| 38  | File names     | PascalCase         |                          |
+| 39  | i18n           | Props only         | Fallbacks go with #11313 |
+| 40  | Breakpoints    | Tailwind default   |                          |
+| 55  | Library or app | Decision questions | §6.1                     |
 
 ### Documentation and process
 
