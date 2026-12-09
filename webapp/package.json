@@ -18,7 +18,7 @@
     "test:unit:update": "npm test -- --updateSnapshot",
     "test:unit:debug": "node --inspect-brk ./node_modules/jest/bin/jest.js --no-cache --runInBand  --forceExit --detectOpenHandles",
     "test:visual": "playwright test",
-    "test:visual:docker": "npm run build:file-packages && npm run build-storybook && docker compose -f ../docker-compose.visual.yml run --rm webapp-visual-update-changed",
+    "test:visual:docker": "npm run build:file-packages && npm run build-storybook && PLAYWRIGHT_VERSION=$(node -p \"require('./package-lock.json').packages['node_modules/@playwright/test'].version\") docker compose -f ../docker-compose.visual.yml run --rm webapp-visual-update-changed",
     "postinstall": "node scripts/fix-vue2-jest.js && node scripts/fix-v-mapbox.js",
     "lint:css-tokens": "node scripts/check-css-tokens.js",
     "build:file-packages": "([ -e ../packages/branding/node_modules/.package-lock.json ] || npm --prefix ../packages/branding ci) && npm --prefix ../packages/branding run build && ([ -e ../packages/ui/node_modules/.package-lock.json ] || npm --prefix ../packages/ui ci) && npm --prefix ../packages/ui run build && rm -rf node_modules/@ocelot-social/branding node_modules/@ocelot-social/ui node_modules/.package-lock.json && npm install"

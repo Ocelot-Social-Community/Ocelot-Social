@@ -51,6 +51,7 @@ jobs:
       actions: read
     outputs:
       ui: ${{ steps.changes.outputs.ui }}
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,11 +70,27 @@ jobs:
           token: ${{ github.token }}
           filters: .github/file-filters.yml
 
+      # The visual job runs in the Playwright image of exactly the version in the lockfile: it
+      # carries the browser, its OS packages and the fonts, so the run needs no apt and renders
+      # like docker-compose.visual.yml locally. Read from the lockfile, a Dependabot bump of
+      # @playwright/test moves the image with it; there is no second pin to keep in sync.
+      - name: Playwright version
+        id: playwright
+        working-directory: .
+        run: |
+          version=$(jq -er '.packages["node_modules/@playwright/test"].version' packages/ui/package-lock.json)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
   visual:
     name: Visual Regression
     if: needs.files-changed.outputs.ui == 'true'
     needs: files-changed
     runs-on: ubuntu-latest
+    # --user 1001 is the runner's uid, which owns the mounted workspace; --ipc=host gives Chromium
+    # the shared memory it needs (the Docker default of 64 MB crashes it on large pages).
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.files-changed.outputs.playwright }}-noble
+      options: --user 1001 --ipc=host
 
     steps:
       - name: Checkout
@@ -91,9 +108,6 @@ jobs:
 
       - name: Build Storybook
         run: npm run storybook:build
-
-      - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
 
       - name: Run visual tests
         run: npm run test:visual
