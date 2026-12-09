@@ -754,6 +754,7 @@ const withDeadline = (request) => {
 }
 import { saveDevicePreference } from './devicePreferences'
 import { createAudioWatchdog } from './audioWatchdog'
+import { createAudioPlayoutGuard } from './audioPlayoutGuard'
 import { inertAround, takeFocus, trapFocus } from './dialogFocus'
 
 // How long a participant keeps the speaking treatment after LiveKit drops them
@@ -1711,6 +1712,7 @@ export default {
     this.qualityTimer = null
     this.qualityClass = null
     this.audioWatchdog = null
+    this.audioPlayoutGuard = null
     this.leaving = false
     this.unmounting = false
     // The room cleanup() is taking down: this.room stays it until the disconnect is through.
@@ -2713,7 +2715,7 @@ export default {
       // tears that down without cleanup(), so let go of it here for every way in.
       this.micRestart = null
       this.micSilenceProbe = null
-      this.stopAudioWatchdog()
+      this.stopAudioChecks()
       this.dtxApplying = false
       this.dtxPreference = null
       this.dtxDefault = !!(this.$policy && this.$policy.get('videoCallDtx'))
@@ -2843,9 +2845,13 @@ export default {
           ) {
             this.syncSwitchedOff('mic')
           }
+          if (this.audioPlayoutGuard) this.audioPlayoutGuard.onMuteChanged(pub, participant, true)
           onAny()
         })
-        room.on(RoomEvent.TrackUnmuted, onAny)
+        room.on(RoomEvent.TrackUnmuted, (pub, participant) => {
+          if (this.audioPlayoutGuard) this.audioPlayoutGuard.onMuteChanged(pub, participant, false)
+          onAny()
+        })
         // Token metadata carries the avatar URL — re-render tiles when it
         // changes so the avatar updates without a reconnect.
         room.on(RoomEvent.ParticipantMetadataChanged, onAny)
@@ -2993,6 +2999,12 @@ export default {
           isPaused: () => this.reconnecting,
         })
         this.audioWatchdog.start()
+        // Somebody else switching their microphone can silence a third person here (#11083).
+        this.audioPlayoutGuard = createAudioPlayoutGuard({
+          room,
+          Track,
+          isPaused: () => this.reconnecting,
+        })
         this.startSenderStats()
         this.joinCallChat(room)
         this.loadModerationPermission()
@@ -3498,9 +3510,11 @@ export default {
       this.audioOnlyDismissed = true
       this.setAudioOnly(false)
     },
-    stopAudioWatchdog() {
+    stopAudioChecks() {
       if (this.audioWatchdog) this.audioWatchdog.stop()
       this.audioWatchdog = null
+      if (this.audioPlayoutGuard) this.audioPlayoutGuard.stop()
+      this.audioPlayoutGuard = null
     },
     // forced: asked for by the user, so it lowers their own choices as well.
     relieveCpu(forced = false) {
@@ -4163,8 +4177,8 @@ export default {
       // A quality chosen holds for this call only.
       this.sendQuality = 'auto'
       this.receiveQuality = 'auto'
-      // Before the disconnect: a check must not resubscribe on a room going away.
-      this.stopAudioWatchdog()
+      // Before the disconnect: a check must not resubscribe or replay on a room going away.
+      this.stopAudioChecks()
       this.stopSenderStats()
       // First, before the disconnect below is awaited: nothing may ask for the call's chat
       // any more once the call is being left.
