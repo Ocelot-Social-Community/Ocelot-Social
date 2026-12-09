@@ -89,14 +89,15 @@ export default {
     profileInitials() {
       if (this.isAnonymous) return ''
 
-      // The first letter or digit of each word, in any script (`Éric team` → ÉT, `東京` → 東); a
-      // name of only punctuation, such as `---`, has none. Array.from keeps characters outside the
-      // BMP whole.
+      // The first letter or digit of each word, in any script (`Éric team` → ÉT, `東京` → 東,
+      // `राम कुमार` → रक); a name of only punctuation, such as `---`, has none. Combining marks
+      // (\p{M}, e.g. Devanagari vowel signs) belong to their word, but never are its initial.
       return this.profile.name
         .normalize('NFC')
-        .split(/[^\p{L}\p{N}]+/u)
+        .split(/[^\p{L}\p{M}\p{N}]+/u)
+        .map((word) => word.match(/[\p{L}\p{N}]/u))
         .filter(Boolean)
-        .map((word) => Array.from(word)[0])
+        .map(([initial]) => initial)
         .slice(0, 3)
         .join('')
         .toUpperCase()

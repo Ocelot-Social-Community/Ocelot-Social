@@ -82,6 +82,10 @@ describe('AvatarImage', () => {
         propsData = { profile: { name: '東京東京' } }
         wrapper = Wrapper()
         expect(wrapper.find('.initials').text()).toEqual('東')
+        // The vowel signs are combining marks: they belong to the word, they do not split it.
+        propsData = { profile: { name: 'राम कुमार' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('रक')
       })
     })
 
