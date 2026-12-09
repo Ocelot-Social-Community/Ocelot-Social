@@ -72,11 +72,20 @@ exports in CI. The build also writes `dist/ui.css`, the `<style>` blocks of comp
 
 Both ways share the branding through CSS custom properties.
 
-Without Tailwind, the app imports the precompiled stylesheet (and, for the `ocelot` components,
-`dist/ui.css`):
+Without Tailwind, the app imports the precompiled stylesheet:
 
 ```js
 import '@ocelot-social/ui/style.css'
+```
+
+The components of the `ocelot` entry point (e.g. `OsActionButton`'s count badge) also need
+`dist/ui.css`. It is published, but not in `exports`, so `@ocelot-social/ui/ui.css` does not
+resolve; until the export task in [PLAN.md](./PLAN.md) is done, an app includes it by file path,
+as the webapp does:
+
+```css
+/* path relative to the app's stylesheet */
+@import '../node_modules/@ocelot-social/ui/dist/ui.css';
 ```
 
 With Tailwind, the app compiles the library's utility classes itself. Tailwind does not scan
