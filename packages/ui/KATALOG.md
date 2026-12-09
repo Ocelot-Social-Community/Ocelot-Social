@@ -1,3 +1,7 @@
+---
+plan-format: none
+---
+
 # Komponenten-Katalog
 
 > Tracking der Katalogisierung aller bestehenden Komponenten.
@@ -139,14 +143,21 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 ## Webapp Komponenten (150)
 
 > Quelle: `../../webapp/components/` (Stand 2026-12-09, `*.vue` ohne Specs und Stories).
-> Einordnung nach ARCHITECTURE.md §6.1: Komponenten ohne API, Store und Ocelot-Datenstrukturen,
-> die generisch wiederverwendbar sind, gehören in die Library; alles andere bleibt in der Webapp
-> und wird mit deren Umstellung auf Vue 3 migriert, nicht in diesem Projekt.
+> Ziel: möglichst viel nach `packages/ui`, damit die Vue-3-Migration der Webapp nur noch die
+> gebundenen Komponenten betrifft. Alles ohne starke Bindung an die App zieht um, mindestens
+> vorübergehend (ARCHITECTURE.md §6.1):
+> - **Starke Bindung** (bleibt): Apollo/GraphQL, Vuex-Store — direkt oder über ein Mixin.
+> - **Schwache Bindung** (zieht um, wird dabei aufgelöst): `$t`, Links/Router, `$toast`, `$filters`,
+>   Rechte, Cookies/`localStorage`, Konstanten, Mixins ohne Store.
+>
+> Die Spalte „Ziel / Notiz“ nennt, was beim Umzug aufzulösen ist. Gezählt per Textsuche im
+> Komponenten-Code; ein Treffer im Kommentar zählt mit.
 
 ### Status-Legende
-- 📦 Library-Kandidat — soll nach `packages/ui` (15)
-- ❓ Offen — Einordnung noch zu entscheiden (5)
-- 🏠 Bleibt Webapp — Business-Logik, App-State oder Ocelot-spezifisch (130)
+- 📦 `ui` — generische Komponente für `@ocelot-social/ui` (18)
+- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (60)
+- ❓ Offen — Einordnung noch zu entscheiden (7)
+- 🏠 Bleibt Webapp — starke Bindung oder Zweck ist die Bindung (65)
 
 Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
@@ -154,156 +165,156 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
 | # | Komponente | Pfad | Status | Ziel / Notiz |
 |---|------------|------|--------|--------------|
-| 1 | ActionRadiusSelect | `Select/ActionRadiusSelect.vue` | 🏠 Bleibt Webapp |  |
-| 2 | ActiveVideoCallCard | `Dock/modules/ActiveVideoCalls/ActiveVideoCallCard.vue` | 🏠 Bleibt Webapp |  |
-| 3 | ActiveVideoCalls | `Dock/modules/ActiveVideoCalls/ActiveVideoCalls.vue` | 🏠 Bleibt Webapp |  |
-| 4 | AddChatRoomByUserSearch | `Chat/AddChatRoomByUserSearch.vue` | 🏠 Bleibt Webapp | Chat-spezifisch |
-| 5 | AddGroupMember | `Group/AddGroupMember.vue` | 🏠 Bleibt Webapp | Group-spezifisch |
-| 6 | AreaMenu | `_new/generic/AreaMenu/AreaMenu.vue` | 🏠 Bleibt Webapp | nutzt OsMenu |
-| 7 | AvatarImage | `_new/generic/AvatarImage/AvatarImage.vue` | 📦 Library-Kandidat | → OsAvatar (Bild, Initialen-Fallback, Größen) |
-| 8 | AvatarMenu | `AvatarMenu/AvatarMenu.vue` | 🏠 Bleibt Webapp |  |
-| 9 | AvatarUploader | `Uploader/AvatarUploader.vue` | 🏠 Bleibt Webapp |  |
-| 10 | Badges | `Badges.vue` | 🏠 Bleibt Webapp |  |
-| 11 | BadgeSelection | `BadgeSelection.vue` | 🏠 Bleibt Webapp |  |
-| 12 | BadgesSection | `_new/features/Admin/Badges/BadgesSection.vue` | 🏠 Bleibt Webapp |  |
-| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp |  |
-| 14 | CallChatToolbar | `VideoCall/CallChatToolbar.vue` | 🏠 Bleibt Webapp |  |
-| 15 | CallNotice | `VideoCall/CallNotice.vue` | 📦 Library-Kandidat | → OsAlert (Ton, Aktionen) |
-| 16 | CallParticipants | `VideoCall/CallParticipants.vue` | 🏠 Bleibt Webapp |  |
-| 17 | CategoriesFilter | `FilterMenu/CategoriesFilter.vue` | 🏠 Bleibt Webapp |  |
-| 18 | CategoriesSelect | `CategoriesSelect/CategoriesSelect.vue` | 🏠 Bleibt Webapp | Buttons → OsButton (icon) |
-| 19 | Category | `Category/index.vue` | 🏠 Bleibt Webapp | nutzt OsBadge |
-| 20 | Chat | `Chat/Chat.vue` | 🏠 Bleibt Webapp | Chat-spezifisch |
-| 21 | ChatNotificationMenu | `ChatNotificationMenu/ChatNotificationMenu.vue` | 🏠 Bleibt Webapp | Chat-spezifisch |
-| 22 | CommentCard | `CommentCard/CommentCard.vue` | 🏠 Bleibt Webapp | Buttons → OsButton, BaseCard → OsCard |
-| 23 | CommentForm | `CommentForm/CommentForm.vue` | 🏠 Bleibt Webapp |  |
-| 24 | CommentList | `CommentList/CommentList.vue` | 🏠 Bleibt Webapp |  |
-| 25 | ComponentSlider | `ComponentSlider/ComponentSlider.vue` | ❓ Offen | Entscheidung: OsStepper, oder bleibt Webapp (Registrierung) |
-| 26 | ConfirmModal | `Modal/ConfirmModal.vue` | 🏠 Bleibt Webapp | übersetzender Adapter um OsConfirmDialog |
-| 27 | ConflictBanner | `ConflictBanner.vue` | 📦 Library-Kandidat | → OsAlert (mit Aktionen) |
-| 28 | ContentMenu | `ContentMenu/ContentMenu.vue` | 🏠 Bleibt Webapp |  |
-| 29 | ContentViewer | `Editor/ContentViewer.vue` | 🏠 Bleibt Webapp |  |
-| 30 | ContextMenu | `Editor/ContextMenu.vue` | 🏠 Bleibt Webapp |  |
-| 31 | ContributionForm | `ContributionForm/ContributionForm.vue` | 🏠 Bleibt Webapp | Buttons → OsButton, ds-* → HTML |
-| 32 | CreateInvitation | `_new/features/Invitations/CreateInvitation.vue` | 🏠 Bleibt Webapp |  |
-| 33 | CtaJoinLeaveGroup | `Empty/CallToAction/CtaJoinLeaveGroup.vue` | 🏠 Bleibt Webapp |  |
-| 34 | CtaUnblockAuthor | `Empty/CallToAction/CtaUnblockAuthor.vue` | 🏠 Bleibt Webapp | Nutzt OsButton (icon, as="nuxt-link") |
-| 35 | CustomButton | `CustomButton/CustomButton.vue` | 🏠 Bleibt Webapp |  |
-| 36 | DateTime | `DateTime/index.vue` | ❓ Offen | Entscheidung: OsDateTime (Locale als Prop), oder bleibt Webapp |
-| 37 | DateTimeRange | `DateTimeRange/DateTimeRange.vue` | ❓ Offen | Entscheidung: OsDateTime, oder bleibt Webapp |
-| 38 | DeleteData | `DeleteData/DeleteData.vue` | 🏠 Bleibt Webapp |  |
-| 39 | DeviceSelectors | `VideoCall/DeviceSelectors.vue` | 🏠 Bleibt Webapp |  |
-| 40 | DeviceSettings | `VideoCall/DeviceSettings.vue` | 🏠 Bleibt Webapp |  |
-| 41 | Dock | `Dock/Dock.vue` | 🏠 Bleibt Webapp | nutzt OsDrawer |
-| 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 🏠 Bleibt Webapp | Button → OsButton |
-| 43 | Dropdown | `Dropdown.vue` | 📦 Library-Kandidat | → OsDropdown |
-| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 Library-Kandidat | → OsDropdown (Filter-Variante oder Webapp-Komponente darauf) |
-| 45 | Editor | `Editor/Editor.vue` | 🏠 Bleibt Webapp | Rich-Text |
-| 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 🏠 Bleibt Webapp |  |
-| 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
-| 48 | Empty | `Empty/Empty.vue` | 📦 Library-Kandidat | → OsEmptyState |
-| 49 | EnterNonce | `EnterNonce/EnterNonce.vue` | 🏠 Bleibt Webapp | Auth, Submit → OsButton |
-| 50 | EventsByFilter | `FilterMenu/EventsByFilter.vue` | 🏠 Bleibt Webapp |  |
-| 51 | Favicon | `SocialMedia/Favicon.vue` | 🏠 Bleibt Webapp |  |
-| 52 | FiledReportsTable | `features/FiledReportsTable/FiledReportsTable.vue` | 🏠 Bleibt Webapp |  |
-| 53 | FilterMenu | `FilterMenu/FilterMenu.vue` | 🏠 Bleibt Webapp |  |
-| 54 | FilterMenuComponent | `FilterMenu/FilterMenuComponent.vue` | 🏠 Bleibt Webapp |  |
-| 55 | FilterMenuSection | `FilterMenu/FilterMenuSection.vue` | 🏠 Bleibt Webapp |  |
-| 56 | FollowingFilter | `FilterMenu/FollowingFilter.vue` | 🏠 Bleibt Webapp |  |
-| 57 | FollowList | `features/ProfileList/FollowList.vue` | 🏠 Bleibt Webapp |  |
-| 58 | GroupAvatar | `GroupAvatar/GroupAvatar.vue` | 🏠 Bleibt Webapp | nutzt künftig OsAvatar |
-| 59 | GroupAvatarPopover | `GroupAvatar/GroupAvatarPopover.vue` | 🏠 Bleibt Webapp |  |
-| 60 | GroupContentMenu | `ContentMenu/GroupContentMenu.vue` | 🏠 Bleibt Webapp |  |
-| 61 | GroupDescription | `Group/GroupDescription.vue` | 🏠 Bleibt Webapp |  |
-| 62 | GroupElevation | `Group/GroupElevation.vue` | 🏠 Bleibt Webapp |  |
-| 63 | GroupForm | `Group/GroupForm.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
-| 64 | GroupList | `Group/GroupList.vue` | 🏠 Bleibt Webapp |  |
-| 65 | GroupMember | `Group/GroupMember.vue` | 🏠 Bleibt Webapp | Button → OsButton |
-| 66 | GroupMemberList | `features/ProfileList/GroupMemberList.vue` | 🏠 Bleibt Webapp |  |
-| 67 | GroupPageMemberList | `features/ProfileList/GroupPageMemberList.vue` | 🏠 Bleibt Webapp |  |
-| 68 | GroupRightsSimple | `Permissions/GroupRightsSimple.vue` | 🏠 Bleibt Webapp | nutzt OsToggleGroup |
-| 69 | GroupStateCard | `Group/GroupStateCard.vue` | 🏠 Bleibt Webapp |  |
-| 70 | GroupTeaser | `Group/GroupTeaser.vue` | 🏠 Bleibt Webapp |  |
-| 71 | Hashtag | `Hashtag/Hashtag.vue` | 🏠 Bleibt Webapp | nutzt OsBadge `shape="square"` |
-| 72 | HashtagsFilter | `HashtagsFilter/HashtagsFilter.vue` | 🏠 Bleibt Webapp |  |
-| 73 | HeaderButton | `FilterMenu/HeaderButton.vue` | 🏠 Bleibt Webapp |  |
-| 74 | HeaderMenu | `HeaderMenu/HeaderMenu.vue` | 🏠 Bleibt Webapp |  |
-| 75 | ImageUploader | `Uploader/ImageUploader.vue` | 🏠 Bleibt Webapp | Crop-Buttons → OsButton, Spinner → OsSpinner |
-| 76 | InfiniteScrollList | `features/ProfileList/InfiniteScrollList.vue` | 🏠 Bleibt Webapp |  |
-| 77 | InternalPage | `_new/features/InternalPage/InternalPage.vue` | 🏠 Bleibt Webapp |  |
-| 78 | Invitation | `_new/features/Invitations/Invitation.vue` | 🏠 Bleibt Webapp |  |
-| 79 | InvitationList | `_new/features/Invitations/InvitationList.vue` | 🏠 Bleibt Webapp |  |
-| 80 | InviteCodeList | `_new/features/Invitations/InviteCodeList.vue` | 🏠 Bleibt Webapp |  |
-| 81 | JoinLeaveButton | `Button/JoinLeaveButton.vue` | 🏠 Bleibt Webapp | Nutzt OsButton intern |
-| 82 | LayoutToggle | `LayoutToggle/LayoutToggle.vue` | 🏠 Bleibt Webapp | Kandidat für OsToggleGroup |
-| 83 | LocaleSwitch | `LocaleSwitch/LocaleSwitch.vue` | 🏠 Bleibt Webapp |  |
-| 84 | LocationInfo | `LocationInfo/LocationInfo.vue` | 🏠 Bleibt Webapp |  |
-| 85 | LocationPickerMap | `Map/LocationPickerMap.vue` | 🏠 Bleibt Webapp | nutzt OsLocationMap |
-| 86 | LocationSelect | `Select/LocationSelect.vue` | 🏠 Bleibt Webapp | Close-Button → OsButton (icon) |
-| 87 | LocationTeaser | `LocationTeaser/LocationTeaser.vue` | 🏠 Bleibt Webapp |  |
-| 88 | LoginForm | `LoginForm/LoginForm.vue` | 🏠 Bleibt Webapp | Auth |
-| 89 | Logo | `Logo/Logo.vue` | ❓ Offen | Entscheidung: Logo ist Branding — bleibt Webapp oder `packages/branding` |
-| 90 | MapEventPopover | `Map/MapEventPopover.vue` | 🏠 Bleibt Webapp |  |
-| 91 | MasonryGrid | `MasonryGrid/MasonryGrid.vue` | 📦 Library-Kandidat | → OsMasonryGrid |
-| 92 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 Library-Kandidat | → OsMasonryGrid |
-| 93 | MenuBar | `Editor/MenuBar.vue` | 🏠 Bleibt Webapp |  |
-| 94 | MenuLegend | `Editor/MenuLegend.vue` | 🏠 Bleibt Webapp |  |
-| 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
-| 96 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
-| 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 🏠 Bleibt Webapp |  |
-| 98 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 Library-Kandidat | → OsInput (heute Webapp-Komponente mit lokalen Imports) |
-| 99 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 Library-Kandidat | → OsSelect (heute Webapp-Komponente mit lokalen Imports) |
-| 100 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp |  |
-| 101 | PageFooter | `PageFooter/PageFooter.vue` | 🏠 Bleibt Webapp |  |
-| 102 | PageParamsLink | `_new/features/PageParamsLink/PageParamsLink.vue` | 🏠 Bleibt Webapp |  |
-| 103 | PaginationButtons | `_new/generic/PaginationButtons/PaginationButtons.vue` | 📦 Library-Kandidat | → OsPagination |
-| 104 | PasswordForm | `Password/PasswordForm.vue` | 🏠 Bleibt Webapp |  |
-| 105 | PermissionGate | `_new/generic/PermissionGate/PermissionGate.vue` | 🏠 Bleibt Webapp |  |
-| 106 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 🏠 Bleibt Webapp |  |
-| 107 | PostTeaser | `PostTeaser/PostTeaser.vue` | 🏠 Bleibt Webapp |  |
-| 108 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 Library-Kandidat | → OsSkeleton |
-| 109 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp |  |
-| 110 | PreJoin | `VideoCall/PreJoin.vue` | 🏠 Bleibt Webapp |  |
-| 111 | ProfileList | `features/ProfileList/ProfileList.vue` | 🏠 Bleibt Webapp |  |
-| 112 | ProgressBar | `ProgressBar/ProgressBar.vue` | 📦 Library-Kandidat | → OsProgressBar |
-| 113 | RegistrationSlideCreate | `Registration/RegistrationSlideCreate.vue` | 🏠 Bleibt Webapp | Auth |
-| 114 | RegistrationSlideEmail | `Registration/RegistrationSlideEmail.vue` | 🏠 Bleibt Webapp | Auth |
-| 115 | RegistrationSlideInvite | `Registration/RegistrationSlideInvite.vue` | 🏠 Bleibt Webapp | Auth |
-| 116 | RegistrationSlideNonce | `Registration/RegistrationSlideNonce.vue` | 🏠 Bleibt Webapp | Auth |
-| 117 | RegistrationSlideNoPublic | `Registration/RegistrationSlideNoPublic.vue` | 🏠 Bleibt Webapp | Auth |
-| 118 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 🏠 Bleibt Webapp | Auth |
-| 119 | ReportList | `features/ReportList/ReportList.vue` | 🏠 Bleibt Webapp |  |
-| 120 | ReportModal | `Modal/ReportModal.vue` | 🏠 Bleibt Webapp | nutzt OsModal `size="lg"` |
-| 121 | ReportRow | `features/ReportRow/ReportRow.vue` | 🏠 Bleibt Webapp | More Details → OsButton |
-| 122 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 🏠 Bleibt Webapp |  |
-| 123 | Request | `PasswordReset/Request.vue` | 🏠 Bleibt Webapp |  |
-| 124 | ResponsiveImage | `ResponsiveImage/ResponsiveImage.vue` | ❓ Offen | Entscheidung: OsImage mit ViewModel statt API-Bildobjekt, oder bleibt Webapp |
-| 125 | RoleTabs | `Permissions/RoleTabs.vue` | 🏠 Bleibt Webapp | nutzt OsToggleGroup |
-| 126 | RoomHeader | `_new/generic/RoomHeader/RoomHeader.vue` | 🏠 Bleibt Webapp |  |
-| 127 | RoomTitleLink | `_new/generic/RoomTitleLink/RoomTitleLink.vue` | 🏠 Bleibt Webapp |  |
-| 128 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 🏠 Bleibt Webapp | nutzt künftig OsInput |
-| 129 | SearchField | `features/SearchField/SearchField.vue` | 🏠 Bleibt Webapp | nutzt künftig OsInput |
-| 130 | SearchGroup | `generic/SearchGroup/SearchGroup.vue` | 🏠 Bleibt Webapp | Search |
-| 131 | SearchHeading | `generic/SearchHeading/SearchHeading.vue` | 🏠 Bleibt Webapp |  |
-| 132 | SearchPost | `generic/SearchPost/SearchPost.vue` | 🏠 Bleibt Webapp | Search |
-| 133 | SearchResults | `_new/features/SearchResults/SearchResults.vue` | 🏠 Bleibt Webapp | Search |
-| 134 | SelectUserSearch | `generic/SelectUserSearch/SelectUserSearch.vue` | 🏠 Bleibt Webapp |  |
-| 135 | ShowPassword | `ShowPassword/ShowPassword.vue` | 📦 Library-Kandidat | → OsInput (Passwort-Sichtbarkeit als Teil von OsInput) |
-| 136 | Signup | `Registration/Signup.vue` | 🏠 Bleibt Webapp | Auth |
-| 137 | SocialMedia | `SocialMedia/SocialMedia.vue` | 🏠 Bleibt Webapp |  |
-| 138 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 🏠 Bleibt Webapp |  |
-| 139 | Strength | `Password/Strength.vue` | 🏠 Bleibt Webapp | nutzt künftig OsProgressBar |
-| 140 | SuggestionList | `Editor/SuggestionList.vue` | 🏠 Bleibt Webapp |  |
-| 141 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 Library-Kandidat | → OsTabs |
-| 142 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 🏠 Bleibt Webapp | Kandidat für OsToggleGroup |
-| 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 🏠 Bleibt Webapp | nutzt künftig OsAvatar |
-| 144 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 🏠 Bleibt Webapp |  |
-| 145 | UserAvatarNonAnonymous | `UserAvatar/UserAvatarNonAnonymous.vue` | 🏠 Bleibt Webapp |  |
-| 146 | UserAvatarPopover | `UserAvatar/UserAvatarPopover.vue` | 🏠 Bleibt Webapp |  |
-| 147 | UserBadges | `_new/features/Admin/UserBadges/UserBadges.vue` | 🏠 Bleibt Webapp |  |
-| 148 | UserList | `_new/features/Admin/UserList/UserList.vue` | 🏠 Bleibt Webapp |  |
-| 149 | VideoCall | `VideoCall/VideoCall.vue` | 🏠 Bleibt Webapp |  |
-| 150 | VideoTile | `VideoCall/VideoTile.vue` | 🏠 Bleibt Webapp |  |
+| 1 | ActionRadiusSelect | `Select/ActionRadiusSelect.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 2 | ActiveVideoCallCard | `Dock/modules/ActiveVideoCalls/ActiveVideoCallCard.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 3 | ActiveVideoCalls | `Dock/modules/ActiveVideoCalls/ActiveVideoCalls.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 4 | AddChatRoomByUserSearch | `Chat/AddChatRoomByUserSearch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Chat-spezifisch |
+| 5 | AddGroupMember | `Group/AddGroupMember.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Group-spezifisch |
+| 6 | AreaMenu | `_new/generic/AreaMenu/AreaMenu.vue` | 📦 `ui/ocelot` | Links → `as`, Router → Props/Events; nutzt OsMenu |
+| 7 | AvatarImage | `_new/generic/AvatarImage/AvatarImage.vue` | 📦 `ui` | → OsAvatar |
+| 8 | AvatarMenu | `AvatarMenu/AvatarMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 9 | AvatarUploader | `Uploader/AvatarUploader.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 10 | Badges | `Badges.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 11 | BadgeSelection | `BadgeSelection.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 12 | BadgesSection | `_new/features/Admin/Badges/BadgesSection.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 14 | CallChatToolbar | `VideoCall/CallChatToolbar.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 15 | CallNotice | `VideoCall/CallNotice.vue` | 📦 `ui` | → OsAlert |
+| 16 | CallParticipants | `VideoCall/CallParticipants.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 17 | CategoriesFilter | `FilterMenu/CategoriesFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store, Store über getCategoriesMixin |
+| 18 | CategoriesSelect | `CategoriesSelect/CategoriesSelect.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin; Buttons → OsButton (icon) |
+| 19 | Category | `Category/index.vue` | 📦 `ui/ocelot` | ohne App-Bindung; nutzt OsBadge |
+| 20 | Chat | `Chat/Chat.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Chat-spezifisch |
+| 21 | ChatNotificationMenu | `ChatNotificationMenu/ChatNotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Chat-spezifisch |
+| 22 | CommentCard | `CommentCard/CommentCard.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton, BaseCard → OsCard |
+| 23 | CommentForm | `CommentForm/CommentForm.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 24 | CommentList | `CommentList/CommentList.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables |
+| 25 | ComponentSlider | `ComponentSlider/ComponentSlider.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 26 | ConfirmModal | `Modal/ConfirmModal.vue` | 🏠 Bleibt Webapp | übersetzender Adapter um OsConfirmDialog — die Library-Seite ist OsConfirmDialog |
+| 27 | ConflictBanner | `ConflictBanner.vue` | 📦 `ui` | → OsAlert |
+| 28 | ContentMenu | `ContentMenu/ContentMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 29 | ContentViewer | `Editor/ContentViewer.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 30 | ContextMenu | `Editor/ContextMenu.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 31 | ContributionForm | `ContributionForm/ContributionForm.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin; Buttons → OsButton, ds-* → HTML |
+| 32 | CreateInvitation | `_new/features/Invitations/CreateInvitation.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events, Rechte → Props |
+| 33 | CtaJoinLeaveGroup | `Empty/CallToAction/CtaJoinLeaveGroup.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 34 | CtaUnblockAuthor | `Empty/CallToAction/CtaUnblockAuthor.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`; Nutzt OsButton (icon, as="nuxt-link") |
+| 35 | CustomButton | `CustomButton/CustomButton.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as` |
+| 36 | DateTime | `DateTime/index.vue` | 📦 `ui` | → OsDateTime |
+| 37 | DateTimeRange | `DateTimeRange/DateTimeRange.vue` | 📦 `ui` | → OsDateTime |
+| 38 | DeleteData | `DeleteData/DeleteData.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 39 | DeviceSelectors | `VideoCall/DeviceSelectors.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 40 | DeviceSettings | `VideoCall/DeviceSettings.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 41 | Dock | `Dock/Dock.vue` | 🏠 Bleibt Webapp | Bindung: Store; nutzt OsDrawer |
+| 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; Button → OsButton |
+| 43 | Dropdown | `Dropdown.vue` | 📦 `ui` | → OsDropdown |
+| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | → OsDropdown (Filter-Variante) |
+| 45 | Editor | `Editor/Editor.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp; Rich-Text |
+| 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
+| 48 | Empty | `Empty/Empty.vue` | 📦 `ui` | → OsEmptyState |
+| 49 | EnterNonce | `EnterNonce/EnterNonce.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables; Auth, Submit → OsButton |
+| 50 | EventsByFilter | `FilterMenu/EventsByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 51 | Favicon | `SocialMedia/Favicon.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 52 | FiledReportsTable | `features/FiledReportsTable/FiledReportsTable.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 53 | FilterMenu | `FilterMenu/FilterMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 54 | FilterMenuComponent | `FilterMenu/FilterMenuComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin |
+| 55 | FilterMenuSection | `FilterMenu/FilterMenuSection.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 56 | FollowingFilter | `FilterMenu/FollowingFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 57 | FollowList | `features/ProfileList/FollowList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 58 | GroupAvatar | `GroupAvatar/GroupAvatar.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 59 | GroupAvatarPopover | `GroupAvatar/GroupAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 60 | GroupContentMenu | `ContentMenu/GroupContentMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 61 | GroupDescription | `Group/GroupDescription.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 62 | GroupElevation | `Group/GroupElevation.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 63 | GroupForm | `Group/GroupForm.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin; Buttons → OsButton |
+| 64 | GroupList | `Group/GroupList.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 65 | GroupMember | `Group/GroupMember.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Button → OsButton |
+| 66 | GroupMemberList | `features/ProfileList/GroupMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 67 | GroupPageMemberList | `features/ProfileList/GroupPageMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 68 | GroupRightsSimple | `Permissions/GroupRightsSimple.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; nutzt OsToggleGroup |
+| 69 | GroupStateCard | `Group/GroupStateCard.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 70 | GroupTeaser | `Group/GroupTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin |
+| 71 | Hashtag | `Hashtag/Hashtag.vue` | 📦 `ui/ocelot` | Links → `as`; nutzt OsBadge `shape="square"` |
+| 72 | HashtagsFilter | `HashtagsFilter/HashtagsFilter.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 73 | HeaderButton | `FilterMenu/HeaderButton.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 74 | HeaderMenu | `HeaderMenu/HeaderMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store, Store über getCategoriesMixin, Apollo über localeUpdate-Mixin |
+| 75 | ImageUploader | `Uploader/ImageUploader.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events; Crop-Buttons → OsButton, Spinner → OsSpinner |
+| 76 | InfiniteScrollList | `features/ProfileList/InfiniteScrollList.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 77 | InternalPage | `_new/features/InternalPage/InternalPage.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 78 | Invitation | `_new/features/Invitations/Invitation.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events |
+| 79 | InvitationList | `_new/features/Invitations/InvitationList.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
+| 80 | InviteCodeList | `_new/features/Invitations/InviteCodeList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 81 | JoinLeaveButton | `Button/JoinLeaveButton.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Nutzt OsButton intern |
+| 82 | LayoutToggle | `LayoutToggle/LayoutToggle.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events, Mixins → Composables |
+| 83 | LocaleSwitch | `LocaleSwitch/LocaleSwitch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo über localeUpdate-Mixin |
+| 84 | LocationInfo | `LocationInfo/LocationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 85 | LocationPickerMap | `Map/LocationPickerMap.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsLocationMap |
+| 86 | LocationSelect | `Select/LocationSelect.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Close-Button → OsButton (icon) |
+| 87 | LocationTeaser | `LocationTeaser/LocationTeaser.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as` |
+| 88 | LoginForm | `LoginForm/LoginForm.vue` | 🏠 Bleibt Webapp | Bindung: Store; Auth |
+| 89 | Logo | `Logo/Logo.vue` | 📦 `ui/ocelot` | Konstanten → Props |
+| 90 | MapEventPopover | `Map/MapEventPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 91 | MasonryGrid | `MasonryGrid/MasonryGrid.vue` | 📦 `ui` | → OsMasonryGrid |
+| 92 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 `ui` | → OsMasonryGrid |
+| 93 | MenuBar | `Editor/MenuBar.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 94 | MenuLegend | `Editor/MenuLegend.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables; Buttons → OsButton |
+| 96 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
+| 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
+| 98 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 `ui` | → OsInput |
+| 99 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 `ui` | → OsSelect |
+| 100 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 101 | PageFooter | `PageFooter/PageFooter.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props |
+| 102 | PageParamsLink | `_new/features/PageParamsLink/PageParamsLink.vue` | 📦 `ui/ocelot` | Links → `as` |
+| 103 | PaginationButtons | `_new/generic/PaginationButtons/PaginationButtons.vue` | 📦 `ui` | → OsPagination; `$t` → Props |
+| 104 | PasswordForm | `Password/PasswordForm.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables |
+| 105 | PermissionGate | `_new/generic/PermissionGate/PermissionGate.vue` | 🏠 Bleibt Webapp | Berechtigungsprüfung ist ihr Zweck |
+| 106 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 107 | PostTeaser | `PostTeaser/PostTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin |
+| 108 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 `ui` | → OsSkeleton |
+| 109 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 110 | PreJoin | `VideoCall/PreJoin.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 111 | ProfileList | `features/ProfileList/ProfileList.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 112 | ProgressBar | `ProgressBar/ProgressBar.vue` | 📦 `ui` | → OsProgressBar |
+| 113 | RegistrationSlideCreate | `Registration/RegistrationSlideCreate.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Auth |
+| 114 | RegistrationSlideEmail | `Registration/RegistrationSlideEmail.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 115 | RegistrationSlideInvite | `Registration/RegistrationSlideInvite.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 116 | RegistrationSlideNonce | `Registration/RegistrationSlideNonce.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 117 | RegistrationSlideNoPublic | `Registration/RegistrationSlideNoPublic.vue` | 📦 `ui/ocelot` | `$t` → Props, Router → Props/Events; Auth |
+| 118 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`, Router → Props/Events, Konstanten → Props; Auth |
+| 119 | ReportList | `features/ReportList/ReportList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 120 | ReportModal | `Modal/ReportModal.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsModal `size="lg"` |
+| 121 | ReportRow | `features/ReportRow/ReportRow.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`, `$filters` → Utils; More Details → OsButton |
+| 122 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 123 | Request | `PasswordReset/Request.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 124 | ResponsiveImage | `ResponsiveImage/ResponsiveImage.vue` | 📦 `ui` | → OsImage |
+| 125 | RoleTabs | `Permissions/RoleTabs.vue` | 📦 `ui/ocelot` | ohne App-Bindung; nutzt OsToggleGroup |
+| 126 | RoomHeader | `_new/generic/RoomHeader/RoomHeader.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 127 | RoomTitleLink | `_new/generic/RoomTitleLink/RoomTitleLink.vue` | 📦 `ui/ocelot` | Links → `as` |
+| 128 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 📦 `ui/ocelot` | `$t` → Props, Router → Props/Events |
+| 129 | SearchField | `features/SearchField/SearchField.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 130 | SearchGroup | `generic/SearchGroup/SearchGroup.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
+| 131 | SearchHeading | `generic/SearchHeading/SearchHeading.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 132 | SearchPost | `generic/SearchPost/SearchPost.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
+| 133 | SearchResults | `_new/features/SearchResults/SearchResults.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Search |
+| 134 | SelectUserSearch | `generic/SelectUserSearch/SelectUserSearch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 135 | ShowPassword | `ShowPassword/ShowPassword.vue` | 📦 `ui` | → OsInput (Passwort-Sichtbarkeit) |
+| 136 | Signup | `Registration/Signup.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 137 | SocialMedia | `SocialMedia/SocialMedia.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
+| 138 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 139 | Strength | `Password/Strength.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 140 | SuggestionList | `Editor/SuggestionList.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 141 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 `ui` | → OsTabs; `$t` → Props |
+| 142 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events |
+| 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
+| 144 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 📦 `ui/ocelot` | Links → `as`, Mixins → Composables |
+| 145 | UserAvatarNonAnonymous | `UserAvatar/UserAvatarNonAnonymous.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 146 | UserAvatarPopover | `UserAvatar/UserAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 147 | UserBadges | `_new/features/Admin/UserBadges/UserBadges.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 148 | UserList | `_new/features/Admin/UserList/UserList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 149 | VideoCall | `VideoCall/VideoCall.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 150 | VideoTile | `VideoCall/VideoTile.vue` | 📦 `ui/ocelot` | `$t` → Props |
 
 ### Nicht mehr in der Webapp
 
@@ -329,7 +340,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 ### Direkte Duplikate (Webapp ↔ Styleguide)
 | Webapp | Styleguide | Aktion | Status |
 |--------|------------|--------|--------|
-| Logo | Logo | Entscheidung offen: Branding, bleibt Webapp oder `packages/branding` | ❓ Offen |
+| Logo | Logo | → `ui/ocelot`, Logo-Daten als Props | ⬜ Ausstehend |
 | Modal | Modal | Konsolidieren zu OsModal | ✅ Erledigt |
 | ~~BaseCard~~ | Card | → OsCard | ✅ Erledigt (BaseCard gelöscht) |
 | ~~BaseIcon~~ | Icon | → OsIcon | ✅ Erledigt (BaseIcon gelöscht) |
@@ -399,16 +410,21 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
 ### Library-Kandidaten (ausstehend)
 Siehe Status 📦 und ❓ in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
+
+Generisch, nach `@ocelot-social/ui`:
 - OsDropdown ← Dropdown, DropdownFilter
-- OsAvatar ← AvatarImage (UserAvatar, GroupAvatar nutzen es)
+- OsAvatar ← AvatarImage
 - OsInput ← OcelotInput, ShowPassword; OsSelect ← OcelotSelect
-- OsPagination ← PaginationButtons
-- OsTabs ← TabNavigation
-- OsProgressBar ← ProgressBar (Password/Strength nutzt es)
-- OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
-- OsSkeleton ← PostTeaserSkeleton
-- OsMasonryGrid ← MasonryGrid, MasonryGridItem
-- Offen: ResponsiveImage, DateTime, DateTimeRange, ComponentSlider, Logo
+- OsPagination ← PaginationButtons; OsTabs ← TabNavigation
+- OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
+- OsSkeleton ← PostTeaserSkeleton; OsMasonryGrid ← MasonryGrid, MasonryGridItem
+- OsImage ← ResponsiveImage; OsDateTime ← DateTime, DateTimeRange
+
+Ocelot-spezifisch, nach `@ocelot-social/ui/ocelot` (bis zur Vue-3-Migration der Webapp): alle
+übrigen Komponenten mit Status 📦 `ui/ocelot`, nach Bereichen in PLAN.md.
+
+Offen: der Editor (tiptap) mit MenuBar, MenuLegend, ContextMenu, SuggestionList, ContentViewer und
+GroupDescription.
 
 ### Layout & Typography — → Plain HTML ✅ (Tier A)
 - ~~Container, Flex, FlexItem, Section, Space~~ ✅ → HTML + CSS
@@ -420,7 +436,7 @@ Siehe Status 📦 und ❓ in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md
 - ~~Grid, GridItem~~ ✅ → CSS Grid (Plain HTML)
 
 ### Feature-Komponenten (bleiben in Webapp)
-- Chat, Group, Registration, Search, VideoCall, Permissions, Editor, etc. — Status 🏠 in der Webapp-Tabelle
+- Was Apollo oder den Store nutzt (Chat, Filter-Menüs, Registrierung mit API, Video-Call-Steuerung, …) — Status 🏠 in der Webapp-Tabelle
 
 ---
 

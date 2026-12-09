@@ -17,26 +17,43 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 
 ## Library candidates
 
-Generic webapp components that belong in the library: status 📦 and ❓ in [KATALOG.md](./KATALOG.md).
-Each one is done when the library component exists and the webapp component is replaced or built on it.
+Everything in the webapp without a strong binding moves to the library, at least until the webapp
+runs on Vue 3: what is left behind is only what uses Apollo or the store. The list per component,
+with what has to be resolved on the way (`$t`, links, `$toast`, …), is in [KATALOG.md](./KATALOG.md)
+(status 📦 and ❓). A task is done when the library component exists and the webapp uses it.
+
+Generic components, into `@ocelot-social/ui`:
 
 - [ ] OsDropdown replaces `Dropdown` and `DropdownFilter`
   - [ ] Decision: OsDropdown in the library, or the webapp keeps its dropdown on floating-vue
-- [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar); `UserAvatar` and `GroupAvatar` build on it
+- [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
 - [ ] OsInput replaces `OcelotInput`, including the password toggle of `ShowPassword`
 - [ ] OsSelect replaces `OcelotSelect`
 - [ ] OsPagination replaces `PaginationButtons`
 - [ ] OsTabs replaces `TabNavigation`
-- [ ] OsProgressBar replaces `ProgressBar`; `Password/Strength` builds on it
+- [ ] OsProgressBar replaces `ProgressBar`
 - [ ] OsAlert replaces `ConflictBanner` and `VideoCall/CallNotice`
 - [ ] OsEmptyState replaces `Empty`
 - [ ] OsSkeleton replaces `PostTeaserSkeleton`
 - [ ] OsMasonryGrid replaces `MasonryGrid` and `MasonryGridItem`
-- [ ] `LayoutToggle` and `ThemeSwitch` use OsToggleGroup
-- [ ] Decision: `ResponsiveImage` becomes OsImage (a ViewModel instead of the API image object), or stays in the webapp
-- [ ] Decision: `DateTime` and `DateTimeRange` become OsDateTime (locale as a prop), or stay in the webapp
-- [ ] Decision: `ComponentSlider` becomes OsStepper, or stays in the webapp
-- [ ] Decision: `Logo` stays in the webapp or moves to `packages/branding`
+- [ ] OsImage replaces `ResponsiveImage`, with a ViewModel instead of the API image object
+- [ ] OsDateTime replaces `DateTime` and `DateTimeRange`, with the locale as a prop
+
+Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
+
+- [ ] Avatars: `UserAvatar`, `UserAvatarHelper`, `GroupAvatar` (on OsAvatar)
+- [ ] Badges: `Badges`, `BadgeSelection`, `BadgesSection`
+- [ ] Posts, comments and search: `CommentList`, `Hashtag`, `HashtagsFilter`, `Category`, `LocationInfo`, `LocationTeaser`, `SearchPost`, `SearchGroup`, `SearchHeading`, `SearchableInput`
+- [ ] Groups and profile lists: `GroupList`, `GroupStateCard`, `ProfileList`, `InfiniteScrollList`
+- [ ] Invitations: `CreateInvitation`, `InvitationList`, `Invitation`
+- [ ] Reports and notifications: `ReportRow`, `ReportsTable`, `FiledReportsTable`, `NotificationsTable`
+- [ ] Account and registration: `PasswordForm`, `Strength` (on OsProgressBar), `EnterNonce`, `MySomethingList`, `EmailDisplayAndVerify`, `RegistrationSlider`, `RegistrationSlideNoPublic`, `ComponentSlider`, `ImageUploader`
+- [ ] Navigation and layout: `AreaMenu`, `FilterMenuSection`, `HeaderButton`, `PageFooter`, `PageParamsLink`, `LayoutToggle` and `ThemeSwitch` (on OsToggleGroup), `Logo`, `RoomHeader`, `RoomTitleLink`, `CustomButton`, `CtaUnblockAuthor`, `DonationInfo`, `ActionRadiusSelect`
+- [ ] Permissions: `GroupRightsSimple`, `PermissionMatrix`, `RoleTabs`
+- [ ] Social media: `SocialMedia`, `SocialMediaListItem`, `Favicon`
+- [ ] Video call: `CallChatToolbar`, `DeviceSelectors`, `DeviceSettings`, `VideoTile`
+- [ ] Decision: the editor (`Editor`, `MenuBar`, `MenuLegend`, `ContextMenu`, `SuggestionList`, `ContentViewer`, `GroupDescription`) moves with tiptap as a peer dependency, or stays in the webapp
+- [ ] Decision: the bound components are split into a webapp container (Apollo, store) and a presentational part in the library, or they wait for the Vue 3 migration
 
 ## Webapp
 

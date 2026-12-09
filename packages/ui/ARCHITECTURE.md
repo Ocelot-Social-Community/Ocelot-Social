@@ -60,7 +60,7 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 | Export                              | Content                                                                                                                                                                                                                                                        |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@ocelot-social/ui`                 | The generic components (`OsButton`, `OsIcon`, `OsSpinner`, `OsCard`, `OsBadge`, `OsNumber`, `OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsMenu`/`OsMenuItem`, `OsValidationHint`, `OsToggleGroup`), their CVA variants and types, `cn()`, the `OcelotUI` plugin |
-| `@ocelot-social/ui/ocelot`          | ocelot.social-specific parts: `ocelotIcons` and composites built from `Os*` primitives (`OsActionButton`, `OsCounterIcon`, `OsLabeledButton`, `OsLocationMap`, `OsRibbon`)                                                                                     |
+| `@ocelot-social/ui/ocelot`          | ocelot.social-specific parts, moved from the webapp for its Vue 3 migration (§6.1): `ocelotIcons` and components built from `Os*` primitives (`OsActionButton`, `OsCounterIcon`, `OsLabeledButton`, `OsLocationMap`, `OsRibbon`)                               |
 | `@ocelot-social/ui/style.css`       | Precompiled utilities plus the styles that are no utilities (spinner keyframes, OsMenu)                                                                                                                                                                        |
 | `@ocelot-social/ui/tailwind.preset` | `requiredCssVariables`, `validateCssVariables()`; `ocelotPreset` is deprecated and empty                                                                                                                                                                       |
 
@@ -197,21 +197,33 @@ tests run in both themes (`chromium` and `chromium-dark`), each with its own ref
 ### 6.1 Where a component belongs
 
 The library is purely presentational: no business logic, no API calls, no app state, no direct
-`$t()` or `$router`, reusable in any Vue project. Everything else stays in the app.
+`$t()` or `$router`. To make the webapp's move to Vue 3 small, **everything in the webapp without a
+strong binding moves to the library**, at least for the time of the migration:
+
+- **Strong binding, stays in the app:** Apollo/GraphQL or the Vuex store, directly or through a
+  mixin; or a component whose purpose is the binding (a permission gate, a translating adapter).
+- **Weak binding, moves and is resolved on the way:** `$t()` becomes props, links use `as`,
+  `$router`/`$toast` become events, `$filters` utilities, permissions boolean props, mixins
+  without store composables.
+- **Generic** components go to `@ocelot-social/ui`, **ocelot-specific** ones to the
+  `@ocelot-social/ui/ocelot` entry point. The latter may leave the library again once the webapp
+  runs on Vue 3.
 
 ```
-Business logic (API calls, mutations, auth)?  → app
-App state (Vuex, Pinia)?                      → app
-Uses $t() or $router directly?                → app, or refactor to props
-Generically reusable?                         → library, otherwise app
+Apollo/GraphQL or store, also through a mixin?  → app
+Is the binding its purpose?                     → app
+Generically reusable?                           → @ocelot-social/ui
+Otherwise                                       → @ocelot-social/ui/ocelot
 ```
 
-| Component                                         | Place   | Why                                                                                 |
-| ------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `OsButton`, `OsCard`, `OsModal`                   | Library | Presentational; logic only through events                                           |
-| `OsConfirmDialog`                                 | Library | All texts as props; reports only `confirm`/`cancel`                                 |
-| `ConfirmModal`                                    | Webapp  | Adapter on `OsConfirmDialog`: translates, keeps the `modalData` API, runs callbacks |
-| `FollowButton`, `CommentForm`, `NotificationMenu` | Webapp  | GraphQL, store, i18n                                                                |
+The status of every webapp component is in [KATALOG.md](./KATALOG.md).
+
+| Component                                       | Place   | Why                                                                                 |
+| ----------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `OsButton`, `OsCard`, `OsModal`                 | Library | Presentational; logic only through events                                           |
+| `OsConfirmDialog`                               | Library | All texts as props; reports only `confirm`/`cancel`                                 |
+| `ConfirmModal`                                  | Webapp  | Adapter on `OsConfirmDialog`: translates, keeps the `modalData` API, runs callbacks |
+| `PostTeaser`, `CommentForm`, `NotificationMenu` | Webapp  | GraphQL, store                                                                      |
 
 ### 6.2 Splitting borderline cases
 
@@ -397,16 +409,16 @@ what holds now.
 
 ### Component API
 
-| #   | Question       | Decision           | Reason                   |
-| --- | -------------- | ------------------ | ------------------------ |
-| 26  | Prefix         | `Os`               |                          |
-| 27  | Browsers       | Modern only        |                          |
-| 28  | SSR            | Yes                | Nuxt                     |
-| 35  | Language       | English            | Code, comments, docs     |
-| 38  | File names     | PascalCase         |                          |
-| 39  | i18n           | Props only         | Fallbacks go with #11313 |
-| 40  | Breakpoints    | Tailwind default   |                          |
-| 55  | Library or app | Decision questions | §6.1                     |
+| #   | Question       | Decision                                  | Reason                   |
+| --- | -------------- | ----------------------------------------- | ------------------------ |
+| 26  | Prefix         | `Os`                                      |                          |
+| 27  | Browsers       | Modern only                               |                          |
+| 28  | SSR            | Yes                                       | Nuxt                     |
+| 35  | Language       | English                                   | Code, comments, docs     |
+| 38  | File names     | PascalCase                                |                          |
+| 39  | i18n           | Props only                                | Fallbacks go with #11313 |
+| 40  | Breakpoints    | Tailwind default                          |                          |
+| 55  | Library or app | Everything without a strong binding moves | §6.1                     |
 
 ### Documentation and process
 
