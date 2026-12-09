@@ -2059,6 +2059,26 @@ describe('map', () => {
         expect(removeEventListener).toHaveBeenCalledWith('click', expect.any(Function))
       })
 
+      it('still navigates when the Mapbox notice replaces the map during the location lookup', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        let resolveQuery
+        mocks.$apollo.query.mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveQuery = resolve
+          }),
+        )
+        const pending = wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
+
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(wrapper.vm.map).toBeNull()
+
+        resolveQuery({ data: { queryLocations: [] } })
+        await expect(pending).resolves.toBeUndefined()
+        expect(mocks.$router.push).toHaveBeenCalledWith(
+          expect.objectContaining({ path: '/post/create/event' }),
+        )
+      })
+
       describe('when the Mapbox check fails after the map is up', () => {
         beforeEach(async () => {
           wrapper.vm.onMapLoad({ map: mapMock })
@@ -2070,24 +2090,6 @@ describe('map', () => {
           expect(wrapper.vm.map).toBeNull()
           expect(wrapper.vm.markers.isSourceAndLayerAdded).toBe(false)
           expect(wrapper.vm.markers.isGeoJSON).toBe(false)
-        })
-
-        it('still navigates when the map went away during the location lookup', async () => {
-          let resolveQuery
-          mocks.$apollo.query.mockReturnValueOnce(
-            new Promise((resolve) => {
-              resolveQuery = resolve
-            }),
-          )
-          wrapper.vm.map = mapMock
-          const pending = wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
-          await wrapper.setData({ mapboxBlocked: false })
-          wrapper.vm.map = null
-          resolveQuery({ data: { queryLocations: [] } })
-          await expect(pending).resolves.toBeUndefined()
-          expect(mocks.$router.push).toHaveBeenCalledWith(
-            expect.objectContaining({ path: '/post/create/event' }),
-          )
         })
 
         it('keeps a late apollo result from touching the map, but still takes the data', () => {
