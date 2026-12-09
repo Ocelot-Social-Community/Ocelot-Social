@@ -41,8 +41,10 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 - **i18n only through props:** every visible and accessible text is a prop, so the library needs no
   i18n framework. Some components fall back to an English text when the prop is missing
   (`OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsLocationMap`, e.g. `closeLabel` = `Close`); an app
-  in another language has to pass all of them, including the accessible labels. #11313 removes the
-  fallbacks.
+  in another language has to pass all of them, including the accessible labels. `OsSpinner` reads
+  its label from the `aria-label` attribute, not from a prop, and falls back to `Loading`:
+  `<OsSpinner :aria-label="$t('loading')" />`, or `aria-hidden="true"` when it is decorative.
+  #11313 removes the fallbacks.
 - Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
   `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component that supports a prop
   supports its whole scale, not a subset.
@@ -59,17 +61,25 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@ocelot-social/ui`                 | The generic components (`OsButton`, `OsIcon`, `OsSpinner`, `OsCard`, `OsBadge`, `OsNumber`, `OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsMenu`/`OsMenuItem`, `OsValidationHint`, `OsToggleGroup`), their CVA variants and types, `cn()`, the `OcelotUI` plugin |
 | `@ocelot-social/ui/ocelot`          | ocelot.social-specific parts: `ocelotIcons` and composites built from `Os*` primitives (`OsActionButton`, `OsCounterIcon`, `OsLabeledButton`, `OsLocationMap`, `OsRibbon`)                                                                                     |
-| `@ocelot-social/ui/style.css`       | Precompiled styles for apps without Tailwind                                                                                                                                                                                                                   |
+| `@ocelot-social/ui/style.css`       | Precompiled utilities plus the styles that are no utilities (spinner keyframes, OsMenu)                                                                                                                                                                        |
 | `@ocelot-social/ui/tailwind.preset` | `requiredCssVariables`, `validateCssVariables()`; `ocelotPreset` is deprecated and empty                                                                                                                                                                       |
 
 ESM and CJS builds with their own type declarations; `publint` and `arethetypeswrong` check the
-exports in CI. `vue` (`^2.7 || ^3`) is a peer dependency, `tailwindcss` an optional one.
+exports in CI. The build also writes `dist/ui.css`, the `<style>` blocks of components such as
+`OsActionButton`; it is not in `exports`, the webapp includes it by path. `vue` (`^2.7 || ^3`) is a peer dependency, `tailwindcss` an optional one.
 
 ### With or without Tailwind
 
 Both ways share the branding through CSS custom properties.
 
-With Tailwind, the app compiles the library's classes itself. Tailwind does not scan
+Without Tailwind, the app imports the precompiled stylesheet (and, for the `ocelot` components,
+`dist/ui.css`):
+
+```js
+import '@ocelot-social/ui/style.css'
+```
+
+With Tailwind, the app compiles the library's utility classes itself. Tailwind does not scan
 `node_modules`, so the app's stylesheet points `@source` at the library build; the path is
 relative to that stylesheet. No preset is needed: `ocelotPreset` is empty and only kept for
 backward compatibility.
@@ -79,17 +89,17 @@ backward compatibility.
 @source '../node_modules/@ocelot-social/ui/dist/**/*.mjs';
 ```
 
-Without Tailwind, the app imports the precompiled stylesheet:
-
-```js
-import '@ocelot-social/ui/style.css'
-```
+**This path is incomplete:** `@source` yields only utilities. The spinner's keyframes, OsMenu's
+styles and `ui.css` are not delivered, so the spinner stands still and the menu is unstyled; the
+Tailwind example apps have the same gap. Both apps in the monorepo use the precompiled stylesheet.
+Closing the gap is a task in [PLAN.md](./PLAN.md).
 
 ### Consumers in the monorepo
 
 - **webapp** (Nuxt 2, Vue 2.7): depends on `file:../packages/ui`; `npm run build:file-packages`
   builds the library first. Webpack aliases point `@ocelot-social/ui`, `/ocelot` and `/style.css`
-  at `dist/`, and `vue-demi` at the webapp's own Vue 2.7.
+  at `dist/`, and `vue-demi` at the webapp's own Vue 2.7. It loads `dist/style.css` and
+  `dist/ui.css`.
 - **maintenance** (Nuxt 4, Vue 3): an independent app, also on `file:../packages/ui`. It imports
   nothing from the webapp (see §6.3) and is the proof that the library works on its own.
 

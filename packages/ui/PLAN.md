@@ -25,6 +25,8 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 
 ## Release and hosting
 
+- [ ] An app with Tailwind gets the library's styles that are no utilities (spinner keyframes, OsMenu, the `<style>` blocks in `ui.css`) from an exported stylesheet, and the Tailwind example apps include it
+- [ ] `ui.css` is in the package's `exports`, or merged into `style.css`
 - [-] `NPM_TOKEN` as a GitHub secret (dropped: `ui-release.yml` publishes through trusted publishing)
 - [x] Build verified as an npm package (releases up to 0.0.9, `publint` and `arethetypeswrong` in CI)
 - [ ] Decision: where and how Storybook is hosted publicly
