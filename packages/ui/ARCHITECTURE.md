@@ -41,7 +41,8 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 - **i18n only through props:** every visible and accessible text is a prop, so the library needs no
   i18n framework. Some components fall back to an English text when the prop is missing
   (`OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsLocationMap`, e.g. `closeLabel` = `Close`); an app
-  in another language has to pass all of them, including the accessible labels.
+  in another language has to pass all of them, including the accessible labels. #11313 removes the
+  fallbacks.
 - Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
   `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component that supports a prop
   supports its whole scale, not a subset.
@@ -384,7 +385,7 @@ what holds now.
 | 28  | SSR            | Yes                | Nuxt                           |
 | 35  | Language       | English            | Code, comments, docs           |
 | 38  | File names     | PascalCase         |                                |
-| 39  | i18n           | Props only         | English fallbacks only, see §2 |
+| 39  | i18n           | Props only         | Fallbacks go with #11313       |
 | 40  | Breakpoints    | Tailwind default   |                                |
 | 55  | Library or app | Decision questions | §6.1                           |
 

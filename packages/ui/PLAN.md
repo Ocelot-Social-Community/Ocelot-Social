@@ -14,7 +14,7 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 - [ ] OsButton: a test that a disabled button emits no `click` (only `loading` is tested so far)
 - [ ] Decision: OsDropdown in the library, or the webapp keeps its dropdown on floating-vue
 - [ ] Decision: OsAvatar in the library, merging DsAvatar and ProfileAvatar
-- [ ] Decision: the English fallback texts of OsModal, OsConfirmDialog, OsDrawer and OsLocationMap stay, or the props become required
+- #11313 ui: components require the texts they render instead of falling back to English
 - [ ] The browser error `Cannot read properties of undefined (reading 'heartO')` (ocelotIcons undefined despite the webpack aliases) is reproduced and fixed, or confirmed gone
 
 ## Webapp
