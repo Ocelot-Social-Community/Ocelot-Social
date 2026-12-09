@@ -12,10 +12,31 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 ## Components
 
 - [ ] OsButton: a test that a disabled button emits no `click` (only `loading` is tested so far)
-- [ ] Decision: OsDropdown in the library, or the webapp keeps its dropdown on floating-vue
-- [ ] Decision: OsAvatar in the library, merging DsAvatar and ProfileAvatar
 - #11313 ui: components require the texts they render instead of falling back to English
 - [ ] The browser error `Cannot read properties of undefined (reading 'heartO')` (ocelotIcons undefined despite the webpack aliases) is reproduced and fixed, or confirmed gone
+
+## Library candidates
+
+Generic webapp components that belong in the library: status 📦 and ❓ in [KATALOG.md](./KATALOG.md).
+Each one is done when the library component exists and the webapp component is replaced or built on it.
+
+- [ ] OsDropdown replaces `Dropdown` and `DropdownFilter`
+  - [ ] Decision: OsDropdown in the library, or the webapp keeps its dropdown on floating-vue
+- [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar); `UserAvatar` and `GroupAvatar` build on it
+- [ ] OsInput replaces `OcelotInput`, including the password toggle of `ShowPassword`
+- [ ] OsSelect replaces `OcelotSelect`
+- [ ] OsPagination replaces `PaginationButtons`
+- [ ] OsTabs replaces `TabNavigation`
+- [ ] OsProgressBar replaces `ProgressBar`; `Password/Strength` builds on it
+- [ ] OsAlert replaces `ConflictBanner` and `VideoCall/CallNotice`
+- [ ] OsEmptyState replaces `Empty`
+- [ ] OsSkeleton replaces `PostTeaserSkeleton`
+- [ ] OsMasonryGrid replaces `MasonryGrid` and `MasonryGridItem`
+- [ ] `LayoutToggle` and `ThemeSwitch` use OsToggleGroup
+- [ ] Decision: `ResponsiveImage` becomes OsImage (a ViewModel instead of the API image object), or stays in the webapp
+- [ ] Decision: `DateTime` and `DateTimeRange` become OsDateTime (locale as a prop), or stay in the webapp
+- [ ] Decision: `ComponentSlider` becomes OsStepper, or stays in the webapp
+- [ ] Decision: `Logo` stays in the webapp or moves to `packages/branding`
 
 ## Webapp
 

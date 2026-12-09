@@ -21,9 +21,9 @@ Phase 4: Tier 2+       ██████████ 100% (OsModal✅, OsConfir
 ### Statistiken
 | Metrik | Wert |
 |--------|------|
-| Webapp Komponenten | 139 |
+| Webapp Komponenten | 150 (Stand 2026-12-09; 139 bei der Analyse im Februar) |
 | Styleguide Komponenten | 38 (23 in Webapp genutzt) |
-| **Gesamt** | **177** |
+| **Gesamt** | **188** |
 | ✅ UI-Library | OsButton, OsIcon, OsSpinner, OsCard, OsBadge, OsNumber (6) |
 | ✅ → Plain HTML | Section, Placeholder, List, ListItem, Container, Heading, Text, Space, Flex, FlexItem, Grid, GridItem, Table (13) |
 | ✅ → OsBadge | Chip (20 Nutzungen → OsBadge), Tag (3 → OsBadge shape="square") |
@@ -136,199 +136,200 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 
 ---
 
-## Webapp Komponenten (139)
+## Webapp Komponenten (150)
 
-> Quelle: `../../webapp/components/`
+> Quelle: `../../webapp/components/` (Stand 2026-12-09, `*.vue` ohne Specs und Stories).
+> Einordnung nach ARCHITECTURE.md §6.1: Komponenten ohne API, Store und Ocelot-Datenstrukturen,
+> die generisch wiederverwendbar sind, gehören in die Library; alles andere bleibt in der Webapp
+> und wird mit deren Umstellung auf Vue 3 migriert, nicht in diesem Projekt.
 
 ### Status-Legende
-- ⬜ Ausstehend
-- ⏳ In Arbeit
-- ✅ Analysiert
-- 🔗 Duplikat (siehe Notizen)
-- ⛔ Nicht migrieren (veraltet/ungenutzt)
-- 🔄 Konsolidieren (mit anderen zusammenführen)
+- 📦 Library-Kandidat — soll nach `packages/ui` (15)
+- ❓ Offen — Einordnung noch zu entscheiden (5)
+- 🏠 Bleibt Webapp — Business-Logik, App-State oder Ocelot-spezifisch (130)
 
-### A-B
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 1 | ActionButton | ✅ Migriert | Button | Button | 🔄 Button-Familie, nutzt OsButton |
-| 2 | ActionRadiusSelect | ⬜ Ausstehend | Input | | |
-| 3 | AddChatRoomByUserSearch | ⬜ Ausstehend | Feature | | Chat-spezifisch |
-| 4 | AddGroupMember | ⬜ Ausstehend | Feature | | Group-spezifisch |
-| 5 | AvatarMenu | ⬜ Ausstehend | Navigation | Avatar + Menu | |
-| 6 | AvatarUploader | ⬜ Ausstehend | Input | | |
-| 7 | BadgeSelection | ⬜ Ausstehend | Input | | |
-| 8 | Badges | ⬜ Ausstehend | Display | | |
-| 9 | BadgesSection | ⬜ Ausstehend | Display | | |
-| 10 | ~~BaseButton~~ | ✅ Gelöscht | Button | Button | → OsButton (133 Buttons, Komponente gelöscht) |
-| 11 | ~~BaseCard~~ | ✅ Gelöscht | Layout | Card | → OsCard (~30 Dateien, Komponente gelöscht) |
-| 12 | ~~BaseIcon~~ | ✅ Gelöscht | Display | Icon | → OsIcon (131 Nutzungen, Komponente gelöscht) |
+Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
-### C
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 13 | CategoriesFilter | ⬜ Ausstehend | Filter | | |
-| 14 | CategoriesMenu | ⬜ Ausstehend | Navigation | Menu | |
-| 15 | CategoriesSelect | ✅ Migriert | Input | Select | Buttons → OsButton (icon) |
-| 16 | ChangePassword | ⬜ Ausstehend | Feature | | Auth-spezifisch |
-| 17 | Change | ⬜ Ausstehend | Feature | | |
-| 18 | Chat | ⬜ Ausstehend | Feature | | Chat-spezifisch |
-| 19 | ChatNotificationMenu | ⬜ Ausstehend | Feature | | Chat-spezifisch |
-| 20 | CommentCard | ✅ Migriert | Display | Card | Buttons → OsButton, BaseCard → OsCard |
-| 21 | CommentForm | ⬜ Ausstehend | Input | Form | |
-| 22 | CommentList | ⬜ Ausstehend | Display | List | |
-| 23 | ComponentSlider | ⬜ Ausstehend | Layout | | |
-| 24 | ConfirmModal | ✅ Migriert | Feedback | Modal | 🔄 Modal-Familie, übersetzender Adapter um OsConfirmDialog ($t + Callbacks bleiben in Webapp) |
-| 25 | ContentMenu | ⬜ Ausstehend | Navigation | Menu | |
-| 26 | ContentViewer | ⬜ Ausstehend | Display | | |
-| 27 | ContextMenu | ⬜ Ausstehend | Navigation | Menu | |
-| 28 | ContributionForm | ✅ Migriert | Feature | Form | Buttons → OsButton, ds-* → HTML |
-| 29 | CounterIcon | ⬜ Ausstehend | Display | Icon | |
-| 30 | ~~CountTo~~ | ✅ Gelöscht | Display | Number | → OsNumber (Animation eingebaut, vue-count-to entfernt) |
-| 31 | CreateInvitation | ⬜ Ausstehend | Feature | | |
-| 32 | CtaJoinLeaveGroup | ✅ Migriert | Button | Button | 🔄 Button-Familie, nutzt OsButton |
-| 33 | CtaUnblockAuthor | ✅ Migriert | Button | Button | Nutzt OsButton (icon, as="nuxt-link") |
-| 34 | CustomButton | ✅ Migriert | Button | Button | 🔄 Button-Familie, nutzt OsButton |
+### Aktuelle Komponenten
 
-### D-E
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 35 | DateTimeRange | ⬜ Ausstehend | Input | | |
-| 36 | DeleteData | ⬜ Ausstehend | Feature | | |
-| 37 | ~~DeleteUserModal~~ | ✅ Gelöscht | Feedback | Modal | 🔄 Modal-Familie → ConfirmModal (inline modalData) |
-| 38 | ~~DisableModal~~ | ✅ Gelöscht | Feedback | Modal | 🔄 Modal-Familie → ConfirmModal (inline modalData) |
-| 39 | DonationInfo | ✅ Migriert | Display | | Button → OsButton |
-| 40 | Dropdown | ⬜ Ausstehend | Input | Select | |
-| 41 | DropdownFilter | ⬜ Ausstehend | Filter | Select | |
-| 42 | Editor | ⬜ Ausstehend | Input | | Rich-Text |
-| 43 | EmailDisplayAndVerify | ⬜ Ausstehend | Feature | | |
-| 44 | EmbedComponent | ✅ Migriert | Display | | Buttons → OsButton |
-| 45 | EmotionButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 46 | Emotions | ⬜ Ausstehend | Feature | | |
-| 47 | Empty | ⬜ Ausstehend | Feedback | Placeholder | |
-| 48 | EnterNonce | ✅ Migriert | Feature | | Auth, Submit → OsButton |
+| # | Komponente | Pfad | Status | Ziel / Notiz |
+|---|------------|------|--------|--------------|
+| 1 | ActionRadiusSelect | `Select/ActionRadiusSelect.vue` | 🏠 Bleibt Webapp |  |
+| 2 | ActiveVideoCallCard | `Dock/modules/ActiveVideoCalls/ActiveVideoCallCard.vue` | 🏠 Bleibt Webapp |  |
+| 3 | ActiveVideoCalls | `Dock/modules/ActiveVideoCalls/ActiveVideoCalls.vue` | 🏠 Bleibt Webapp |  |
+| 4 | AddChatRoomByUserSearch | `Chat/AddChatRoomByUserSearch.vue` | 🏠 Bleibt Webapp | Chat-spezifisch |
+| 5 | AddGroupMember | `Group/AddGroupMember.vue` | 🏠 Bleibt Webapp | Group-spezifisch |
+| 6 | AreaMenu | `_new/generic/AreaMenu/AreaMenu.vue` | 🏠 Bleibt Webapp | nutzt OsMenu |
+| 7 | AvatarImage | `_new/generic/AvatarImage/AvatarImage.vue` | 📦 Library-Kandidat | → OsAvatar (Bild, Initialen-Fallback, Größen) |
+| 8 | AvatarMenu | `AvatarMenu/AvatarMenu.vue` | 🏠 Bleibt Webapp |  |
+| 9 | AvatarUploader | `Uploader/AvatarUploader.vue` | 🏠 Bleibt Webapp |  |
+| 10 | Badges | `Badges.vue` | 🏠 Bleibt Webapp |  |
+| 11 | BadgeSelection | `BadgeSelection.vue` | 🏠 Bleibt Webapp |  |
+| 12 | BadgesSection | `_new/features/Admin/Badges/BadgesSection.vue` | 🏠 Bleibt Webapp |  |
+| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp |  |
+| 14 | CallChatToolbar | `VideoCall/CallChatToolbar.vue` | 🏠 Bleibt Webapp |  |
+| 15 | CallNotice | `VideoCall/CallNotice.vue` | 📦 Library-Kandidat | → OsAlert (Ton, Aktionen) |
+| 16 | CallParticipants | `VideoCall/CallParticipants.vue` | 🏠 Bleibt Webapp |  |
+| 17 | CategoriesFilter | `FilterMenu/CategoriesFilter.vue` | 🏠 Bleibt Webapp |  |
+| 18 | CategoriesSelect | `CategoriesSelect/CategoriesSelect.vue` | 🏠 Bleibt Webapp | Buttons → OsButton (icon) |
+| 19 | Category | `Category/index.vue` | 🏠 Bleibt Webapp | nutzt OsBadge |
+| 20 | Chat | `Chat/Chat.vue` | 🏠 Bleibt Webapp | Chat-spezifisch |
+| 21 | ChatNotificationMenu | `ChatNotificationMenu/ChatNotificationMenu.vue` | 🏠 Bleibt Webapp | Chat-spezifisch |
+| 22 | CommentCard | `CommentCard/CommentCard.vue` | 🏠 Bleibt Webapp | Buttons → OsButton, BaseCard → OsCard |
+| 23 | CommentForm | `CommentForm/CommentForm.vue` | 🏠 Bleibt Webapp |  |
+| 24 | CommentList | `CommentList/CommentList.vue` | 🏠 Bleibt Webapp |  |
+| 25 | ComponentSlider | `ComponentSlider/ComponentSlider.vue` | ❓ Offen | Entscheidung: OsStepper, oder bleibt Webapp (Registrierung) |
+| 26 | ConfirmModal | `Modal/ConfirmModal.vue` | 🏠 Bleibt Webapp | übersetzender Adapter um OsConfirmDialog |
+| 27 | ConflictBanner | `ConflictBanner.vue` | 📦 Library-Kandidat | → OsAlert (mit Aktionen) |
+| 28 | ContentMenu | `ContentMenu/ContentMenu.vue` | 🏠 Bleibt Webapp |  |
+| 29 | ContentViewer | `Editor/ContentViewer.vue` | 🏠 Bleibt Webapp |  |
+| 30 | ContextMenu | `Editor/ContextMenu.vue` | 🏠 Bleibt Webapp |  |
+| 31 | ContributionForm | `ContributionForm/ContributionForm.vue` | 🏠 Bleibt Webapp | Buttons → OsButton, ds-* → HTML |
+| 32 | CreateInvitation | `_new/features/Invitations/CreateInvitation.vue` | 🏠 Bleibt Webapp |  |
+| 33 | CtaJoinLeaveGroup | `Empty/CallToAction/CtaJoinLeaveGroup.vue` | 🏠 Bleibt Webapp |  |
+| 34 | CtaUnblockAuthor | `Empty/CallToAction/CtaUnblockAuthor.vue` | 🏠 Bleibt Webapp | Nutzt OsButton (icon, as="nuxt-link") |
+| 35 | CustomButton | `CustomButton/CustomButton.vue` | 🏠 Bleibt Webapp |  |
+| 36 | DateTime | `DateTime/index.vue` | ❓ Offen | Entscheidung: OsDateTime (Locale als Prop), oder bleibt Webapp |
+| 37 | DateTimeRange | `DateTimeRange/DateTimeRange.vue` | ❓ Offen | Entscheidung: OsDateTime, oder bleibt Webapp |
+| 38 | DeleteData | `DeleteData/DeleteData.vue` | 🏠 Bleibt Webapp |  |
+| 39 | DeviceSelectors | `VideoCall/DeviceSelectors.vue` | 🏠 Bleibt Webapp |  |
+| 40 | DeviceSettings | `VideoCall/DeviceSettings.vue` | 🏠 Bleibt Webapp |  |
+| 41 | Dock | `Dock/Dock.vue` | 🏠 Bleibt Webapp | nutzt OsDrawer |
+| 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 🏠 Bleibt Webapp | Button → OsButton |
+| 43 | Dropdown | `Dropdown.vue` | 📦 Library-Kandidat | → OsDropdown |
+| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 Library-Kandidat | → OsDropdown (Filter-Variante oder Webapp-Komponente darauf) |
+| 45 | Editor | `Editor/Editor.vue` | 🏠 Bleibt Webapp | Rich-Text |
+| 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 🏠 Bleibt Webapp |  |
+| 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
+| 48 | Empty | `Empty/Empty.vue` | 📦 Library-Kandidat | → OsEmptyState |
+| 49 | EnterNonce | `EnterNonce/EnterNonce.vue` | 🏠 Bleibt Webapp | Auth, Submit → OsButton |
+| 50 | EventsByFilter | `FilterMenu/EventsByFilter.vue` | 🏠 Bleibt Webapp |  |
+| 51 | Favicon | `SocialMedia/Favicon.vue` | 🏠 Bleibt Webapp |  |
+| 52 | FiledReportsTable | `features/FiledReportsTable/FiledReportsTable.vue` | 🏠 Bleibt Webapp |  |
+| 53 | FilterMenu | `FilterMenu/FilterMenu.vue` | 🏠 Bleibt Webapp |  |
+| 54 | FilterMenuComponent | `FilterMenu/FilterMenuComponent.vue` | 🏠 Bleibt Webapp |  |
+| 55 | FilterMenuSection | `FilterMenu/FilterMenuSection.vue` | 🏠 Bleibt Webapp |  |
+| 56 | FollowingFilter | `FilterMenu/FollowingFilter.vue` | 🏠 Bleibt Webapp |  |
+| 57 | FollowList | `features/ProfileList/FollowList.vue` | 🏠 Bleibt Webapp |  |
+| 58 | GroupAvatar | `GroupAvatar/GroupAvatar.vue` | 🏠 Bleibt Webapp | nutzt künftig OsAvatar |
+| 59 | GroupAvatarPopover | `GroupAvatar/GroupAvatarPopover.vue` | 🏠 Bleibt Webapp |  |
+| 60 | GroupContentMenu | `ContentMenu/GroupContentMenu.vue` | 🏠 Bleibt Webapp |  |
+| 61 | GroupDescription | `Group/GroupDescription.vue` | 🏠 Bleibt Webapp |  |
+| 62 | GroupElevation | `Group/GroupElevation.vue` | 🏠 Bleibt Webapp |  |
+| 63 | GroupForm | `Group/GroupForm.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
+| 64 | GroupList | `Group/GroupList.vue` | 🏠 Bleibt Webapp |  |
+| 65 | GroupMember | `Group/GroupMember.vue` | 🏠 Bleibt Webapp | Button → OsButton |
+| 66 | GroupMemberList | `features/ProfileList/GroupMemberList.vue` | 🏠 Bleibt Webapp |  |
+| 67 | GroupPageMemberList | `features/ProfileList/GroupPageMemberList.vue` | 🏠 Bleibt Webapp |  |
+| 68 | GroupRightsSimple | `Permissions/GroupRightsSimple.vue` | 🏠 Bleibt Webapp | nutzt OsToggleGroup |
+| 69 | GroupStateCard | `Group/GroupStateCard.vue` | 🏠 Bleibt Webapp |  |
+| 70 | GroupTeaser | `Group/GroupTeaser.vue` | 🏠 Bleibt Webapp |  |
+| 71 | Hashtag | `Hashtag/Hashtag.vue` | 🏠 Bleibt Webapp | nutzt OsBadge `shape="square"` |
+| 72 | HashtagsFilter | `HashtagsFilter/HashtagsFilter.vue` | 🏠 Bleibt Webapp |  |
+| 73 | HeaderButton | `FilterMenu/HeaderButton.vue` | 🏠 Bleibt Webapp |  |
+| 74 | HeaderMenu | `HeaderMenu/HeaderMenu.vue` | 🏠 Bleibt Webapp |  |
+| 75 | ImageUploader | `Uploader/ImageUploader.vue` | 🏠 Bleibt Webapp | Crop-Buttons → OsButton, Spinner → OsSpinner |
+| 76 | InfiniteScrollList | `features/ProfileList/InfiniteScrollList.vue` | 🏠 Bleibt Webapp |  |
+| 77 | InternalPage | `_new/features/InternalPage/InternalPage.vue` | 🏠 Bleibt Webapp |  |
+| 78 | Invitation | `_new/features/Invitations/Invitation.vue` | 🏠 Bleibt Webapp |  |
+| 79 | InvitationList | `_new/features/Invitations/InvitationList.vue` | 🏠 Bleibt Webapp |  |
+| 80 | InviteCodeList | `_new/features/Invitations/InviteCodeList.vue` | 🏠 Bleibt Webapp |  |
+| 81 | JoinLeaveButton | `Button/JoinLeaveButton.vue` | 🏠 Bleibt Webapp | Nutzt OsButton intern |
+| 82 | LayoutToggle | `LayoutToggle/LayoutToggle.vue` | 🏠 Bleibt Webapp | Kandidat für OsToggleGroup |
+| 83 | LocaleSwitch | `LocaleSwitch/LocaleSwitch.vue` | 🏠 Bleibt Webapp |  |
+| 84 | LocationInfo | `LocationInfo/LocationInfo.vue` | 🏠 Bleibt Webapp |  |
+| 85 | LocationPickerMap | `Map/LocationPickerMap.vue` | 🏠 Bleibt Webapp | nutzt OsLocationMap |
+| 86 | LocationSelect | `Select/LocationSelect.vue` | 🏠 Bleibt Webapp | Close-Button → OsButton (icon) |
+| 87 | LocationTeaser | `LocationTeaser/LocationTeaser.vue` | 🏠 Bleibt Webapp |  |
+| 88 | LoginForm | `LoginForm/LoginForm.vue` | 🏠 Bleibt Webapp | Auth |
+| 89 | Logo | `Logo/Logo.vue` | ❓ Offen | Entscheidung: Logo ist Branding — bleibt Webapp oder `packages/branding` |
+| 90 | MapEventPopover | `Map/MapEventPopover.vue` | 🏠 Bleibt Webapp |  |
+| 91 | MasonryGrid | `MasonryGrid/MasonryGrid.vue` | 📦 Library-Kandidat | → OsMasonryGrid |
+| 92 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 Library-Kandidat | → OsMasonryGrid |
+| 93 | MenuBar | `Editor/MenuBar.vue` | 🏠 Bleibt Webapp |  |
+| 94 | MenuLegend | `Editor/MenuLegend.vue` | 🏠 Bleibt Webapp |  |
+| 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
+| 96 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Buttons → OsButton |
+| 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 🏠 Bleibt Webapp |  |
+| 98 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 Library-Kandidat | → OsInput (heute Webapp-Komponente mit lokalen Imports) |
+| 99 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 Library-Kandidat | → OsSelect (heute Webapp-Komponente mit lokalen Imports) |
+| 100 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp |  |
+| 101 | PageFooter | `PageFooter/PageFooter.vue` | 🏠 Bleibt Webapp |  |
+| 102 | PageParamsLink | `_new/features/PageParamsLink/PageParamsLink.vue` | 🏠 Bleibt Webapp |  |
+| 103 | PaginationButtons | `_new/generic/PaginationButtons/PaginationButtons.vue` | 📦 Library-Kandidat | → OsPagination |
+| 104 | PasswordForm | `Password/PasswordForm.vue` | 🏠 Bleibt Webapp |  |
+| 105 | PermissionGate | `_new/generic/PermissionGate/PermissionGate.vue` | 🏠 Bleibt Webapp |  |
+| 106 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 🏠 Bleibt Webapp |  |
+| 107 | PostTeaser | `PostTeaser/PostTeaser.vue` | 🏠 Bleibt Webapp |  |
+| 108 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 Library-Kandidat | → OsSkeleton |
+| 109 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp |  |
+| 110 | PreJoin | `VideoCall/PreJoin.vue` | 🏠 Bleibt Webapp |  |
+| 111 | ProfileList | `features/ProfileList/ProfileList.vue` | 🏠 Bleibt Webapp |  |
+| 112 | ProgressBar | `ProgressBar/ProgressBar.vue` | 📦 Library-Kandidat | → OsProgressBar |
+| 113 | RegistrationSlideCreate | `Registration/RegistrationSlideCreate.vue` | 🏠 Bleibt Webapp | Auth |
+| 114 | RegistrationSlideEmail | `Registration/RegistrationSlideEmail.vue` | 🏠 Bleibt Webapp | Auth |
+| 115 | RegistrationSlideInvite | `Registration/RegistrationSlideInvite.vue` | 🏠 Bleibt Webapp | Auth |
+| 116 | RegistrationSlideNonce | `Registration/RegistrationSlideNonce.vue` | 🏠 Bleibt Webapp | Auth |
+| 117 | RegistrationSlideNoPublic | `Registration/RegistrationSlideNoPublic.vue` | 🏠 Bleibt Webapp | Auth |
+| 118 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 🏠 Bleibt Webapp | Auth |
+| 119 | ReportList | `features/ReportList/ReportList.vue` | 🏠 Bleibt Webapp |  |
+| 120 | ReportModal | `Modal/ReportModal.vue` | 🏠 Bleibt Webapp | nutzt OsModal `size="lg"` |
+| 121 | ReportRow | `features/ReportRow/ReportRow.vue` | 🏠 Bleibt Webapp | More Details → OsButton |
+| 122 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 🏠 Bleibt Webapp |  |
+| 123 | Request | `PasswordReset/Request.vue` | 🏠 Bleibt Webapp |  |
+| 124 | ResponsiveImage | `ResponsiveImage/ResponsiveImage.vue` | ❓ Offen | Entscheidung: OsImage mit ViewModel statt API-Bildobjekt, oder bleibt Webapp |
+| 125 | RoleTabs | `Permissions/RoleTabs.vue` | 🏠 Bleibt Webapp | nutzt OsToggleGroup |
+| 126 | RoomHeader | `_new/generic/RoomHeader/RoomHeader.vue` | 🏠 Bleibt Webapp |  |
+| 127 | RoomTitleLink | `_new/generic/RoomTitleLink/RoomTitleLink.vue` | 🏠 Bleibt Webapp |  |
+| 128 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 🏠 Bleibt Webapp | nutzt künftig OsInput |
+| 129 | SearchField | `features/SearchField/SearchField.vue` | 🏠 Bleibt Webapp | nutzt künftig OsInput |
+| 130 | SearchGroup | `generic/SearchGroup/SearchGroup.vue` | 🏠 Bleibt Webapp | Search |
+| 131 | SearchHeading | `generic/SearchHeading/SearchHeading.vue` | 🏠 Bleibt Webapp |  |
+| 132 | SearchPost | `generic/SearchPost/SearchPost.vue` | 🏠 Bleibt Webapp | Search |
+| 133 | SearchResults | `_new/features/SearchResults/SearchResults.vue` | 🏠 Bleibt Webapp | Search |
+| 134 | SelectUserSearch | `generic/SelectUserSearch/SelectUserSearch.vue` | 🏠 Bleibt Webapp |  |
+| 135 | ShowPassword | `ShowPassword/ShowPassword.vue` | 📦 Library-Kandidat | → OsInput (Passwort-Sichtbarkeit als Teil von OsInput) |
+| 136 | Signup | `Registration/Signup.vue` | 🏠 Bleibt Webapp | Auth |
+| 137 | SocialMedia | `SocialMedia/SocialMedia.vue` | 🏠 Bleibt Webapp |  |
+| 138 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 🏠 Bleibt Webapp |  |
+| 139 | Strength | `Password/Strength.vue` | 🏠 Bleibt Webapp | nutzt künftig OsProgressBar |
+| 140 | SuggestionList | `Editor/SuggestionList.vue` | 🏠 Bleibt Webapp |  |
+| 141 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 Library-Kandidat | → OsTabs |
+| 142 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 🏠 Bleibt Webapp | Kandidat für OsToggleGroup |
+| 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 🏠 Bleibt Webapp | nutzt künftig OsAvatar |
+| 144 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 🏠 Bleibt Webapp |  |
+| 145 | UserAvatarNonAnonymous | `UserAvatar/UserAvatarNonAnonymous.vue` | 🏠 Bleibt Webapp |  |
+| 146 | UserAvatarPopover | `UserAvatar/UserAvatarPopover.vue` | 🏠 Bleibt Webapp |  |
+| 147 | UserBadges | `_new/features/Admin/UserBadges/UserBadges.vue` | 🏠 Bleibt Webapp |  |
+| 148 | UserList | `_new/features/Admin/UserList/UserList.vue` | 🏠 Bleibt Webapp |  |
+| 149 | VideoCall | `VideoCall/VideoCall.vue` | 🏠 Bleibt Webapp |  |
+| 150 | VideoTile | `VideoCall/VideoTile.vue` | 🏠 Bleibt Webapp |  |
 
-### F-G
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 49 | EventsByFilter | ⬜ Ausstehend | Filter | | |
-| 50 | FiledReportsTable | ⬜ Ausstehend | Display | Table | |
-| 51 | FilterMenu | ⬜ Ausstehend | Navigation | Menu | |
-| 52 | FilterMenuComponent | ⬜ Ausstehend | Navigation | Menu | |
-| 53 | FilterMenuSection | ⬜ Ausstehend | Navigation | Menu | |
-| 54 | FollowButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 55 | FollowingFilter | ⬜ Ausstehend | Filter | | |
-| 56 | FollowList | ⬜ Ausstehend | Display | List | |
-| 57 | GroupButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 58 | GroupContentMenu | ⬜ Ausstehend | Navigation | Menu | |
-| 59 | GroupForm | ✅ Migriert | Input | Form | Buttons → OsButton |
-| 60 | GroupLink | ⬜ Ausstehend | Navigation | | |
-| 61 | GroupList | ⬜ Ausstehend | Display | List | |
-| 62 | GroupMember | ✅ Migriert | Display | | Button → OsButton |
-| 63 | GroupTeaser | ⬜ Ausstehend | Display | Card | |
+### Nicht mehr in der Webapp
 
-### H-L
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 64 | Hashtag | ✅ Migriert | Display | Tag/Chip | 🔄 nutzt OsBadge shape="square" |
-| 65 | HashtagsFilter | ⬜ Ausstehend | Filter | | |
-| 66 | HeaderButton | ✅ Migriert | Button | Button | 🔄 Button-Familie, nutzt OsButton |
-| 67 | HeaderMenu | ⬜ Ausstehend | Navigation | Menu | |
-| 68 | ImageUploader | ✅ Migriert | Input | | Crop-Buttons → OsButton, Spinner → OsSpinner |
-| 69 | index | ⬜ Ausstehend | ? | | Prüfen |
-| 70 | InternalPage | ⬜ Ausstehend | Layout | Page | |
-| 71 | Invitation | ⬜ Ausstehend | Feature | | |
-| 72 | InvitationList | ⬜ Ausstehend | Display | List | |
-| 73 | InviteButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 74 | JoinLeaveButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 75 | LabeledButton | ✅ Migriert | Button | Button | 🔄 Button-Familie, nutzt OsButton |
-| 76 | LinkInput | ⬜ Ausstehend | Input | Input | |
-| 77 | ~~LoadingSpinner~~ | ✅ Gelöscht | Feedback | Spinner | → OsSpinner (Komponente gelöscht) |
-| 78 | LocaleSwitch | ⬜ Ausstehend | Navigation | | |
-| 79 | LocationInfo | ⬜ Ausstehend | Display | | |
-| 80 | LocationSelect | ✅ Migriert | Input | Select | Close-Button → OsButton (icon) |
-| 81 | LocationTeaser | ⬜ Ausstehend | Display | Card | |
-| 82 | LoginButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 83 | LoginForm | ⬜ Ausstehend | Feature | Form | Auth |
-| 84 | Logo | ⬜ Ausstehend | Display | Logo | 🔗 DUPLIKAT (noch ungelöst) |
-
-### M-O
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 85 | MapButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 86 | MapStylesButtons | ✅ Migriert | Button | Button | Button → OsButton |
-| 87 | MasonryGrid | ⬜ Ausstehend | Layout | Grid | |
-| 88 | MasonryGridItem | ⬜ Ausstehend | Layout | GridItem | |
-| 89 | MenuBar | ⬜ Ausstehend | Navigation | Menu | |
-| 90 | MenuBarButton | ✅ Migriert | Button | Button | 🔄 Button-Familie, nutzt OsButton |
-| 91 | MenuLegend | ⬜ Ausstehend | Navigation | | |
-| 92 | ~~Modal~~ | ✅ Gelöscht | Feedback | Modal | Modal-Router + Vuex Modal Store entfernt, Modals inline (v-if) |
-| 93 | MySomethingList | ✅ Migriert | Display | List | Buttons → OsButton |
-| 94 | NotificationMenu | ✅ Migriert | Navigation | Menu | Buttons → OsButton |
-| 95 | NotificationsTable | ⬜ Ausstehend | Display | Table | |
-| 96 | ObserveButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 97 | OrderByFilter | ⬜ Ausstehend | Filter | | |
-
-### P-R
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 98 | PageFooter | ⬜ Ausstehend | Layout | | |
-| 99 | PageParamsLink | ⬜ Ausstehend | Navigation | | |
-| 100 | PaginationButtons | ✅ Migriert | Navigation | | 2 Buttons → OsButton (icon, circle) |
-| 101 | PostTeaser | ⬜ Ausstehend | Display | Card | |
-| 102 | PostTypeFilter | ⬜ Ausstehend | Filter | | |
-| 103 | ProfileAvatar | ⬜ Ausstehend | Display | Avatar | |
-| 104 | ProfileList | ⬜ Ausstehend | Display | List | |
-| 105 | ProgressBar | ⬜ Ausstehend | Feedback | | |
-| 106 | RegistrationSlideCreate | ⬜ Ausstehend | Feature | | Auth |
-| 107 | RegistrationSlideEmail | ⬜ Ausstehend | Feature | | Auth |
-| 108 | RegistrationSlideInvite | ⬜ Ausstehend | Feature | | Auth |
-| 109 | RegistrationSlideNonce | ⬜ Ausstehend | Feature | | Auth |
-| 110 | RegistrationSlideNoPublic | ⬜ Ausstehend | Feature | | Auth |
-| 111 | RegistrationSlider | ⬜ Ausstehend | Feature | | Auth |
-| 112 | ~~ReleaseModal~~ | ✅ Gelöscht | Feedback | Modal | 🔄 Modal-Familie → ConfirmModal (inline modalData) |
-| 113 | ReportList | ⬜ Ausstehend | Display | List | |
-| 114 | ReportModal | ✅ Migriert | Feedback | Modal | 🔄 Modal-Familie, nutzt OsModal `size="lg"`; Report-Logik bleibt in Webapp |
-| 115 | ReportRow | ✅ Migriert | Display | | More Details → OsButton |
-| 116 | ReportsTable | ⬜ Ausstehend | Display | Table | |
-| 117 | Request | ⬜ Ausstehend | Feature | | |
-| 118 | ResponsiveImage | ⬜ Ausstehend | Display | | |
-
-### S
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 119 | SearchableInput | ⬜ Ausstehend | Input | Input | |
-| 120 | SearchField | ⬜ Ausstehend | Input | Input | |
-| 121 | SearchGroup | ⬜ Ausstehend | Feature | | Search |
-| 122 | SearchHeading | ⬜ Ausstehend | Display | Heading | |
-| 123 | SearchPost | ⬜ Ausstehend | Feature | | Search |
-| 124 | SearchResults | ⬜ Ausstehend | Feature | | Search |
-| 125 | SelectUserSearch | ⬜ Ausstehend | Input | Select | |
-| 126 | ShoutButton | ✅ Migriert | Button | Button | Nutzt OsButton intern |
-| 127 | ShowPassword | ⬜ Ausstehend | Input | | |
-| 128 | Signup | ⬜ Ausstehend | Feature | | Auth |
-| 129 | SocialMedia | ⬜ Ausstehend | Display | | |
-| 130 | SocialMediaListItem | ⬜ Ausstehend | Display | ListItem | |
-| 131 | Strength | ⬜ Ausstehend | Feedback | | Password |
-| 132 | SuggestionList | ⬜ Ausstehend | Display | List | |
-
-### T-Z
-| # | Komponente | Status | Kategorie | Styleguide-Pendant | Notizen |
-|---|------------|--------|-----------|-------------------|---------|
-| 133 | TabNavigation | ⬜ Ausstehend | Navigation | | |
-| 134 | UserTeaser | ⬜ Ausstehend | Display | Card | |
-| 135 | UserTeaserHelper | ⬜ Ausstehend | Display | | |
-| 136 | UserTeaserNonAnonymous | ⬜ Ausstehend | Display | | |
-| 137 | UserTeaserPopover | ✅ Migriert | Display | | Button → OsButton |
-
----
+| Komponente | Verbleib |
+|------------|----------|
+| ~~ActionButton~~ | → `OsActionButton` in `packages/ui/ocelot` (#9470) |
+| ~~LabeledButton~~ | → `OsLabeledButton` in `packages/ui/ocelot` (#9470) |
+| ~~CounterIcon~~ | → `OsCounterIcon` in `packages/ui/ocelot` (#9471) |
+| ~~EmotionButton, FollowButton, InviteButton, LoginButton, ObserveButton, ShoutButton~~ | gelöscht, Aufrufer nutzen OsActionButton/OsLabeledButton (#9470) |
+| ~~CategoriesMenu, Emotions, GroupButton, GroupLink, LinkInput, MapButton~~ | gelöscht, inline in den Aufrufern (#9214) |
+| ~~MenuBarButton~~ | gelöscht, MenuBar nutzt OsButton direkt (#9208) |
+| ~~MapStylesButtons~~ | gelöscht (#9481) |
+| ~~Change~~ | → `Password/PasswordForm` umbenannt (#9469) |
+| ~~ChangePassword~~ | gelöscht, Inhalt in `pages/password-reset/change-password.vue` (#9469) |
+| ~~ProfileAvatar~~ | → `AvatarImage` umbenannt (#9973) |
+| ~~UserTeaser, UserTeaserHelper, UserTeaserNonAnonymous, UserTeaserPopover~~ | → `UserAvatar*` umbenannt (#9973) |
+| ~~GroupTeaser (GroupTeaser/), GroupTeaserPopover~~ | → `GroupAvatar*` umbenannt (#9973) |
+| ~~BaseButton, BaseCard, BaseIcon, LoadingSpinner, CountTo~~ | → OsButton, OsCard, OsIcon, OsSpinner, OsNumber |
+| ~~Modal, DeleteUserModal, DisableModal, ReleaseModal~~ | → OsModal bzw. ConfirmModal (inline modalData) |
 
 ## Identifizierte Duplikate & Konsolidierung
 
 ### Direkte Duplikate (Webapp ↔ Styleguide)
 | Webapp | Styleguide | Aktion | Status |
 |--------|------------|--------|--------|
-| Logo | Logo | Konsolidieren zu OsLogo | ⬜ Ausstehend |
+| Logo | Logo | Entscheidung offen: Branding, bleibt Webapp oder `packages/branding` | ❓ Offen |
 | Modal | Modal | Konsolidieren zu OsModal | ✅ Erledigt |
 | ~~BaseCard~~ | Card | → OsCard | ✅ Erledigt (BaseCard gelöscht) |
 | ~~BaseIcon~~ | Icon | → OsIcon | ✅ Erledigt (BaseIcon gelöscht) |
@@ -390,25 +391,36 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 - ~~Icon → OsIcon~~ ✅
 - ~~Spinner → OsSpinner~~ ✅
 
-### Basis-Komponenten — UI-Library (ausstehend)
-- Modal → OsModal ✅
-- Input → OcelotInput (Webapp-Komponente) ✅ — langfristig → OsInput in packages/ui
-- Select → OcelotSelect (Webapp-Komponente) ✅ — langfristig → OsSelect in packages/ui
-- Menu → OsMenu (packages/ui) ✅
-- MenuItem → OsMenuItem (packages/ui) ✅
-- Avatar → OsAvatar (falls benötigt)
+### Basis-Komponenten — UI-Library (weitere, seit Februar)
+- Modal → OsModal ✅, Confirm-Dialoge → OsConfirmDialog ✅
+- Menu, MenuItem → OsMenu, OsMenuItem ✅
+- OsDrawer, OsToggleGroup, OsValidationHint ✅ (neu, ohne Styleguide-Pendant)
+- ActionButton, LabeledButton, CounterIcon → `packages/ui/ocelot` ✅
+
+### Library-Kandidaten (ausstehend)
+Siehe Status 📦 und ❓ in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
+- OsDropdown ← Dropdown, DropdownFilter
+- OsAvatar ← AvatarImage (UserAvatar, GroupAvatar nutzen es)
+- OsInput ← OcelotInput, ShowPassword; OsSelect ← OcelotSelect
+- OsPagination ← PaginationButtons
+- OsTabs ← TabNavigation
+- OsProgressBar ← ProgressBar (Password/Strength nutzt es)
+- OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
+- OsSkeleton ← PostTeaserSkeleton
+- OsMasonryGrid ← MasonryGrid, MasonryGridItem
+- Offen: ResponsiveImage, DateTime, DateTimeRange, ComponentSlider, Logo
 
 ### Layout & Typography — → Plain HTML ✅ (Tier A)
 - ~~Container, Flex, FlexItem, Section, Space~~ ✅ → HTML + CSS
 - ~~Heading, Text, List, ListItem, Placeholder~~ ✅ → HTML + CSS
 - ~~Chip, Tag~~ ✅ → OsBadge (UI-Library)
 
-### Noch zu migrieren (Tier B Rest)
-- Number (5 Dateien), Radio (1 Datei)
+### Tier B ✅
+- ~~Number~~ ✅ → OsNumber, ~~Radio~~ ✅ → native `<input type="radio">`
 - ~~Grid, GridItem~~ ✅ → CSS Grid (Plain HTML)
 
 ### Feature-Komponenten (bleiben in Webapp)
-- Chat, Group, Registration, Search, etc.
+- Chat, Group, Registration, Search, VideoCall, Permissions, Editor, etc. — Status 🏠 in der Webapp-Tabelle
 
 ---
 
