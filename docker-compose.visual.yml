@@ -17,22 +17,19 @@
 # refuse to run against a stale or missing one rather than silently screenshotting
 # an outdated app (scripts/assert-fresh-storybook.js).
 #
-# Why a plain ubuntu:24.04 base instead of a prebuilt Playwright image: the
-# actual GitHub Actions workflows (ui-visual.yml / webapp-visual.yml) run
-# directly on the ubuntu-latest runner and call
-# `npx playwright install chromium --with-deps` there — that installs
-# Chromium plus current OS font/rendering packages live, at whatever
-# versions Ubuntu's repos have *right now*. A prebuilt image (e.g.
-# mcr.microsoft.com/playwright:...) freezes those same packages at the
-# image's own build date, which silently drifts out of sync with CI over
-# time — confirmed in practice: OsBadge's icon rendering matched a prebuilt
-# image locally while still failing 2% different in real CI. Installing
-# Node and Playwright's browser/deps fresh in every run, exactly like CI's
-# own steps, is slower per run but is the only way that's actually
-# guaranteed to match — no periodic image-drift debugging.
+# Which image: mcr.microsoft.com/playwright at exactly the Playwright version of the package's
+# package-lock.json, the same image CI's visual jobs run in (ui-visual.yml / webapp-visual.yml).
+# It carries Chromium, its OS packages and the fonts, so CI and this container render with the same
+# files by construction, and no run depends on apt or a package mirror. The version comes from
+# PLAYWRIGHT_VERSION, which the test:visual:docker scripts read from the package-lock.json, like
+# CI: a Dependabot bump of @playwright/test moves the image with it, there is no
+# second pin to keep in sync. Before, CI installed the browser and fonts live on ubuntu-latest and
+# this file mirrored that on ubuntu:24.04; the two drifted apart as soon as the runner image moved
+# on, and a runner with a broken package mirror failed the run before a single test.
 #
 # Manual / advanced usage — build first, then run a service directly:
 #   cd webapp && npm run build:file-packages && npm run build-storybook
+#   export PLAYWRIGHT_VERSION=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
 # build:file-packages rebuilds @ocelot-social/branding and @ocelot-social/ui and
 # forces npm to re-pack them. Both are `file:` dependencies whose dist/ is not
 # committed, so a stale dist/ silently drops components from every screenshot —
@@ -50,18 +47,17 @@
 #
 # Filter to specific component: -e TEST=OsValidationHint
 #
-# Node and Playwright's browser/OS deps are re-installed on every run (not
-# cached) — that live install is the whole point, see above.
+# Node comes with the image; the screenshots do not depend on its exact version, they come solely
+# from storybook-static and the browser.
 # After the run, commit the updated __screenshots__/ files.
 
 x-visual-base: &visual-base
-  image: ubuntu:24.04
+  image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?the @playwright/test version of package-lock.json, set by test:visual:docker}-noble
   platform: linux/amd64
   working_dir: /app
   shm_size: '2gb'
   environment:
     - NODE_ENV=development
-    - DEBIAN_FRONTEND=noninteractive
     # TEST filters which spec files Playwright runs — empty = all tests.
     # Override via: docker compose ... run --rm -e TEST=CommentCard webapp-visual-update-changed
     - TEST=
@@ -74,15 +70,7 @@ x-visual-base: &visual-base
     - ./packages/branding:/packages/branding:ro
 
 services:
-  # Every service below starts its command with the same four lines,
-  # installing the exact Node version CI uses (webapp/.nvmrc and
-  # packages/ui/.tool-versions both pin the same version) via NodeSource —
-  # same effective binary actions/setup-node would install, just fetched
-  # ourselves since this is a bare Ubuntu image, not a GitHub Actions runner.
-  # YAML anchors can't be spliced into the middle of another scalar string,
-  # so this is duplicated rather than shared.
-  #
-  # The webapp services then assert the bundle is current before touching anything else, so a stale
+  # The webapp services assert the bundle is current before touching anything else, so a stale
   # storybook-static fails with an explicit message instead of producing a green run against an
   # outdated app. `npm ci` afterwards is only for Playwright itself — node_modules has no
   # bearing on the screenshots, which come solely from storybook-static.
@@ -90,13 +78,8 @@ services:
     <<: *visual-base
     command: >
       /bin/bash -c "
-        apt-get update -qq &&
-        apt-get install -y -qq curl ca-certificates &&
-        curl -fsSL https://deb.nodesource.com/setup_26.x | bash - &&
-        apt-get install -y -qq nodejs &&
         node scripts/assert-fresh-storybook.js /packages/ui /packages/branding &&
         npm ci &&
-        npx playwright install chromium --with-deps &&
         CI=true ./node_modules/.bin/playwright test --update-snapshots=missing $${TEST:-}
       "
 
@@ -104,13 +87,8 @@ services:
     <<: *visual-base
     command: >
       /bin/bash -c "
-        apt-get update -qq &&
-        apt-get install -y -qq curl ca-certificates &&
-        curl -fsSL https://deb.nodesource.com/setup_26.x | bash - &&
-        apt-get install -y -qq nodejs &&
         node scripts/assert-fresh-storybook.js /packages/ui /packages/branding &&
         npm ci &&
-        npx playwright install chromium --with-deps &&
         CI=true ./node_modules/.bin/playwright test --update-snapshots=changed $${TEST:-}
       "
 
@@ -121,13 +99,8 @@ services:
       - ui_visual_node_modules:/app/node_modules
     command: >
       /bin/bash -c "
-        apt-get update -qq &&
-        apt-get install -y -qq curl ca-certificates &&
-        curl -fsSL https://deb.nodesource.com/setup_26.x | bash - &&
-        apt-get install -y -qq nodejs &&
         npm install &&
         ([ -d storybook-static ] || npm run storybook:build) &&
-        npx playwright install chromium --with-deps &&
         CI=true npx playwright test --update-snapshots=missing $${TEST:-}
       "
 
@@ -138,13 +111,8 @@ services:
       - ui_visual_node_modules:/app/node_modules
     command: >
       /bin/bash -c "
-        apt-get update -qq &&
-        apt-get install -y -qq curl ca-certificates &&
-        curl -fsSL https://deb.nodesource.com/setup_26.x | bash - &&
-        apt-get install -y -qq nodejs &&
         npm install &&
         ([ -d storybook-static ] || npm run storybook:build) &&
-        npx playwright install chromium --with-deps &&
         CI=true npx playwright test --update-snapshots=changed $${TEST:-}
       "
 

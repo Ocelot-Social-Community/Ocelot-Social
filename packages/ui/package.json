@@ -57,7 +57,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:visual": "playwright test",
-    "test:visual:docker": "npm run storybook:build && docker compose -f ../../docker-compose.visual.yml run --rm ui-visual-update-changed",
+    "test:visual:docker": "npm run storybook:build && PLAYWRIGHT_VERSION=$(node -p \"require('./package-lock.json').packages['node_modules/@playwright/test'].version\") docker compose -f ../../docker-compose.visual.yml run --rm ui-visual-update-changed",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix .",

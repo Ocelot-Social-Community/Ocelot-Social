@@ -137,8 +137,8 @@ The guard is a safety net, not a full CSS parser — review still has to catch w
 
 The visual tests (`*.visual.spec.ts`) run twice: as `chromium` in the light theme and as
 `chromium-dark` in the dark one, each with its own reference images in `__screenshots__/`.
-`npm run test:visual:docker` renders both in a local approximation of CI's runner and updates the
-reference images that differ. In Storybook the toolbar switches the theme.
+`npm run test:visual:docker` renders both in the same container as CI and updates the reference
+images that differ. In Storybook the toolbar switches the theme.
 
 The dark values of Storybook's tokens are in `.storybook/storybook.css`. A story takes its own
 colours from tokens or from `light-dark()`, so that it is readable in both themes.
@@ -213,10 +213,10 @@ npm run test:visual
 
 `npm run test:visual` compares against the reference images. Locally it builds Storybook first,
 but if a server already runs on port 6006, Playwright reuses it without building: stop it first, or
-the comparison runs against stale content. CI (`ui-visual`) runs it directly on
-the `ubuntu-latest` runner, so on another system fonts and anti-aliasing differ.
-`npm run test:visual:docker` approximates that runner locally (Ubuntu 24.04, amd64, Playwright's
-browser installed fresh) and **overwrites** every reference image that differs. It therefore passes
+the comparison runs against stale content. CI (`ui-visual`) runs it in the image
+`mcr.microsoft.com/playwright` of the Playwright version in `package-lock.json`, so on another
+system fonts and anti-aliasing differ. `npm run test:visual:docker` runs the same image locally
+(amd64) and **overwrites** every reference image that differs. It therefore passes
 for unintended changes too: look at each changed image in the diff before you commit it.
 
 ## Commit Conventions
