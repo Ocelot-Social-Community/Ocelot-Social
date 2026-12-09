@@ -72,7 +72,9 @@ export default {
   },
   computed: {
     isAnonymous() {
-      return !this.profile || !this.profile.name || this.profile.name.toLowerCase() === 'anonymous'
+      if (!this.profile || !this.profile.name) return true
+      // The name only marks an anonymous author; a group may simply be called that.
+      return this.profile.__typename !== 'Group' && this.profile.name.toLowerCase() === 'anonymous'
     },
     isAvatar() {
       return this.profile && this.profile.avatar
@@ -87,9 +89,17 @@ export default {
     profileInitials() {
       if (this.isAnonymous) return ''
 
-      // match() is null for a name without word characters, such as `---`.
-      const initials = this.profile.name.match(/\b\w/g) || []
-      return initials.join('').substring(0, 3).toUpperCase()
+      // The first letter or digit of each word, in any script (`Éric team` → ÉT, `東京` → 東); a
+      // name of only punctuation, such as `---`, has none. Array.from keeps characters outside the
+      // BMP whole.
+      return this.profile.name
+        .normalize('NFC')
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean)
+        .map((word) => Array.from(word)[0])
+        .slice(0, 3)
+        .join('')
+        .toUpperCase()
     },
   },
   created() {

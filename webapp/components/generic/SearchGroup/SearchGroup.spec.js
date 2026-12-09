@@ -15,7 +15,15 @@ describe('SearchGroup.vue', () => {
   const Wrapper = (option) => {
     return mount(SearchGroup, {
       localVue,
-      propsData: { option: { id: 'g1', groupName: 'Yoga Practice', slug: 'yoga', ...option } },
+      propsData: {
+        option: {
+          __typename: 'Group',
+          id: 'g1',
+          groupName: 'Yoga Practice',
+          slug: 'yoga',
+          ...option,
+        },
+      },
     })
   }
 
@@ -40,5 +48,18 @@ describe('SearchGroup.vue', () => {
     const wrapper = Wrapper({ groupName: '---' })
     expect(wrapper.find('.search-group > .label').text()).toBe('---')
     expect(wrapper.find('.search-group > .avatar-image .initials').text()).toBe('')
+  })
+
+  it('shows the initials of a group name with accents', () => {
+    const initials = Wrapper({ groupName: 'Éric team' }).find(
+      '.search-group > .avatar-image .initials',
+    )
+    expect(initials.text()).toBe('ÉT')
+  })
+
+  it('shows a group named anonymous by its initial, not as an anonymous user', () => {
+    const avatarImage = Wrapper({ groupName: 'anonymous' }).find('.search-group > .avatar-image')
+    expect(avatarImage.find('.initials').text()).toBe('A')
+    expect(avatarImage.find('.os-icon').exists()).toBe(false)
   })
 })
