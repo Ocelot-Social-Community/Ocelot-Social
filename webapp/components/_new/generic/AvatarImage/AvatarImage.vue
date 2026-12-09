@@ -87,7 +87,9 @@ export default {
     profileInitials() {
       if (this.isAnonymous) return ''
 
-      return this.profile.name.match(/\b\w/g).join('').substring(0, 3).toUpperCase()
+      // match() is null for a name without word characters, such as `---`.
+      const initials = this.profile.name.match(/\b\w/g) || []
+      return initials.join('').substring(0, 3).toUpperCase()
     },
   },
   created() {

@@ -35,4 +35,10 @@ describe('SearchGroup.vue', () => {
     expect(avatarImage.find('img').exists()).toBe(false)
     expect(avatarImage.find('.initials').text()).toBe('YP')
   })
+
+  it('renders a group whose name has no word characters', () => {
+    const wrapper = Wrapper({ groupName: '---' })
+    expect(wrapper.find('.search-group > .label').text()).toBe('---')
+    expect(wrapper.find('.search-group > .avatar-image .initials').text()).toBe('')
+  })
 })

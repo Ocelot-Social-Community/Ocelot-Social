@@ -59,6 +59,13 @@ describe('AvatarImage', () => {
         wrapper = Wrapper()
         expect(wrapper.find('.initials').text()).toEqual('APN')
       })
+
+      // A name only has to be long enough, so `---` can be saved; it has no initials to show.
+      it('renders no initials for a name without word characters', () => {
+        propsData = { profile: { name: '---' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('')
+      })
     })
 
     describe('with an avatar', () => {
