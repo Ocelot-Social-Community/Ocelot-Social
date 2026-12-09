@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Rozmowa wideo grupowa",
     "dismissNotice": "Ukryj",
+    "dock": {
+      "back": "Wróć",
+      "restore": "Wróć do rozmowy wideo w {name}"
+    },
     "enableAudio": "Włącz dźwięk",
     "enterFullscreen": "Pełny ekran",
     "errorBackToPrejoin": "Zmień ustawienia",

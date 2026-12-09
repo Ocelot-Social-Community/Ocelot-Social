@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Videollamada de grupo",
     "dismissNotice": "Ocultar",
+    "dock": {
+      "back": "Volver",
+      "restore": "Volver a la videollamada en {name}"
+    },
     "enableAudio": "Activar sonido",
     "enterFullscreen": "Pantalla completa",
     "errorBackToPrejoin": "Cambiar ajustes",

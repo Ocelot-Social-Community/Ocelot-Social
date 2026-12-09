@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Gruppen-Videoanruf",
     "dismissNotice": "Ausblenden",
+    "dock": {
+      "back": "Zurück",
+      "restore": "Zurück zum Videoanruf in {name}"
+    },
     "enableAudio": "Ton aktivieren",
     "enterFullscreen": "Vollbild",
     "errorBackToPrejoin": "Einstellungen ändern",

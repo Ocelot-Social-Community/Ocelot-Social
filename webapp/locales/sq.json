@@ -2039,6 +2039,10 @@
     },
     "dialogLabel": "Telefonatë me video në grup",
     "dismissNotice": "Fshih",
+    "dock": {
+      "back": "Kthehu",
+      "restore": "Kthehu te telefonata me video në {name}"
+    },
     "enableAudio": "Aktivizo zërin",
     "enterFullscreen": "Ekran i plotë",
     "errorBackToPrejoin": "Ndrysho cilësimet",
