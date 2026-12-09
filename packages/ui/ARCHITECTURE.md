@@ -207,9 +207,10 @@ strong binding moves to the library**, at least for the time of the migration:
   without store composables.
 - **Boundaries:** a moved component that renders a bound one (directly or through another) takes
   it as a slot; a thin webapp wrapper fills it. The library never imports webapp code.
-- **Exception, the editor:** `Editor`, `MenuBar`, `MenuLegend`, `ContextMenu`, `SuggestionList`,
-  `ContentViewer` and `GroupDescription` stay in the webapp until it is decided whether they move
-  with tiptap as a peer dependency ([PLAN.md](./PLAN.md)); until then the rule above does not place them.
+- **Heavy dependencies stay out:** the library keeps its own dependencies light, at least for now.
+  So the editor stays in the webapp although parts of it have no strong binding: `Editor`,
+  `MenuBar`, `MenuLegend`, `ContextMenu`, `SuggestionList` and `ContentViewer` would bring tiptap
+  into the library. A component that renders the editor takes it as a slot, like a bound one.
 - **Generic** components go to `@ocelot-social/ui`, **ocelot-specific** ones to the
   `@ocelot-social/ui/ocelot` entry point. The latter may leave the library again once the webapp
   runs on Vue 3.
@@ -217,6 +218,7 @@ strong binding moves to the library**, at least for the time of the migration:
 ```
 Apollo/GraphQL or store, also through a mixin?  → app
 Is the binding its purpose?                     → app
+Needs a heavy dependency (the editor, tiptap)?  → app
 Generically reusable?                           → @ocelot-social/ui
 Otherwise                                       → @ocelot-social/ui/ocelot
 ```

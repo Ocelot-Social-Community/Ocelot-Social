@@ -22,7 +22,8 @@ runs on Vue 3: what is left behind is only what uses Apollo or the store, and wh
 binding (PermissionGate, the translating ConfirmModal). A moved component that renders a bound one
 takes it as a slot from a thin webapp wrapper. The list per component, with that boundary and
 what has to be resolved on the way (`$t`, links, `$toast`, …), is in [KATALOG.md](./KATALOG.md)
-(status 📦 and ❓). A task is done when the library component exists and the webapp uses it.
+(status 📦). A move is done when the library component exists and the webapp uses it; a decision
+is done when its outcome is recorded here or in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 Generic components, into `@ocelot-social/ui`:
 
@@ -46,7 +47,7 @@ Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 - [ ] Avatars: `UserAvatar`, `UserAvatarHelper`, `GroupAvatar` (on OsAvatar; the bound popovers as slots). Most lists, tables and the editor render `UserAvatar`, so it moves first
 - [ ] Badges: `Badges`, `BadgeSelection`, `BadgesSection`
 - [ ] Posts, comments and search: `CommentList`, `Hashtag`, `HashtagsFilter`, `Category`, `LocationInfo`, `LocationTeaser`, `SearchPost`, `SearchGroup`, `SearchHeading`, `SearchableInput`
-- [ ] Groups and profile lists: `GroupList`, `GroupStateCard`, `ProfileList`, `InfiniteScrollList`
+- [ ] Groups and profile lists: `GroupDescription` (the `ContentViewer` as a slot), `GroupList`, `GroupStateCard`, `ProfileList`, `InfiniteScrollList`
 - [ ] Invitations: `CreateInvitation`, `InvitationList`, `Invitation`
 - [ ] Reports and notifications: `ReportRow`, `ReportsTable`, `FiledReportsTable`, `NotificationsTable`
 - [ ] Account and registration: `PasswordForm`, `Strength` (on OsProgressBar), `EnterNonce`, `MySomethingList`, `EmailDisplayAndVerify`, `RegistrationSlider`, `RegistrationSlideNoPublic`, `ComponentSlider`, `ImageUploader`
@@ -54,8 +55,6 @@ Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 - [ ] Permissions: `GroupRightsSimple`, `PermissionMatrix`, `RoleTabs`
 - [ ] Social media: `SocialMedia`, `SocialMediaListItem`, `Favicon`
 - [ ] Video call: `CallChatToolbar`, `DeviceSelectors`, `DeviceSettings`, `VideoTile`
-- [ ] Decision: the editor (`Editor`, `MenuBar`, `MenuLegend`, `ContextMenu`, `SuggestionList`, `ContentViewer`, `GroupDescription`) moves with tiptap as a peer dependency, or stays in the webapp
-  - [ ] If it moves: the embed query (`$apollo` in `defaultExtensions`) stays in the webapp and is injected as an embed loader, so the library stays free of API calls
 - [ ] Decision: the bound components are split into a webapp container (Apollo, store) and a presentational part in the library, or they wait for the Vue 3 migration
 
 ## Webapp

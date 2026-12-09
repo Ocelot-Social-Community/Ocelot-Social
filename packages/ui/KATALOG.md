@@ -147,6 +147,7 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 > gebundenen Komponenten betrifft. Alles ohne starke Bindung an die App zieht um, mindestens
 > vorübergehend (ARCHITECTURE.md §6.1):
 > - **Starke Bindung** (bleibt): Apollo/GraphQL, Vuex-Store — direkt oder über ein Mixin.
+> - **Schwere Abhängigkeit** (bleibt, vorerst): der Editor mit tiptap.
 > - **Schwache Bindung** (zieht um, wird dabei aufgelöst): `$t`, Links/Router, `$toast`, `$filters`,
 >   Rechte, Cookies/`localStorage`, Konstanten, Mixins ohne Store.
 >
@@ -158,9 +159,8 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 
 ### Status-Legende
 - 📦 `ui` — generische Komponente für `@ocelot-social/ui` (18)
-- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (60)
-- ❓ Offen — Einordnung noch zu entscheiden (7)
-- 🏠 Bleibt Webapp — starke Bindung oder Zweck ist die Bindung (65)
+- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (61)
+- 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (71)
 
 Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
@@ -196,8 +196,8 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 26 | ConfirmModal | `Modal/ConfirmModal.vue` | 🏠 Bleibt Webapp | übersetzender Adapter um OsConfirmDialog — die Library-Seite ist OsConfirmDialog |
 | 27 | ConflictBanner | `ConflictBanner.vue` | 📦 `ui` | → OsAlert |
 | 28 | ContentMenu | `ContentMenu/ContentMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 29 | ContentViewer | `Editor/ContentViewer.vue` | ❓ Offen | Apollo: Embed-Abfrage über `defaultExtensions`, beim Umzug als Loader injizieren; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
-| 30 | ContextMenu | `Editor/ContextMenu.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 29 | ContentViewer | `Editor/ContentViewer.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon; Bindung: `defaultExtensions` → Embed-Abfrage (`$apollo`) und `EmbedComponent` (Apollo, Store) |
+| 30 | ContextMenu | `Editor/ContextMenu.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
 | 31 | ContributionForm | `ContributionForm/ContributionForm.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin; Buttons → OsButton, ds-* → HTML |
 | 32 | CreateInvitation | `_new/features/Invitations/CreateInvitation.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events, Rechte → Props |
 | 33 | CtaJoinLeaveGroup | `Empty/CallToAction/CtaJoinLeaveGroup.vue` | 🏠 Bleibt Webapp | Bindung: Store |
@@ -212,7 +212,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; Button → OsButton |
 | 43 | Dropdown | `Dropdown.vue` | 📦 `ui` | → OsDropdown |
 | 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | → OsDropdown (Filter-Variante) |
-| 45 | Editor | `Editor/Editor.vue` | ❓ Offen | Apollo: Embed-Abfrage über `defaultExtensions`, beim Umzug als Loader injizieren; Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp; Rich-Text |
+| 45 | Editor | `Editor/Editor.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon; Bindung: `defaultExtensions` → Embed-Abfrage (`$apollo`) und `EmbedComponent` (Apollo, Store) |
 | 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
 | 48 | Empty | `Empty/Empty.vue` | 📦 `ui` | → OsEmptyState |
@@ -228,7 +228,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 58 | GroupAvatar | `GroupAvatar/GroupAvatar.vue` | 📦 `ui/ocelot` | Grenze: `GroupAvatarPopover` (Webapp) als Slot; ohne App-Bindung |
 | 59 | GroupAvatarPopover | `GroupAvatar/GroupAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 60 | GroupContentMenu | `ContentMenu/GroupContentMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 61 | GroupDescription | `Group/GroupDescription.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 61 | GroupDescription | `Group/GroupDescription.vue` | 📦 `ui/ocelot` | Grenze: `ContentViewer` (Webapp, tiptap) als Slot; `$t` → Props, `branding.group.descriptionCollapsedLines` → Prop, `utils/cleanCut` zieht mit |
 | 62 | GroupElevation | `Group/GroupElevation.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 63 | GroupForm | `Group/GroupForm.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin; Buttons → OsButton |
 | 64 | GroupList | `Group/GroupList.vue` | 📦 `ui/ocelot` | Grenze: `GroupTeaser` (Webapp) als Slot; ohne App-Bindung |
@@ -260,8 +260,8 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 90 | MapEventPopover | `Map/MapEventPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 91 | MasonryGrid | `MasonryGrid/MasonryGrid.vue` | 📦 `ui` | → OsMasonryGrid |
 | 92 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 `ui` | → OsMasonryGrid |
-| 93 | MenuBar | `Editor/MenuBar.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
-| 94 | MenuLegend | `Editor/MenuLegend.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 93 | MenuBar | `Editor/MenuBar.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
+| 94 | MenuLegend | `Editor/MenuLegend.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
 | 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 📦 `ui/ocelot` | Grenze: `ConfirmModal` (Webapp) → OsConfirmDialog mit Texten als Props; `$t` → Props, Mixins → Composables; Buttons → OsButton |
 | 96 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
 | 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
@@ -307,7 +307,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 137 | SocialMedia | `SocialMedia/SocialMedia.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
 | 138 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 139 | Strength | `Password/Strength.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 140 | SuggestionList | `Editor/SuggestionList.vue` | ❓ Offen | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 140 | SuggestionList | `Editor/SuggestionList.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
 | 141 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 `ui` | → OsTabs; `$t` → Props |
 | 142 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events |
 | 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | Grenze: `UserAvatarNonAnonymous` (Webapp) als Slot; `$t` → Props, Rechte → Props |
@@ -412,7 +412,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 - ActionButton, LabeledButton, CounterIcon → `@ocelot-social/ui/ocelot` (`src/ocelot/`) ✅
 
 ### Library-Kandidaten (ausstehend)
-Siehe Status 📦 und ❓ in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
+Siehe Status 📦 in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
 
 Generisch, nach `@ocelot-social/ui`:
 - OsDropdown ← Dropdown, DropdownFilter
@@ -426,8 +426,8 @@ Generisch, nach `@ocelot-social/ui`:
 Ocelot-spezifisch, nach `@ocelot-social/ui/ocelot` (bis zur Vue-3-Migration der Webapp): alle
 übrigen Komponenten mit Status 📦 `ui/ocelot`, nach Bereichen in PLAN.md.
 
-Offen: der Editor (tiptap) mit MenuBar, MenuLegend, ContextMenu, SuggestionList, ContentViewer und
-GroupDescription.
+Bleibt (vorerst) in der Webapp: der Editor (tiptap) mit MenuBar, MenuLegend, ContextMenu,
+SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigkeiten bleiben.
 
 ### Layout & Typography — → Plain HTML ✅ (Tier A)
 - ~~Container, Flex, FlexItem, Section, Space~~ ✅ → HTML + CSS
