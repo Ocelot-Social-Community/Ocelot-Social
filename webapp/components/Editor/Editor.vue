@@ -610,7 +610,20 @@ export default {
         range: this.suggestionRange,
         attrs: typeAttrs[this.suggestionType],
       })
+      this.dropDoubledSpace()
       this.editor.focus()
+    },
+    // The plugin puts a space behind every mention or hashtag it inserts. Where one stood there
+    // already — a word finished in the middle of pasted hashtags — that made two.
+    dropDoubledSpace() {
+      const { view } = this.editor
+      if (!view || !view.state.doc) return
+      const { from, empty } = view.state.selection
+      if (!empty) return
+      const { doc } = view.state
+      if (from < 2 || from + 1 > doc.content.size) return
+      const around = doc.textBetween(from - 1, from + 1, null, '\0')
+      if (around === '  ') view.dispatch(view.state.tr.delete(from, from + 1))
     },
     onUpdate(e) {
       const content = e.getHTML()

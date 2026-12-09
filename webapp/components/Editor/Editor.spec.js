@@ -712,6 +712,27 @@ describe('Editor.vue', () => {
       })
     })
 
+    describe('finishing a hashtag that has a space behind it already', () => {
+      it('leaves one space between the hashtags, not two', async () => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        const { view } = wrapper.vm.editor
+        view.dispatch(view.state.tr.insertText('#aaa #bbb'))
+        await flushPromises()
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)))
+        await flushPromises()
+        view.dom.dispatchEvent(
+          new KeyboardEvent('keydown', { keyCode: 32, key: ' ', bubbles: true, cancelable: true }),
+        )
+        await flushPromises()
+
+        expect(view.state.doc.textBetween(0, view.state.doc.content.size, ' ', '\0')).toBe(
+          '#aaa #bbb',
+        )
+      })
+    })
+
     describe('leaving and re-entering the editor with the list open', () => {
       let menu
 
