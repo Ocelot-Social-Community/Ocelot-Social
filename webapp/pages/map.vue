@@ -750,9 +750,11 @@ export default {
 
           return container
         },
-        onRemove: () => {
+        // The map Mapbox hands in, not this.map: the page lets go of that one when the Mapbox notice
+        // replaces the map, i.e. before v-mapbox removes it and this runs.
+        onRemove: (map) => {
           if (closePopoverHandler) {
-            this.map.getContainer().removeEventListener('click', closePopoverHandler)
+            map.getContainer().removeEventListener('click', closePopoverHandler)
             closePopoverHandler = null
           }
         },

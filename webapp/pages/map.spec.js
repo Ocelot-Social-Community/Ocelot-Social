@@ -2042,6 +2042,23 @@ describe('map', () => {
         removeSpy.mockRestore()
       })
 
+      it('lets the style switcher come off the map that Mapbox hands in after the Mapbox notice replaced it', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        const styleSwitcher = mapAddControlMock.mock.calls
+          .map((call) => call[0])
+          .find(
+            (control) => control.onAdd && control.onAdd().className.includes('map-style-switcher'),
+          )
+        styleSwitcher.onAdd()
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(wrapper.vm.map).toBeNull()
+
+        const removeEventListener = jest.fn()
+        const removedMap = { getContainer: () => ({ removeEventListener }) }
+        expect(() => styleSwitcher.onRemove(removedMap)).not.toThrow()
+        expect(removeEventListener).toHaveBeenCalledWith('click', expect.any(Function))
+      })
+
       describe('when the Mapbox check fails after the map is up', () => {
         beforeEach(async () => {
           wrapper.vm.onMapLoad({ map: mapMock })
