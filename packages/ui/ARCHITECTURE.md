@@ -205,6 +205,8 @@ strong binding moves to the library**, at least for the time of the migration:
 - **Weak binding, moves and is resolved on the way:** `$t()` becomes props, links use `as`,
   `$router`/`$toast` become events, `$filters` utilities, permissions boolean props, mixins
   without store composables.
+- **Boundaries:** a moved component that renders a bound one (directly or through another) takes
+  it as a slot; a thin webapp wrapper fills it. The library never imports webapp code.
 - **Generic** components go to `@ocelot-social/ui`, **ocelot-specific** ones to the
   `@ocelot-social/ui/ocelot` entry point. The latter may leave the library again once the webapp
   runs on Vue 3.

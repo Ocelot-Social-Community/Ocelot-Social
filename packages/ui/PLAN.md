@@ -18,14 +18,16 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 ## Library candidates
 
 Everything in the webapp without a strong binding moves to the library, at least until the webapp
-runs on Vue 3: what is left behind is only what uses Apollo or the store. The list per component,
-with what has to be resolved on the way (`$t`, links, `$toast`, …), is in [KATALOG.md](./KATALOG.md)
+runs on Vue 3: what is left behind is only what uses Apollo or the store, and what exists for the
+binding (PermissionGate, the translating ConfirmModal). A moved component that renders a bound one
+takes it as a slot from a thin webapp wrapper. The list per component, with that boundary and
+what has to be resolved on the way (`$t`, links, `$toast`, …), is in [KATALOG.md](./KATALOG.md)
 (status 📦 and ❓). A task is done when the library component exists and the webapp uses it.
 
 Generic components, into `@ocelot-social/ui`:
 
 - [ ] OsDropdown replaces `Dropdown` and `DropdownFilter`
-  - [ ] Decision: OsDropdown in the library, or the webapp keeps its dropdown on floating-vue
+  - [ ] Decision: OsDropdown builds on floating-vue (a dependency of the library) or positions itself
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
 - [ ] OsInput replaces `OcelotInput`, including the password toggle of `ShowPassword`
 - [ ] OsSelect replaces `OcelotSelect`
@@ -41,7 +43,7 @@ Generic components, into `@ocelot-social/ui`:
 
 Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 
-- [ ] Avatars: `UserAvatar`, `UserAvatarHelper`, `GroupAvatar` (on OsAvatar)
+- [ ] Avatars: `UserAvatar`, `UserAvatarHelper`, `GroupAvatar` (on OsAvatar; the bound popovers as slots). Most lists, tables and the editor render `UserAvatar`, so it moves first
 - [ ] Badges: `Badges`, `BadgeSelection`, `BadgesSection`
 - [ ] Posts, comments and search: `CommentList`, `Hashtag`, `HashtagsFilter`, `Category`, `LocationInfo`, `LocationTeaser`, `SearchPost`, `SearchGroup`, `SearchHeading`, `SearchableInput`
 - [ ] Groups and profile lists: `GroupList`, `GroupStateCard`, `ProfileList`, `InfiniteScrollList`

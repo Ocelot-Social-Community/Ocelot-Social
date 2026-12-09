@@ -150,8 +150,11 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 > - **Schwache Bindung** (zieht um, wird dabei aufgelöst): `$t`, Links/Router, `$toast`, `$filters`,
 >   Rechte, Cookies/`localStorage`, Konstanten, Mixins ohne Store.
 >
-> Die Spalte „Ziel / Notiz“ nennt, was beim Umzug aufzulösen ist. Gezählt per Textsuche im
-> Komponenten-Code; ein Treffer im Kommentar zählt mit.
+> Die Spalte „Ziel / Notiz“ nennt, was beim Umzug aufzulösen ist. **Grenze:** Rendert ein Kandidat
+> eine gebundene Komponente (direkt oder über eine andere), nimmt er sie als Slot entgegen; ein
+> dünner Webapp-Wrapper füllt ihn. Bindungen gefunden per Textsuche nach Code-Mustern (`$apollo`,
+> `gql`, `$store`, `mapGetters`, …) in der Komponente und ihren Mixins, Grenzen über ihre Imports;
+> keine 🏠-Einordnung beruht nur auf einem Kommentar.
 
 ### Status-Legende
 - 📦 `ui` — generische Komponente für `@ocelot-social/ui` (18)
@@ -188,7 +191,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 21 | ChatNotificationMenu | `ChatNotificationMenu/ChatNotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Chat-spezifisch |
 | 22 | CommentCard | `CommentCard/CommentCard.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton, BaseCard → OsCard |
 | 23 | CommentForm | `CommentForm/CommentForm.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 24 | CommentList | `CommentList/CommentList.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables |
+| 24 | CommentList | `CommentList/CommentList.vue` | 📦 `ui/ocelot` | Grenze: `CommentCard` (Webapp) als Slot; `$t` → Props, Mixins → Composables |
 | 25 | ComponentSlider | `ComponentSlider/ComponentSlider.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 26 | ConfirmModal | `Modal/ConfirmModal.vue` | 🏠 Bleibt Webapp | übersetzender Adapter um OsConfirmDialog — die Library-Seite ist OsConfirmDialog |
 | 27 | ConflictBanner | `ConflictBanner.vue` | 📦 `ui` | → OsAlert |
@@ -209,26 +212,26 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; Button → OsButton |
 | 43 | Dropdown | `Dropdown.vue` | 📦 `ui` | → OsDropdown |
 | 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | → OsDropdown (Filter-Variante) |
-| 45 | Editor | `Editor/Editor.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp; Rich-Text |
+| 45 | Editor | `Editor/Editor.vue` | ❓ Offen | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp; Rich-Text |
 | 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
 | 48 | Empty | `Empty/Empty.vue` | 📦 `ui` | → OsEmptyState |
 | 49 | EnterNonce | `EnterNonce/EnterNonce.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables; Auth, Submit → OsButton |
 | 50 | EventsByFilter | `FilterMenu/EventsByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 51 | Favicon | `SocialMedia/Favicon.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
-| 52 | FiledReportsTable | `features/FiledReportsTable/FiledReportsTable.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 52 | FiledReportsTable | `features/FiledReportsTable/FiledReportsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
 | 53 | FilterMenu | `FilterMenu/FilterMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 54 | FilterMenuComponent | `FilterMenu/FilterMenuComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin |
 | 55 | FilterMenuSection | `FilterMenu/FilterMenuSection.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 56 | FollowingFilter | `FilterMenu/FollowingFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 57 | FollowList | `features/ProfileList/FollowList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 58 | GroupAvatar | `GroupAvatar/GroupAvatar.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 58 | GroupAvatar | `GroupAvatar/GroupAvatar.vue` | 📦 `ui/ocelot` | Grenze: `GroupAvatarPopover` (Webapp) als Slot; ohne App-Bindung |
 | 59 | GroupAvatarPopover | `GroupAvatar/GroupAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 60 | GroupContentMenu | `ContentMenu/GroupContentMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 61 | GroupDescription | `Group/GroupDescription.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
 | 62 | GroupElevation | `Group/GroupElevation.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 63 | GroupForm | `Group/GroupForm.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin; Buttons → OsButton |
-| 64 | GroupList | `Group/GroupList.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 64 | GroupList | `Group/GroupList.vue` | 📦 `ui/ocelot` | Grenze: `GroupTeaser` (Webapp) als Slot; ohne App-Bindung |
 | 65 | GroupMember | `Group/GroupMember.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Button → OsButton |
 | 66 | GroupMemberList | `features/ProfileList/GroupMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 67 | GroupPageMemberList | `features/ProfileList/GroupPageMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
@@ -259,9 +262,9 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 92 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 `ui` | → OsMasonryGrid |
 | 93 | MenuBar | `Editor/MenuBar.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
 | 94 | MenuLegend | `Editor/MenuLegend.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
-| 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables; Buttons → OsButton |
+| 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 📦 `ui/ocelot` | Grenze: `ConfirmModal` (Webapp) → OsConfirmDialog mit Texten als Props; `$t` → Props, Mixins → Composables; Buttons → OsButton |
 | 96 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
-| 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
+| 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
 | 98 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 `ui` | → OsInput |
 | 99 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 `ui` | → OsSelect |
 | 100 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
@@ -275,24 +278,24 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 108 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 `ui` | → OsSkeleton |
 | 109 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 110 | PreJoin | `VideoCall/PreJoin.vue` | 🏠 Bleibt Webapp | Bindung: Store |
-| 111 | ProfileList | `features/ProfileList/ProfileList.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 111 | ProfileList | `features/ProfileList/ProfileList.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
 | 112 | ProgressBar | `ProgressBar/ProgressBar.vue` | 📦 `ui` | → OsProgressBar |
 | 113 | RegistrationSlideCreate | `Registration/RegistrationSlideCreate.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Auth |
 | 114 | RegistrationSlideEmail | `Registration/RegistrationSlideEmail.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
 | 115 | RegistrationSlideInvite | `Registration/RegistrationSlideInvite.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
 | 116 | RegistrationSlideNonce | `Registration/RegistrationSlideNonce.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
 | 117 | RegistrationSlideNoPublic | `Registration/RegistrationSlideNoPublic.vue` | 📦 `ui/ocelot` | `$t` → Props, Router → Props/Events; Auth |
-| 118 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`, Router → Props/Events, Konstanten → Props; Auth |
+| 118 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 📦 `ui/ocelot` | Grenze: die Slides `RegistrationSlideCreate`, `-Email`, `-Invite`, `-Nonce` und `LocaleSwitch` (Webapp) als Slots; `$t` → Props, Links → `as`, Router → Props/Events, Konstanten → Props; Auth |
 | 119 | ReportList | `features/ReportList/ReportList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 120 | ReportModal | `Modal/ReportModal.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsModal `size="lg"` |
-| 121 | ReportRow | `features/ReportRow/ReportRow.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`, `$filters` → Utils; More Details → OsButton |
-| 122 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 121 | ReportRow | `features/ReportRow/ReportRow.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, `$filters` → Utils; More Details → OsButton |
+| 122 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
 | 123 | Request | `PasswordReset/Request.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 124 | ResponsiveImage | `ResponsiveImage/ResponsiveImage.vue` | 📦 `ui` | → OsImage |
 | 125 | RoleTabs | `Permissions/RoleTabs.vue` | 📦 `ui/ocelot` | ohne App-Bindung; nutzt OsToggleGroup |
 | 126 | RoomHeader | `_new/generic/RoomHeader/RoomHeader.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 127 | RoomTitleLink | `_new/generic/RoomTitleLink/RoomTitleLink.vue` | 📦 `ui/ocelot` | Links → `as` |
-| 128 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 📦 `ui/ocelot` | `$t` → Props, Router → Props/Events |
+| 128 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Router → Props/Events |
 | 129 | SearchField | `features/SearchField/SearchField.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 130 | SearchGroup | `generic/SearchGroup/SearchGroup.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
 | 131 | SearchHeading | `generic/SearchHeading/SearchHeading.vue` | 📦 `ui/ocelot` | `$t` → Props |
@@ -304,10 +307,10 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 137 | SocialMedia | `SocialMedia/SocialMedia.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
 | 138 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 139 | Strength | `Password/Strength.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 140 | SuggestionList | `Editor/SuggestionList.vue` | ❓ Offen | tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
+| 140 | SuggestionList | `Editor/SuggestionList.vue` | ❓ Offen | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; tiptap — Entscheidung: Editor in die Library (tiptap als Peer-Dependency) oder bleibt Webapp |
 | 141 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 `ui` | → OsTabs; `$t` → Props |
 | 142 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events |
-| 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
+| 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | Grenze: `UserAvatarNonAnonymous` (Webapp) als Slot; `$t` → Props, Rechte → Props |
 | 144 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 📦 `ui/ocelot` | Links → `as`, Mixins → Composables |
 | 145 | UserAvatarNonAnonymous | `UserAvatar/UserAvatarNonAnonymous.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
 | 146 | UserAvatarPopover | `UserAvatar/UserAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
@@ -320,9 +323,9 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
 | Komponente | Verbleib |
 |------------|----------|
-| ~~ActionButton~~ | → `OsActionButton` in `packages/ui/ocelot` (#9470) |
-| ~~LabeledButton~~ | → `OsLabeledButton` in `packages/ui/ocelot` (#9470) |
-| ~~CounterIcon~~ | → `OsCounterIcon` in `packages/ui/ocelot` (#9471) |
+| ~~ActionButton~~ | → `OsActionButton` in `@ocelot-social/ui/ocelot` (`src/ocelot/`) (#9470) |
+| ~~LabeledButton~~ | → `OsLabeledButton` in `@ocelot-social/ui/ocelot` (`src/ocelot/`) (#9470) |
+| ~~CounterIcon~~ | → `OsCounterIcon` in `@ocelot-social/ui/ocelot` (`src/ocelot/`) (#9471) |
 | ~~EmotionButton, FollowButton, InviteButton, LoginButton, ObserveButton, ShoutButton~~ | gelöscht, Aufrufer nutzen OsActionButton/OsLabeledButton (#9470) |
 | ~~CategoriesMenu, Emotions, GroupButton, GroupLink, LinkInput, MapButton~~ | gelöscht, inline in den Aufrufern (#9214) |
 | ~~MenuBarButton~~ | gelöscht, MenuBar nutzt OsButton direkt (#9208) |
@@ -406,7 +409,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 - Modal → OsModal ✅, Confirm-Dialoge → OsConfirmDialog ✅
 - Menu, MenuItem → OsMenu, OsMenuItem ✅
 - OsDrawer, OsToggleGroup, OsValidationHint ✅ (neu, ohne Styleguide-Pendant)
-- ActionButton, LabeledButton, CounterIcon → `packages/ui/ocelot` ✅
+- ActionButton, LabeledButton, CounterIcon → `@ocelot-social/ui/ocelot` (`src/ocelot/`) ✅
 
 ### Library-Kandidaten (ausstehend)
 Siehe Status 📦 und ❓ in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
