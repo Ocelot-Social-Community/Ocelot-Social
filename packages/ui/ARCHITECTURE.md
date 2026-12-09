@@ -27,7 +27,7 @@ longer loaded. What is left of its class names lives in `webapp/assets/css/ds-co
 | Variants      | CVA (class-variance-authority)                                       | Props map type-safely to classes                              |
 | Class merging | `cn()` = clsx + tailwind-merge                                       | A `class` from outside overrides the component's own          |
 | Tests         | Vitest, Playwright (visual), axe-core (a11y)                         | Vite-native; screenshots and a11y checks in one run           |
-| Documentation | Storybook 10                                                         | Interactive stories, autodocs                                 |
+| Documentation | Storybook 11                                                         | Interactive stories, autodocs                                 |
 | Lint          | eslint-config-it4c (flat config)                                     | Shared rules across the monorepo's packages                   |
 | Release       | release-please (manifest)                                            | Own versions and changelog for `packages/ui`                  |
 | Package       | `@ocelot-social/ui`, Apache 2.0, in the monorepo under `packages/ui` |                                                               |
@@ -38,13 +38,17 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 
 - Components are prefixed `Os` and live in PascalCase files (`OsButton.vue`).
 - TypeScript `strict`, English for code, comments and documentation.
-- **i18n only through props:** a component ships no default text; the app passes every visible and
-  accessible text in. This keeps the library free of any i18n framework.
+- **i18n only through props:** every visible and accessible text is a prop, so the library needs no
+  i18n framework. Some components fall back to an English text when the prop is missing
+  (`OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsLocationMap`, e.g. `closeLabel` = `Close`); an app
+  in another language has to pass all of them, including the accessible labels.
 - Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
   `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component that supports a prop
   supports its whole scale, not a subset.
 - 100 % unit test coverage; every component has stories, visual tests with an a11y check and a
-  keyboard test. `npm run verify` enforces the files and checks.
+  keyboard test. `npm run verify` checks that these files and checks exist; it runs no test. The
+  tests and the coverage threshold run in `npm run test:coverage`, the visual tests in
+  `npm run test:visual`.
 
 ## 3. Package and distribution
 
@@ -55,20 +59,28 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 | `@ocelot-social/ui`                 | The generic components (`OsButton`, `OsIcon`, `OsSpinner`, `OsCard`, `OsBadge`, `OsNumber`, `OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsMenu`/`OsMenuItem`, `OsValidationHint`, `OsToggleGroup`), their CVA variants and types, `cn()`, the `OcelotUI` plugin |
 | `@ocelot-social/ui/ocelot`          | ocelot.social-specific parts: `ocelotIcons` and composites built from `Os*` primitives (`OsActionButton`, `OsCounterIcon`, `OsLabeledButton`, `OsLocationMap`, `OsRibbon`)                                                                                     |
 | `@ocelot-social/ui/style.css`       | Precompiled styles for apps without Tailwind                                                                                                                                                                                                                   |
-| `@ocelot-social/ui/tailwind.preset` | Tailwind preset, `requiredCssVariables`, `validateCssVariables()`                                                                                                                                                                                              |
+| `@ocelot-social/ui/tailwind.preset` | `requiredCssVariables`, `validateCssVariables()`; `ocelotPreset` is deprecated and empty                                                                                                                                                                       |
 
 ESM and CJS builds with their own type declarations; `publint` and `arethetypeswrong` check the
 exports in CI. `vue` (`^2.7 || ^3`) is a peer dependency, `tailwindcss` an optional one.
 
 ### With or without Tailwind
 
-Both ways share the branding through CSS custom properties:
+Both ways share the branding through CSS custom properties.
+
+With Tailwind, the app compiles the library's classes itself. Tailwind does not scan
+`node_modules`, so the app's stylesheet points `@source` at the library build; the path is
+relative to that stylesheet. No preset is needed: `ocelotPreset` is empty and only kept for
+backward compatibility.
+
+```css
+@import 'tailwindcss';
+@source '../node_modules/@ocelot-social/ui/dist/**/*.mjs';
+```
+
+Without Tailwind, the app imports the precompiled stylesheet:
 
 ```js
-// With Tailwind: the preset, the app compiles the classes itself
-import { ocelotPreset } from '@ocelot-social/ui/tailwind.preset'
-
-// Without Tailwind: the precompiled stylesheet
 import '@ocelot-social/ui/style.css'
 ```
 
@@ -194,6 +206,7 @@ props and reports through events; the app part wraps it, translates and talks to
   :message="$t('user.delete.warning', { name: user.name })"
   :confirm-label="$t('actions.delete')"
   :cancel-label="$t('actions.cancel')"
+  :close-label="$t('actions.close')"
   variant="danger"
   @confirm="deleteUser"
   @cancel="open = false"
@@ -245,8 +258,8 @@ export function toUserCardViewModel(user: UserGraphQL): UserCardViewModel {
 
 ## 7. Vue 2 and Vue 3
 
-The library must work in four combinations: Vue 3 and Vue 2.7, each with the Tailwind preset and
-with the precompiled CSS.
+The library must work in four combinations: Vue 3 and Vue 2.7, each compiling the classes with Tailwind
+and with the precompiled CSS.
 
 - Components import from `vue-demi`, not from `vue`. Where the render APIs differ, they use `h()`
   with an `isVue2` branch (attributes under `attrs`, listeners, slots).
@@ -258,8 +271,9 @@ with the precompiled CSS.
 
 ## 8. Quality and CI
 
-Every workflow runs on pull requests, in the merge queue and on `master`, and only when
-`packages/ui` changed:
+Every workflow starts on pull requests, in the merge queue and on `master`, without a path filter.
+Its check job runs only when `packages/ui` or one of the `ui-*` workflows changed
+(`.github/file-filters.yml`); otherwise it is skipped:
 
 | Workflow               | Checks                                                                                                |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -297,7 +311,7 @@ what holds now.
 | --- | --------------------- | -------------------------------- | ------------------------------------------------------------------ |
 | 1   | Main goal             | Prepare the migration            | Vue 2 → Vue 3 step by step                                         |
 | 2   | Framework             | Vue 3 + Vite                     | Modern, fast, good DX                                              |
-| 3   | Documentation tool    | Storybook 10                     | Works with Tailwind v4 out of the box                              |
+| 3   | Documentation tool    | Storybook 11                     | Works with Tailwind v4 out of the box                              |
 | 4   | Styling               | Tailwind + CSS custom properties | Modern and compatible with branding                                |
 | 6   | Testing               | Vitest                           | Vite-native, Jest-compatible                                       |
 | 9   | Vue 2 compatibility   | vue-demi                         | The library works in both versions                                 |
@@ -316,7 +330,7 @@ what holds now.
 | ------ | ------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
 | 8      | Format        | npm library                                                                             | Reusable                                      |
 | 25     | Name          | `@ocelot-social/ui`                                                                     | ocelot-social npm organisation                |
-| 31     | Build         | Dual build                                                                              | Tailwind preset and precompiled CSS           |
+| 31     | Build         | Dual build                                                                              | Tailwind `@source` or precompiled CSS         |
 | 32     | License       | Apache 2.0                                                                              | Permissive with patent protection             |
 | 33, 42 | Repository    | Monorepo, `packages/ui`                                                                 | Extensible                                    |
 | 44     | Local linking | ~~Nuxt alias with `LOCAL_UI=true`~~ → `file:` dependency and webpack aliases on `dist/` | The alias on the sources was never introduced |
@@ -363,16 +377,16 @@ what holds now.
 
 ### Component API
 
-| #   | Question       | Decision           | Reason               |
-| --- | -------------- | ------------------ | -------------------- |
-| 26  | Prefix         | `Os`               |                      |
-| 27  | Browsers       | Modern only        |                      |
-| 28  | SSR            | Yes                | Nuxt                 |
-| 35  | Language       | English            | Code, comments, docs |
-| 38  | File names     | PascalCase         |                      |
-| 39  | i18n           | Props only         | No default texts     |
-| 40  | Breakpoints    | Tailwind default   |                      |
-| 55  | Library or app | Decision questions | §6.1                 |
+| #   | Question       | Decision           | Reason                         |
+| --- | -------------- | ------------------ | ------------------------------ |
+| 26  | Prefix         | `Os`               |                                |
+| 27  | Browsers       | Modern only        |                                |
+| 28  | SSR            | Yes                | Nuxt                           |
+| 35  | Language       | English            | Code, comments, docs           |
+| 38  | File names     | PascalCase         |                                |
+| 39  | i18n           | Props only         | English fallbacks only, see §2 |
+| 40  | Breakpoints    | Tailwind default   |                                |
+| 55  | Library or app | Decision questions | §6.1                           |
 
 ### Documentation and process
 
