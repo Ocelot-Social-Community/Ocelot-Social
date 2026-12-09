@@ -28,18 +28,22 @@
 # on, and a runner with a broken package mirror failed the run before a single test.
 #
 # Manual / advanced usage — build first, then run a service directly:
-#   cd webapp && npm run build:file-packages && npm run build-storybook
-#   export PLAYWRIGHT_VERSION=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+#   (cd webapp && npm run build:file-packages && npm run build-storybook)
 # build:file-packages rebuilds @ocelot-social/branding and @ocelot-social/ui and
 # forces npm to re-pack them. Both are `file:` dependencies whose dist/ is not
 # committed, so a stale dist/ silently drops components from every screenshot —
 # a dist/ predating OsRibbon is how PostTeaser baselines once disagreed with CI.
 #
+# Then, from the repo root, with the image version of the package's own lockfile (webapp and
+# packages/ui may lock different Playwright versions):
+#
+#   export PLAYWRIGHT_VERSION=$(node -p "require('./webapp/package-lock.json').packages['node_modules/@playwright/test'].version")
 # webapp — New component (missing baseline):
 #   docker compose -f docker-compose.visual.yml run --rm webapp-visual-update
 # webapp — Existing component changed:
 #   docker compose -f docker-compose.visual.yml run --rm webapp-visual-update-changed
 #
+#   export PLAYWRIGHT_VERSION=$(node -p "require('./packages/ui/package-lock.json').packages['node_modules/@playwright/test'].version")
 # packages/ui — New component (missing baseline):
 #   docker compose -f docker-compose.visual.yml run --rm ui-visual-update
 # packages/ui — Existing component changed:
