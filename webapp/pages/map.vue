@@ -399,6 +399,10 @@ export default {
       clearTimeout(this.popupScrollTimer)
       this.markers.popup?.remove()
       this.destroyPopupComponents()
+      if (this.geocoderCollapseHandler) {
+        window.removeEventListener('resize', this.geocoderCollapseHandler)
+        this.geocoderCollapseHandler = null
+      }
       this.map = null
       this.markers.isSourceAndLayerAdded = false
       this.markers.isImagesLoaded = false
@@ -554,7 +558,8 @@ export default {
       } catch (error) {
         this.$toastBackendError(error)
       } finally {
-        this.map.getCanvas().style.cursor = ''
+        // The map can be gone by now (the Mapbox notice replaced it while the lookup ran).
+        if (this.map) this.map.getCanvas().style.cursor = ''
         if (this.eventPinToolToggle) {
           const label = this.$t('map.createEvent.pickLocation')
           this.eventPinToolToggle.title = label

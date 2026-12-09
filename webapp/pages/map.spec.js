@@ -2031,6 +2031,17 @@ describe('map', () => {
         expect(addSpy).not.toHaveBeenCalled()
       })
 
+      it('detaches the resize handler of the removed map when the Mapbox notice replaces it', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        const registered = wrapper.vm.geocoderCollapseHandler
+        const removeSpy = jest.spyOn(window, 'removeEventListener')
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(registered).toEqual(expect.any(Function))
+        expect(removeSpy).toHaveBeenCalledWith('resize', registered)
+        expect(wrapper.vm.geocoderCollapseHandler).toBeNull()
+        removeSpy.mockRestore()
+      })
+
       describe('when the Mapbox check fails after the map is up', () => {
         beforeEach(async () => {
           wrapper.vm.onMapLoad({ map: mapMock })
@@ -2042,6 +2053,24 @@ describe('map', () => {
           expect(wrapper.vm.map).toBeNull()
           expect(wrapper.vm.markers.isSourceAndLayerAdded).toBe(false)
           expect(wrapper.vm.markers.isGeoJSON).toBe(false)
+        })
+
+        it('still navigates when the map went away during the location lookup', async () => {
+          let resolveQuery
+          mocks.$apollo.query.mockReturnValueOnce(
+            new Promise((resolve) => {
+              resolveQuery = resolve
+            }),
+          )
+          wrapper.vm.map = mapMock
+          const pending = wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
+          await wrapper.setData({ mapboxBlocked: false })
+          wrapper.vm.map = null
+          resolveQuery({ data: { queryLocations: [] } })
+          await expect(pending).resolves.toBeUndefined()
+          expect(mocks.$router.push).toHaveBeenCalledWith(
+            expect.objectContaining({ path: '/post/create/event' }),
+          )
         })
 
         it('keeps a late apollo result from touching the map, but still takes the data', () => {
