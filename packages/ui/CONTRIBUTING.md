@@ -8,14 +8,18 @@ Thank you for contributing to the ocelot.social UI library!
 # Install dependencies
 npm install
 
-# Start development server
+# Start Storybook (http://localhost:6006)
 npm run dev
 
-# Run tests
+# Run unit tests
 npm test
 
-# Run linter
+# Run linter and type check
 npm run lint
+npm run typecheck
+
+# Check that every component is complete (stories, tests, colours)
+npm run verify
 ```
 
 ## Creating a New Component
@@ -24,50 +28,59 @@ npm run lint
 
 ```
 src/components/
-└── OsButton/
-    ├── OsButton.vue       # Component
-    ├── OsButton.spec.ts   # Tests
-    └── index.ts           # Export
+├── index.ts                    # Registers the component (exports + plugin)
+└── OsBadge/
+    ├── OsBadge.vue             # Component
+    ├── badge.variants.ts       # Class variants (cva), if the component has any
+    ├── OsBadge.spec.ts         # Unit tests
+    ├── OsBadge.stories.ts      # Storybook stories
+    ├── OsBadge.visual.spec.ts  # Visual regression + accessibility tests
+    ├── __screenshots__/        # Reference images of the visual tests
+    └── index.ts                # Exports of the component folder
 ```
+
+Composite components built from `Os*` primitives for the ocelot.social apps live in
+`src/ocelot/components/` and are exported from `src/ocelot/index.ts`.
 
 ### Naming Convention
 
 - All components use the `Os` prefix: `OsButton`, `OsCard`, `OsModal`
 - Files use PascalCase: `OsButton.vue`
+- The variants file is named after the component without the prefix, in lower case:
+  `badge.variants.ts` for `OsBadge` (`npm run verify` looks for it under that name)
 
-### Component Template
+### Starting Point
 
-```vue
-<script setup lang="ts">
-import { computed } from 'vue-demi'
+Take an existing component as the template instead of a copy in this guide, so the template is
+checked by lint, tests and `verify` like any other code. [`OsBadge`](./src/components/OsBadge/) is a
+compact one that shows the pattern all components follow:
 
-import type { Size, Variant } from '@/types'
+- `defineComponent` and a render function from `vue-demi`, with a separate Vue 2 branch
+- props typed with `PropType` and a JSDoc comment each
+- classes from a `cva` variants file, merged with the caller's class via `cn` from `#src/utils`
 
-interface Props {
-  /** Button size */
-  size?: Size
-  /** Visual variant */
-  variant?: Variant
-}
+Add a primitive to `src/components/index.ts`. That file is the single source of truth: from there
+it becomes a named export of the package and is registered by the plugin.
 
-const props = withDefaults(defineProps<Props>(), {
-  size: 'md',
-  variant: 'primary',
-})
+Add a composite to `src/ocelot/index.ts` instead. From there it becomes a named export of the
+package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
 
-const classes = computed(() => [
-  'os-button',
-  `os-button--${props.size}`,
-  `os-button--${props.variant}`,
-])
-</script>
+### What `npm run verify` requires
 
-<template>
-  <button :class="classes">
-    <slot />
-  </button>
-</template>
-```
+`scripts/check-completeness.ts` fails (CI: `ui-verify`) unless every component has:
+
+- a story file `OsX.stories.ts`
+- a visual test file `OsX.visual.spec.ts` that contains `checkA11y(` (a text search: review has to
+  confirm that every test calls it)
+- a unit test file `OsX.spec.ts` with a `describe('keyboard accessibility', …)` block
+- a visual test for every story except `Playground`
+- every value of every variant in its variants file demonstrated in a story. This is a text search
+  for `variant="primary"`, `variant: 'primary'` and the like anywhere in the story file, so a match
+  in a comment or on another component counts too. It only covers values with an unquoted key and a
+  class array (`primary: [...]`, as in `OsButton`); string values (`primary: '...'`, as in
+  `OsBadge`) and quoted keys (`'2xl': [...]`) are not checked. Review has to confirm that each value
+  is really demonstrated
+- no literal colours in its source (see [Styling](#styling))
 
 ## Code Standards
 
@@ -75,17 +88,19 @@ const classes = computed(() => [
 
 - `strict: true` is enabled
 - All props must be typed
-- Use JSDoc comments for documentation
+- Every prop and slot gets a JSDoc comment (Storybook shows them as documentation)
 
 ### Props
 
-Use the complete Tailwind-based scales:
+Name props after the shared vocabulary in `src/types.d.ts`. A component picks the subset of
+values that makes sense for it (e.g. `OsButton` only has the sizes `sm` to `xl`) and may add its
+own (e.g. `OsButton`'s `default` variant):
 
-| Prop | Values |
-|------|--------|
-| `size` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` |
-| `rounded` | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full` |
-| `shadow` | `none`, `sm`, `md`, `lg`, `xl`, `2xl` |
+| Prop      | Values                                                         |
+| --------- | -------------------------------------------------------------- |
+| `size`    | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`                            |
+| `rounded` | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full`           |
+| `shadow`  | `none`, `sm`, `md`, `lg`, `xl`, `2xl`                          |
 | `variant` | `primary`, `secondary`, `danger`, `warning`, `success`, `info` |
 
 ### Styling
@@ -122,7 +137,8 @@ The guard is a safety net, not a full CSS parser — review still has to catch w
 
 The visual tests (`*.visual.spec.ts`) run twice: as `chromium` in the light theme and as
 `chromium-dark` in the dark one, each with its own reference images in `__screenshots__/`.
-`npm run test:visual:docker` renders both as CI does. In Storybook the toolbar switches the theme.
+`npm run test:visual:docker` renders both in a local approximation of CI's runner and updates the
+reference images that differ. In Storybook the toolbar switches the theme.
 
 The dark values of Storybook's tokens are in `.storybook/storybook.css`. A story takes its own
 colours from tokens or from `light-dark()`, so that it is readable in both themes.
@@ -143,8 +159,16 @@ import { ref, computed } from 'vue'
 
 ### Requirements
 
-- **100% code coverage** is required
-- Tests must pass for both Vue 2.7 and Vue 3
+- **100% code coverage** is required (threshold in `vite.config.ts`)
+- The unit tests run with Vue 3. Code that only runs in Vue 2 is excluded with
+  `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`
+- The [example apps](#example-apps) are linted, tested and built against the built library in CI
+  (`ui-compatibility`), also with Vue 2.7. They only load the stylesheet and render no component yet.
+- The Vue 2 branches run in the webapp's unit tests, which CI (`test-webapp`) also runs on changes
+  to this package: they load the built library (`dist/index.cjs`) with the webapp's Vue 2.7. That
+  covers what the webapp's tests render, not a component they stub (as `LocationPickerMap.spec.js`
+  does with `OsLocationMap`); check anything else in Vue 2 by hand, e.g. in the webapp after
+  `npm run build:file-packages` (run in `webapp/`)
 
 ### Writing Tests
 
@@ -182,46 +206,66 @@ npm run test:watch
 
 # With coverage
 npm run test:coverage
+
+# Visual tests (builds Storybook first)
+npm run test:visual
 ```
+
+`npm run test:visual` compares against the reference images. Locally it builds Storybook first,
+but if a server already runs on port 6006, Playwright reuses it without building: stop it first, or
+the comparison runs against stale content. CI (`ui-visual`) runs it directly on
+the `ubuntu-latest` runner, so on another system fonts and anti-aliasing differ.
+`npm run test:visual:docker` approximates that runner locally (Ubuntu 24.04, amd64, Playwright's
+browser installed fresh) and **overwrites** every reference image that differs. It therefore passes
+for unintended changes too: look at each changed image in the diff before you commit it.
 
 ## Commit Conventions
 
-We use [Conventional Commits](https://www.conventionalcommits.org/) for automatic releases:
+We use [Conventional Commits](https://www.conventionalcommits.org/) for automatic releases
+(release-please). By convention, changes to this package use the scope `package/ui`:
 
 ```bash
-# Features (minor version bump)
-feat(button): add loading state
+# Features
+feat(package/ui): add loading state to OsButton
 
-# Bug fixes (patch version bump)
-fix(modal): correct focus trap behavior
+# Bug fixes
+fix(package/ui): correct focus trap behavior of OsModal
 
-# Breaking changes (major version bump)
-feat(input)!: rename value prop to modelValue
+# Breaking changes
+feat(package/ui)!: rename value prop to modelValue
 
 # Other types
-docs: update README
-test: add button accessibility tests
-chore: update dependencies
-refactor: simplify dropdown logic
+docs(package/ui): update README
+test(package/ui): add OsButton accessibility tests
+refactor(package/ui): simplify OsMenu logic
 ```
+
+While the package is below 1.0.0, a breaking change bumps the minor version and a feature the
+patch version.
 
 ## Pull Request Checklist
 
 Before submitting a PR, ensure:
 
-- [ ] Tests pass (`npm test`)
-- [ ] Linter passes (`npm run lint`)
-- [ ] Build succeeds (`npm run build`)
-- [ ] 100% code coverage maintained
-- [ ] New components have Histoire stories
-- [ ] Props have JSDoc documentation
+- [ ] Tests pass with 100% coverage (`npm run test:coverage`)
+- [ ] Linter and type check pass (`npm run lint`, `npm run typecheck`)
+- [ ] Completeness check passes (`npm run verify`)
+- [ ] Visual tests pass (`npm run test:visual`, CI: `ui-visual`)
+- [ ] Changed reference images are rendered in Docker (`npm run test:visual:docker`) and each change
+      is intended
+- [ ] Build, package validation and size limit pass (`npm run build`, `npm run validate`, `npm run size`)
+- [ ] New primitives are added to `src/components/index.ts`, new composites to `src/ocelot/index.ts`
+- [ ] Props and slots have JSDoc documentation (checked in review, not yet by lint: #11306)
 - [ ] Commit messages follow Conventional Commits
 
 ## Example Apps
 
-Test your changes in the example apps:
+Test your changes in the example apps. They use the built package (`file:../..`), so build it
+first and again after each change:
 
 ```bash
+npm run build
+
 # Vue 3 + Tailwind
 cd examples/vue3-tailwind && npm install && npm run dev
 
