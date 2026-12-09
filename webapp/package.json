@@ -120,7 +120,7 @@
     "nuxt": "^2.18.1",
     "postcss-custom-media": "^12.0.4",
     "postcss-loader": "^4.3.0",
-    "prettier": "~3.10.1",
+    "prettier": "~3.10.2",
     "raw-loader": "^4.0.2",
     "storybook": "7.6.24",
     "storybook-design-token": "^3.3.0",
