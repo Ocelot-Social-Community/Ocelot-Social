@@ -2031,6 +2031,30 @@ describe('map', () => {
         expect(addSpy).not.toHaveBeenCalled()
       })
 
+      describe('when the Mapbox check fails after the map is up', () => {
+        beforeEach(async () => {
+          wrapper.vm.onMapLoad({ map: mapMock })
+          wrapper.vm.markers.isSourceAndLayerAdded = true
+          await wrapper.setData({ mapboxBlocked: true })
+        })
+
+        it('lets go of the removed map and its marker state', () => {
+          expect(wrapper.vm.map).toBeNull()
+          expect(wrapper.vm.markers.isSourceAndLayerAdded).toBe(false)
+          expect(wrapper.vm.markers.isGeoJSON).toBe(false)
+        })
+
+        it('keeps a late apollo result from touching the map, but still takes the data', () => {
+          const refreshSpy = jest.spyOn(wrapper.vm, 'refreshMarkersData')
+          const addSpy = jest.spyOn(wrapper.vm, 'addMarkersOnCheckPrepared')
+          const updateFn = wrapper.vm.$options.apollo.mapData.update.bind(wrapper.vm)
+          expect(() => updateFn({ User: otherUsers, Group: groups, Post: posts })).not.toThrow()
+          expect(refreshSpy).not.toHaveBeenCalled()
+          expect(addSpy).not.toHaveBeenCalled()
+          expect(wrapper.vm.users).toBe(otherUsers)
+        })
+      })
+
       it('rebuilds the source/layer instead of crashing when refreshMarkersData runs mid-style-switch', async () => {
         // mapbox-gl clears every source/layer synchronously on setStyle(), before
         // the new style's own 'style.load' has rebuilt them — isSourceAndLayerAdded

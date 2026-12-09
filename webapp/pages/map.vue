@@ -390,6 +390,20 @@ export default {
     dark() {
       this.followThemeStyle()
     },
+    // The notice replaces the map (template) — late, when the check of the Mapbox host fails only after
+    // the map and the markers are up. v-mapbox then removes the Mapbox map with its component, so the
+    // page must let go of it: a later apollo result would otherwise ask the removed map for its source.
+    mapboxBlocked(blocked) {
+      if (!blocked) return
+      clearTimeout(this.hoverPopupTimer)
+      clearTimeout(this.popupScrollTimer)
+      this.markers.popup?.remove()
+      this.destroyPopupComponents()
+      this.map = null
+      this.markers.isSourceAndLayerAdded = false
+      this.markers.isImagesLoaded = false
+      this.markers.isGeoJSON = false
+    },
     isPreparedForMarkers(newValue) {
       if (newValue) {
         this.addMarkersOnCheckPrepared()
@@ -1067,6 +1081,8 @@ export default {
                 'img/mapbox/marker-icons/' + marker.icon.mapName,
                 (error, image) => {
                   if (error) throw error
+                  // The map is gone (the Mapbox notice replaced it while the images loaded).
+                  if (!this.map) return resolve()
                   // Two runs can overlap (the first load and the one after a style change in the
                   // meantime); the second finds the image there and leaves it.
                   if (!this.map.hasImage(marker.icon.id)) this.map.addImage(marker.icon.id, image)
@@ -1076,6 +1092,7 @@ export default {
             }),
         ),
       ).then(() => {
+        if (!this.map) return
         this.markers.isImagesLoaded = true
         this.language(this.map)
         this.addMarkersOnCheckPrepared()
@@ -1448,6 +1465,8 @@ export default {
         // still get drawn (they wait for all three lists).
         this.groups = Group ?? []
         this.posts = Post
+        // No map to draw on: the notice stands in for it.
+        if (this.mapboxBlocked) return
         if (this.markers.isSourceAndLayerAdded) {
           this.refreshMarkersData()
         } else {
