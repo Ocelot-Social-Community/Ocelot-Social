@@ -923,6 +923,112 @@ describe('Editor.vue', () => {
       })
     })
 
+    describe('Backspace right behind a chosen hashtag or mention', () => {
+      let view
+
+      const pressBackspace = () => {
+        const event = new KeyboardEvent('keydown', {
+          keyCode: 8,
+          key: 'Backspace',
+          bubbles: true,
+          cancelable: true,
+        })
+        view.dom.dispatchEvent(event)
+        return event
+      }
+      const nodes = () => {
+        const found = []
+        view.state.doc.descendants((node) => {
+          if (['hashtag', 'mention'].includes(node.type.name)) found.push(node.type.name)
+        })
+        return found
+      }
+      const text = () => view.state.doc.textBetween(0, view.state.doc.content.size, ' ', '\0')
+
+      const putNodeIn = async (typeName, attrs) => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        propsData.mentionSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        const { schema } = view.state
+        const paragraph = schema.nodes.paragraph.create(null, [
+          schema.text('Hi '),
+          schema.nodes[typeName].create(attrs, schema.text('x')),
+        ])
+        view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, paragraph))
+        // The cursor right behind the node.
+        const behind = 1 + paragraph.child(0).nodeSize + paragraph.child(1).nodeSize
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, behind)))
+        await flushPromises()
+      }
+
+      it('turns a hashtag into its text, ready to be edited', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        const event = pressBackspace()
+        await flushPromises()
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(nodes()).toEqual([])
+        expect(text()).toBe('Hi #hallo')
+        expect(view.state.selection.from).toBe(view.state.doc.content.size - 1)
+      })
+
+      it('turns a mention into its text', async () => {
+        await putNodeIn('mention', { id: 'u1', label: 'jenny-rostock' })
+        pressBackspace()
+        await flushPromises()
+
+        expect(nodes()).toEqual([])
+        expect(text()).toBe('Hi @jenny-rostock')
+      })
+
+      it('opens the list for the text, to choose it again', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        pressBackspace()
+        await flushPromises()
+
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.query).toBe('hallo')
+      })
+
+      // How it goes for the user: the hashtag is chosen with Space, the space behind it is deleted,
+      // Backspace turns it back. The plugin sees the same text a little shifted and hands over the
+      // range of the document as it was, reaching beyond the end of the new one.
+      it('opens the list also after the hashtag was chosen with Space and its space deleted', async () => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        view.dispatch(view.state.tr.insertText('#hallo'))
+        await flushPromises()
+        view.dom.dispatchEvent(
+          new KeyboardEvent('keydown', { keyCode: 32, key: ' ', bubbles: true, cancelable: true }),
+        )
+        await flushPromises()
+        view.dispatch(
+          view.state.tr.delete(view.state.selection.from - 1, view.state.selection.from),
+        )
+        await flushPromises()
+        pressBackspace()
+        await flushPromises()
+
+        expect(nodes()).toEqual([])
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.query).toBe('hallo')
+      })
+
+      it('deletes a character with the next Backspace, as usual', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        pressBackspace()
+        await flushPromises()
+        // jsdom does not delete on its own; what counts is that this one is not taken.
+        const event = pressBackspace()
+
+        expect(event.defaultPrevented).toBe(false)
+      })
+    })
+
     describe('finishing a hashtag that has a space behind it already', () => {
       it('leaves one space between the hashtags, not two', async () => {
         propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
