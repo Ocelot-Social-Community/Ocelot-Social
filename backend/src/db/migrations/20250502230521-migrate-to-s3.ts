@@ -39,7 +39,8 @@ export async function up(_next) {
     console.log('URLS uploaded:')
     for await (const url of urls) {
       const { pathname } = new URL(url, 'http://example.org')
-      // TODO: find a better way to do this - this is quite a hack
+      // The uploads folder is found relative to this file, whose depth differs between the
+      // compiled /build folder (production) and the sources.
       const fileLocation =
         CONFIG.NODE_ENV === 'production'
           ? path.join(import.meta.dirname, `../../../../public/${pathname}`) // we're in the /build folder
