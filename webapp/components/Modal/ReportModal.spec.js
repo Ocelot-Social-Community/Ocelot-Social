@@ -119,6 +119,32 @@ describe('ReportModal.vue', () => {
       expect(Wrapper().element.tagName).toBe('DIV')
     })
 
+    describe('given a name with markup', () => {
+      const name = '<i class="injected">Tom</i> & Jerry'
+
+      beforeEach(() => {
+        // Mirrors the real translation, which carries markup around the interpolated name
+        mocks.$t = jest.fn((key, params) =>
+          key === 'report.contribution.message'
+            ? `Do you really want to report the contribution “<b>${params.name}</b>”?`
+            : key,
+        )
+        propsData = { ...propsData, type: 'contribution', id: 'p23', name }
+        wrapper = Wrapper()
+      })
+
+      it('escapes it, so user content is never interpreted as HTML', () => {
+        expect(mocks.$t).toHaveBeenCalledWith('report.contribution.message', {
+          name: '&lt;i class=&quot;injected&quot;&gt;Tom&lt;/i&gt; &amp; Jerry',
+        })
+        expect(wrapper.find('.injected').exists()).toBe(false)
+      })
+
+      it('keeps the bold formatting of the translation', () => {
+        expect(wrapper.find('p b').text()).toBe(name)
+      })
+    })
+
     describe('given id', () => {
       beforeEach(() => {
         propsData = {
