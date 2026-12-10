@@ -897,7 +897,10 @@
       "keepTypedText": "Залишити введене як текст",
       "keys": {
         "backspace": "Backspace",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Пробіл"
       },
       "legendTitle": "Гарячі клавіші та коди розмітки",
       "link": "Посилання",

@@ -26,11 +26,20 @@
           :key="index"
         >
           <div>
-            <os-button size="sm" circle variant="primary" appearance="ghost" class="legend-icon">
+            <os-button
+              :size="item.lines ? 'md' : 'sm'"
+              circle
+              variant="primary"
+              appearance="ghost"
+              :class="['legend-icon', item.lines && 'legend-icon-lines']"
+            >
               <template v-if="item.iconName" #icon>
                 <os-icon :icon="item.iconName" />
               </template>
               <span v-if="item.label">{{ item.label }}</span>
+              <span v-else-if="item.lines" class="legend-lines">
+                <span v-for="line in item.lines" :key="line">{{ line }}</span>
+              </span>
             </os-button>
             <span>{{ item.translated ? item.name : $t(item.name) }}</span>
           </div>
@@ -61,34 +70,43 @@ export default {
       // the legend says what the editor really answers to, on an iPhone or an iPad as well.
       const modifier =
         typeof navigator !== 'undefined' && /Mac|iP(hone|[oa]d)/.test(navigator.platform)
-          ? 'cmd'
-          : 'ctrl'
+          ? this.$t('editor.legend.keys.cmd')
+          : this.$t('editor.legend.keys.ctrl')
+      const space = this.$t('editor.legend.keys.space')
       return [
-        { iconName: this.icons.bold, name: `editor.legend.bold`, shortcut: `${modifier} + b` },
-        { iconName: this.icons.italic, name: `editor.legend.italic`, shortcut: `${modifier} + i` },
+        { iconName: this.icons.bold, name: `editor.legend.bold`, shortcut: `${modifier} + B` },
+        { iconName: this.icons.italic, name: `editor.legend.italic`, shortcut: `${modifier} + I` },
         {
           iconName: this.icons.underline,
           name: `editor.legend.underline`,
-          shortcut: `${modifier} + u`,
+          shortcut: `${modifier} + U`,
         },
-        { iconName: this.icons.link, name: `editor.legend.link`, shortcut: `${modifier} + k` },
+        { iconName: this.icons.link, name: `editor.legend.link`, shortcut: `${modifier} + K` },
         { iconName: this.icons.paragraph, name: `editor.legend.paragraph`, shortcut: '' },
-        { label: 'H3', name: `editor.legend.heading3`, shortcut: '### + space' },
-        { label: 'H4', name: `editor.legend.heading4`, shortcut: '#### + space' },
-        { iconName: this.icons.listUl, name: `editor.legend.unorderedList`, shortcut: '* + space' },
-        { iconName: this.icons.listOl, name: `editor.legend.orderedList`, shortcut: '1. + space' },
-        { iconName: this.icons.quoteRight, name: `editor.legend.quote`, shortcut: '> + space' },
+        { label: 'H3', name: `editor.legend.heading3`, shortcut: `### + ${space}` },
+        { label: 'H4', name: `editor.legend.heading4`, shortcut: `#### + ${space}` },
+        {
+          iconName: this.icons.listUl,
+          name: `editor.legend.unorderedList`,
+          shortcut: `* + ${space}`,
+        },
+        {
+          iconName: this.icons.listOl,
+          name: `editor.legend.orderedList`,
+          shortcut: `1. + ${space}`,
+        },
+        { iconName: this.icons.quoteRight, name: `editor.legend.quote`, shortcut: `> + ${space}` },
         { iconName: this.icons.minus, name: `editor.legend.ruler`, shortcut: '---' },
         // The keys of mentions and hashtags, which no button shows. Their texts are translated here:
         // the unused-keys lint finds a key where it is written out in a $t call.
         {
-          label: '@ #',
+          lines: ['@Abc', '#Abc'],
           name: this.$t('editor.legend.editHashtagOrMention'),
           translated: true,
           shortcut: this.$t('editor.legend.keys.backspace'),
         },
         {
-          label: 'Aa',
+          lines: ['@Abc', '#Abc'],
           name: this.$t('editor.legend.keepTypedText'),
           translated: true,
           shortcut: this.$t('editor.legend.keys.escape'),
@@ -148,5 +166,17 @@ export default {
 .legend-icon {
   pointer-events: none;
   margin-right: 1rem;
+}
+/* "@Abc" over "#Abc" in the round button: two short lines. They need the button of size md
+   (36 px: sm is 26 px high and cuts what does not fit); its 10 px more are taken off the margin so
+   the names stay in their column. */
+.legend-icon-lines {
+  margin-right: calc(1rem - 10px);
+}
+.legend-lines {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.7rem;
+  line-height: 1.1;
 }
 </style>

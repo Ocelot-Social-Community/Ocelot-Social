@@ -897,7 +897,10 @@
       "keepTypedText": "Dejar lo escrito como texto",
       "keys": {
         "backspace": "Retroceso",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Espacio"
       },
       "legendTitle": "Atajos de teclado y código markdown",
       "link": "Enlace",

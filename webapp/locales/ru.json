@@ -897,7 +897,10 @@
       "keepTypedText": "Оставить введённое как текст",
       "keys": {
         "backspace": "Backspace",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Пробел"
       },
       "legendTitle": "Клавиатурные сокращения и код разметки",
       "link": "Ссылка",

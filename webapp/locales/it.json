@@ -897,7 +897,10 @@
       "keepTypedText": "Lascia il testo digitato come testo",
       "keys": {
         "backspace": "Backspace",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Spazio"
       },
       "legendTitle": "Scorciatoie da tastiera e codice markdown",
       "link": "Link",

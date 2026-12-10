@@ -897,7 +897,10 @@
       "keepTypedText": "Keep typed text as text",
       "keys": {
         "backspace": "Backspace",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Space"
       },
       "legendTitle": "Keyboard shortcuts and markdown code",
       "link": "Link",

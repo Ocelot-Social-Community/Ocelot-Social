@@ -897,7 +897,10 @@
       "keepTypedText": "Garder le texte saisi comme texte",
       "keys": {
         "backspace": "Retour arrière",
-        "escape": "Échap"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Échap",
+        "space": "Espace"
       },
       "legendTitle": "Raccourcis clavier et code markdown",
       "link": "Lien",

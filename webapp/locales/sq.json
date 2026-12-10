@@ -897,7 +897,10 @@
       "keepTypedText": "Lëre tekstin e shkruar si tekst",
       "keys": {
         "backspace": "Backspace",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Space"
       },
       "legendTitle": "Shkurtoret e tastierës dhe kodi markdown",
       "link": "Lidhje",

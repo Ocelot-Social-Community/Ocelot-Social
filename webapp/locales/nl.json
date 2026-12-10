@@ -897,7 +897,10 @@
       "keepTypedText": "Getypte tekst als tekst laten staan",
       "keys": {
         "backspace": "Backspace",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Spatie"
       },
       "legendTitle": "Sneltoetsen en markdown-code",
       "link": "Link",
