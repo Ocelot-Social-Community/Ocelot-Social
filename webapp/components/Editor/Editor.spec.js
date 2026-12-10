@@ -712,6 +712,59 @@ describe('Editor.vue', () => {
       })
     })
 
+    describe('the popup of the suggestion list', () => {
+      let view
+
+      beforeEach(async () => {
+        jest.useFakeTimers()
+        // An answer that does not come: the list has nothing to show but the spinner.
+        propsData.hashtagSuggestions = jest.fn().mockReturnValue(new Promise(() => {}))
+        wrapper = Wrapper()
+        await wrapper.vm.$nextTick()
+        view = wrapper.vm.editor.view
+        view.dispatch(view.state.tr.insertText('#aaa #bbb'))
+        await wrapper.vm.$nextTick()
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)))
+        await wrapper.vm.$nextTick()
+      })
+
+      afterEach(() => jest.useRealTimers())
+
+      const settle = async (ms) => {
+        jest.advanceTimersByTime(ms)
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+      }
+
+      it('does not open before there is something to show', () => {
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.$refs.contextMenu.menu).toBeFalsy()
+      })
+
+      it('opens with the spinner after the short wait', async () => {
+        await settle(300)
+
+        expect(wrapper.vm.$refs.contextMenu.menu).toBeTruthy()
+      })
+
+      // The list of the word that was left was still "visible" when the next one opened: the popup
+      // was made around nothing, an arrow alone, and slid over to the new word.
+      it('is made around a list that is drawn, also when moving into the next word', async () => {
+        await settle(300)
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 8)))
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.vm.query).toBe('bbb')
+        const { menu } = wrapper.vm.$refs.contextMenu
+        expect(menu).toBeTruthy()
+        // The list in it shows the spinner: not hidden, not empty.
+        const list = menu.props.content
+        expect(list.style.display).not.toBe('none')
+        expect(list.querySelector('.suggestion-list__loading')).not.toBeNull()
+      })
+    })
+
     describe('finishing a hashtag that has a space behind it already', () => {
       it('leaves one space between the hashtags, not two', async () => {
         propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
