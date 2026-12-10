@@ -36,7 +36,7 @@ export default {
       type: String,
       required: false,
       validator: (value) => {
-        return /^(small|large)$/.test(value)
+        return /^(small|medium|large)$/.test(value)
       },
     },
     profile: {
@@ -122,6 +122,11 @@ export default {
   &.--small {
     width: var(--size-avatar-small);
     height: var(--size-avatar-small);
+  }
+
+  &.--medium {
+    width: var(--size-avatar-medium);
+    height: var(--size-avatar-medium);
   }
 
   &.--large {
