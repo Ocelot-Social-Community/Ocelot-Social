@@ -48,6 +48,14 @@ describe('AvatarImage', () => {
           wrapper = Wrapper()
           expect(wrapper.findComponent(OsIcon).exists()).toBe(true)
         })
+
+        // Only a user stands for an anonymous author; a group may simply be called that.
+        it('renders the initials of a group of that name', () => {
+          propsData = { profile: { __typename: 'Group', name: 'Anonymous' } }
+          wrapper = Wrapper()
+          expect(wrapper.findComponent(OsIcon).exists()).toBe(false)
+          expect(wrapper.find('.initials').text()).toEqual('A')
+        })
       })
 
       it('displays profile initials', () => {
@@ -58,6 +66,26 @@ describe('AvatarImage', () => {
         propsData = { profile: { name: 'Ana Paula Nunes Marques' } }
         wrapper = Wrapper()
         expect(wrapper.find('.initials').text()).toEqual('APN')
+      })
+
+      // A name only has to be long enough, so `---` can be saved; it has no initials to show.
+      it('renders no initials for a name without word characters', () => {
+        propsData = { profile: { name: '---' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('')
+      })
+
+      it('takes the initials of names in any script', () => {
+        propsData = { profile: { name: 'Éric team' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('ÉT')
+        propsData = { profile: { name: '東京東京' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('東')
+        // The vowel signs are combining marks: they belong to the word, they do not split it.
+        propsData = { profile: { name: 'राम कुमार' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('रक')
       })
     })
 

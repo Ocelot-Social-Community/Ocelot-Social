@@ -72,7 +72,9 @@ export default {
   },
   computed: {
     isAnonymous() {
-      return !this.profile || !this.profile.name || this.profile.name.toLowerCase() === 'anonymous'
+      if (!this.profile || !this.profile.name) return true
+      // The name only marks an anonymous author; a group may simply be called that.
+      return this.profile.__typename !== 'Group' && this.profile.name.toLowerCase() === 'anonymous'
     },
     isAvatar() {
       return this.profile && this.profile.avatar
@@ -87,7 +89,18 @@ export default {
     profileInitials() {
       if (this.isAnonymous) return ''
 
-      return this.profile.name.match(/\b\w/g).join('').substring(0, 3).toUpperCase()
+      // The first letter or digit of each word, in any script (`Éric team` → ÉT, `東京` → 東,
+      // `राम कुमार` → रक); a name of only punctuation, such as `---`, has none. Combining marks
+      // (\p{M}, e.g. Devanagari vowel signs) belong to their word, but never are its initial.
+      return this.profile.name
+        .normalize('NFC')
+        .split(/[^\p{L}\p{M}\p{N}]+/u)
+        .map((word) => word.match(/[\p{L}\p{N}]/u))
+        .filter(Boolean)
+        .map(([initial]) => initial)
+        .slice(0, 3)
+        .join('')
+        .toUpperCase()
     },
   },
   created() {
