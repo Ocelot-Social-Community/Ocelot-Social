@@ -18,6 +18,7 @@
       :navigated-item-index="navigatedItemIndex"
       :query="query"
       :select-item="selectItem"
+      :dismiss="dismissSuggestionList"
       @visibility="onSuggestionListVisibility"
     />
     <div v-show="isLinkInputActive" ref="linkInput">
@@ -204,6 +205,7 @@ export default {
           types: [this.mentionSuggestions && MENTION, this.hashtagSuggestions && HASHTAG].filter(
             Boolean,
           ),
+          dismissed: () => this._dismissedFrom ?? this._impossibleFrom ?? null,
         }),
         new History(),
       ],
@@ -442,6 +444,12 @@ export default {
       const { command, view } = props
       const { query, range } = this.wordOf(props)
       if (!this.isBeingTyped({ range, view })) return
+      if (this._dismissedFrom === range.from) return
+      if (this.isImpossible(query, suggestionType)) {
+        this.markImpossible(range)
+        return
+      }
+      this.forgetImpossible(range)
       this._activeSuggestion = { props, suggestionType }
       // Every list starts from scratch — nothing of a previous one, of whichever kind, carries
       // over (the cache is keyed by the typed query alone).
@@ -463,6 +471,12 @@ export default {
       props = this.currentMatch(props, suggestionType)
       const { view } = props
       const { query, range } = this.wordOf(props)
+      if (this._dismissedFrom === range.from) return
+      if (this.isImpossible(query, suggestionType)) {
+        this.markImpossible(range)
+        return
+      }
+      this.forgetImpossible(range)
       if (this.isBeingTyped({ range, view })) {
         this._activeSuggestion = { props, suggestionType }
       }
@@ -482,6 +496,8 @@ export default {
     // The plugin's match is over (the "@"/"#" was deleted, the cursor left it): nothing to bring
     // back after the link input either.
     exitSuggestionList() {
+      this._dismissedFrom = null
+      this._impossibleFrom = null
       this._activeSuggestion = null
       this._resumeSuggestion = null
       this.closeSuggestionList()
@@ -567,38 +583,97 @@ export default {
       // isBeingTyped turned away — with no list open, Space and Enter must reach the text.
       if (!this.suggestionType) return false
       const item = this.filteredItems[this.navigatedItemIndex]
+      // The foot of the list ("keep as text") counts as one more stop for the arrow keys.
+      const stops = this.filteredItems.length ? this.filteredItems.length + 1 : 0
 
       switch (event.keyCode) {
         case key.ARROW_UP:
-          this.navigatedItemIndex =
-            (this.navigatedItemIndex + this.filteredItems.length - 1) % this.filteredItems.length
+          if (!stops) return true
+          this.navigatedItemIndex = (this.navigatedItemIndex + stops - 1) % stops
           return true
 
         case key.ARROW_DOWN:
-          this.navigatedItemIndex = (this.navigatedItemIndex + 1) % this.filteredItems.length
+          if (!stops) return true
+          this.navigatedItemIndex = (this.navigatedItemIndex + 1) % stops
           return true
 
         case key.RETURN:
+          if (stops && this.navigatedItemIndex === this.filteredItems.length) {
+            this.dismissSuggestionList()
+            return true
+          }
           if (item) {
             this.selectItem(item)
+            return true
           }
-          return true
+          // Nothing to choose: Enter is an Enter.
+          return false
 
         case key.SPACE:
           if (this.suggestionType === HASHTAG && this.query !== '') {
             this.selectItem({ id: this.query })
+            return true
           }
           if (this.suggestionType === MENTION && item) {
             this.selectItem(item)
+            return true
           }
+          // Nothing to make of what was typed ("#1", "@xyz" nobody has): a space is a space.
+          return false
+
+        case key.ESCAPE:
+          this.dismissSuggestionList()
           return true
 
         default:
           return false
       }
     },
-    sanitizeQuery(query) {
-      if (this.suggestionType === HASHTAG) {
+    // A word that can never be chosen: a hashtag of digits only ("#1") or of nothing a name is made
+    // of. No list for it — it would offer what cannot be done — and the word is not marked as a
+    // suggestion either (plugins/unfinishedSuggestions.js, `dismissed`). It is checked again with
+    // every character: "#1a" can be.
+    isImpossible(query, suggestionType) {
+      return (
+        suggestionType === HASHTAG &&
+        query !== '' &&
+        this.sanitizeQuery(query, suggestionType) === ''
+      )
+    },
+    markImpossible(range) {
+      this._impossibleFrom = range.from
+      this._activeSuggestion = null
+      this._resumeSuggestion = null
+      if (this.suggestionType) this.closeSuggestionList()
+      this.redrawUnfinished()
+    },
+    forgetImpossible(range) {
+      if (this._impossibleFrom !== range.from) return
+      this._impossibleFrom = null
+      this.redrawUnfinished()
+    },
+    // The frames and the marks of dismissed words are drawn from the state of the document, and the
+    // plugin's hooks run after it: one more transaction, so they are drawn again.
+    redrawUnfinished() {
+      this.$nextTick(() => {
+        const { view } = this.editor || {}
+        if (view && !this._isDestroying) view.dispatch(view.state.tr.setMeta('addToHistory', false))
+      })
+    },
+    // The list closes and what was typed stays text, framed as unfinished. It does not come back
+    // for this word however much more is typed: only after the cursor has left the word (the
+    // plugin's exit, see exitSuggestionList) and comes into it again.
+    dismissSuggestionList() {
+      if (!this.suggestionRange) return
+      this._dismissedFrom = this.suggestionRange.from
+      this._activeSuggestion = null
+      this._resumeSuggestion = null
+      this.closeSuggestionList()
+      this.redrawUnfinished()
+      this.editor.focus()
+    },
+    sanitizeQuery(query, suggestionType = this.suggestionType) {
+      if (suggestionType === HASHTAG) {
         // remove all non unicode letters and non digits
         const regexMatchAllNonUnicodeLettersOrDigits = build('[^\\pL0-9]')
         query = replace(query, regexMatchAllNonUnicodeLettersOrDigits, '', 'all')
@@ -867,6 +942,18 @@ li > p {
   }
   .mention-suggestion {
     color: var(--color-primary);
+  }
+  /* A word that was sent away with Esc, or that can never be chosen ("#1"): the plugin still marks
+     it as a suggestion while the cursor is in it, it has the text's colour (see
+     plugins/unfinishedSuggestions.js). */
+  .suggestion-dismissed,
+  .suggestion-dismissed.hashtag-suggestion,
+  .suggestion-dismissed.mention-suggestion,
+  .suggestion-dismissed .hashtag-suggestion,
+  .suggestion-dismissed .mention-suggestion,
+  .hashtag-suggestion .suggestion-dismissed,
+  .mention-suggestion .suggestion-dismissed {
+    color: var(--text-color-base);
   }
 }
 
