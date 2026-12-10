@@ -12,7 +12,7 @@
     >
       <header class="header">
         <div class="header__meta">
-          <avatar-image :profile="group" class="header__avatar" />
+          <avatar-image :profile="group" size="medium" class="header__avatar" />
           <div class="slug-location">
             <!-- group slug -->
             <div class="slug-item">
@@ -165,7 +165,7 @@ export default {
 .group-teaser,
 .group-teaser:hover,
 .group-teaser:active {
-  --group-teaser-avatar-size: 64px;
+  --group-teaser-avatar-size: var(--size-avatar-medium);
 
   position: relative;
   display: block;
@@ -208,19 +208,17 @@ export default {
     margin-bottom: var(--space-small);
 
     /* The avatar stands a third out of the card's top edge, as on the group page (the card's
-       padding is 1.5rem); slug and location sit at the right, level with its lower edge, and the
+       padding is --space-base); slug and location sit at the right, level with its lower edge, and the
        title gets the card's full width below. */
     > .header__meta {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: var(--space-small);
-      margin-top: calc(-1.5rem - var(--group-teaser-avatar-size) / 3);
+      margin-top: calc(-1 * var(--space-base) - var(--group-teaser-avatar-size) / 3);
 
       > .header__avatar {
         flex-shrink: 0;
-        width: var(--group-teaser-avatar-size);
-        height: var(--group-teaser-avatar-size);
       }
 
       /* One line, always: a second one would grow upwards, out of the card. A long slug ends in
@@ -271,8 +269,8 @@ export default {
     }
 
     > .title {
-      margin-top: calc(var(--space-x-small) * 1.5);
-      font-size: 32px;
+      margin-top: var(--space-small);
+      font-size: var(--font-size-xx-large);
     }
   }
 
