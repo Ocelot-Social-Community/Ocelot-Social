@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Discard",
       "message": "You have made changes that haven't been saved yet. If you continue now, they will be lost.",
+      "reloadPending": "The new look will be applied as soon as you have no unsaved changes left.",
       "stay": "Stay",
       "title": "Unsaved changes"
     }

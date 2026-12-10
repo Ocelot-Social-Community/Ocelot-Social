@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Descartar",
       "message": "Você fez alterações que ainda não foram salvas. Se continuar agora, elas serão perdidas.",
+      "reloadPending": "O novo visual será aplicado assim que você não tiver mais alterações não salvas.",
       "stay": "Ficar",
       "title": "Alterações não salvas"
     }

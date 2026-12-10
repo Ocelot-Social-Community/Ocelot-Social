@@ -1,4 +1,6 @@
 import { mount } from '@vue/test-utils'
+import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { reloadBlockers } from '~/utils/reloadGuard'
 import GroupForm from './GroupForm.vue'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import LocationSelect from '~/components/Select/LocationSelect'
@@ -456,46 +458,62 @@ describe('GroupForm', () => {
     })
   })
 
-  describe('onBeforeUnload (native browser tab-close/reload prompt)', () => {
+  // blockReloadWhileUnsaved: unsaved changes hold back a reload and have the browser ask before
+  // the tab is left (utils/reloadGuard.js).
+  describe('as a blocker of reloads', () => {
     const mountWith = (propsDataOverride) =>
       mount(GroupForm, { propsData: propsDataOverride, mocks, localVue, stubs, store })
 
-    it('registers the listener on mount and unregisters it via its own beforeDestroy hook', () => {
-      const addSpy = jest.spyOn(window, 'addEventListener')
-      const removeSpy = jest.spyOn(window, 'removeEventListener')
+    it('does not block while nothing is changed', () => {
       const wrapper = mountWith({ update: true, group })
 
-      expect(addSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-
+      expect(reloadBlockers(store)).toEqual([])
       // Not wrapper.destroy(): tiptap's own EditorContent#beforeDestroy
       // throws when torn down outside a full page unmount (see
       // ContributionForm.spec.js for the same, pre-existing issue) — call
-      // the hook directly instead of triggering a real destroy cascade.
-      wrapper.vm.$options.beforeDestroy[0].call(wrapper.vm)
-
-      expect(removeSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-      addSpy.mockRestore()
-      removeSpy.mockRestore()
+      // the mixin's hook directly instead of a real destroy cascade.
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
     })
 
-    it('does nothing when there are no unsaved changes', () => {
-      const wrapper = mountWith({ update: true, group })
-      const event = { preventDefault: jest.fn(), returnValue: undefined }
-
-      wrapper.vm.onBeforeUnload(event)
-
-      expect(event.preventDefault).not.toHaveBeenCalled()
-    })
-
-    it('prevents the default and sets returnValue when there are unsaved changes', () => {
+    // The edit form stays open after saving: the reload happens in place.
+    it('stops blocking once an edit is saved', () => {
       const wrapper = mountWith({ update: true, group })
       wrapper.vm.updateFormField('name', 'A new name')
-      const event = { preventDefault: jest.fn(), returnValue: undefined }
+      wrapper.vm.submit()
+      wrapper.emitted('updateGroup')[0][1](true)
 
-      wrapper.vm.onBeforeUnload(event)
+      expect(reloadBlockers(store)).toEqual([])
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+    })
 
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(event.returnValue).toBe('')
+    // A created group is navigated to: the reload belongs there, not on the create form.
+    it('holds on after a new group is saved, until the form goes', async () => {
+      const wrapper = mountWith({ update: false, group: {} })
+      wrapper.vm.updateFormField('name', 'A valid name')
+      await wrapper.vm.$set(wrapper.vm.formData, 'template', 'public')
+      await wrapper.vm.$set(wrapper.vm.formData, 'description', 'A long enough description text.')
+      await wrapper.vm.$set(wrapper.vm.formData, 'actionRadius', 'regional')
+      wrapper.find('form').trigger('submit')
+      await wrapper.vm.$nextTick()
+      wrapper.emitted('createGroup')[0][1](true)
+
+      expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+      expect(reloadBlockers(store)).toEqual([UNSAVED_CHANGES])
+
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+
+      expect(reloadBlockers(store)).toEqual([])
+    })
+
+    it('blocks once something is changed, and stops when the form goes', () => {
+      const wrapper = mountWith({ update: true, group })
+      wrapper.vm.updateFormField('name', 'A new name')
+
+      expect(reloadBlockers(store)).toEqual([UNSAVED_CHANGES])
+
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+
+      expect(reloadBlockers(store)).toEqual([])
     })
   })
 

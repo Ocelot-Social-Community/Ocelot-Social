@@ -147,6 +147,7 @@ import { activeCallChatTab } from '~/components/VideoCall/callChat'
 import Dock from '~/components/Dock/Dock.vue'
 import VideoCall from '~/components/VideoCall/VideoCall.vue'
 import { videoCallConfigQuery } from '~/graphql/VideoCalls'
+import { CALL_BLOCKER, reloadBlockers } from '~/utils/reloadGuard'
 
 // Height of the tab row above the floating chat, in px. The chat is told, so it gives up
 // that much and the window does not grow under the page header. Kept in step with the
@@ -288,8 +289,19 @@ export default {
       // call's sidebar.
       return this.chatLivesInVideoSidebar || this.$route.name === 'chat'
     },
+    // A reload the app asked for (a branding switch) waits for unsaved changes (#10354) — and not
+    // only for the call, which tells its participants itself.
+    reloadWaitsForUnsavedChanges() {
+      return (
+        !!this.$store.getters['reload/pending'] &&
+        reloadBlockers(this.$store).some((name) => name !== CALL_BLOCKER)
+      )
+    },
   },
   watch: {
+    reloadWaitsForUnsavedChanges(waits) {
+      if (waits) this.$toast.info(this.$t('actions.unsavedChanges.reloadPending'))
+    },
     // A chat opened from anywhere (a profile, a group) is shown, not hidden behind the call's
     // participants. The call's own chat following it to a new room is no such opening.
     openChatTarget(target) {

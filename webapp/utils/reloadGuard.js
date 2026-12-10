@@ -121,5 +121,7 @@ export function listenBeforeUnload(store) {
  * layout and survives navigation, but not a reload: it would drop the LiveKit connection for this
  * participant. Registered once per store by plugins/reload-guard.js.
  */
+export const CALL_BLOCKER = 'videoCall'
+
 export const registerCallBlocker = (store) =>
-  registerReloadBlocker(store, 'videoCall', { isBlocking: () => callInProgress(store) })
+  registerReloadBlocker(store, CALL_BLOCKER, { isBlocking: () => callInProgress(store) })

@@ -250,8 +250,7 @@ describe('reloadGuard', () => {
 
   describe('before unload (#10478)', () => {
     // What the browser hands the listener. jsdom keeps returnValue as the legacy boolean twin of
-    // defaultPrevented, so whether the browser would ask is read from the latter, as in
-    // mixins/warnBeforeUnload.spec.js.
+    // defaultPrevented, so whether the browser would ask is read from the latter.
     const beforeUnload = () => new Event('beforeunload', { cancelable: true })
     const asks = (event) => event.defaultPrevented
 

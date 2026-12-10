@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Abandonner",
       "message": "Vous avez apporté des modifications qui n'ont pas encore été enregistrées. Si vous continuez maintenant, elles seront perdues.",
+      "reloadPending": "La nouvelle apparence sera appliquée dès que vous n’aurez plus de modifications non enregistrées.",
       "stay": "Rester",
       "title": "Modifications non enregistrées"
     }

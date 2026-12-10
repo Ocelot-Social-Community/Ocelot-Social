@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Odrzuć",
       "message": "Wprowadziłeś zmiany, które nie zostały jeszcze zapisane. Jeśli teraz kontynuujesz, zostaną utracone.",
+      "reloadPending": "Nowy wygląd zostanie zastosowany, gdy tylko nie będziesz mieć już niezapisanych zmian.",
       "stay": "Zostań",
       "title": "Niezapisane zmiany"
     }

@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { warnIfBlocked } from '~/utils/reloadGuard'
 import flushPromises from 'flush-promises'
 import Vuex from 'vuex'
 import Policy from './policy.vue'
@@ -822,12 +823,11 @@ describe('admin/policy.vue', () => {
       return next
     }
 
-    // This page's own handler, not a window event: other tests in this file leave pages with
-    // changes mounted, and their listeners would answer too. mixins/warnBeforeUnload.spec.js
-    // covers the listener itself.
+    // What the browser goes by when the tab is closed or reloaded: the blocker list, which this
+    // page is on while it has unsaved changes (mixins/blockReloadWhileUnsaved.js).
     const unload = (wrapper) => {
       const event = new Event('beforeunload', { cancelable: true })
-      wrapper.vm.warnBeforeUnload(event)
+      warnIfBlocked(wrapper.vm.$store, event)
       return event
     }
 

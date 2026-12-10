@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Scarta",
       "message": "Hai apportato modifiche che non sono ancora state salvate. Se continui ora, andranno perse.",
+      "reloadPending": "Il nuovo aspetto verrà applicato non appena non avrai più modifiche non salvate.",
       "stay": "Resta",
       "title": "Modifiche non salvate"
     }
