@@ -1,5 +1,18 @@
 import { Extension, Plugin } from 'tiptap'
-// import { Slice, Fragment } from 'prosemirror-model'
+import { Slice } from 'prosemirror-model'
+
+// How many levels a slice may be open at one end: through blocks only. A hashtag is no block, but
+// it has content, so ProseMirror's "as open as possible" for pasted HTML without its own marker
+// reached into the first hashtag at the start; the hashtag then dissolved into its text.
+const blockDepth = (fragment, side) => {
+  let depth = 0
+  let node = fragment[side]
+  while (node && !node.isLeaf && !node.isInline) {
+    depth += 1
+    node = node.content[side]
+  }
+  return depth
+}
 
 export default class EventHandler extends Extension {
   get name() {
@@ -58,6 +71,12 @@ export default class EventHandler extends Extension {
               // remove additional linebreaks when last child inside p tags
               .replace(/(\s*<br ?\/?>\s*)+<\/p>/gim, '</p>')
             return html
+          },
+          transformPasted(slice) {
+            const openStart = Math.min(slice.openStart, blockDepth(slice.content, 'firstChild'))
+            const openEnd = Math.min(slice.openEnd, blockDepth(slice.content, 'lastChild'))
+            if (openStart === slice.openStart && openEnd === slice.openEnd) return slice
+            return new Slice(slice.content, openStart, openEnd)
           },
           // transformPasted(slice) {
           //   // console.log('#### transformPasted', slice.content)

@@ -1,3 +1,4 @@
+import { Schema, Slice } from 'prosemirror-model'
 import EventHandler from './eventHandler'
 
 const [plugin] = new EventHandler().plugins
@@ -6,7 +7,43 @@ const transform = (html) => plugin.props.transformPastedHTML(html)
 const hashtag = (id) =>
   `<a class="hashtag" href="/?hashtag=${id}" data-hashtag-id="${id}">#${id}</a>`
 
+const schema = new Schema({
+  nodes: {
+    doc: { content: 'paragraph+' },
+    paragraph: { content: 'inline*', group: 'block' },
+    text: { group: 'inline' },
+    // Like the editor's hashtag: inline, but with a text content.
+    hashtag: { group: 'inline', inline: true, content: 'text*' },
+  },
+})
+
 describe('EventHandler', () => {
+  describe('transformPasted', () => {
+    const paragraphOf = (...children) => schema.nodes.paragraph.create(null, children)
+    const hashtag = (id) => schema.nodes.hashtag.create(null, schema.text(`#${id}`))
+
+    it('does not open into a hashtag at the start of the pasted text', () => {
+      const content = schema.nodes.doc.create(
+        null,
+        paragraphOf(hashtag('a'), schema.text(' ')),
+      ).content
+      const asOpenAsPossible = Slice.maxOpen(content, true)
+      expect(asOpenAsPossible.openStart).toBe(2)
+
+      const slice = plugin.props.transformPasted(asOpenAsPossible)
+
+      expect(slice.openStart).toBe(1)
+      expect(slice.content.eq(content)).toBe(true)
+    })
+
+    it('leaves a slice alone that is open through blocks only', () => {
+      const content = schema.nodes.doc.create(null, paragraphOf(schema.text('x'))).content
+      const slice = Slice.maxOpen(content, true)
+
+      expect(plugin.props.transformPasted(slice)).toBe(slice)
+    })
+  })
+
   describe('transformPastedHTML', () => {
     it('removes a tag with nothing but space in it', () => {
       expect(transform('<p>one</p><p> </p><p>two</p>')).toBe('<p>one</p><p>two</p>')
