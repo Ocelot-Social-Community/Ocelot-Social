@@ -57,6 +57,7 @@
 
 <script>
 import { OsButton } from '@ocelot-social/ui'
+import { escape } from 'lodash'
 import gql from 'graphql-tag'
 import metadata from '~/constants/metadata'
 import { SweetalertIcon } from 'vue-sweetalert-icons'
@@ -102,7 +103,7 @@ export default {
   computed: {
     submitMessage() {
       const { email } = this.data.Signup
-      return this.$t('components.registration.signup.form.success', { email })
+      return this.$t('components.registration.signup.form.success', { email: escape(email) })
     },
   },
   methods: {
