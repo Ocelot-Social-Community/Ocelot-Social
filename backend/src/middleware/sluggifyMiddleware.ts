@@ -85,7 +85,6 @@ export default {
       context: Context,
       info,
     ) => {
-      // TODO: is this absolutely correct? what happens if "args.title" is not defined? may it works accidentally, because "args.title" or "args.slug" is always send?
       // excludeId: without it, re-saving a post without an explicit slug
       // always collides with its own current slug and picks up an unwanted
       // "-1" suffix (or increments further on every subsequent save).

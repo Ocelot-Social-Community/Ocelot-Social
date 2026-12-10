@@ -268,7 +268,8 @@ describe('blockUser', () => {
               await currentUser.relateTo(blockedUser, 'blocked')
             })
 
-            // TODO: clarify proper behaviour
+            // Blocking cuts off the interaction, it does not hide the posts: hiding them is what
+            // muting is for (see the case below and `settings.blocked-users.explanation`).
             it("the blocked user's post still shows up in the newsfeed of the current user", async () => {
               await expect(
                 query({ query: Post, variables: { orderBy: 'createdAt_asc' } }),

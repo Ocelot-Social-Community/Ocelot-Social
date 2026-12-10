@@ -23,7 +23,6 @@ const registerTranslation = ({ Vue, locale }) => {
 
 /**
  * TODO: Refactor and simplify browser detection
- * and implement the user preference logic
  */
 export default ({ app, req, cookie, store }) => {
   fallbackLocale = app.$env.LANGUAGE_FALLBACK
@@ -59,18 +58,6 @@ export default ({ app, req, cookie, store }) => {
         addTranslation({ i18n: app.$i18n, locale: localeInStore, translation: res.default })
       })
     }
-
-    /*
-    const user = store.getters['auth/user']
-    const token = store.getters['auth/token']
-    // persist language if it differs from last value
-    if (user && user._id && token) {
-      // TODO: SAVE LOCALE
-      // store.dispatch('usersettings/patch', {
-      //   uiLanguage: localeInStore
-      // }, { root: true })
-    }
-    */
   }
 
   Vue.use(vuexI18n.plugin, store, {
