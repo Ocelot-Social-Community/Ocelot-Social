@@ -1,4 +1,5 @@
 import { Mention as TipTapMention } from 'tiptap-extensions'
+import nodeToText from '../commands/nodeToText'
 
 export default class Hashtag extends TipTapMention {
   get name() {
@@ -14,6 +15,12 @@ export default class Hashtag extends TipTapMention {
       },
       mentionClass: 'hashtag',
       suggestionClass: 'hashtag-suggestion',
+    }
+  }
+
+  keys({ type }) {
+    return {
+      Backspace: (state, dispatch) => nodeToText(state, dispatch, type, this.options.matcher.char),
     }
   }
 

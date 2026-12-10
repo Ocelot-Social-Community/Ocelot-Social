@@ -890,9 +890,18 @@
     "invalidLink": "To nie jest prawidłowy link. Wpisz adres internetowy, adres e-mail lub inny link.",
     "legend": {
       "bold": "Pogrubienie",
+      "editHashtagOrMention": "Edytuj hashtag lub wzmiankę",
       "heading3": "Nagłówek 3",
       "heading4": "Nagłówek 4",
       "italic": "Kursywa",
+      "keepTypedText": "Zostaw wpisany tekst jako tekst",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Spacja"
+      },
       "legendTitle": "Skróty klawiaturowe i kod markdown",
       "link": "Link",
       "orderedList": "Lista numerowana",
@@ -913,6 +922,9 @@
       }
     },
     "placeholder": "Napisz coś inspirującego...",
+    "suggestions": {
+      "keepAsText": "Zostaw jako tekst (Esc)"
+    },
     "unfinished": {
       "hashtag": "Nie wybrano hashtagu: w ten sposób hashtag nie zostanie powiązany. Wybierz go z listy.",
       "mention": "Nie wybrano użytkownika: w ten sposób nikt nie zostanie powiadomiony. Wybierz nazwę z listy."

@@ -712,6 +712,323 @@ describe('Editor.vue', () => {
       })
     })
 
+    describe('the popup of the suggestion list', () => {
+      let view
+
+      beforeEach(async () => {
+        jest.useFakeTimers()
+        // An answer that does not come: the list has nothing to show but the spinner.
+        propsData.hashtagSuggestions = jest.fn().mockReturnValue(new Promise(() => {}))
+        wrapper = Wrapper()
+        await wrapper.vm.$nextTick()
+        view = wrapper.vm.editor.view
+        view.dispatch(view.state.tr.insertText('#aaa #bbb'))
+        await wrapper.vm.$nextTick()
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)))
+        await wrapper.vm.$nextTick()
+      })
+
+      afterEach(() => jest.useRealTimers())
+
+      const settle = async (ms) => {
+        jest.advanceTimersByTime(ms)
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+      }
+
+      it('does not open before there is something to show', () => {
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.$refs.contextMenu.menu).toBeFalsy()
+      })
+
+      it('opens with the spinner after the short wait', async () => {
+        await settle(300)
+
+        expect(wrapper.vm.$refs.contextMenu.menu).toBeTruthy()
+      })
+
+      // The list of the word that was left was still "visible" when the next one opened: the popup
+      // was made around nothing, an arrow alone, and slid over to the new word.
+      it('is made around a list that is drawn, also when moving into the next word', async () => {
+        await settle(300)
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 8)))
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.vm.query).toBe('bbb')
+        const { menu } = wrapper.vm.$refs.contextMenu
+        expect(menu).toBeTruthy()
+        // The list in it shows the spinner: not hidden, not empty.
+        const list = menu.props.content
+        expect(list.style.display).not.toBe('none')
+        expect(list.querySelector('.suggestion-list__loading')).not.toBeNull()
+      })
+    })
+
+    describe('keeping a typed hashtag or mention as text', () => {
+      let view
+
+      const pressKey = (keyCode, key) => {
+        const event = new KeyboardEvent('keydown', {
+          keyCode,
+          key,
+          bubbles: true,
+          cancelable: true,
+        })
+        view.dom.dispatchEvent(event)
+        return event
+      }
+      const text = () => view.state.doc.textBetween(0, view.state.doc.content.size, ' ', '\0')
+      const hashtags = () => {
+        const found = []
+        view.state.doc.descendants((node) => {
+          if (node.type.name === 'hashtag') found.push(node.attrs.id)
+        })
+        return found
+      }
+
+      beforeEach(async () => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        propsData.mentionSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+      })
+
+      const type = async (typed) => {
+        view.dispatch(view.state.tr.insertText(typed))
+        await flushPromises()
+      }
+
+      it('lets a space through behind "#1", which is no hashtag', async () => {
+        await type('#1')
+        const event = pressKey(32, ' ')
+
+        expect(event.defaultPrevented).toBe(false)
+      })
+
+      it('lets a space through behind a mention that nobody matches', async () => {
+        await type('@xyz')
+        const event = pressKey(32, ' ')
+
+        expect(event.defaultPrevented).toBe(false)
+      })
+
+      describe('a hashtag that can never be chosen', () => {
+        it('opens no list for "#1"', async () => {
+          await type('#1')
+
+          expect(wrapper.vm.suggestionType).toBe('')
+        })
+
+        it('closes the list that "#" opened as soon as a digit follows', async () => {
+          await type('#')
+          expect(wrapper.vm.suggestionType).toBe('hashtag')
+          await type('1')
+
+          expect(wrapper.vm.suggestionType).toBe('')
+        })
+
+        it('marks the word, so the suggestion colour is taken off it', async () => {
+          view.dom.dispatchEvent(new Event('focus'))
+          await type('#1')
+          await flushPromises()
+
+          expect(view.dom.querySelector('.suggestion-dismissed')).not.toBeNull()
+          expect(view.dom.querySelector('.unfinished-suggestion')).toBeNull()
+        })
+
+        it('opens the list when a letter makes it a hashtag that can be chosen: "#1a"', async () => {
+          await type('#1')
+          await type('a')
+
+          expect(wrapper.vm.suggestionType).toBe('hashtag')
+          expect(wrapper.vm.query).toBe('1a')
+        })
+      })
+
+      it('still turns "#az" into a hashtag with Space', async () => {
+        await type('#az')
+        pressKey(32, ' ')
+        await flushPromises()
+
+        expect(hashtags()).toEqual(['az'])
+      })
+
+      describe('with Escape', () => {
+        beforeEach(async () => {
+          await type('#az')
+          pressKey(27, 'Escape')
+          await flushPromises()
+        })
+
+        it('closes the list and leaves the text', () => {
+          // (the list was open before: typing "#az" opened it)
+          expect(wrapper.vm.suggestionType).toBe('')
+          expect(text()).toBe('#az')
+          expect(hashtags()).toEqual([])
+        })
+
+        it('frames the word like any unfinished text, with the cursor still in it', async () => {
+          // In the editor, typing: the frame waits until the word is left. See the focus meta.
+          view.dom.dispatchEvent(new Event('focus'))
+          await flushPromises()
+
+          expect(view.dom.querySelector('.unfinished-suggestion')).not.toBeNull()
+          expect(view.dom.querySelector('.suggestion-dismissed')).not.toBeNull()
+        })
+
+        it('lets Space be a space then', () => {
+          const event = pressKey(32, ' ')
+
+          expect(event.defaultPrevented).toBe(false)
+        })
+
+        it('does not bring the list back while the word goes on', async () => {
+          view.dispatch(view.state.tr.insertText('b'))
+          await flushPromises()
+
+          expect(wrapper.vm.suggestionType).toBe('')
+        })
+
+        it('brings it back when the cursor has left the word and comes into it again', async () => {
+          view.dispatch(view.state.tr.insertText(' and more'))
+          await flushPromises()
+          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 3)))
+          await flushPromises()
+
+          expect(wrapper.vm.suggestionType).toBe('hashtag')
+        })
+      })
+
+      it('keeps the text with the foot of the list, reached by the arrow keys', async () => {
+        propsData.hashtagSuggestions = jest
+          .fn()
+          .mockResolvedValue([{ id: 'changemedia', relation: 'popular' }])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        await type('#ch')
+        // Entries: changemedia and the new hashtag "ch"; the foot is one stop more.
+        const stops = wrapper.vm.filteredItems.length
+        expect(stops).toBeGreaterThan(0)
+        for (let i = 0; i < stops; i += 1) pressKey(40, 'ArrowDown')
+        expect(wrapper.vm.navigatedItemIndex).toBe(stops)
+        pressKey(13, 'Enter')
+        await flushPromises()
+
+        expect(wrapper.vm.suggestionType).toBe('')
+        expect(text()).toBe('#ch')
+        expect(hashtags()).toEqual([])
+      })
+    })
+
+    describe('Backspace right behind a chosen hashtag or mention', () => {
+      let view
+
+      const pressBackspace = () => {
+        const event = new KeyboardEvent('keydown', {
+          keyCode: 8,
+          key: 'Backspace',
+          bubbles: true,
+          cancelable: true,
+        })
+        view.dom.dispatchEvent(event)
+        return event
+      }
+      const nodes = () => {
+        const found = []
+        view.state.doc.descendants((node) => {
+          if (['hashtag', 'mention'].includes(node.type.name)) found.push(node.type.name)
+        })
+        return found
+      }
+      const text = () => view.state.doc.textBetween(0, view.state.doc.content.size, ' ', '\0')
+
+      const putNodeIn = async (typeName, attrs) => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        propsData.mentionSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        const { schema } = view.state
+        const paragraph = schema.nodes.paragraph.create(null, [
+          schema.text('Hi '),
+          schema.nodes[typeName].create(attrs, schema.text('x')),
+        ])
+        view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, paragraph))
+        // The cursor right behind the node.
+        const behind = 1 + paragraph.child(0).nodeSize + paragraph.child(1).nodeSize
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, behind)))
+        await flushPromises()
+      }
+
+      it('turns a hashtag into its text, ready to be edited', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        const event = pressBackspace()
+        await flushPromises()
+
+        expect(event.defaultPrevented).toBe(true)
+        expect(nodes()).toEqual([])
+        expect(text()).toBe('Hi #hallo')
+        expect(view.state.selection.from).toBe(view.state.doc.content.size - 1)
+      })
+
+      it('turns a mention into its text', async () => {
+        await putNodeIn('mention', { id: 'u1', label: 'jenny-rostock' })
+        pressBackspace()
+        await flushPromises()
+
+        expect(nodes()).toEqual([])
+        expect(text()).toBe('Hi @jenny-rostock')
+      })
+
+      it('opens the list for the text, to choose it again', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        pressBackspace()
+        await flushPromises()
+
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.query).toBe('hallo')
+      })
+
+      // How it goes for the user: the hashtag is chosen with Space, the space behind it is deleted,
+      // Backspace turns it back. The plugin sees the same text a little shifted and hands over the
+      // range of the document as it was, reaching beyond the end of the new one.
+      it('opens the list also after the hashtag was chosen with Space and its space deleted', async () => {
+        propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])
+        wrapper = Wrapper()
+        await flushPromises()
+        view = wrapper.vm.editor.view
+        view.dispatch(view.state.tr.insertText('#hallo'))
+        await flushPromises()
+        view.dom.dispatchEvent(
+          new KeyboardEvent('keydown', { keyCode: 32, key: ' ', bubbles: true, cancelable: true }),
+        )
+        await flushPromises()
+        view.dispatch(
+          view.state.tr.delete(view.state.selection.from - 1, view.state.selection.from),
+        )
+        await flushPromises()
+        pressBackspace()
+        await flushPromises()
+
+        expect(nodes()).toEqual([])
+        expect(wrapper.vm.suggestionType).toBe('hashtag')
+        expect(wrapper.vm.query).toBe('hallo')
+      })
+
+      it('deletes a character with the next Backspace, as usual', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        pressBackspace()
+        await flushPromises()
+        // jsdom does not delete on its own; what counts is that this one is not taken.
+        const event = pressBackspace()
+
+        expect(event.defaultPrevented).toBe(false)
+      })
+    })
+
     describe('finishing a hashtag that has a space behind it already', () => {
       it('leaves one space between the hashtags, not two', async () => {
         propsData.hashtagSuggestions = jest.fn().mockResolvedValue([])

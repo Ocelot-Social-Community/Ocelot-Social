@@ -890,9 +890,18 @@
     "invalidLink": "Questo non è un link valido. Inserisci un indirizzo web, un indirizzo e-mail o un altro link.",
     "legend": {
       "bold": "Grassetto",
+      "editHashtagOrMention": "Modifica hashtag o menzione",
       "heading3": "Titolo 3",
       "heading4": "Titolo 4",
       "italic": "Corsivo",
+      "keepTypedText": "Lascia il testo digitato come testo",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Spazio"
+      },
       "legendTitle": "Scorciatoie da tastiera e codice markdown",
       "link": "Link",
       "orderedList": "Elenco ordinato",
@@ -913,6 +922,9 @@
       }
     },
     "placeholder": "Lascia i tuoi pensieri ispiranti …",
+    "suggestions": {
+      "keepAsText": "Lascia come testo (Esc)"
+    },
     "unfinished": {
       "hashtag": "Nessun hashtag è selezionato: così l’hashtag non viene collegato. Scegli l’hashtag dalla lista.",
       "mention": "Nessun utente è selezionato: così non viene avvisato nessuno. Scegli il nome dalla lista."

@@ -890,9 +890,18 @@
     "invalidLink": "Isto não é um link válido. Introduza um endereço web, um endereço de e-mail ou outro link.",
     "legend": {
       "bold": "Negrito",
+      "editHashtagOrMention": "Editar hashtag ou menção",
       "heading3": "Título 3",
       "heading4": "Título 4",
       "italic": "Itálico",
+      "keepTypedText": "Manter o texto digitado como texto",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Espaço"
+      },
       "legendTitle": "Atalhos de teclado e código markdown",
       "link": "Link",
       "orderedList": "Lista ordenada",
@@ -913,6 +922,9 @@
       }
     },
     "placeholder": " Escreva algo inspirador…",
+    "suggestions": {
+      "keepAsText": "Manter como texto (Esc)"
+    },
     "unfinished": {
       "hashtag": "Nenhuma hashtag foi escolhida: assim a hashtag não é vinculada. Escolha-a na lista.",
       "mention": "Nenhum usuário foi escolhido: assim ninguém é notificado. Escolha o nome na lista."

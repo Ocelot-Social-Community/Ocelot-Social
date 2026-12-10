@@ -890,9 +890,18 @@
     "invalidLink": "Dit is geen geldige link. Voer een webadres, een e-mailadres of een andere link in.",
     "legend": {
       "bold": "Vet",
+      "editHashtagOrMention": "Hashtag of vermelding bewerken",
       "heading3": "Kop 3",
       "heading4": "Kop 4",
       "italic": "Cursief",
+      "keepTypedText": "Getypte tekst als tekst laten staan",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Spatie"
+      },
       "legendTitle": "Sneltoetsen en markdown-code",
       "link": "Link",
       "orderedList": "Genummerde lijst",
@@ -913,6 +922,9 @@
       }
     },
     "placeholder": "Laat je inspirerende gedachten achter …",
+    "suggestions": {
+      "keepAsText": "Als tekst laten staan (Esc)"
+    },
     "unfinished": {
       "hashtag": "Er is geen hashtag gekozen: zo wordt de hashtag niet gekoppeld. Kies de hashtag uit de lijst.",
       "mention": "Er is geen gebruiker gekozen: zo wordt niemand op de hoogte gebracht. Kies de naam uit de lijst."

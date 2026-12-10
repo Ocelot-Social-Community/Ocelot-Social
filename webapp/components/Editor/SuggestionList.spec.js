@@ -17,6 +17,7 @@ describe('SuggestionList.vue', () => {
         query: '',
         navigatedItemIndex: 0,
         selectItem: jest.fn(),
+        dismiss: jest.fn(),
         ...propsData,
       },
       mocks: { $t: (key) => key },
@@ -26,7 +27,112 @@ describe('SuggestionList.vue', () => {
       },
     })
 
+  const entries = (wrapper) => wrapper.find('.suggestion-list__entries').element
   const rows = (wrapper) => wrapper.findAll('li').wrappers.map((li) => li.text())
+
+  describe('the foot that keeps the typed text as text', () => {
+    const foot = (wrapper) => wrapper.find('[data-test="suggestion-keep-as-text"]')
+
+    it.each(['mention', 'hashtag'])('is there below the entries for %s', (suggestionType) => {
+      const wrapper = Wrapper({ suggestionType, filteredItems: [peter, jenny] })
+      expect(foot(wrapper).text()).toBe('editor.suggestions.keepAsText')
+      // Outside of the scrolling entries: it stays in view however long the list is.
+      expect(
+        wrapper.find('.suggestion-list__entries').element.contains(foot(wrapper).element),
+      ).toBe(false)
+    })
+
+    it('keeps the text when it is clicked', async () => {
+      const dismiss = jest.fn()
+      const wrapper = Wrapper({ filteredItems: [peter], dismiss })
+      await foot(wrapper).trigger('click')
+      expect(dismiss).toHaveBeenCalledTimes(1)
+    })
+
+    it('is highlighted one past the last entry, and not at the start', async () => {
+      const wrapper = Wrapper({ filteredItems: [peter, jenny], navigatedItemIndex: 0 })
+      expect(foot(wrapper).classes()).not.toContain('is-selected')
+      await wrapper.setProps({ navigatedItemIndex: 2 })
+      expect(foot(wrapper).classes()).toContain('is-selected')
+      expect(wrapper.find('.suggestion-list__entries .is-selected').exists()).toBe(false)
+    })
+
+    it('is not highlighted when there are no entries', () => {
+      const wrapper = Wrapper({ query: 'xyz', filteredItems: [] })
+      expect(foot(wrapper).classes()).not.toContain('is-selected')
+    })
+  })
+
+  describe('while the first entries are on their way', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it.each(['mention', 'hashtag'])('shows nothing at first for %s', async (suggestionType) => {
+      const wrapper = Wrapper({ suggestionType, query: 'pe', loading: true })
+      expect(wrapper.find('.suggestion-list__loading').exists()).toBe(false)
+      expect(wrapper.vm.showSuggestions).toBe(false)
+    })
+
+    it.each(['mention', 'hashtag'])('shows a spinner after a short wait for %s', async (type) => {
+      const wrapper = Wrapper({ suggestionType: type, query: 'pe', loading: true })
+      jest.advanceTimersByTime(300)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.suggestion-list__loading').exists()).toBe(true)
+      expect(wrapper.find('.suggestion-list__loading').text()).toBe('client-only.loading')
+      expect(wrapper.vm.showSuggestions).toBe(true)
+    })
+
+    it('tells the editor when the list has something to show', async () => {
+      const wrapper = Wrapper({ query: 'pe', loading: true })
+      jest.advanceTimersByTime(300)
+      await wrapper.vm.$nextTick()
+      await wrapper.vm.$nextTick()
+
+      const told = wrapper.emitted().visibility
+      expect(told[told.length - 1]).toEqual([true])
+    })
+
+    it.each([
+      ['mention', '16rem'],
+      ['hashtag', '11rem'],
+    ])('gives the waiting box a starting width for %s', async (type, width) => {
+      const wrapper = Wrapper({ suggestionType: type, query: 'pe', loading: true })
+      jest.advanceTimersByTime(300)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.element.style.minWidth).toBe(width)
+    })
+
+    it('gives it the width the entries had last time', async () => {
+      const wrapper = Wrapper({ query: 'pe', filteredItems: [peter] })
+      Object.defineProperty(wrapper.element, 'offsetWidth', { value: 321, configurable: true })
+      await wrapper.setProps({ query: 'pet' })
+      await wrapper.setProps({ filteredItems: [], loading: true })
+      jest.advanceTimersByTime(300)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.element.style.minWidth).toBe('321px')
+    })
+
+    it('shows no spinner when the answer was quick', async () => {
+      const wrapper = Wrapper({ query: 'pe', loading: true })
+      jest.advanceTimersByTime(100)
+      await wrapper.setProps({ loading: false, filteredItems: [peter] })
+      jest.advanceTimersByTime(300)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.suggestion-list__loading').exists()).toBe(false)
+    })
+
+    it('keeps the entries that fit and shows no spinner while more are loaded', async () => {
+      const wrapper = Wrapper({ query: 'pe', loading: true, filteredItems: [peter] })
+      jest.advanceTimersByTime(300)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.suggestion-list__loading').exists()).toBe(false)
+    })
+  })
 
   describe('mentions', () => {
     it('puts a heading before the first user of each relation', () => {
@@ -63,7 +169,7 @@ describe('SuggestionList.vue', () => {
     describe('scrolling', () => {
       // jsdom has no layout: the rows get the geometry the scrolling is computed from.
       const layout = (wrapper, { height, rowHeight }) => {
-        Object.defineProperty(wrapper.element, 'clientHeight', { value: height })
+        Object.defineProperty(entries(wrapper), 'clientHeight', { value: height })
         wrapper.findAll('li').wrappers.forEach((li, position) => {
           Object.defineProperty(li.element, 'offsetTop', { value: position * rowHeight })
           Object.defineProperty(li.element, 'offsetHeight', { value: rowHeight })
@@ -79,17 +185,17 @@ describe('SuggestionList.vue', () => {
         // bob ends at 250: 250 + 56 - 200.
         await wrapper.setProps({ navigatedItemIndex: 2 })
         await wrapper.vm.$nextTick()
-        expect(wrapper.element.scrollTop).toBe(106)
+        expect(entries(wrapper).scrollTop).toBe(106)
 
         // jenny starts at 150, inside the top fade (106 + 56): 150 - 56.
         await wrapper.setProps({ navigatedItemIndex: 1 })
         await wrapper.vm.$nextTick()
-        expect(wrapper.element.scrollTop).toBe(94)
+        expect(entries(wrapper).scrollTop).toBe(94)
 
         // The first entry scrolls all the way up, heading included.
         await wrapper.setProps({ navigatedItemIndex: 0 })
         await wrapper.vm.$nextTick()
-        expect(wrapper.element.scrollTop).toBe(0)
+        expect(entries(wrapper).scrollTop).toBe(0)
       })
     })
 
@@ -98,15 +204,15 @@ describe('SuggestionList.vue', () => {
       const mask = (top, bottom) =>
         `linear-gradient(to bottom, transparent, black ${top}, black calc(100% - ${bottom}), transparent)`
       const scrollTo = async (wrapper, scrollTop) => {
-        wrapper.element.scrollTop = scrollTop
-        await wrapper.trigger('scroll')
+        entries(wrapper).scrollTop = scrollTop
+        await wrapper.find('.suggestion-list__entries').trigger('scroll')
       }
       let wrapper
 
       beforeEach(() => {
         wrapper = Wrapper({ filteredItems: [peter, jenny, bob] })
-        Object.defineProperty(wrapper.element, 'clientHeight', { value: 100 })
-        Object.defineProperty(wrapper.element, 'scrollHeight', { value: 250 })
+        Object.defineProperty(entries(wrapper), 'clientHeight', { value: 100 })
+        Object.defineProperty(entries(wrapper), 'scrollHeight', { value: 250 })
       })
 
       it('fades the bottom at the top of the list', async () => {
