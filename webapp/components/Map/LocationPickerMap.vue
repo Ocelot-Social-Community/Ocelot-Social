@@ -1,6 +1,6 @@
 <template>
   <div class="location-picker-map" :style="{ height }">
-    <client-only v-if="!isEmpty($env.MAPBOX_TOKEN)">
+    <client-only v-if="!isEmpty($env.MAPBOX_TOKEN) && !mapboxBlocked">
       <os-location-map
         :mapbox-gl="mapboxgl"
         :access-token="$env.MAPBOX_TOKEN"
@@ -21,6 +21,13 @@
         @view-on-map="onViewOnMap"
       />
     </client-only>
+    <empty
+      v-else-if="mapboxBlocked"
+      class="location-picker-map__blocked"
+      icon="alert"
+      :message="mapboxBlockedMessage"
+      margin="small"
+    />
     <empty v-else icon="alert" :message="$t('map.alertMessage')" margin="small" />
   </div>
 </template>
@@ -30,6 +37,7 @@ import { isEmpty } from 'lodash'
 import mapboxgl from 'mapbox-gl'
 import { OsLocationMap } from '@ocelot-social/ui/ocelot'
 import Empty from '~/components/Empty/Empty'
+import mapboxBlocked from '~/mixins/mapboxBlocked'
 import { queryLocations } from '~/graphql/location'
 import { isDarkTheme, onThemeChange } from '~/utils/theme'
 import { MAP_STYLES, defaultMapStyleUrl, mapStyleLabel } from '~/constants/mapStyles'
@@ -57,6 +65,7 @@ function formatCoordinates(lat, lng) {
 export default {
   name: 'LocationPickerMap',
   components: { OsLocationMap, Empty },
+  mixins: [mapboxBlocked],
   props: {
     // Either a plain string (not yet geocoded) or an object as produced by
     // LocationSelect / this component: { label, value, id, lat, lng }.
@@ -278,4 +287,18 @@ export default {
    stack in the top-right corner instead of splitting across both sides, so
    whatever height is chosen needs to stay tall enough that stack doesn't
    crowd out the visible map/pin area. */
+
+/* The notice that stands in for the map when the browser blocks Mapbox: centred in the map's field,
+   with a line length that stays readable. */
+.location-picker-map__blocked {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.location-picker-map__blocked .hc-empty-message {
+  display: inline-block;
+  max-width: 28em;
+}
 </style>

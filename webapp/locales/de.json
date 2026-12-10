@@ -1324,6 +1324,7 @@
   },
   "map": {
     "alertMessage": "Es kann nicht auf die Karte zugegriffen werden: Der Mapbox-Token ist auf dem Server nicht gesetzt!",
+    "blockedMessage": "Die Karte kann nicht geladen werden. Vermutlich blockiert dein Browser oder ein Skript-Blocker (z. B. NoScript) {domain}. Bitte erlaube es und lade die Seite neu. Prüfe außerdem deine Internetverbindung.",
     "createEvent": {
       "pickLocation": "Hier eine neue Veranstaltung anlegen",
       "resolvingLocation": "Adresse wird ermittelt …"

@@ -2031,6 +2031,78 @@ describe('map', () => {
         expect(addSpy).not.toHaveBeenCalled()
       })
 
+      it('detaches the resize handler of the removed map when the Mapbox notice replaces it', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        const registered = wrapper.vm.geocoderCollapseHandler
+        const removeSpy = jest.spyOn(window, 'removeEventListener')
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(registered).toEqual(expect.any(Function))
+        expect(removeSpy).toHaveBeenCalledWith('resize', registered)
+        expect(wrapper.vm.geocoderCollapseHandler).toBeNull()
+        removeSpy.mockRestore()
+      })
+
+      it('lets the style switcher come off the map that Mapbox hands in after the Mapbox notice replaced it', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        const styleSwitcher = mapAddControlMock.mock.calls
+          .map((call) => call[0])
+          .find(
+            (control) => control.onAdd && control.onAdd().className.includes('map-style-switcher'),
+          )
+        styleSwitcher.onAdd()
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(wrapper.vm.map).toBeNull()
+
+        const removeEventListener = jest.fn()
+        const removedMap = { getContainer: () => ({ removeEventListener }) }
+        expect(() => styleSwitcher.onRemove(removedMap)).not.toThrow()
+        expect(removeEventListener).toHaveBeenCalledWith('click', expect.any(Function))
+      })
+
+      it('still navigates when the Mapbox notice replaces the map during the location lookup', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        let resolveQuery
+        mocks.$apollo.query.mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveQuery = resolve
+          }),
+        )
+        const pending = wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
+
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(wrapper.vm.map).toBeNull()
+
+        resolveQuery({ data: { queryLocations: [] } })
+        await expect(pending).resolves.toBeUndefined()
+        expect(mocks.$router.push).toHaveBeenCalledWith(
+          expect.objectContaining({ path: '/post/create/event' }),
+        )
+      })
+
+      describe('when the Mapbox check fails after the map is up', () => {
+        beforeEach(async () => {
+          wrapper.vm.onMapLoad({ map: mapMock })
+          wrapper.vm.markers.isSourceAndLayerAdded = true
+          await wrapper.setData({ mapboxBlocked: true })
+        })
+
+        it('lets go of the removed map and its marker state', () => {
+          expect(wrapper.vm.map).toBeNull()
+          expect(wrapper.vm.markers.isSourceAndLayerAdded).toBe(false)
+          expect(wrapper.vm.markers.isGeoJSON).toBe(false)
+        })
+
+        it('keeps a late apollo result from touching the map, but still takes the data', () => {
+          const refreshSpy = jest.spyOn(wrapper.vm, 'refreshMarkersData')
+          const addSpy = jest.spyOn(wrapper.vm, 'addMarkersOnCheckPrepared')
+          const updateFn = wrapper.vm.$options.apollo.mapData.update.bind(wrapper.vm)
+          expect(() => updateFn({ User: otherUsers, Group: groups, Post: posts })).not.toThrow()
+          expect(refreshSpy).not.toHaveBeenCalled()
+          expect(addSpy).not.toHaveBeenCalled()
+          expect(wrapper.vm.users).toBe(otherUsers)
+        })
+      })
+
       it('rebuilds the source/layer instead of crashing when refreshMarkersData runs mid-style-switch', async () => {
         // mapbox-gl clears every source/layer synchronously on setStyle(), before
         // the new style's own 'style.load' has rebuilt them — isSourceAndLayerAdded

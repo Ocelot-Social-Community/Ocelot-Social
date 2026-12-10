@@ -1324,6 +1324,7 @@
   },
   "map": {
     "alertMessage": "No se puede acceder al mapa: ¡El token de Mapbox no está configurado en el servidor!",
+    "blockedMessage": "No se puede cargar el mapa. Probablemente tu navegador o un bloqueador de scripts (p. ej. NoScript) esté bloqueando {domain}. Permítelo y vuelve a cargar la página. Comprueba también tu conexión a internet.",
     "createEvent": {
       "pickLocation": "Crear un evento nuevo aquí",
       "resolvingLocation": "Buscando la dirección…"

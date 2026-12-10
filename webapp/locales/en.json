@@ -1324,6 +1324,7 @@
   },
   "map": {
     "alertMessage": "The map cannot be accessed: The Mapbox token is not set on the server!",
+    "blockedMessage": "The map cannot be loaded. Your browser or a script blocker (e.g. NoScript) is probably blocking {domain}. Please allow it and reload the page. Also check your internet connection.",
     "createEvent": {
       "pickLocation": "Place a new event here",
       "resolvingLocation": "Looking up the address…"
