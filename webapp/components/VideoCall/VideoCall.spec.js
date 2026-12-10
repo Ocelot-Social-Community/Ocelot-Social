@@ -5756,6 +5756,49 @@ describe('VideoCall', () => {
     })
   })
 
+  describe('leaving the page (#10478)', () => {
+    it('keeps LiveKit from leaving the room on beforeunload, before the leave dialog is answered', async () => {
+      const { wrapper } = factory({ show: false, groupId: 'g1', groupSlug: 'yoga' })
+      wrapper.vm.$apollo = {
+        mutate: jest.fn().mockResolvedValue({
+          data: { joinGroupVideoCall: { url: 'ws://lk', token: 'tok' } },
+        }),
+      }
+      await wrapper.vm.connect()
+      expect(wrapper.vm.room.opts).toMatchObject({ disconnectOnPageLeave: false })
+    })
+
+    // Called directly rather than through a pagehide on the window: other tests leave call windows
+    // with stand-in rooms mounted, and they would all answer it.
+    it('leaves the room once the page is really gone', () => {
+      const { wrapper } = factory({ show: false })
+      const room = { disconnect: jest.fn().mockResolvedValue() }
+      wrapper.setData({ room })
+      wrapper.vm.onPageHide()
+      expect(room.disconnect).toHaveBeenCalledTimes(1)
+    })
+
+    it('has nothing to leave without a room', () => {
+      const { wrapper } = factory({ show: false })
+      expect(() => wrapper.vm.onPageHide()).not.toThrow()
+    })
+
+    it('listens for pagehide while the call window is there, and no longer', () => {
+      const add = jest.spyOn(window, 'addEventListener')
+      const remove = jest.spyOn(window, 'removeEventListener')
+      try {
+        const { wrapper } = factory({ show: false })
+        expect(add).toHaveBeenCalledWith('pagehide', wrapper.vm.onPageHide)
+        jest.spyOn(wrapper.vm, 'cleanup').mockResolvedValue()
+        wrapper.destroy()
+        expect(remove).toHaveBeenCalledWith('pagehide', wrapper.vm.onPageHide)
+      } finally {
+        add.mockRestore()
+        remove.mockRestore()
+      }
+    })
+  })
+
   describe('computed edge cases', () => {
     it('activeChatTab matches the active group chat', () => {
       const { wrapper } = factory({
