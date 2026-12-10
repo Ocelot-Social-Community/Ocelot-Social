@@ -11,12 +11,11 @@
       }"
     >
       <header class="header">
-        <avatar-image :profile="group" class="header__avatar" />
-        <div class="header__text">
-          <h2 class="title hyphenate-text">{{ group.name }}</h2>
+        <div class="header__meta">
+          <avatar-image :profile="group" class="header__avatar" />
           <div class="slug-location">
             <!-- group slug -->
-            <div>
+            <div class="slug-item">
               <p class="ds-text ds-text-soft">
                 {{ `&${group.slug}` }}
               </p>
@@ -30,6 +29,7 @@
             </div>
           </div>
         </div>
+        <h2 class="title hyphenate-text">{{ group.name }}</h2>
       </header>
       <!-- TODO: replace editor content with tiptap render view -->
       <!-- eslint-disable-next-line vue/no-v-html -->
@@ -165,15 +165,31 @@ export default {
 .group-teaser,
 .group-teaser:hover,
 .group-teaser:active {
+  --group-teaser-avatar-size: 64px;
+
   position: relative;
   display: block;
+  box-sizing: border-box;
   height: 100%;
+  /* Room for the third of the avatar that stands out above the card, so it does not reach into
+     the row above in a list. */
+  padding-top: calc(var(--group-teaser-avatar-size) / 3);
   color: var(--text-color-base);
 
   > .ribbon {
     position: absolute;
     top: 50%;
     right: -7px;
+  }
+}
+
+/* The list's gap between cards is a percentage of its width, so on a phone it is only a few
+   pixels: the avatar would touch the card above. */
+@media (--vp-mobile) {
+  .group-teaser,
+  .group-teaser:hover,
+  .group-teaser:active {
+    padding-top: calc(var(--group-teaser-avatar-size) / 3 + var(--space-small));
   }
 }
 
@@ -189,30 +205,74 @@ export default {
   height: 100%;
 
   > .header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-small);
     margin-bottom: var(--space-small);
 
-    > .header__avatar {
-      flex-shrink: 0;
-    }
+    /* The avatar stands a third out of the card's top edge, as on the group page (the card's
+       padding is 1.5rem); slug and location sit at the right, level with its lower edge, and the
+       title gets the card's full width below. */
+    > .header__meta {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-small);
+      margin-top: calc(-1.5rem - var(--group-teaser-avatar-size) / 3);
 
-    > .header__text {
-      /* lets long names wrap (hyphenate-text) instead of pushing the card wider */
-      min-width: 0;
-
-      > .title {
-        font-size: 32px;
+      > .header__avatar {
+        flex-shrink: 0;
+        width: var(--group-teaser-avatar-size);
+        height: var(--group-teaser-avatar-size);
       }
 
+      /* One line, always: a second one would grow upwards, out of the card. A long slug ends in
+         an ellipsis; the location stays whole. */
       > .slug-location {
         display: flex;
+        justify-content: flex-end;
+        min-width: 0;
+
+        > .slug-item {
+          min-width: 0;
+
+          > p {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
 
         > .location-item {
+          flex-shrink: 0;
           margin-left: var(--space-small);
         }
       }
+    }
+
+    /* Next to the avatar there is no room for a long slug on a phone: it would wrap upwards out
+       of the card. The location stays; the slug is in the card's link anyway. */
+    @media (--vp-mobile) {
+      > .header__meta > .slug-location {
+        > .slug-item {
+          display: none;
+        }
+
+        /* on its own, a long place name may shrink and end in an ellipsis as well */
+        > .location-item {
+          flex-shrink: 1;
+          min-width: 0;
+          margin-left: 0;
+
+          > p {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+      }
+    }
+
+    > .title {
+      margin-top: calc(var(--space-x-small) * 1.5);
+      font-size: 32px;
     }
   }
 
