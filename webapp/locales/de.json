@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Verwerfen",
       "message": "Du hast Änderungen vorgenommen, die noch nicht gespeichert wurden. Wenn du jetzt fortfährst, gehen sie verloren.",
+      "reloadPending": "Das neue Erscheinungsbild wird übernommen, sobald du keine ungespeicherten Änderungen mehr hast.",
       "stay": "Bleiben",
       "title": "Ungespeicherte Änderungen"
     }

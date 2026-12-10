@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Verwerpen",
       "message": "Je hebt wijzigingen aangebracht die nog niet zijn opgeslagen. Als je nu doorgaat, gaan ze verloren.",
+      "reloadPending": "Het nieuwe uiterlijk wordt toegepast zodra je geen niet-opgeslagen wijzigingen meer hebt.",
       "stay": "Blijven",
       "title": "Niet-opgeslagen wijzigingen"
     }

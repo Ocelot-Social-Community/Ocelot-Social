@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom'
+import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { reloadBlockers } from '~/utils/reloadGuard'
 import { mount } from '@vue/test-utils'
 import { defineBranding, setBranding } from '@ocelot-social/branding'
 import ContributionForm from './ContributionForm.vue'
@@ -1146,40 +1148,56 @@ describe('ContributionForm.vue', () => {
       })
     })
 
-    describe('onBeforeUnload (native browser tab-close/reload prompt)', () => {
-      it('registers the listener on mount and unregisters it via its own beforeDestroy hook', () => {
-        const addSpy = jest.spyOn(window, 'addEventListener')
-        const removeSpy = jest.spyOn(window, 'removeEventListener')
-        wrapper = Wrapper()
+    // blockReloadWhileUnsaved: unsaved changes hold back a reload and have the browser ask
+    // before the tab is left (utils/reloadGuard.js).
+    describe('as a blocker of reloads', () => {
+      // A store of its own: the forms the other tests leave mounted (and changed) block on the
+      // shared one.
+      const Wrapper = () =>
+        mount(ContributionForm, {
+          mocks,
+          localVue,
+          store: new Vuex.Store({ getters, actions: { 'categories/init': jest.fn() } }),
+          propsData,
+          stubs,
+        })
 
-        expect(addSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-
-        // Not wrapper.destroy(): tiptap's own EditorContent#beforeDestroy
-        // throws when torn down outside a full page unmount (see this
-        // file's other mounts, none of which call .destroy() either) —
-        // call the hook directly instead of triggering a real destroy
-        // cascade.
-        wrapper.vm.$options.beforeDestroy[0].call(wrapper.vm)
-
-        expect(removeSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-        addSpy.mockRestore()
-        removeSpy.mockRestore()
+      // Not wrapper.destroy(): tiptap's own EditorContent#beforeDestroy
+      // throws when torn down outside a full page unmount (see this
+      // file's other mounts, none of which call .destroy() either) —
+      // call the mixin's hook directly instead of a real destroy cascade.
+      afterEach(() => {
+        blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
       })
 
-      it('does nothing when there are no unsaved changes', () => {
+      it('does not block while nothing is changed', () => {
         wrapper = Wrapper()
-        const event = { preventDefault: jest.fn() }
-        wrapper.vm.onBeforeUnload(event)
-        expect(event.preventDefault).not.toHaveBeenCalled()
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([])
       })
 
-      it('prevents the default and sets returnValue when there are unsaved changes', () => {
+      it('blocks once something is changed', () => {
         wrapper = Wrapper()
         wrapper.vm.updateFormField('title', 'A new title')
-        const event = { preventDefault: jest.fn() }
-        wrapper.vm.onBeforeUnload(event)
-        expect(event.preventDefault).toHaveBeenCalled()
-        expect(event.returnValue).toBe('')
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([UNSAVED_CHANGES])
+      })
+
+      // Saving navigates to the post: the reload belongs there, not on the form's page.
+      it('holds on after saving, though nothing is unsaved any more', async () => {
+        wrapper = Wrapper()
+        wrapper.find('.ds-input').setValue(postTitle)
+        await wrapper.vm.updateEditorContent(postContent)
+        await wrapper.find('form').trigger('submit')
+        await mocks.$apollo.mutate
+
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([UNSAVED_CHANGES])
+      })
+
+      it('stops blocking when the form goes', () => {
+        wrapper = Wrapper()
+        wrapper.vm.updateFormField('title', 'A new title')
+        blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([])
       })
     })
   })

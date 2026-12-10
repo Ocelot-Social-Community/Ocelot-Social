@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Descartar",
       "message": "Has realizado cambios que aún no se han guardado. Si continúas ahora, se perderán.",
+      "reloadPending": "El nuevo aspecto se aplicará en cuanto no te queden cambios sin guardar.",
       "stay": "Quedarse",
       "title": "Cambios sin guardar"
     }

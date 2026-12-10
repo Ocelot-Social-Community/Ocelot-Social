@@ -1,4 +1,6 @@
 import Vuex from 'vuex'
+import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { CALL_BLOCKER, registerReloadBlocker } from '~/utils/reloadGuard'
 import { shallowMount } from '@vue/test-utils'
 import Default from './default.vue'
 
@@ -422,6 +424,44 @@ describe('default.vue', () => {
       expect(toolbar({ callChatTab: 'group' })).toBe(false)
       expect(toolbar({ participantsInWindow: true })).toBe(false)
       expect(toolbar({ showCallChatTabs: false })).toBe(false)
+    })
+  })
+
+  // #10354: a branding switch that waits for unsaved changes says so, once.
+  describe('a reload waiting for unsaved changes', () => {
+    const blocker = (store, name) => registerReloadBlocker(store, name, { isBlocking: () => true })
+    const waits = (store) => Default.computed.reloadWaitsForUnsavedChanges.call({ $store: store })
+    const fakeStore = (pending) => ({ getters: { 'reload/pending': pending } })
+
+    it('is not while no reload is pending', () => {
+      const store = fakeStore(false)
+      blocker(store, UNSAVED_CHANGES)
+      expect(waits(store)).toBe(false)
+    })
+
+    // The call tells its participants itself (VideoCall.vue).
+    it('is not while only the call holds it back', () => {
+      const store = fakeStore(true)
+      blocker(store, CALL_BLOCKER)
+      expect(waits(store)).toBe(false)
+    })
+
+    it('is while a form holds it back, with or without a call', () => {
+      const store = fakeStore(true)
+      blocker(store, CALL_BLOCKER)
+      blocker(store, UNSAVED_CHANGES)
+      expect(waits(store)).toBe(true)
+    })
+
+    it('shows a notice when it starts waiting, and none when it stops', () => {
+      const vm = { $t: (key) => key, $toast: { info: jest.fn() } }
+      const notice = Default.watch.reloadWaitsForUnsavedChanges
+
+      notice.call(vm, true)
+      notice.call(vm, false)
+
+      expect(vm.$toast.info).toHaveBeenCalledTimes(1)
+      expect(vm.$toast.info).toHaveBeenCalledWith('actions.unsavedChanges.reloadPending')
     })
   })
 })

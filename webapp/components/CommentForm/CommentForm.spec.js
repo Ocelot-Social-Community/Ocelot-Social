@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import CommentForm from './CommentForm'
+import CommentForm, { COMMENT_BLOCKER } from './CommentForm'
+import { reloadBlockers } from '~/utils/reloadGuard'
 import Vue from 'vue'
 import MutationObserver from 'mutation-observer'
 
@@ -216,6 +217,99 @@ describe('CommentForm.vue', () => {
             expect(mocks.$toast.error).toHaveBeenCalledTimes(1)
           })
         })
+      })
+    })
+  })
+
+  // #11146: typed and not sent holds back a reload, has the browser ask before the tab is left and
+  // the post page before an in-app navigation — all through the comment's reload blocker.
+  describe('unsaved changes', () => {
+    let store
+
+    const Wrapper = (props) =>
+      mount(CommentForm, {
+        mocks: {
+          ...mocks,
+          $store: store,
+          $filters: { removeHtml: (html) => html.replace(/<[^>]*>/g, '') },
+          $apollo: {
+            mutate: jest
+              .fn()
+              .mockResolvedValue({ data: { CreateComment: { contentExcerpt: 'a comment' } } }),
+          },
+        },
+        localVue,
+        propsData: props,
+      })
+
+    beforeEach(() => {
+      // A store of its own, as a blocker registers per store.
+      store = {}
+    })
+
+    describe('a new comment', () => {
+      beforeEach(() => {
+        wrapper = Wrapper({ post: { id: 'p001' } })
+      })
+
+      afterEach(() => {
+        wrapper.destroy()
+      })
+
+      it('has none while nothing is typed', () => {
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        expect(reloadBlockers(store)).toEqual([])
+      })
+
+      it('has none with nothing but empty markup', () => {
+        wrapper.vm.updateEditorContent('<p> </p>')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+      })
+
+      it('has some as soon as something is typed, and blocks as a comment', () => {
+        wrapper.vm.updateEditorContent('<p>Hello</p>')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+        expect(reloadBlockers(store)).toEqual([COMMENT_BLOCKER])
+      })
+
+      it('has none any more once the comment is sent', async () => {
+        wrapper.vm.updateEditorContent('<p>Hello</p>')
+        await wrapper.vm.handleSubmit()
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        expect(reloadBlockers(store)).toEqual([])
+      })
+
+      it('stops blocking when the form goes', () => {
+        wrapper.vm.updateEditorContent('<p>Hello</p>')
+        wrapper.destroy()
+        expect(reloadBlockers(store)).toEqual([])
+      })
+    })
+
+    describe('an edited comment', () => {
+      beforeEach(() => {
+        wrapper = Wrapper({ update: true, comment: { id: 'c001', content: '<p>Saved</p>' } })
+      })
+
+      afterEach(() => {
+        wrapper.destroy()
+      })
+
+      it('has none while it is as saved', () => {
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        expect(reloadBlockers(store)).toEqual([])
+      })
+
+      it('has some once it differs from what is saved', () => {
+        wrapper.vm.updateEditorContent('<p>Saved, then changed</p>')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+        expect(reloadBlockers(store)).toEqual([COMMENT_BLOCKER])
+      })
+
+      it('has none any more once it is changed back', () => {
+        wrapper.vm.updateEditorContent('<p>Saved, then changed</p>')
+        wrapper.vm.updateEditorContent('<p>Saved</p>')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
       })
     })
   })

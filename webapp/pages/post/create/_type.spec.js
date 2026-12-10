@@ -2,6 +2,8 @@ import Vue from 'vue'
 import { mount } from '@vue/test-utils'
 import create, { __resetSharedDraftForTests, __resetCancelReturnPathForTests } from './_type.vue'
 import Vuex from 'vuex'
+import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { reloadBlockers } from '~/utils/reloadGuard'
 
 const localVue = global.localVue
 
@@ -407,7 +409,7 @@ describe('create.vue', () => {
     // own instance, not in sharedDraft — switching type remounts
     // ContributionForm (same as the draft-content tests above), which would
     // silently reset them to "nothing changed" even though sharedDraft's
-    // actual content survived. Without sharedDraftIsDirty mirroring this
+    // actual content survived. Without sharedDraftState mirroring this
     // across the remount, "edit a field → switch type → leave" would
     // discard the draft without ever asking, since
     // confirmLeaveIfUnsavedChanges calls this exact method to decide.
@@ -418,6 +420,26 @@ describe('create.vue', () => {
 
       const second = Wrapper()
       expect(second.vm.hasUnsavedChanges()).toBe(true)
+    })
+
+    // The page blocks a reload for the draft itself (blockReloadWhileUnsaved): the fresh
+    // ContributionForm after a type switch knows nothing of what was typed before it.
+    it('holds back a reload for the draft across that remount, until it is clean again', () => {
+      // A store of its own: the pages the other tests leave mounted block on the shared one.
+      const ownStore = new Vuex.Store({ getters: { 'auth/user': () => currentUser } })
+      const mountOwn = () => mount(create, { mocks, localVue, stubs, store: ownStore })
+      const first = mountOwn()
+      first.findComponent({ name: 'ContributionForm' }).vm.$emit('has-unsaved-changes-change', true)
+      first.destroy()
+
+      const second = mountOwn()
+      expect(reloadBlockers(ownStore)).toEqual([UNSAVED_CHANGES])
+
+      second
+        .findComponent({ name: 'ContributionForm' })
+        .vm.$emit('has-unsaved-changes-change', false)
+      expect(reloadBlockers(ownStore)).toEqual([])
+      second.destroy()
     })
 
     it('resets hasUnsavedChanges once the user actually leaves the post-create flow', () => {

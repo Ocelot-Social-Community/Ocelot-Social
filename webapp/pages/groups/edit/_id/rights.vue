@@ -175,14 +175,14 @@ import { USUAL_GROUP_ROLE } from '~/constants/groups'
 import { canInGroup } from '~/utils/groupRights'
 import groupRightsEditor from '~/mixins/groupRightsEditor'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import warnBeforeUnload from '~/mixins/warnBeforeUnload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import { iconRegistry } from '~/utils/iconRegistry'
 
 // The right to edit this group's roles — whom it goes to, and whom it leaves, is asked about.
 const ROLE_MANAGE = 'group.role.manage'
 
 export default {
-  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, warnBeforeUnload],
+  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
     ConfirmModal,
     GroupRightsSimple,
@@ -313,7 +313,7 @@ export default {
     },
   },
   methods: {
-    // Asked by confirmLeaveIfUnsavedChanges and warnBeforeUnload: the rights draft (both views
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: the rights draft (both views
     // edit one) holds a change nobody saved.
     hasUnsavedChanges() {
       return this.dirty

@@ -316,6 +316,7 @@ import formValidation from '~/mixins/formValidation'
 import GroupStateCard from '~/components/Group/GroupStateCard'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import groupRights from '~/mixins/groupRights'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import { locationName, locationPayload } from '~/utils/locationPayload'
 
 // One glyph per template, falling back to the one for the visibility it derives to — so a
@@ -338,7 +339,7 @@ const GROUP_LOCATION_TYPES = 'neighborhood,locality,place,region,country'
 
 export default {
   name: 'GroupForm',
-  mixins: [GetCategories, formValidation, groupRights],
+  mixins: [GetCategories, formValidation, groupRights, blockReloadWhileUnsaved],
   components: {
     CategoriesSelect,
     GroupStateCard,
@@ -652,7 +653,8 @@ export default {
       return this.$can(`group.create_${this.formData.visibility}`) && this.canSubmitHiddenTransition
     },
     // Exposed (via $refs) for the page component's own beforeRouteLeave
-    // guard, and used below for the native beforeunload prompt. dirtyFields
+    // guard, and asked by blockReloadWhileUnsaved, which holds back a reload
+    // and has the browser ask before the tab is left. dirtyFields
     // covers every field wired through updateFormField()/$parentForm.update
     // (name, slug, visibility, about, description, actionRadius,
     // categoryIds) — locationChangedByUser covers the location field
@@ -687,21 +689,7 @@ export default {
   created() {
     this.icons = iconRegistry
   },
-  mounted() {
-    window.addEventListener('beforeunload', this.onBeforeUnload)
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
-  },
   methods: {
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
-    },
     changeVisibility(event) {
       this.updateFormField('visibility', event.target.value)
     },
@@ -844,6 +832,9 @@ export default {
             this.savedLocationName = submittedLocationName
             this.locationChangedByUser = false
           }
+          // A created group is navigated to (pages/groups/create.vue): a waiting reload happens
+          // there (blockReloadWhileUnsaved). The edit form stays open, and reloads in place.
+          if (!this.update) this.holdReloadUntilGone()
         }
       }
       this.update

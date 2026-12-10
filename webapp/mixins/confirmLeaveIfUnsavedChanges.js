@@ -1,9 +1,9 @@
 // Warns before an in-app navigation away from a page whose form has
 // unsaved changes. Only covers Vue Router navigation (clicking another
 // link/menu item) — closing the tab, reloading, or typing a new address
-// doesn't go through the router at all, and is instead covered separately
-// by each form's own native "beforeunload" listener (browsers always show
-// their own fixed dialog there, not this one).
+// doesn't go through the router at all, and is instead covered by
+// blockReloadWhileUnsaved, through the reload guard's "beforeunload"
+// listener (browsers always show their own fixed dialog there, not this one).
 //
 // beforeRouteLeave is a route-component guard: it only fires on the
 // component Vue Router actually matched to the route (a page, for Nuxt),
@@ -40,6 +40,16 @@ export default {
     },
   },
   methods: {
+    // Lets the navigation `next` belongs to go on, or holds it until the user has answered. Also
+    // for a page's own beforeRouteUpdate, where leaving it does not leave the route.
+    confirmLeave(next) {
+      if (typeof this.hasUnsavedChanges !== 'function' || !this.hasUnsavedChanges()) {
+        next()
+        return
+      }
+      this.pendingNavigation = next
+      this.showLeaveConfirmModal = true
+    },
     resolvePendingNavigation(leave) {
       const next = this.pendingNavigation
       this.pendingNavigation = null
@@ -48,11 +58,6 @@ export default {
     },
   },
   beforeRouteLeave(_to, _from, next) {
-    if (typeof this.hasUnsavedChanges !== 'function' || !this.hasUnsavedChanges()) {
-      next()
-      return
-    }
-    this.pendingNavigation = next
-    this.showLeaveConfirmModal = true
+    this.confirmLeave(next)
   },
 }

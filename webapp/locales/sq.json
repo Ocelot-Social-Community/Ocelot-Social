@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Hidhi",
       "message": "Ke bërë ndryshime që ende nuk janë ruajtur. Nëse vazhdon tani, ato do të humbasin.",
+      "reloadPending": "Pamja e re do të zbatohet sapo të mos kesh më ndryshime të paruajtura.",
       "stay": "Qëndro",
       "title": "Ndryshime të paruajtura"
     }

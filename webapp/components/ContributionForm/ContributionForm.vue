@@ -285,6 +285,7 @@ import DatePicker from 'vue2-datepicker'
 import 'vue2-datepicker/index.css'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
@@ -292,7 +293,7 @@ import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
 import { locationCoordinates, locationName } from '~/utils/locationPayload'
 
 export default {
-  mixins: [GetCategories, formValidation],
+  mixins: [GetCategories, formValidation, blockReloadWhileUnsaved],
   components: {
     CategoriesSelect,
     DatePicker,
@@ -377,15 +378,11 @@ export default {
     }
   },
   async mounted() {
-    window.addEventListener('beforeunload', this.onBeforeUnload)
     try {
       await import(`vue2-datepicker/locale/${this.currentUser.locale}`)
     } catch {
       await import('vue2-datepicker/locale/en')
     }
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
   },
   computed: {
     ...mapGetters({
@@ -600,8 +597,8 @@ export default {
     postTypeChanged() {
       return !!this.contribution.id && !!this.savedPostType && this.postType !== this.savedPostType
     },
-    // Exposed (via $refs) for the page's own beforeRouteLeave guard and the
-    // native beforeunload prompt below — same pattern as GroupForm.vue.
+    // Exposed (via $refs) for the page's own beforeRouteLeave guard, and
+    // asked by blockReloadWhileUnsaved — same pattern as GroupForm.vue.
     // dirtyFields covers every field wired through updateFormField()/
     // $parentForm.update (title, content, eventVenue, eventIsOnline,
     // eventEnd, eventStart, categoryIds) — eventLocationName and the hero
@@ -825,6 +822,8 @@ export default {
           this.loading = false
           this.$toast.success(this.$t('contribution.success'))
           const result = data[this.contribution.id ? 'UpdatePost' : 'CreatePost']
+          // Navigates to the post below: a waiting reload happens there (blockReloadWhileUnsaved).
+          this.holdReloadUntilGone()
 
           // Clear unsaved-changes tracking before navigating away — this is
           // the very save the leave-confirmation guard (beforeRouteLeave,
@@ -901,14 +900,6 @@ export default {
       this.$set(this.dirtyFields, 'eventStart', true)
       this.$set(this.formData, 'eventStart', event)
       this.$validateForm()
-    },
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
     },
     addHeroImage(file) {
       this.imageChangedByUser = true

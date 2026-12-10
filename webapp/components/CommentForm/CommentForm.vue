@@ -41,6 +41,10 @@ import Editor from '~/components/Editor/Editor'
 import { branding } from '@ocelot-social/branding'
 import { fetchMentionSuggestions } from '~/components/Editor/mentionSuggestions'
 import CommentMutations from '~/graphql/CommentMutations'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+
+// The name of a comment's reload blocker, so the post page can ask for comments only.
+export const COMMENT_BLOCKER = 'comment'
 
 export default {
   components: {
@@ -49,6 +53,8 @@ export default {
     OsIcon,
     Editor,
   },
+  mixins: [blockReloadWhileUnsaved],
+  reloadBlockerName: COMMENT_BLOCKER,
   props: {
     update: { type: Boolean, default: () => false },
     post: { type: Object, default: () => {} },
@@ -69,6 +75,13 @@ export default {
     // depth safety net so a stray ungated render can't silently no-op a submit.
     cannotComment() {
       return !this.update && !this.$can('comment.create')
+    },
+    // Typed and not sent (#11146): a new comment with any text, an edited one that differs from
+    // what is saved. Holds back a reload and has the browser ask before the tab is left
+    // (blockReloadWhileUnsaved); the post page asks before an in-app navigation.
+    hasUnsavedChanges() {
+      if (this.update) return this.form.content !== (this.comment.content || '')
+      return this.$filters.removeHtml(this.form.content, false).trim().length > 0
     },
   },
   data() {
@@ -146,6 +159,9 @@ export default {
           } = res
           this.$emit('createComment', CreateComment)
           this.clear()
+          // At once: the editor reports the cleared text only after its throttle, and until then
+          // the sent comment would still count as unsaved.
+          this.form.content = ''
           this.$toast.success(this.$t('post.comment.submitted'))
         } else {
           const {
