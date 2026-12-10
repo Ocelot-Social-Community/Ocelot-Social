@@ -11,6 +11,17 @@ const Dropdown = {
 describe('MenuLegend.vue', () => {
   let wrapper
 
+  it('names the keys that edit a chosen hashtag or mention and keep typed text as text', () => {
+    wrapper = mount(MenuLegend, {
+      mocks: { $t: (key) => key },
+      localVue,
+      stubs: { Dropdown },
+    })
+
+    expect(shortcutFor('editor.legend.editHashtagOrMention')).toBe('editor.legend.keys.backspace')
+    expect(shortcutFor('editor.legend.keepTypedText')).toBe('editor.legend.keys.escape')
+  })
+
   const shortcutFor = (name) =>
     wrapper
       .findAll('.legend-table')
