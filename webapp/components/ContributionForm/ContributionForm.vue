@@ -227,12 +227,9 @@
           />
           <div class="ds-flex ds-flex-gap-xxx-small buttons-footer">
             <div style="flex: 3.5 0 0" class="buttons-footer-helper">
-              <!-- TODO => remove v-html! only text ! no html! security first! -->
-              <p
-                class="ds-text"
-                v-if="showGroupHint"
-                v-html="$t('contribution.visibleOnlyForMembersOfGroup', { name: groupName })"
-              />
+              <!-- The translation carries markup (<b>); the group name in it is escaped. -->
+              <!-- eslint-disable-next-line vue/no-v-html -->
+              <p class="ds-text" v-if="showGroupHint" v-html="groupHint" data-test="group-hint" />
             </div>
             <div style="flex: 0.15 0 0"></div>
             <div class="action-buttons-group" style="flex: 2 0 0">
@@ -273,6 +270,7 @@ import { OsButton, OsCard, OsIcon, OsValidationHint } from '@ocelot-social/ui'
 import { branding } from '@ocelot-social/branding'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
+import { escape } from 'lodash'
 import Editor from '~/components/Editor/Editor'
 import { fetchMentionSuggestions } from '~/components/Editor/mentionSuggestions'
 import { fetchHashtagSuggestions } from '~/components/Editor/hashtagSuggestions'
@@ -583,6 +581,11 @@ export default {
     },
     groupName() {
       return this.group && this.group.name
+    },
+    groupHint() {
+      // The group name is user content and lands in v-html: escape it, so only the
+      // translation's own markup is rendered.
+      return this.$t('contribution.visibleOnlyForMembersOfGroup', { name: escape(this.groupName) })
     },
     groupCategories() {
       return this.group && this.group.categories
