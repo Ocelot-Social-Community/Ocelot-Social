@@ -890,9 +890,15 @@
     "invalidLink": "Ce n’est pas un lien valide. Saisissez une adresse web, une adresse e-mail ou un autre lien.",
     "legend": {
       "bold": "Gras",
+      "editHashtagOrMention": "Modifier un hashtag ou une mention",
       "heading3": "Titre 3",
       "heading4": "Titre 4",
       "italic": "Italique",
+      "keepTypedText": "Garder le texte saisi comme texte",
+      "keys": {
+        "backspace": "Retour arrière",
+        "escape": "Échap"
+      },
       "legendTitle": "Raccourcis clavier et code markdown",
       "link": "Lien",
       "orderedList": "Liste ordonnée",

@@ -890,9 +890,15 @@
     "invalidLink": "This is not a valid link. Enter a web address, an email address or another link.",
     "legend": {
       "bold": "Bold",
+      "editHashtagOrMention": "Edit hashtag or mention",
       "heading3": "Heading 3",
       "heading4": "Heading 4",
       "italic": "Italic",
+      "keepTypedText": "Keep typed text as text",
+      "keys": {
+        "backspace": "Backspace",
+        "escape": "Esc"
+      },
       "legendTitle": "Keyboard shortcuts and markdown code",
       "link": "Link",
       "orderedList": "Ordered list",

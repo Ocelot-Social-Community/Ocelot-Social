@@ -890,9 +890,15 @@
     "invalidLink": "Dit is geen geldige link. Voer een webadres, een e-mailadres of een andere link in.",
     "legend": {
       "bold": "Vet",
+      "editHashtagOrMention": "Hashtag of vermelding bewerken",
       "heading3": "Kop 3",
       "heading4": "Kop 4",
       "italic": "Cursief",
+      "keepTypedText": "Getypte tekst als tekst laten staan",
+      "keys": {
+        "backspace": "Backspace",
+        "escape": "Esc"
+      },
       "legendTitle": "Sneltoetsen en markdown-code",
       "link": "Link",
       "orderedList": "Genummerde lijst",

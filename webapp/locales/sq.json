@@ -890,9 +890,15 @@
     "invalidLink": "Kjo nuk është lidhje e vlefshme. Shkruaj një adresë uebi, një adresë emaili ose një lidhje tjetër.",
     "legend": {
       "bold": "I trashë",
+      "editHashtagOrMention": "Ndrysho hashtag ose përmendje",
       "heading3": "Titulli 3",
       "heading4": "Titulli 4",
       "italic": "I pjerrët",
+      "keepTypedText": "Lëre tekstin e shkruar si tekst",
+      "keys": {
+        "backspace": "Backspace",
+        "escape": "Esc"
+      },
       "legendTitle": "Shkurtoret e tastierës dhe kodi markdown",
       "link": "Lidhje",
       "orderedList": "Listë e numëruar",

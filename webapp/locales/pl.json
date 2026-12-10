@@ -890,9 +890,15 @@
     "invalidLink": "To nie jest prawidłowy link. Wpisz adres internetowy, adres e-mail lub inny link.",
     "legend": {
       "bold": "Pogrubienie",
+      "editHashtagOrMention": "Edytuj hashtag lub wzmiankę",
       "heading3": "Nagłówek 3",
       "heading4": "Nagłówek 4",
       "italic": "Kursywa",
+      "keepTypedText": "Zostaw wpisany tekst jako tekst",
+      "keys": {
+        "backspace": "Backspace",
+        "escape": "Esc"
+      },
       "legendTitle": "Skróty klawiaturowe i kod markdown",
       "link": "Link",
       "orderedList": "Lista numerowana",

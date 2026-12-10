@@ -890,9 +890,15 @@
     "invalidLink": "Das ist kein gültiger Link. Gib eine Webadresse, eine E-Mail-Adresse oder einen anderen Link ein.",
     "legend": {
       "bold": "Fett",
+      "editHashtagOrMention": "Hashtag oder Erwähnung bearbeiten",
       "heading3": "Überschrift 3",
       "heading4": "Überschrift 4",
       "italic": "Kursiv",
+      "keepTypedText": "Eingetipptes als Text lassen",
+      "keys": {
+        "backspace": "Rücktaste",
+        "escape": "Esc"
+      },
       "legendTitle": "Tastaturkürzel und Markdown-Code",
       "link": "Verlinkung",
       "orderedList": "Geordnete Liste",

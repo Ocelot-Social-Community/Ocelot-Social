@@ -23,7 +23,7 @@
         <div
           :class="['legend-table', index < legendItems.length - 1 && 'legend-table-split-line']"
           v-for="(item, index) in legendItems"
-          :key="item.name"
+          :key="index"
         >
           <div>
             <os-button size="sm" circle variant="primary" appearance="ghost" class="legend-icon">
@@ -32,7 +32,7 @@
               </template>
               <span v-if="item.label">{{ item.label }}</span>
             </os-button>
-            <span>{{ $t(item.name) }}</span>
+            <span>{{ item.translated ? item.name : $t(item.name) }}</span>
           </div>
           <span class="tool-shortcut">{{ item.shortcut }}</span>
         </div>
@@ -79,6 +79,20 @@ export default {
         { iconName: this.icons.listOl, name: `editor.legend.orderedList`, shortcut: '1. + space' },
         { iconName: this.icons.quoteRight, name: `editor.legend.quote`, shortcut: '> + space' },
         { iconName: this.icons.minus, name: `editor.legend.ruler`, shortcut: '---' },
+        // The keys of mentions and hashtags, which no button shows. Their texts are translated here:
+        // the unused-keys lint finds a key where it is written out in a $t call.
+        {
+          label: '@ #',
+          name: this.$t('editor.legend.editHashtagOrMention'),
+          translated: true,
+          shortcut: this.$t('editor.legend.keys.backspace'),
+        },
+        {
+          label: 'Aa',
+          name: this.$t('editor.legend.keepTypedText'),
+          translated: true,
+          shortcut: this.$t('editor.legend.keys.escape'),
+        },
       ]
     },
   },
