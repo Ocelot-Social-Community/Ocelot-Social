@@ -23,6 +23,7 @@
         id="email"
         model="email"
         name="email"
+        ref="email"
       />
       <os-button
         variant="primary"
@@ -104,6 +105,13 @@ export default {
       const { email } = this.data.Signup
       return this.$t('components.registration.signup.form.success', { email })
     },
+
+mounted() {
+  this.$nextTick(() => {
+    this.$refs.email.$el.querySelector('input').focus()
+  })
+},
+
   },
   methods: {
     handleInput() {
