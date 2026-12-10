@@ -22,6 +22,16 @@ export default class EventHandler extends Extension {
           },
           transformPastedHTML(html) {
             html = html
+              // A mention that is pasted is no mention: the node is not read from HTML (see
+              // Mention.js), and a link that only looks like one would tell nobody. It becomes
+              // its text, "@name", which the editor frames as unfinished until the user picks
+              // the person from the list. Only then the person is notified, once per post.
+              // What the post view puts on the clipboard has lost its data-mention-id (the view
+              // reads the HTML with the editor's schema and a mention is a plain link there), so
+              // a link to a profile whose text starts with "@" is one as well.
+              .replace(/<a\b([^>]*)>(\s*@[^<]*)<\/a>/gim, (match, attributes, text) =>
+                /data-mention-id|href=(["'])[^"']*\/profile\//i.test(attributes) ? text : match,
+              )
               // Safari leaves out the space between two hashtags at some places of the HTML it
               // puts on the clipboard (the plain text has it), so two hashtag links that touch
               // get their space back
