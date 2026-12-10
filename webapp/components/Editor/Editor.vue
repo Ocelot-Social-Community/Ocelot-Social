@@ -404,6 +404,7 @@ export default {
     // where the text does.
     wordOf({ range, query, view }) {
       if (!view || !view.state.doc) return { range, query }
+      if (range.to > view.state.doc.content.size) return { range, query }
       let end = range.to
       view.state.doc.nodesBetween(range.from, range.to, (node, pos) => {
         if (!node.isText && node.isInline && pos >= range.from) end = Math.min(end, pos)
@@ -416,12 +417,13 @@ export default {
     // pasted hashtags) is a "moved" for the plugin, and it hands over the match it just LEFT:
     // the range and the query of the previous word, with the cursor far outside of it (measured).
     // Nothing was ever opened for such a click. The plugin's own state already holds the word the
-    // cursor is in, so that is read from there.
+    // cursor is in, so that is read from there. Always, not only where the handed-over range misses
+    // the cursor: it can contain it and still be of the document as it was — a hashtag turned back
+    // into its text by Backspace is shorter, and the old range reaches beyond the end (measured).
     currentMatch(props, suggestionType) {
-      const { view, range } = props
+      const { view } = props
       if (!view || !view.state.doc) return props
       const { from } = view.state.selection
-      if (from >= range.from && from <= range.to) return props
       const char = suggestionType === HASHTAG ? '#' : '@'
       for (const plugin of view.state.plugins) {
         if (!/^suggestions\$/.test(plugin.key || '')) continue
