@@ -90,22 +90,16 @@ describe('chatMiddleware', () => {
 })
 
 describe('softDeleteMiddleware', () => {
-  // The mutation default is `deleted = false`, but it must not OVERWRITE a boolean the caller
-  // already set — the factories create deleted content on purpose, and forcing false here would
-  // silently make every such fixture visible.
-  it.each([true, false])('leaves an explicit deleted=%s argument alone', async (deleted) => {
-    const resolve = vi.fn().mockResolvedValue(null)
+  // Every mutation starts as not deleted and not disabled. A caller cannot set either: the
+  // factories write fixtures to the database directly, so no legitimate path passes them in.
+  it.each([true, false, undefined])(
+    'sets deleted=false whatever the caller passed (%s)',
+    async (deleted) => {
+      const resolve = vi.fn().mockResolvedValue(null)
 
-    await softDeleteMiddleware.Mutation(resolve, null, { deleted }, emptyContext(), noInfo)
+      await softDeleteMiddleware.Mutation(resolve, null, { deleted }, emptyContext(), noInfo)
 
-    expect(resolve.mock.calls[0][1]).toMatchObject({ deleted, disabled: false })
-  })
-
-  it('defaults a missing deleted argument to false', async () => {
-    const resolve = vi.fn().mockResolvedValue(null)
-
-    await softDeleteMiddleware.Mutation(resolve, null, {}, emptyContext(), noInfo)
-
-    expect(resolve.mock.calls[0][1]).toMatchObject({ deleted: false, disabled: false })
-  })
+      expect(resolve.mock.calls[0][1]).toMatchObject({ deleted: false, disabled: false })
+    },
+  )
 })
