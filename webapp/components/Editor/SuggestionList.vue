@@ -1,55 +1,66 @@
 <template>
-  <!-- The edges fade where the list goes on — see scrollMaskStyle.
-       mousedown.prevent: pressing the mouse on the list must not take the focus out of the editor,
+  <!-- mousedown.prevent: pressing the mouse on the list must not take the focus out of the editor,
        which hides the list (Editor.vue, onBlur) before the click on an entry lands. -->
-  <ul
-    v-show="showSuggestions"
-    class="suggestion-list"
-    :style="[scrollMaskStyle, loadingStyle]"
-    @scroll="updateScrollFades"
-    @mousedown.prevent
-  >
-    <template v-for="(item, index) in filteredItems">
-      <li
-        v-if="startsRelation(index)"
-        :key="`relation-${item.relation}`"
-        class="suggestion-list__item hint"
-      >
-        {{ relationLabels[item.relation] }}
+  <div v-show="showSuggestions" class="suggestion-list" :style="loadingStyle" @mousedown.prevent>
+    <!-- The entries scroll, the foot below stays: whoever does not know that the typed text can be
+         kept as text must see how, however long the list is. The edges fade where the entries go
+         on — see scrollMaskStyle. -->
+    <ul
+      ref="entries"
+      class="suggestion-list__entries"
+      :style="scrollMaskStyle"
+      @scroll="updateScrollFades"
+    >
+      <template v-for="(item, index) in filteredItems">
+        <li
+          v-if="startsRelation(index)"
+          :key="`relation-${item.relation}`"
+          class="suggestion-list__item hint"
+        >
+          {{ relationLabels[item.relation] }}
+        </li>
+        <li
+          :key="item.id"
+          class="suggestion-list__item"
+          :class="{ 'is-selected': navigatedItemIndex === index }"
+          @click="selectItem(item)"
+        >
+          <user-avatar
+            v-if="isMention"
+            :user="item"
+            :link-to-profile="false"
+            :show-popover="false"
+            show-slug
+            name-first
+          />
+          <template v-else>{{ createItemLabel(item) | truncate(50) }}</template>
+        </li>
+      </template>
+      <!-- Not at once: an answer within a blink would only make the box flash up. -->
+      <li v-if="showSpinner" class="suggestion-list__item suggestion-list__loading" role="status">
+        <os-spinner size="sm" />
+        <span class="suggestion-list__sr-only">{{ $t('client-only.loading') }}</span>
       </li>
-      <li
-        :key="item.id"
-        class="suggestion-list__item"
-        :class="{ 'is-selected': navigatedItemIndex === index }"
-        @click="selectItem(item)"
-      >
-        <user-avatar
-          v-if="isMention"
-          :user="item"
-          :link-to-profile="false"
-          :show-popover="false"
-          show-slug
-          name-first
-        />
-        <template v-else>{{ createItemLabel(item) | truncate(50) }}</template>
-      </li>
-    </template>
-    <!-- Not at once: an answer within a blink would only make the box flash up. -->
-    <li v-if="showSpinner" class="suggestion-list__item suggestion-list__loading" role="status">
-      <os-spinner size="sm" />
-      <span class="suggestion-list__sr-only">{{ $t('client-only.loading') }}</span>
-    </li>
-    <template v-if="isHashtag">
-      <li v-if="!query && !loading" class="suggestion-list__item hint">
-        {{ $t('editor.hashtag.addLetter') }}
-      </li>
-    </template>
-    <template v-else-if="isMention">
-      <li v-if="!hasResults && !loading" class="suggestion-list__item hint">
-        {{ $t('editor.mention.noUsersFound') }}
-      </li>
-    </template>
-  </ul>
+      <template v-if="isHashtag">
+        <li v-if="!query && !loading" class="suggestion-list__item hint">
+          {{ $t('editor.hashtag.addLetter') }}
+        </li>
+      </template>
+      <template v-else-if="isMention">
+        <li v-if="!hasResults && !loading" class="suggestion-list__item hint">
+          {{ $t('editor.mention.noUsersFound') }}
+        </li>
+      </template>
+    </ul>
+    <div
+      class="suggestion-list__foot"
+      :class="{ 'is-selected': footerSelected }"
+      data-test="suggestion-keep-as-text"
+      @click="dismiss"
+    >
+      {{ $t('editor.suggestions.keepAsText') }}
+    </div>
+  </div>
 </template>
 
 <script>
@@ -81,6 +92,8 @@ export default {
     query: String,
     navigatedItemIndex: Number,
     selectItem: Function,
+    // Closes the list and leaves what was typed as text (Esc does the same).
+    dismiss: Function,
   },
   data() {
     return {
@@ -115,6 +128,11 @@ export default {
     },
     hasResults() {
       return this.filteredItems.length > 0
+    },
+    // One past the last entry: the arrow keys reach the foot, Enter then keeps the text. Never
+    // the one that is highlighted at the start — Space and Enter go on choosing the first entry.
+    footerSelected() {
+      return this.hasResults && this.navigatedItemIndex === this.filteredItems.length
     },
     isMention() {
       return this.suggestionType === MENTION
@@ -183,7 +201,8 @@ export default {
       }
     },
     updateScrollFades() {
-      const list = this.$el
+      const list = this.$refs.entries
+      if (!list) return
       this.canScrollUp = list.scrollTop > 0
       // 1px tolerance for sub-pixel scroll position rounding.
       this.canScrollDown = list.scrollTop + list.clientHeight < list.scrollHeight - 1
@@ -191,7 +210,8 @@ export default {
     // By hand rather than scrollIntoView(), which would also scroll the page when the popup
     // reaches beyond the viewport.
     scrollToSelected() {
-      const list = this.$el
+      const list = this.$refs.entries
+      if (!list) return
       const row = list.querySelector('.is-selected')
       if (!row) return
       // offsetTop counts from the list: it is the row's offsetParent (position: relative).
@@ -229,16 +249,38 @@ export default {
 
 <style>
 .suggestion-list {
-  list-style-type: none;
-  padding: 0.2rem;
+  display: flex;
+  flex-direction: column;
   border-radius: 5px;
   border: 2px solid var(--color-primary);
   font-size: 0.8rem;
   font-weight: bold;
-  /* About six users; the rest is reached by scrolling. Relative for scrollToSelected(). */
-  position: relative;
+  /* About six users; the rest is reached by scrolling. */
   max-height: min(22rem, 50vh);
+}
+
+.suggestion-list__entries {
+  list-style-type: none;
+  margin: 0;
+  padding: 0.2rem;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  /* Relative for scrollToSelected(). */
+  position: relative;
+}
+
+.suggestion-list__foot {
+  flex: none;
+  padding: 0.3rem 0.7rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font-weight: normal;
+  cursor: pointer;
+
+  &.is-selected,
+  &:hover {
+    background-color: color-mix(in srgb, var(--background-color-base) 30%, transparent);
+  }
 }
 
 .suggestion-list__item {

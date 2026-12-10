@@ -913,6 +913,9 @@
       }
     },
     "placeholder": "Schreib etwas Inspirierendes …",
+    "suggestions": {
+      "keepAsText": "Als Text lassen (Esc)"
+    },
     "unfinished": {
       "hashtag": "Kein Hashtag ist ausgewählt: So wird der Hashtag nicht verknüpft. Wähle ihn aus der Liste.",
       "mention": "Kein Nutzer ist ausgewählt: So wird niemand benachrichtigt. Wähle den Namen aus der Liste."
