@@ -1747,6 +1747,7 @@ export default {
     this.isChromium = typeof navigator !== 'undefined' && !!navigator.userAgentData
     this.canFullscreen = !!document.fullscreenEnabled
     document.addEventListener('fullscreenchange', this.onFullscreenChange)
+    window.addEventListener('pagehide', this.onPageHide)
     this.observeStage()
   },
   updated() {
@@ -1759,6 +1760,7 @@ export default {
   },
   beforeDestroy() {
     document.removeEventListener('fullscreenchange', this.onFullscreenChange)
+    window.removeEventListener('pagehide', this.onPageHide)
     this.unmounting = true
     // Gone with the handover question open: the page around it is in reach again.
     if (this.releaseHandoverBackground) this.releaseHandoverBackground()
@@ -2766,6 +2768,10 @@ export default {
           // Unless it knows ours, that puts everyone back on the system
           // default without a word.
           ...(this.speakerDeviceId ? { audioOutput: { deviceId: this.speakerDeviceId } } : {}),
+          // LiveKit would leave the room on `beforeunload` itself, before the user has answered
+          // the browser's leave dialog (utils/reloadGuard.js, #10478): Cancel would keep the page
+          // but not the call. onPageHide leaves it once the page is really gone.
+          disconnectOnPageLeave: false,
         })
         // Reset only now: until the line below, this.room is still the previous
         // room, and its late CPU event would pass the room check in the listener.
@@ -4156,6 +4162,12 @@ export default {
       } finally {
         this.leaving = false
       }
+    },
+    // The page is gone — the user confirmed the leave dialog, or nothing asked. What LiveKit
+    // did itself until disconnectOnPageLeave was turned off: leave the room, so that the others
+    // see us go at once rather than after the server's timeout.
+    onPageHide() {
+      if (this.room) this.room.disconnect()
     },
     async cleanup() {
       // A dialog asking about this call is gone with it.
