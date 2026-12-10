@@ -20,30 +20,32 @@
     <template #popover="" class="legend">
       <div class="legend-container">
         <div class="legend-header">{{ $t(`editor.legend.legendTitle`) }}</div>
-        <div
-          :class="['legend-table', index < legendItems.length - 1 && 'legend-table-split-line']"
-          v-for="(item, index) in legendItems"
-          :key="index"
-        >
-          <div>
-            <os-button
-              :size="item.lines ? 'md' : 'sm'"
-              circle
-              variant="primary"
-              appearance="ghost"
-              :class="['legend-icon', item.lines && 'legend-icon-lines']"
-            >
-              <template v-if="item.iconName" #icon>
-                <os-icon :icon="item.iconName" />
-              </template>
-              <span v-if="item.label">{{ item.label }}</span>
-              <span v-else-if="item.lines" class="legend-lines">
-                <span v-for="line in item.lines" :key="line">{{ line }}</span>
-              </span>
-            </os-button>
-            <span>{{ item.translated ? item.name : $t(item.name) }}</span>
+        <div class="legend-rows">
+          <div
+            :class="['legend-table', index < legendItems.length - 1 && 'legend-table-split-line']"
+            v-for="(item, index) in legendItems"
+            :key="index"
+          >
+            <div>
+              <os-button
+                :size="item.lines ? 'md' : 'sm'"
+                circle
+                variant="primary"
+                appearance="ghost"
+                :class="['legend-icon', item.lines && 'legend-icon-lines']"
+              >
+                <template v-if="item.iconName" #icon>
+                  <os-icon :icon="item.iconName" />
+                </template>
+                <span v-if="item.label">{{ item.label }}</span>
+                <span v-else-if="item.lines" class="legend-lines">
+                  <span v-for="line in item.lines" :key="line">{{ line }}</span>
+                </span>
+              </os-button>
+              <span>{{ item.translated ? item.name : $t(item.name) }}</span>
+            </div>
+            <span class="tool-shortcut">{{ item.shortcut }}</span>
           </div>
-          <span class="tool-shortcut">{{ item.shortcut }}</span>
         </div>
       </div>
     </template>
@@ -140,6 +142,11 @@ export default {
   display: flex;
   width: 18rem !important;
   flex-direction: column;
+}
+/* The rows scroll when the window is too low for all of them; the title stays. */
+.legend-rows {
+  max-height: min(22rem, 50vh);
+  overflow-y: auto;
 }
 .legend-header {
   margin-bottom: 0.5em;
