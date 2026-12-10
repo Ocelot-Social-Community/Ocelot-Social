@@ -275,7 +275,6 @@ describe('in mode', () => {
       await seedBasicsAndClearAuthentication()
     })
 
-    // TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
     afterEach(async () => {
       await cleanDatabase()
     })
