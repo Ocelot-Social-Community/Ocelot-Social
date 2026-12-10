@@ -1430,6 +1430,9 @@
     "owner": "Eigenaar",
     "user": "Gebruiker"
   },
+  "noscript": {
+    "message": "JavaScript staat uit. Zet het aan in je browser, anders werkt deze site niet goed, bijvoorbeeld het inloggen of de kaart."
+  },
   "notifications": {
     "comment": "Reactie",
     "empty": "Sorry, je hebt op dit moment geen meldingen.",
