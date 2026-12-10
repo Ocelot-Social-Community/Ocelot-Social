@@ -803,11 +803,17 @@ type InviteCode {
   """The code string, which also serves as its identifier."""
   code: ID!
 
-  """Free-form note the issuer attached to the code."""
+  """
+  Free-form note the issuer attached to the code. Only its issuer may read this.
+  """
   comment: String
+
+  """When the code was issued. Only its issuer may read this."""
   createdAt: String!
 
-  """When the code expires, or null if it never expires."""
+  """
+  When the code expires, or null if it never expires. Only its issuer may read this.
+  """
   expiresAt: String
 
   """The user who issued the code."""
@@ -823,8 +829,10 @@ type InviteCode {
   """
   isValid: Boolean!
 
-  """Users who have redeemed this code."""
+  """Users who have redeemed this code. Only its issuer may read this."""
   redeemedBy: [User]
+
+  """How many users have redeemed this code. Only its issuer may read this."""
   redeemedByCount: Int!
 }
 

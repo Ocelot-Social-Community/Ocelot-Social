@@ -208,6 +208,32 @@ const isMySocialMedia = rule({
   return Boolean(result.records[0]?.get('isMine'))
 })
 
+// An invite code's bookkeeping — who redeemed it, how often, when it was made and runs out, the
+// note its issuer wrote on it — belongs to whoever generated it. The code itself is public on
+// purpose (validateInviteCode answers anybody holding it, so the registration screen can show
+// who invites and into which group), which is why these fields cannot ride on how the code was
+// reached: holding the code must not be enough to read its issuer's notes or its redeemers.
+// Every legitimate path to them (User.inviteCodes, Group.inviteCodes, the generate/invalidate
+// mutations) only ever hands the issuer their own codes, so nobody else needs them.
+// `strict` caches per parent, so the five fields of one code cost one lookup.
+const isOwnInviteCode = rule({
+  cache: 'strict',
+})(async (parent, _args, context: Context) => {
+  const { user } = context
+  const code = (parent as { code?: unknown } | null)?.code
+  if (!user || typeof code !== 'string') {
+    return false
+  }
+  const result = await context.database.query({
+    query: `
+      MATCH (:InviteCode {code: $code})<-[:GENERATED]-(generator:User {id: $userId})
+      RETURN count(generator) > 0 AS isMine
+    `,
+    variables: { code, userId: user.id },
+  })
+  return Boolean(result.records[0]?.get('isMine'))
+})
+
 const isAuthor = rule({
   cache: 'no_cache',
 })(async (_parent, args, { user, driver }: Context) => {
@@ -1121,11 +1147,11 @@ export default shield(
     },
     InviteCode: {
       '*': allow,
-      redeemedBy: isAuthenticated, // TODO only for self generated, must be done in resolver
-      redeemedByCount: isAuthenticated, // TODO only for self generated, must be done in resolver
-      createdAt: isAuthenticated, // TODO only for self generated, must be done in resolver
-      expiresAt: isAuthenticated, // TODO only for self generated, must be done in resolver
-      comment: isAuthenticated, // TODO only for self generated, must be done in resolver
+      redeemedBy: isOwnInviteCode,
+      redeemedByCount: isOwnInviteCode,
+      createdAt: isOwnInviteCode,
+      expiresAt: isOwnInviteCode,
+      comment: isOwnInviteCode,
     },
     Location: {
       distanceToMe: isAuthenticated,
