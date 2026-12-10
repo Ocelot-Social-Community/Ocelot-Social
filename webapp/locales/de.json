@@ -903,7 +903,10 @@
       "keepTypedText": "Eingetipptes als Text lassen",
       "keys": {
         "backspace": "Rücktaste",
-        "escape": "Esc"
+        "cmd": "Cmd",
+        "ctrl": "Strg",
+        "escape": "Esc",
+        "space": "Leertaste"
       },
       "legendTitle": "Tastaturkürzel und Markdown-Code",
       "link": "Verlinkung",
