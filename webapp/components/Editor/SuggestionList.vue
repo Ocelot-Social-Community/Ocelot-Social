@@ -5,7 +5,7 @@
   <ul
     v-show="showSuggestions"
     class="suggestion-list"
-    :style="scrollMaskStyle"
+    :style="[scrollMaskStyle, loadingStyle]"
     @scroll="updateScrollFades"
     @mousedown.prevent
   >
@@ -34,6 +34,11 @@
         <template v-else>{{ createItemLabel(item) | truncate(50) }}</template>
       </li>
     </template>
+    <!-- Not at once: an answer within a blink would only make the box flash up. -->
+    <li v-if="showSpinner" class="suggestion-list__item suggestion-list__loading" role="status">
+      <os-spinner size="sm" />
+      <span class="suggestion-list__sr-only">{{ $t('client-only.loading') }}</span>
+    </li>
     <template v-if="isHashtag">
       <li v-if="!query && !loading" class="suggestion-list__item hint">
         {{ $t('editor.hashtag.addLetter') }}
@@ -49,14 +54,23 @@
 
 <script>
 import { HASHTAG, MENTION } from '../../constants/editor'
+import { OsSpinner } from '@ocelot-social/ui'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 
 // How far into the list an edge fades out when there is more to scroll to in that direction.
 // The same size InfiniteScrollList (the follower lists) uses.
 const SCROLL_FADE_SIZE = 56
 
+// The width the box has while it waits, until a list with entries showed what it really is. A
+// user's name and slug make a mention list much wider than a hashtag list.
+const WAITING_WIDTHS = { [MENTION]: '16rem', [HASHTAG]: '11rem' }
+
+// How long the answer may take before the list shows that it is waiting for it.
+const SPINNER_DELAY_MS = 250
+
 export default {
   components: {
+    OsSpinner,
     UserAvatar,
   },
   props: {
@@ -72,10 +86,21 @@ export default {
     return {
       canScrollUp: false,
       canScrollDown: false,
+      spinnerDue: false,
+      // The width of the last list that had entries, per kind.
+      shownWidths: {},
     }
+  },
+  beforeDestroy() {
+    clearTimeout(this._spinnerTimer)
   },
   updated() {
     this.$nextTick(this.updateScrollFades)
+    this.rememberWidth()
+    // Told after the list is drawn, each time: the popup around it opens when there is something
+    // in it (Editor.vue), not an arrow first and the box a moment later. A change of the value
+    // would not do — a list that is closed and opened again within one tick keeps it.
+    this.$emit('visibility', !!this.showSuggestions)
   },
   computed: {
     // The technique of InfiniteScrollList: a mask fades the list's own content to transparent at
@@ -97,8 +122,22 @@ export default {
     isHashtag() {
       return this.suggestionType === HASHTAG
     },
+    // The box that waits has the width the entries will fill, so it does not widen when they come.
+    loadingStyle() {
+      if (!this.showSpinner) return {}
+      return {
+        minWidth: this.shownWidths[this.suggestionType] || WAITING_WIDTHS[this.suggestionType],
+      }
+    },
+    // Waiting for the first entries, with nothing to show yet.
+    isWaiting() {
+      return this.loading && !this.hasResults
+    },
+    showSpinner() {
+      return this.isWaiting && this.spinnerDue
+    },
     showSuggestions() {
-      return this.hasResults || (this.query && !this.loading)
+      return this.hasResults || this.showSpinner || (this.query && !this.loading)
     },
     // Spelled out rather than built from the relation, so the keys stay findable.
     relationLabels() {
@@ -116,6 +155,18 @@ export default {
     },
   },
   watch: {
+    isWaiting: {
+      immediate: true,
+      handler(waiting) {
+        clearTimeout(this._spinnerTimer)
+        this.spinnerDue = false
+        if (waiting) {
+          this._spinnerTimer = setTimeout(() => {
+            this.spinnerDue = true
+          }, SPINNER_DELAY_MS)
+        }
+      },
+    },
     // The list scrolls; arrow keys must not move the highlight out of sight.
     navigatedItemIndex() {
       this.$nextTick(this.scrollToSelected)
@@ -125,6 +176,12 @@ export default {
     },
   },
   methods: {
+    rememberWidth() {
+      const width = this.hasResults ? this.$el.offsetWidth : 0
+      if (width > 0 && this.shownWidths[this.suggestionType] !== `${width}px`) {
+        this.$set(this.shownWidths, this.suggestionType, `${width}px`)
+      }
+    },
     updateScrollFades() {
       const list = this.$el
       this.canScrollUp = list.scrollTop > 0
@@ -205,6 +262,14 @@ export default {
     pointer-events: none;
   }
 
+  &.suggestion-list__loading {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 1.5rem;
+    cursor: default;
+    pointer-events: none;
+  }
+
   /* UserAvatar brings the colors it has on a light card; on the popup's primary background the
      slug (primary on primary) would vanish. */
   .user-avatar .info {
@@ -217,5 +282,14 @@ export default {
       font-weight: normal;
     }
   }
+}
+
+.suggestion-list__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 </style>

@@ -18,6 +18,7 @@
       :navigated-item-index="navigatedItemIndex"
       :query="query"
       :select-item="selectItem"
+      @visibility="onSuggestionListVisibility"
     />
     <div v-show="isLinkInputActive" ref="linkInput">
       <ocelot-input
@@ -343,10 +344,21 @@ export default {
         clientHeight: 0,
       }
     },
+    // The list got something to show: the popup opens now, if it is not open already.
+    // Told by the list itself once it is drawn. Not read off the list's state when a list is
+    // opened: right then it is still the one of the list that was closed a moment ago (moving from
+    // one "@…" into the next), the popup opened around nothing and slid over to the new word.
+    onSuggestionListVisibility(visible) {
+      this._listVisible = visible
+      if (visible && this.suggestionRange) this.showSuggestionMenu(this.editor.view)
+    },
     showSuggestionMenu(view) {
       if (!view) return
       const hasDecoration = () => !!view.dom.querySelector('[data-decoration-id]')
+      // Not before the list has something to show (entries, or the spinner after a short wait):
+      // the popup's arrow alone looked like a list that had not arrived yet.
       const display = () =>
+        this._listVisible &&
         this.$refs.contextMenu.displayContextMenu(
           this.suggestionAnchor(view),
           this.$refs.suggestions.$el,
@@ -441,6 +453,7 @@ export default {
       this.suggestionType = suggestionType
       this.query = this.sanitizeQuery(query)
       this.suggestionRange = range
+      this._listVisible = false
       this._suggestionOpening = true
       this.loadSuggestions()
       this.showSuggestionMenu(view)
@@ -480,6 +493,7 @@ export default {
       // Follows, comments, mentions and tags change; the next list starts from fresh answers.
       this._suggestionCache.clear()
       this.suggestionsLoading = false
+      this._listVisible = false
       this.suggestionType = ''
       this.query = null
       this.filteredItems = []
