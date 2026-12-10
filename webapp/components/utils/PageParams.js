@@ -1,4 +1,4 @@
-import { callInProgress } from '~/utils/reloadWhenIdle'
+import { callInProgress } from '~/utils/callInProgress'
 import { leaveFor, leavesSiteFor, openInNewTab } from '~/utils/externalLinks'
 
 export class PageParams {
