@@ -52,15 +52,17 @@ The seed data gives you users to log in with.
 
 ## Screenshots and other Images
 
-Commit images to the repository next to the page that uses them, or into [docu/](https://github.com/Ocelot-Social-Community/Ocelot-Social/tree/master/docu), and reference them with a path relative to the page, as `webapp/README.md` does:
+Commit images to the repository next to the page that uses them, or into [docu/](https://github.com/Ocelot-Social-Community/Ocelot-Social/tree/master/docu), and reference them with a path relative to the page. From a page in the repository root:
 
 ```markdown
-![UI Screenshot](../docu/gitbook/screenshot.png)
+![UI Screenshot](docu/gitbook/screenshot.png)
 ```
+
+From `webapp/README.md`, the same image is `../docu/gitbook/screenshot.png`.
 
 Don't upload them to an image hoster: the picture would depend on a third party, and readers' browsers would contact it.
 
-Take screenshots from a local instance with seed data, never from a live network, so they show no real people's names, avatars or content.
+Take screenshots from a local instance with seed data, never from a live network. Even the seed data is not entirely fictional: some groups use real photos from third-party websites as avatars and images. Before committing a screenshot, check what it shows, and crop or blur real people, faces and third-party pictures.
 
 To add an arrow or other markings, any image editor will do, e.g. Preview on macOS (**Tools** → **Annotate**), the Snipping Tool on Windows, or Flameshot or ksnip on Linux.
 
@@ -77,7 +79,12 @@ npm run docs:dev
 npm run docs:build
 ```
 
-The CI builds the documentation with Node 20. The [API reference](https://docs.ocelot.social/api/) is generated separately with `npm run docs:api`, which needs the backend's Node version (see `backend/.nvmrc`).
+The CI builds the documentation with Node 20. The [API reference](https://docs.ocelot.social/api/) is generated separately, with the backend's Node version (see `backend/.nvmrc`) and the backend's dependencies:
+
+```bash
+(cd backend && npm ci --ignore-scripts)
+npm run docs:api
+```
 
 ## Deploy this Documentation
 
