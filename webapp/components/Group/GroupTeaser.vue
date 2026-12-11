@@ -16,13 +16,17 @@
           <div class="slug-location">
             <!-- group slug -->
             <div class="slug-item">
-              <p class="ds-text ds-text-soft">
+              <p class="ds-text ds-text-soft" :title="`&${group.slug}`">
                 {{ `&${group.slug}` }}
               </p>
             </div>
             <!-- group location -->
             <div class="location-item">
-              <p class="ds-text ds-text-soft" v-if="group && group.location">
+              <p
+                class="ds-text ds-text-soft"
+                v-if="group && group.location"
+                :title="group.location.name"
+              >
                 <os-icon :icon="icons.mapMarker" />
                 {{ group && group.location ? group.location.name : '' }}
               </p>
@@ -221,8 +225,8 @@ export default {
         flex-shrink: 0;
       }
 
-      /* One line, always: a second one would grow upwards, out of the card. A long slug ends in
-         an ellipsis; the location stays whole. */
+      /* One line, always: a second one would grow upwards, out of the card. A long slug or
+         location ends in an ellipsis instead of running into the avatar. */
       > .slug-location {
         display: flex;
         justify-content: flex-end;
@@ -239,8 +243,14 @@ export default {
         }
 
         > .location-item {
-          flex-shrink: 0;
+          min-width: 0;
           margin-left: var(--space-small);
+
+          > p {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
         }
       }
     }
@@ -253,17 +263,8 @@ export default {
           display: none;
         }
 
-        /* on its own, a long place name may shrink and end in an ellipsis as well */
         > .location-item {
-          flex-shrink: 1;
-          min-width: 0;
           margin-left: 0;
-
-          > p {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
         }
       }
     }

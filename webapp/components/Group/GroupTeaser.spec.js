@@ -69,6 +69,21 @@ describe('GroupTeaser', () => {
     expect(wrapper.find('.title').text()).toBe('Yoga Practice')
   })
 
+  describe('slug and location', () => {
+    it('keeps the full slug in a tooltip, as a long one ends in an ellipsis', () => {
+      expect(wrapper.find('.slug-item p').attributes('title')).toBe('&yoga-practice')
+    })
+
+    it('keeps the full location in a tooltip, as a long one ends in an ellipsis', () => {
+      wrapper = Wrapper({ location: { name: 'Hamburg, Deutschland' } })
+      expect(wrapper.find('.location-item p').attributes('title')).toBe('Hamburg, Deutschland')
+    })
+
+    it('shows no location without one', () => {
+      expect(wrapper.find('.location-item p').exists()).toBe(false)
+    })
+  })
+
   describe('avatar', () => {
     it('shows the group avatar next to the name', () => {
       wrapper = Wrapper({
