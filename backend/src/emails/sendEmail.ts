@@ -69,7 +69,16 @@ const transport = createTransport(nodemailerTransportOptions)
  */
 const renderers = new Map<boolean, Email>()
 
-const email = (): Email => {
+// Stands in for the renderer while CONFIG.RENDER_MAIL is off: no template is rendered, nothing is
+// sent, and the senders return no message.
+const noMail: Pick<Email, 'send'> = {
+  send: async () => Promise.resolve({ originalMessage: undefined }),
+}
+
+const email = (): Pick<Email, 'send'> => {
+  if (!CONFIG.RENDER_MAIL) {
+    return noMail
+  }
   const send = CONFIG.SEND_MAIL
   const existing = renderers.get(send)
   if (existing) {
