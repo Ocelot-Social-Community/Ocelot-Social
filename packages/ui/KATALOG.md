@@ -106,7 +106,7 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 | 17 | Input | ✅ → OcelotInput | 23 Dateien → OcelotInput (Webapp-Komponente, FormItem/Label/Error vereint) |
 | 18 | InputError | ✅ → OcelotInput | In OcelotInput integriert |
 | 19 | InputLabel | ✅ → OcelotInput | In OcelotInput integriert |
-| 20 | Radio | ✅ → HTML | 1 Datei → native `<input type="radio">` + `<fieldset>` (ReportModal) |
+| 20 | Radio | ✅ → HTML | 1 Datei → native `<input type="radio">` in OsFieldset (ReportModal) |
 | 21 | Select | ✅ → OcelotSelect | 3 Dateien → OcelotSelect (Webapp-Komponente, click-outside inline) |
 
 ### Layout
@@ -235,7 +235,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 65 | GroupMember | `Group/GroupMember.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Button → OsButton |
 | 66 | GroupMemberList | `features/ProfileList/GroupMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 67 | GroupPageMemberList | `features/ProfileList/GroupPageMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 68 | GroupRightsSimple | `Permissions/GroupRightsSimple.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; nutzt OsToggleGroup |
+| 68 | GroupRightsSimple | `Permissions/GroupRightsSimple.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; nutzt OsToggleGroup, OsFieldset |
 | 69 | GroupStateCard | `Group/GroupStateCard.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 70 | GroupTeaser | `Group/GroupTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin |
 | 71 | Hashtag | `Hashtag/Hashtag.vue` | 📦 `ui/ocelot` | Links → `as`; nutzt OsBadge `shape="square"` |
@@ -273,7 +273,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 103 | PaginationButtons | `_new/generic/PaginationButtons/PaginationButtons.vue` | 📦 `ui` | → OsPagination; `$t` → Props |
 | 104 | PasswordForm | `Password/PasswordForm.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables |
 | 105 | PermissionGate | `_new/generic/PermissionGate/PermissionGate.vue` | 🏠 Bleibt Webapp | Berechtigungsprüfung ist ihr Zweck |
-| 106 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 106 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 📦 `ui/ocelot` | ohne App-Bindung; nutzt OsFieldset |
 | 107 | PostTeaser | `PostTeaser/PostTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin |
 | 108 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 `ui` | → OsSkeleton |
 | 109 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
@@ -408,7 +408,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 ### Basis-Komponenten — UI-Library (weitere, seit Februar)
 - Modal → OsModal ✅, Confirm-Dialoge → OsConfirmDialog ✅
 - Menu, MenuItem → OsMenu, OsMenuItem ✅
-- OsDrawer, OsToggleGroup, OsValidationHint ✅ (neu, ohne Styleguide-Pendant)
+- OsDrawer, OsToggleGroup, OsValidationHint, OsFieldset ✅ (neu, ohne Styleguide-Pendant)
 - ActionButton, LabeledButton, CounterIcon → `@ocelot-social/ui/ocelot` (`src/ocelot/`) ✅
 
 ### Library-Kandidaten (ausstehend)
@@ -471,6 +471,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-03-23 | Claude | **ds-select → OcelotSelect** | 3 Dateien migriert, Webapp-Komponente, DsSelect+inputMixin+multiinputMixin vereint, Form-Kopplung entfernt, DsChip→OsBadge, DsSpinner→OsSpinner, click-outside inline |
 | 2026-03-23 | Claude | **ds-menu → OsMenu/OsMenuItem** | packages/ui Komponenten mit h() Render, vue-demi, provide/inject, dropdown Prop, eigene CSS in index.css. 17 Nutzungen in 11 Dateien migriert. Vite-Build: ui.css in style.css integriert. Action-Menüs nutzen `<a>` statt router-link. 0 ds-* Tags verbleibend in Webapp. |
 | 2026-10-15 | Claude | **OsConfirmDialog (#10283)** | packages/ui OsConfirmDialog (i18n-frei) auf OsModal; ConfirmModal → Adapter, ReportModal → `size="lg"`. Status-Widerspruch korrigiert: ConfirmModal/ReportModal/Modal standen in den Tabellen als ausstehend, DeleteUserModal/DisableModal/ReleaseModal als migriert statt gelöscht |
+| 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
 
 ---
 
