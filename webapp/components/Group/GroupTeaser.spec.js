@@ -69,6 +69,43 @@ describe('GroupTeaser', () => {
     expect(wrapper.find('.title').text()).toBe('Yoga Practice')
   })
 
+  describe('slug and location', () => {
+    it('keeps the full slug in a tooltip, as a long one ends in an ellipsis', () => {
+      expect(wrapper.find('.slug-item p').attributes('title')).toBe('&yoga-practice')
+    })
+
+    it('keeps the full location in a tooltip, as a long one ends in an ellipsis', () => {
+      wrapper = Wrapper({ location: { name: 'Hamburg, Deutschland' } })
+      expect(wrapper.find('.location-item p').attributes('title')).toBe('Hamburg, Deutschland')
+    })
+
+    it('shows no location without one', () => {
+      expect(wrapper.find('.location-item p').exists()).toBe(false)
+    })
+  })
+
+  describe('avatar', () => {
+    it('shows the group avatar next to the name', () => {
+      wrapper = Wrapper({
+        avatar: {
+          url: 'http://localhost:8000/avatar.jpg',
+          w320: 'http://localhost:8000/avatar-w320.jpg',
+          w640: 'http://localhost:8000/avatar-w640.jpg',
+          w1024: 'http://localhost:8000/avatar-w1024.jpg',
+        },
+      })
+      const avatar = wrapper.find('.header .avatar-image')
+      expect(avatar.find('img').attributes('src')).toBe('http://localhost:8000/avatar.jpg')
+      expect(avatar.find('img').attributes('alt')).toBe('Yoga Practice')
+    })
+
+    it('falls back to the initials of the group name without an avatar', () => {
+      const avatar = wrapper.find('.header .avatar-image')
+      expect(avatar.find('img').exists()).toBe(false)
+      expect(avatar.find('.initials').text()).toBe('YP')
+    })
+  })
+
   // A group the viewer may not read still appears on their own list — an applicant has to see
   // THAT they applied — but there is no page behind it: the Group query answers with nothing
   // without `group.read`. So the card names the status and the click goes nowhere.

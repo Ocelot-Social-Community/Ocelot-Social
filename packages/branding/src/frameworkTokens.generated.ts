@@ -265,6 +265,7 @@ export const FRAMEWORK_TOKENS: Record<string, string> = {
   'shadow-ink': 'var(--color-neutral-0)',
   'size-avatar-base': '44px',
   'size-avatar-large': '114px',
+  'size-avatar-medium': '64px',
   'size-avatar-small': '34px',
   'size-height-connections': '315px',
   'size-icon-large': '60px',

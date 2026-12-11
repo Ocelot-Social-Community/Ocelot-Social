@@ -243,6 +243,7 @@
 
   --size-avatar-small: 34px;
   --size-avatar-base: 44px;
+  --size-avatar-medium: 64px;
   --size-avatar-large: 114px;
   /**
  * @tokens Size Buttons
