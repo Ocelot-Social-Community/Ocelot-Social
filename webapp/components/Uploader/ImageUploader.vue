@@ -29,8 +29,13 @@
         </template>
       </os-button>
     </div>
-    <div v-show="!showCropper && imageCanBeCropped" class="crop-overlay">
-      <os-button class="crop-confirm" variant="primary" @click="initCropper">
+    <div v-show="!showCropper && hasImage && imageCanBeCropped" class="crop-overlay">
+      <os-button
+        class="crop-confirm"
+        variant="primary"
+        data-test="crop-button"
+        @click="initCropper"
+      >
         {{ $t('contribution.teaserImage.cropImage') }}
       </os-button>
     </div>
@@ -127,7 +132,8 @@ export default {
       }
       this.saveImage(aspectRatio, file, file.type)
       this.file = file
-      if (this.file.type === 'image/jpeg') this.imageCanBeCropped = true
+      // Only JPEGs can be cropped; set it on every upload so a previous JPEG doesn't leak into the next file
+      this.imageCanBeCropped = file.type === 'image/jpeg'
       this.$nextTick(() => {
         this.isLoadingImage = false
       })
@@ -147,22 +153,17 @@ export default {
         })
         this.closeCropper()
       }
-      if (this.file.type === 'image/jpeg') {
-        const canvas = this.cropper.getCroppedCanvas()
-        canvas.toBlob((blob) => {
-          const imageAspectRatio = canvas.width / canvas.height
-          if (imageAspectRatio < minAspectRatio) {
-            this.aspectRatioError()
-            return
-          }
-          const croppedImageFile = new File([blob], this.file.name, { type: this.file.type })
-          onCropComplete(imageAspectRatio, croppedImageFile, 'image/jpeg')
-        }, 'image/jpeg')
-      } else {
-        // TODO: use cropped file instead of original file
-        const imageAspectRatio = this.file.width / this.file.height || 1.0
-        onCropComplete(imageAspectRatio, this.file)
-      }
+      // The crop button is only offered for JPEGs (imageCanBeCropped)
+      const canvas = this.cropper.getCroppedCanvas()
+      canvas.toBlob((blob) => {
+        const imageAspectRatio = canvas.width / canvas.height
+        if (imageAspectRatio < minAspectRatio) {
+          this.aspectRatioError()
+          return
+        }
+        const croppedImageFile = new File([blob], this.file.name, { type: this.file.type })
+        onCropComplete(imageAspectRatio, croppedImageFile, 'image/jpeg')
+      }, 'image/jpeg')
     },
     closeCropper() {
       this.showCropper = false
@@ -177,6 +178,8 @@ export default {
       this.$emit('addImageType', fileType)
     },
     deleteImage() {
+      this.file = null
+      this.imageCanBeCropped = false
       this.$emit('addHeroImage', null)
       this.$emit('addImageAspectRatio', null)
       this.$emit('addImageType', null)
