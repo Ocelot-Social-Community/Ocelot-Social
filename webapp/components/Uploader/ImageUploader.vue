@@ -53,6 +53,7 @@ export default {
       showCropper: false,
       imageCanBeCropped: false,
       isLoadingImage: false,
+      pendingCrop: null,
     }
   },
   computed: {
@@ -119,28 +120,34 @@ export default {
     },
     cropImage() {
       this.isLoadingImage = true
-      const onCropComplete = (aspectRatio, imageFile, imageType) => {
-        this.saveImage(aspectRatio, imageFile, imageType)
-        this.$nextTick(() => {
-          this.isLoadingImage = false
-        })
-        this.closeCropper()
-      }
+      // toBlob calls back asynchronously; a cancel or delete in between makes this crop stale
+      const crop = Symbol('crop')
+      this.pendingCrop = crop
+      const { file } = this
       // The crop button is only offered for JPEGs (imageCanBeCropped)
       const canvas = this.cropper.getCroppedCanvas()
       canvas.toBlob((blob) => {
+        if (this.pendingCrop !== crop) return
+        this.pendingCrop = null
+        this.isLoadingImage = false
         const imageAspectRatio = canvas.width / canvas.height
         if (imageAspectRatio < minAspectRatio) {
           this.aspectRatioError()
           return
         }
-        const croppedImageFile = new File([blob], this.file.name, { type: this.file.type })
-        onCropComplete(imageAspectRatio, croppedImageFile, 'image/jpeg')
+        const croppedImageFile = new File([blob], file.name, { type: file.type })
+        this.saveImage(imageAspectRatio, croppedImageFile, 'image/jpeg')
+        this.closeCropper()
       }, 'image/jpeg')
     },
     closeCropper() {
+      this.cancelPendingCrop()
       this.showCropper = false
       this.cropper.destroy()
+    },
+    cancelPendingCrop() {
+      this.pendingCrop = null
+      this.isLoadingImage = false
     },
     aspectRatioError() {
       this.$toast.error(this.$t('contribution.teaserImage.errors.aspect-ratio-too-small'))
@@ -151,6 +158,7 @@ export default {
       this.$emit('addImageType', fileType)
     },
     deleteImage() {
+      this.cancelPendingCrop()
       this.file = null
       this.imageCanBeCropped = false
       this.$emit('addHeroImage', null)

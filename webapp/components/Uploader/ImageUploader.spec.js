@@ -165,6 +165,50 @@ describe('ImageUploader.vue', () => {
           expect(cropper.destroy).not.toHaveBeenCalled()
         })
 
+        it('clears the spinner after a crop that is too narrow', async () => {
+          canvas.width = 20
+          await wrapper.vm.cropImage()
+          expect(wrapper.vm.isLoadingImage).toBe(false)
+        })
+
+        describe('when the crop is still being converted', () => {
+          // toBlob calls back asynchronously; hold the callback to act in between
+          let finishConversion
+
+          beforeEach(() => {
+            canvas.toBlob = jest.fn((callback) => {
+              finishConversion = () => callback(blob)
+            })
+            wrapper.vm.cropImage()
+          })
+
+          it('shows the spinner', () => {
+            expect(wrapper.vm.isLoadingImage).toBe(true)
+          })
+
+          it('ignores the late crop after a cancel and clears the spinner', () => {
+            wrapper.vm.closeCropper()
+            finishConversion()
+            expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg]])
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+          })
+
+          it('does not bring a deleted image back and clears the spinner', () => {
+            wrapper.vm.closeCropper()
+            wrapper.vm.deleteImage()
+            finishConversion()
+            expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg], [null]])
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+          })
+
+          it('does not bring the image back when it is deleted right away', () => {
+            wrapper.vm.deleteImage()
+            finishConversion()
+            expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg], [null]])
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+          })
+        })
+
         it('closes the cropper on cancel without emitting an image', async () => {
           wrapper.vm.closeCropper()
           await wrapper.vm.$nextTick()
