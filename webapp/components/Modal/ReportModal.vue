@@ -106,8 +106,9 @@ export default {
     },
     message() {
       // The name (user name or post title) is user content and lands in v-html: escape it, so
-      // only the translation's own markup is rendered. Truncate first, so no entity is cut.
-      const name = escape(this.$filters.truncate(this.name, 30))
+      // only the translation's own markup is rendered. Truncate first, so no entity is cut, and
+      // as plain text: `truncate` parses its input as HTML and would rewrite the name.
+      const name = escape(this.$filters.truncateStr(this.name, 30))
       return this.$t(`report.${this.type}.message`, { name })
     },
     formSchema() {
