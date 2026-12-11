@@ -73,6 +73,7 @@
   --background-color-hover: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
   --text-color-base: light-dark(#4b4554, rgb(212, 208, 218));
   --text-color-strong: light-dark(#333, rgb(239, 238, 241));
+  --border-color-soft: light-dark(rgb(203, 199, 209), rgb(75, 69, 84));
   --border-color-softest: light-dark(#eee, rgb(48, 46, 54));
   --shadow-color: light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.5));
   --shadow-color-strong: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.7));

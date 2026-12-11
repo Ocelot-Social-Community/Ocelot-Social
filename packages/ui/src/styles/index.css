@@ -107,3 +107,10 @@ ul.os-menu-item-submenu {
   list-style: none;
 }
 
+
+/* OsFieldset — the browser's fieldset margin, reset at 0 specificity with :where(): a consumer
+   spacing its groups (margin on its own class) wins outright, which a utility class would not
+   let it. Here and not in the component, as only this file reaches style.css. */
+:where(.os-fieldset) {
+  margin: 0;
+}
