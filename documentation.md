@@ -52,7 +52,7 @@ The seed data gives you users to log in with.
 
 ## Screenshots and other Images
 
-Commit images to the repository next to the page that uses them, or into [docu/](https://github.com/Ocelot-Social-Community/Ocelot-Social/tree/master/docu), and reference them with a path relative to the page. From a page in the repository root:
+Commit images to the repository next to the page that uses them, or into [docu/gitbook/](https://github.com/Ocelot-Social-Community/Ocelot-Social/tree/master/docu/gitbook), and reference them with a path relative to the page. Use no other folder below `docu/`: the documentation image build leaves out `docu/` except `docu/gitbook/` (`.vuepress/Dockerfile.dockerignore`), so an image there breaks that build. From a page in the repository root:
 
 ```markdown
 ![UI Screenshot](docu/gitbook/screenshot.png)
