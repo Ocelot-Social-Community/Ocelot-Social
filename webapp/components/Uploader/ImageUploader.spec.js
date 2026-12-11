@@ -122,8 +122,10 @@ describe('ImageUploader.vue', () => {
           wrapper.destroy()
         })
 
-        it('opens the cropper on the uploaded image', () => {
+        it('opens the cropper on the uploaded image, with the crop box kept on the image', () => {
+          // viewMode 1: the crop box cannot leave the image, so no transparent pixels turn black in the JPEG
           expect(Cropper).toHaveBeenCalledWith(document.querySelector('#cropping-image'), {
+            viewMode: 1,
             zoomable: false,
             autoCropArea: 0.9,
           })
