@@ -93,22 +93,22 @@ export default {
   flex-direction: column;
   gap: var(--space-x-small);
   min-width: 0;
-  margin: 0;
+  margin: calc(var(--font-size-small) / -2) 0 0;
   padding: var(--space-small);
   border: var(--border-size-base) solid var(--border-color-soft);
   border-radius: var(--border-radius-x-large);
   background-color: var(--background-color-base);
 }
 
-/* Floated, the legend leaves the border and becomes the frame's first row, so the frame's top edge
-   lines up with the top of the image beside it. */
+/* The legend sits on the frame's top border. One line high, the frame is pulled up by half of it,
+   so that border lines up with the top of the image beside it. */
 .image-actions__legend {
-  float: left;
-  width: 100%;
   display: flex;
+  height: var(--font-size-small);
+  line-height: 1;
   align-items: center;
   gap: var(--space-xx-small);
-  padding: 0;
+  padding: 0 var(--space-xx-small);
   font-size: var(--font-size-small);
   font-weight: bold;
   color: var(--text-color-soft);
