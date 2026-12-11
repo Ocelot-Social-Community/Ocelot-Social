@@ -41,6 +41,21 @@ describe('osFieldset', () => {
       expect(wrapper.find('legend .icon').exists()).toBe(true)
       expect(wrapper.find('legend').text()).toBe('* Slot')
     })
+
+    it('falls back to the prop when the legend slot renders nothing', () => {
+      const wrapper = mount(OsFieldset, {
+        props: { legend: 'Prop' },
+        slots: { legend: '<span v-if="false">Slot</span>' },
+      })
+
+      expect(wrapper.find('legend').text()).toBe('Prop')
+    })
+
+    it('renders no legend when an empty slot has no prop to fall back to', () => {
+      const wrapper = mount(OsFieldset, { slots: { legend: '<span v-if="false">Slot</span>' } })
+
+      expect(wrapper.find('legend').exists()).toBe(false)
+    })
   })
 
   describe('appearance', () => {

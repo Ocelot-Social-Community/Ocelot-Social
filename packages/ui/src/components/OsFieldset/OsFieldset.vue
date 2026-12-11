@@ -1,7 +1,7 @@
 <script lang="ts">
   import { defineComponent, h } from 'vue-demi'
 
-  import { cn } from '#src/utils'
+  import { cn, shownNodes } from '#src/utils'
 
   const FIELDSET_BASE = 'os-fieldset min-w-0 p-0 border-0'
 
@@ -48,7 +48,9 @@
     },
     setup(props, { slots }) {
       return () => {
-        const legendContent = slots.legend?.() ?? props.legend
+        // A legend slot that renders nothing (e.g. a false v-if) falls back to the prop
+        const legendSlot = shownNodes(slots.legend?.())
+        const legendContent = legendSlot.length ? legendSlot : props.legend
         const children = [...(slots.default?.() ?? [])]
         if (legendContent) {
           const legendClass = cn(LEGEND_BASE, props.framed ? LEGEND_FRAMED : LEGEND_PLAIN)
@@ -64,11 +66,3 @@
     },
   })
 </script>
-
-<style>
-  /* :where() keeps the reset at 0 specificity: a consumer spacing its groups (margin on its own
-     class) wins outright, which a utility class would not let it. */
-  :where(.os-fieldset) {
-    margin: 0;
-  }
-</style>

@@ -507,7 +507,7 @@ export default {
 }
 
 /* A right of this role would change, but none that a sentence here names. */
-.switch-group--changes .os-fieldset__legend {
+.switch-group--changes ::v-deep .os-fieldset__legend {
   color: var(--color-primary);
 }
 
