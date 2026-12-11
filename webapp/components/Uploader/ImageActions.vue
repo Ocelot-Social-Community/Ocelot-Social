@@ -100,11 +100,15 @@ export default {
   background-color: var(--background-color-base);
 }
 
+/* Floated, the legend leaves the border and becomes the frame's first row, so the frame's top edge
+   lines up with the top of the image beside it. */
 .image-actions__legend {
+  float: left;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: var(--space-xx-small);
-  padding: 0 var(--space-xx-small);
+  padding: 0;
   font-size: var(--font-size-small);
   font-weight: bold;
   color: var(--text-color-soft);

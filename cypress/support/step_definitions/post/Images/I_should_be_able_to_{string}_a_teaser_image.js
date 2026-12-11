@@ -6,7 +6,7 @@ defineStep('I should be able to {string} a teaser image', condition => {
   switch(condition){
     case 'change':
       postTeaserImage = 'humanconnection.png'
-      cy.get('.delete-image-button')
+      cy.get('[data-test="delete-button"]')
         .click()
       cy.get('#postdropzone').selectFile(
         { contents: `cypress/fixtures/${postTeaserImage}`, fileName: postTeaserImage, mimeType: 'image/png' },
@@ -21,7 +21,7 @@ defineStep('I should be able to {string} a teaser image', condition => {
       ).wait(750)
       break
     case 'remove':
-      cy.get('.delete-image-button')
+      cy.get('[data-test="delete-button"]')
         .click()
       break
   }

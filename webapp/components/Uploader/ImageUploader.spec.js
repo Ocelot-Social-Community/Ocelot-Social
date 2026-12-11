@@ -137,9 +137,8 @@ describe('ImageUploader.vue', () => {
           })
         })
 
-        it('reports that it is cropping and covers the image below the cropper', () => {
+        it('reports that it is cropping', () => {
           expect(actions()).toEqual({ canCrop: true, cropping: true })
-          expect(wrapper.classes()).toContain('--cropping')
         })
 
         it('emits the cropped JPEG with its aspect ratio and closes the cropper', async () => {

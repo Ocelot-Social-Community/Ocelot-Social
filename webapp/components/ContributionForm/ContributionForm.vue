@@ -21,9 +21,11 @@
                 @change="imageChangedByUser = true"
               />
               <label for="blur-img">{{ $t('contribution.inappropriatePicture') }}</label>
+              <!-- a new tab: leaving the form here would ask to discard the post -->
               <page-params-link
                 class="link"
                 :pageParams="links.FAQ"
+                force-target-blank
                 :title="$t('contribution.inappropriatePicture')"
               >
                 <os-icon :icon="icons.questionCircle" />

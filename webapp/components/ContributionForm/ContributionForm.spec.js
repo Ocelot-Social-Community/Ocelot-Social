@@ -897,6 +897,12 @@ describe('ContributionForm.vue', () => {
           expect(spy).toHaveBeenCalled()
         })
 
+        it('open the FAQ on the blur setting in a new tab, so the form is not left', () => {
+          const link = wrapper.find('.blur-toggle .link')
+          expect(link.attributes('target')).toBe('_blank')
+          expect(link.attributes('rel')).toBe('noopener noreferrer')
+        })
+
         it('hold the blur setting of the image', async () => {
           await wrapper.find('#blur-img').setChecked(true)
           expect(wrapper.vm.formData.imageBlurred).toBe(true)

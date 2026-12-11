@@ -64,3 +64,32 @@ Feature: Upload/Delete images on posts
     Then I am on page "/post/.*/post-to-be-updated"
     And I wait for 750 milliseconds
     And the "updated" post was saved successfully without a teaser image
+  Scenario: Crop a JPEG teaser image, the crop box stays on the image
+    When I click on "create post button"
+    Then I wait for 750 milliseconds
+    When I add the teaser image "teaser.jpg"
+    And I start cropping the teaser image
+    And I drag the crop box beyond the right edge of the image
+    Then the crop box stays on the image
+    When I "confirm" the crop
+    Then the teaser image is 810 pixels wide without a black border
+    When I add all required fields
+    And I click on "save button"
+    And I wait for 750 milliseconds
+    Then I am on page "/post/.*/new-post"
+    And I wait for 750 milliseconds
+    And the post was saved with the teaser image "teaser"
+
+  Scenario: Cancel cropping a teaser image
+    When I click on "create post button"
+    Then I wait for 750 milliseconds
+    When I add the teaser image "teaser.jpg"
+    And I start cropping the teaser image
+    And I "cancel" the crop
+    Then the teaser image is 900 pixels wide without a black border
+
+  Scenario: A PNG teaser image cannot be cropped
+    When I click on "create post button"
+    Then I wait for 750 milliseconds
+    When I add the teaser image "humanconnection.png"
+    Then I cannot crop the teaser image

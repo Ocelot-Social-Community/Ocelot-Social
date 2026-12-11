@@ -1,5 +1,5 @@
 <template>
-  <div :class="['image-uploader', showCropper && '--cropping']">
+  <div class="image-uploader">
     <vue-dropzone
       v-show="!showCropper && !hasImage"
       id="postdropzone"
@@ -175,11 +175,6 @@ export default {
 
   &:only-child {
     background-color: var(--background-color-softest);
-  }
-
-  /* covers the saved image, which is taller than the cropper and would show below it */
-  &.--cropping {
-    background-color: var(--background-color-base);
   }
 
   &:disabled {
