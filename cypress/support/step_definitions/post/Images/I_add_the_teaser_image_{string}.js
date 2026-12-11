@@ -1,7 +1,8 @@
 import { defineStep } from '@badeball/cypress-cucumber-preprocessor'
 
 defineStep('I add the teaser image {string}', (fileName) => {
-  const mimeType = fileName.endsWith('.png') ? 'image/png' : 'image/jpeg'
+  const mimeTypes = { png: 'image/png', gif: 'image/gif', jpg: 'image/jpeg' }
+  const mimeType = mimeTypes[fileName.split('.').pop()]
   cy.get('#postdropzone').selectFile(
     { contents: `cypress/fixtures/${fileName}`, fileName, mimeType },
     { action: 'drag-drop', force: true },

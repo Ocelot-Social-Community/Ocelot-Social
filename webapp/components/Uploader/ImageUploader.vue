@@ -27,6 +27,9 @@ import VueDropzone from 'nuxt-dropzone'
 import 'cropperjs/dist/cropper.css'
 
 const minAspectRatio = 0.3
+// A cropped image is drawn on a canvas and saved in its own format. Not GIF: the canvas holds only
+// its first frame, the animation would be lost.
+const croppableTypes = ['image/jpeg', 'image/png']
 
 export default {
   components: {
@@ -106,8 +109,8 @@ export default {
       }
       this.saveImage(aspectRatio, file, file.type)
       this.file = file
-      // Only JPEGs can be cropped; set it on every upload so a previous JPEG doesn't leak into the next file
-      this.imageCanBeCropped = file.type === 'image/jpeg'
+      // Set on every upload, so a previous croppable image doesn't leak into the next file
+      this.imageCanBeCropped = croppableTypes.includes(file.type)
       this.$nextTick(() => {
         this.isLoadingImage = false
       })
@@ -123,8 +126,9 @@ export default {
       // toBlob calls back asynchronously; a cancel or delete in between makes this crop stale
       const crop = Symbol('crop')
       this.pendingCrop = crop
+      // Only offered for croppableTypes (imageCanBeCropped); a PNG keeps its transparency
       const { file } = this
-      // The crop button is only offered for JPEGs (imageCanBeCropped)
+      const { type } = file
       const canvas = this.cropper.getCroppedCanvas()
       canvas.toBlob((blob) => {
         if (this.pendingCrop !== crop) return
@@ -135,10 +139,10 @@ export default {
           this.aspectRatioError()
           return
         }
-        const croppedImageFile = new File([blob], file.name, { type: file.type })
-        this.saveImage(imageAspectRatio, croppedImageFile, 'image/jpeg')
+        const croppedImageFile = new File([blob], file.name, { type })
+        this.saveImage(imageAspectRatio, croppedImageFile, type)
         this.closeCropper()
-      }, 'image/jpeg')
+      }, type)
     },
     closeCropper() {
       this.cancelPendingCrop()
