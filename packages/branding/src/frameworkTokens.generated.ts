@@ -275,7 +275,7 @@ export const FRAMEWORK_TOKENS: Record<string, string> = {
   'size-max-width-filter-menu': '1026px',
   'size-ribbon': '6px',
   'size-width-filter-sidebar': '85px',
-  'size-width-image-actions': '200px',
+  'size-width-form-sidebar': '200px',
   'size-width-paginate': '200px',
   'space-base': '24px',
   'space-large': '32px',

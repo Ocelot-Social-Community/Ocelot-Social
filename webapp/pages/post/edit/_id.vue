@@ -159,8 +159,8 @@ export default {
 }
 @media (--vp-tablet-up) {
   .post-edit-layout__sidebar {
-    flex: 0 0 200px;
-    width: 200px;
+    flex: 0 0 var(--size-width-form-sidebar);
+    width: var(--size-width-form-sidebar);
   }
   .post-edit-layout__main {
     flex: 1 0 0;

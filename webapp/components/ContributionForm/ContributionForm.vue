@@ -1058,7 +1058,8 @@ export default {
   }
 }
 
-/* The image actions sit in a rail beside the card, as wide as the post type menu on the other side.
+/* The image actions sit in a rail beside the card, as wide as the post type menu on the other side
+   (both --size-width-form-sidebar).
    The rail is there with or without an image, so the card does not jump when one is added. On a
    phone the actions come above the card, next to the image they act on. */
 .contribution-form {
@@ -1069,7 +1070,7 @@ export default {
 
 @media (--vp-tablet-up) {
   .contribution-form {
-    grid-template-columns: minmax(0, 1fr) var(--size-width-image-actions);
+    grid-template-columns: minmax(0, 1fr) var(--size-width-form-sidebar);
     align-items: start;
 
     > .contribution-form__image-actions {
