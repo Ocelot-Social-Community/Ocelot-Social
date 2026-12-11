@@ -15,9 +15,15 @@ const run = async (query: string) => {
   }
 }
 
+// Restricted to the labels created below: cleanDatabase re-seeds the default roles, and the
+// Role node `{id: 'user'}` would otherwise share an id with the test user. Object.fromEntries
+// keeps whichever of the two comes last, and their order is not defined, so the assertions
+// flipped between passing and seeing the role's keys.
 const propertiesOf = async (): Promise<Record<string, string[]>> => {
   const result = await run(
-    `MATCH (node) WHERE node.id IN ['user', 'clean-user', 'post', 'comment', 'group']
+    `MATCH (node)
+     WHERE (node:User OR node:Post OR node:Comment OR node:Group)
+       AND node.id IN ['user', 'clean-user', 'post', 'comment', 'group']
      RETURN node.id AS id, keys(node) AS keys ORDER BY id`,
   )
   return Object.fromEntries(
