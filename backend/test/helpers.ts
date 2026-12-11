@@ -21,6 +21,7 @@ export const TEST_CONFIG = {
   DB_WIPE_ALLOWED: false,
   DISABLED_MIDDLEWARES: [],
   SEND_MAIL: false,
+  RENDER_MAIL: true,
   PROXY_S3: 'http://localhost:9000',
 
   CLIENT_URI: 'http://webapp:3000',

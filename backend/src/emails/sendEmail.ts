@@ -69,7 +69,16 @@ const transport = createTransport(nodemailerTransportOptions)
  */
 const renderers = new Map<boolean, Email>()
 
-const email = (): Email => {
+// Stands in for the renderer while CONFIG.RENDER_MAIL is off: no template is rendered, nothing is
+// sent, and the senders return no message.
+const noMail: Pick<Email, 'send'> = {
+  send: async () => Promise.resolve({ originalMessage: undefined }),
+}
+
+const email = (): Pick<Email, 'send'> => {
+  if (!CONFIG.RENDER_MAIL) {
+    return noMail
+  }
   const send = CONFIG.SEND_MAIL
   const existing = renderers.get(send)
   if (existing) {
@@ -116,8 +125,10 @@ interface OriginalMessage {
   text: string
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const sendNotificationMail = async (notification: any): Promise<OriginalMessage> => {
+export const sendNotificationMail = async (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  notification: any,
+): Promise<OriginalMessage | undefined> => {
   const locale = notification?.to?.locale
   const name = notification?.to?.name
   const to = { name, address: notification?.email }
@@ -188,7 +199,7 @@ export const sendNotificationMail = async (notification: any): Promise<OriginalM
           : undefined,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 export interface ChatMessageEmailInput {
@@ -199,7 +210,7 @@ export interface ChatMessageEmailInput {
 
 export const sendChatMessageMail = async (
   data: ChatMessageEmailInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { senderUser, recipientUser } = data
   const to = { name: recipientUser.name, address: data.email }
   const { originalMessage } = await email().send({
@@ -219,7 +230,7 @@ export const sendChatMessageMail = async (
       chatUrl: new URL('/chat', CONFIG.CLIENT_URI),
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 interface VerifyMailInput {
@@ -235,7 +246,7 @@ interface RegistrationMailInput extends VerifyMailInput {
 
 export const sendRegistrationMail = async (
   data: RegistrationMailInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { name, nonce, locale, inviteCode } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/registration', CONFIG.CLIENT_URI)
@@ -261,7 +272,7 @@ export const sendRegistrationMail = async (
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 interface EmailVerificationInput extends VerifyMailInput {
@@ -270,7 +281,7 @@ interface EmailVerificationInput extends VerifyMailInput {
 
 export const sendEmailVerification = async (
   data: EmailVerificationInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { nonce, locale, name } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/settings/my-email-address/verify', CONFIG.CLIENT_URI)
@@ -291,12 +302,12 @@ export const sendEmailVerification = async (
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 export const sendResetPasswordMail = async (
   data: EmailVerificationInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { nonce, locale, name } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/password-reset/change-password', CONFIG.CLIENT_URI)
@@ -316,14 +327,14 @@ export const sendResetPasswordMail = async (
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 export const sendWrongEmail = async (data: {
   name: string
   locale: string
   email: string
-}): Promise<OriginalMessage> => {
+}): Promise<OriginalMessage | undefined> => {
   const { locale, name } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/password-reset/request', CONFIG.CLIENT_URI)
@@ -339,5 +350,5 @@ export const sendWrongEmail = async (data: {
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }

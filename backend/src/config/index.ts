@@ -48,6 +48,10 @@ const environment = {
   // only when SEND_MAIL_IN_TEST says so — the e2e stack does: the notification features read
   // the mails from maildev.
   SEND_MAIL: env.NODE_ENV !== 'test' || env.SEND_MAIL_IN_TEST === 'true',
+  // Not read from the environment: a script that needs no mail at all switches it off, as db:seed
+  // does. With `false` a mail is neither rendered nor sent. With SEND_MAIL off alone a mail is still
+  // rendered — what the tests read — and rendering is what makes thousands of mails expensive.
+  RENDER_MAIL: true,
   LOG_LEVEL: 'DEBUG',
   PROXY_S3: env.PROXY_S3,
 }
