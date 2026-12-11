@@ -72,6 +72,7 @@ import { OsButton, OsIcon, OsModal } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { reportMutation } from '~/graphql/Moderation.js'
 import { valuesReasonCategoryOptions } from '~/constants/modals.js'
+import { escape } from 'lodash'
 import validReport from '~/components/utils/ReportModal'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 
@@ -104,7 +105,10 @@ export default {
       return this.$t(`report.${this.type}.title`)
     },
     message() {
-      const name = this.$filters.truncate(this.name, 30)
+      // The name (user name or post title) is user content and lands in v-html: escape it, so
+      // only the translation's own markup is rendered. Truncate first, so no entity is cut, and
+      // as plain text: `truncate` parses its input as HTML and would rewrite the name.
+      const name = escape(this.$filters.truncateStr(this.name, 30))
       return this.$t(`report.${this.type}.message`, { name })
     },
     formSchema() {

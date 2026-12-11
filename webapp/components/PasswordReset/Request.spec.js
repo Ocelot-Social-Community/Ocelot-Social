@@ -80,6 +80,31 @@ describe('Request', () => {
         expect(mocks.$t).toHaveBeenCalledWith(...expected)
       })
 
+      describe('with an email address containing an HTML special character', () => {
+        beforeEach(async () => {
+          // Mirrors the real translation, which carries markup around the interpolated email
+          mocks.$t = jest.fn((key, params) =>
+            key === 'components.password-reset.request.form.submitted'
+              ? `An e-mail has been sent to <b>${params.email}</b>`
+              : key,
+          )
+          wrapper = Wrapper()
+          wrapper.find('input#email').setValue('tom&jerry@example.org')
+          await wrapper.find('form').trigger('submit')
+        })
+
+        it('escapes it before it lands in the message', () => {
+          expect(mocks.$t).toHaveBeenCalledWith(
+            'components.password-reset.request.form.submitted',
+            { email: 'tom&amp;jerry@example.org' },
+          )
+        })
+
+        it('renders it as text in bold', () => {
+          expect(wrapper.find('p b').text()).toBe('tom&jerry@example.org')
+        })
+      })
+
       describe('after animation', () => {
         beforeEach(jest.runAllTimers)
 

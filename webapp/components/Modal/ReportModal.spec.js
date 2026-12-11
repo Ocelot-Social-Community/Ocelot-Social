@@ -1,6 +1,7 @@
 import { shallowMount, mount } from '@vue/test-utils'
 import ReportModal from './ReportModal.vue'
 import Vue from 'vue'
+import Filters from '~/plugins/vue-filters'
 
 const localVue = global.localVue
 
@@ -22,9 +23,7 @@ describe('ReportModal.vue', () => {
     }
     mocks = {
       $t: jest.fn((a) => a),
-      $filters: {
-        truncate: (a) => a,
-      },
+      $filters: Filters({ app: {} }).$filters,
       $toast: {
         success: jest.fn(),
         error: jest.fn(),
@@ -117,6 +116,66 @@ describe('ReportModal.vue', () => {
 
     it('renders', () => {
       expect(Wrapper().element.tagName).toBe('DIV')
+    })
+
+    describe('given a name with markup', () => {
+      // 29 characters, so the 30-character truncation leaves it whole
+      const name = '<i class="injected">Tom</i> &'
+
+      beforeEach(() => {
+        // Mirrors the real translation, which carries markup around the interpolated name
+        mocks.$t = jest.fn((key, params) =>
+          key === 'report.contribution.message'
+            ? `Do you really want to report the contribution “<b>${params.name}</b>”?`
+            : key,
+        )
+        propsData = { ...propsData, type: 'contribution', id: 'p23', name }
+        wrapper = Wrapper()
+      })
+
+      it('escapes it, so user content is never interpreted as HTML', () => {
+        expect(mocks.$t).toHaveBeenCalledWith('report.contribution.message', {
+          name: '&lt;i class=&quot;injected&quot;&gt;Tom&lt;/i&gt; &amp;',
+        })
+        expect(wrapper.find('.injected').exists()).toBe(false)
+      })
+
+      it('keeps the bold formatting of the translation', () => {
+        expect(wrapper.find('p b').text()).toBe(name)
+      })
+    })
+
+    describe('given a long name with markup', () => {
+      const name = '<i class="injected">Tom</i> &amp; Jerry and their friends'
+
+      beforeEach(() => {
+        mocks.$t = jest.fn((key, params) =>
+          key === 'report.contribution.message' ? `<b>${params.name}</b>` : key,
+        )
+        propsData = { ...propsData, type: 'contribution', id: 'p23', name }
+        wrapper = Wrapper()
+      })
+
+      it('shows the first 30 characters of the name unchanged', () => {
+        expect(wrapper.find('p b').text()).toBe(`${name.substring(0, 30)}…`)
+      })
+    })
+
+    describe('given a name with an emoji at the truncation boundary', () => {
+      // 29 characters, then an emoji (two UTF-16 code units) as the 30th
+      const name = 'A post about my favourite cat😺 and more'
+
+      beforeEach(() => {
+        mocks.$t = jest.fn((key, params) =>
+          key === 'report.contribution.message' ? `<b>${params.name}</b>` : key,
+        )
+        propsData = { ...propsData, type: 'contribution', id: 'p23', name }
+        wrapper = Wrapper()
+      })
+
+      it('keeps the emoji whole', () => {
+        expect(wrapper.find('p b').text()).toBe('A post about my favourite cat😺…')
+      })
     })
 
     describe('given id', () => {

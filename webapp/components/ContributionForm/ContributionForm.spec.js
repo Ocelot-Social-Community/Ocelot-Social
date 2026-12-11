@@ -858,6 +858,41 @@ describe('ContributionForm.vue', () => {
       })
     })
 
+    describe('group hint', () => {
+      beforeEach(() => {
+        // Mirrors the real translation, which carries markup around the interpolated name
+        mocks.$t = jest.fn((key, params) =>
+          key === 'contribution.visibleOnlyForMembersOfGroup'
+            ? `Only visible to members of the “<b>${params.name}</b>” group.`
+            : key,
+        )
+      })
+
+      it('is not shown for a public group', () => {
+        propsData = { group: { id: 'g1', name: 'Public group', visibility: 'public' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('[data-test="group-hint"]').exists()).toBe(false)
+      })
+
+      it('shows the name of a closed group in bold', () => {
+        propsData = { group: { id: 'g1', name: 'Garden friends', visibility: 'closed' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('[data-test="group-hint"] b').text()).toBe('Garden friends')
+      })
+
+      it('escapes a group name with markup, so it is never interpreted as HTML', () => {
+        const name = '<i class="injected">Tom</i> & Jerry'
+        propsData = { group: { id: 'g1', name, visibility: 'hidden' } }
+        wrapper = Wrapper()
+        expect(mocks.$t).toHaveBeenCalledWith('contribution.visibleOnlyForMembersOfGroup', {
+          name: '&lt;i class=&quot;injected&quot;&gt;Tom&lt;/i&gt; &amp; Jerry',
+        })
+        const hint = wrapper.find('[data-test="group-hint"]')
+        expect(hint.find('.injected').exists()).toBe(false)
+        expect(hint.find('b').text()).toBe(name)
+      })
+    })
+
     describe('groupId sourcing', () => {
       it('submits with formData.groupId even before the group prop has loaded', async () => {
         // Simulates the race where ?groupId=g1 has already seeded the draft
