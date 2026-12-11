@@ -1,5 +1,5 @@
 import { getBranding, setBranding } from '@ocelot-social/branding'
-import { addTranslation } from './i18n.js'
+import { addTranslation, localeCookieExpires } from './i18n.js'
 
 // i18n.js pulls in ~/locales/html/ (raw .html imports jest can't transform) — stub it; addTranslation
 // only reads htmlTranslations for translation.html, which these tests don't assert on.
@@ -37,5 +37,32 @@ describe('i18n addTranslation', () => {
     } finally {
       setBranding(original)
     }
+  })
+})
+
+describe('i18n localeCookieExpires', () => {
+  const now = new Date(2026, 11, 11, 12, 0, 0)
+  const daysFromNow = (date) => Math.round((date - now) / (24 * 60 * 60 * 1000))
+
+  it('expires COOKIE_EXPIRE_TIME days from now', () => {
+    expect(daysFromNow(localeCookieExpires({ COOKIE_EXPIRE_TIME: 30 }, now))).toBe(30)
+  })
+
+  it('counts from today, not from the start of the month', () => {
+    // `getDate() + env && env.COOKIE_EXPIRE_TIME` used to evaluate to setDate(COOKIE_EXPIRE_TIME)
+    expect(localeCookieExpires({ COOKIE_EXPIRE_TIME: 30 }, now)).toEqual(new Date(2027, 0, 10, 12))
+  })
+
+  it.each([undefined, {}, { COOKIE_EXPIRE_TIME: 0 }, { COOKIE_EXPIRE_TIME: 'abc' }])(
+    'falls back to the default lifetime for %p',
+    (env) => {
+      expect(daysFromNow(localeCookieExpires(env, now))).toBe(730)
+    },
+  )
+
+  it('does not change the date it counts from', () => {
+    const start = new Date(now)
+    localeCookieExpires({ COOKIE_EXPIRE_TIME: 30 }, start)
+    expect(start).toEqual(now)
   })
 })
