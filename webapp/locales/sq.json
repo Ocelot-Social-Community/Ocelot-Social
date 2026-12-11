@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Profili personal",
     "success": "U ruajt!",
     "teaserImage": {
-      "cropImage": "Prit imazhin",
+      "actions": "Imazhi",
+      "cropImage": "Prit",
       "cropperConfirm": "Konfirmo",
       "errors": {
         "aspect-ratio-too-small": "Ky imazh është shumë i lartë.",

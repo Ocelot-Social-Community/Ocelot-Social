@@ -472,8 +472,8 @@ export default {
 }
 @media (--vp-tablet-up) {
   .post-create-layout__sidebar {
-    flex: 0 0 200px;
-    width: 200px;
+    flex: 0 0 var(--size-width-form-sidebar);
+    width: var(--size-width-form-sidebar);
   }
   .post-create-layout__main {
     flex: 1 0 0;

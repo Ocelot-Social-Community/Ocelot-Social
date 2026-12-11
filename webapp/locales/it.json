@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Profilo personale",
     "success": "Salvato!",
     "teaserImage": {
-      "cropImage": "Ritaglia immagine",
+      "actions": "Immagine",
+      "cropImage": "Ritaglia",
       "cropperConfirm": "Confermare",
       "errors": {
         "aspect-ratio-too-small": "Questa immagine è troppo alta.",

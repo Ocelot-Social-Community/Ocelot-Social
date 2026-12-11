@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Perfil personal",
     "success": "¡Guardado!",
     "teaserImage": {
-      "cropImage": "Recortar imagen",
+      "actions": "Imagen",
+      "cropImage": "Recortar",
       "cropperConfirm": "Confirmar",
       "errors": {
         "aspect-ratio-too-small": "Esta imagen es demasiado alta.",

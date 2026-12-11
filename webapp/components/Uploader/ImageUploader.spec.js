@@ -26,10 +26,11 @@ describe('ImageUploader.vue', () => {
       wrapper = Wrapper()
     })
 
-    describe('crop button', () => {
+    describe('image actions', () => {
       const jpeg = { type: 'image/jpeg', name: 'photo.jpg' }
       const png = { type: 'image/png', name: 'graphic.png' }
-      const cropButton = () => wrapper.find('[data-test="crop-button"]')
+      // the latest state reported to the image actions beside the image
+      const actions = () => wrapper.emitted('actionsChange').slice(-1)[0][0]
 
       const upload = async (file) => {
         await wrapper.vm.fileAdded(file)
@@ -50,14 +51,18 @@ describe('ImageUploader.vue', () => {
         global.URL.createObjectURL = originalCreateObjectURL
       })
 
-      it('is offered for a JPEG', async () => {
-        await upload(jpeg)
-        expect(cropButton().isVisible()).toBe(true)
+      it('offers nothing without an image', () => {
+        expect(actions()).toEqual({ canCrop: false, cropping: false })
       })
 
-      it('is not offered for a PNG', async () => {
+      it('offers cropping for a JPEG', async () => {
+        await upload(jpeg)
+        expect(actions()).toEqual({ canCrop: true, cropping: false })
+      })
+
+      it('offers no cropping for a PNG', async () => {
         await upload(png)
-        expect(cropButton().isVisible()).toBe(false)
+        expect(actions()).toEqual({ canCrop: false, cropping: false })
       })
 
       it('emits aspect ratio, file and type of the upload', async () => {
@@ -70,12 +75,12 @@ describe('ImageUploader.vue', () => {
       describe('after the image is deleted', () => {
         beforeEach(async () => {
           await upload(jpeg)
-          await wrapper.find('[data-test="delete-button"]').trigger('click')
+          wrapper.vm.deleteImage()
           await wrapper.setProps({ hasImage: false })
         })
 
-        it('is hidden', () => {
-          expect(cropButton().isVisible()).toBe(false)
+        it('offers no cropping', () => {
+          expect(actions()).toEqual({ canCrop: false, cropping: false })
         })
 
         it('emits an empty image', () => {
@@ -83,22 +88,22 @@ describe('ImageUploader.vue', () => {
           expect(wrapper.emitted('addImageType')).toEqual([['image/jpeg'], [null]])
         })
 
-        it('is not offered for a following PNG', async () => {
+        it('offers no cropping for a following PNG', async () => {
           await upload(png)
-          expect(cropButton().isVisible()).toBe(false)
+          expect(actions()).toEqual({ canCrop: false, cropping: false })
         })
       })
 
-      it('is not offered for a PNG that replaces a JPEG', async () => {
+      it('offers no cropping for a PNG that replaces a JPEG', async () => {
         await upload(jpeg)
         await upload(png)
-        expect(cropButton().isVisible()).toBe(false)
+        expect(actions()).toEqual({ canCrop: false, cropping: false })
       })
 
-      it('is hidden when the parent drops the image', async () => {
+      it('offers no cropping when the parent drops the image', async () => {
         await upload(jpeg)
         await wrapper.setProps({ hasImage: false })
-        expect(cropButton().isVisible()).toBe(false)
+        expect(actions()).toEqual({ canCrop: false, cropping: false })
       })
 
       describe('cropping a JPEG', () => {
@@ -115,18 +120,25 @@ describe('ImageUploader.vue', () => {
           cropper = { getCroppedCanvas: jest.fn(() => canvas), destroy: jest.fn() }
           Cropper.mockImplementation(() => cropper)
           await upload(jpeg)
-          await cropButton().trigger('click')
+          wrapper.vm.initCropper()
+          await wrapper.vm.$nextTick()
         })
 
         afterEach(() => {
           wrapper.destroy()
         })
 
-        it('opens the cropper on the uploaded image', () => {
+        it('opens the cropper on the uploaded image, with the crop box kept on the image', () => {
+          // viewMode 1: the crop box cannot leave the image, so no transparent pixels turn black in the JPEG
           expect(Cropper).toHaveBeenCalledWith(document.querySelector('#cropping-image'), {
+            viewMode: 1,
             zoomable: false,
             autoCropArea: 0.9,
           })
+        })
+
+        it('reports that it is cropping', () => {
+          expect(actions()).toEqual({ canCrop: true, cropping: true })
         })
 
         it('emits the cropped JPEG with its aspect ratio and closes the cropper', async () => {
@@ -139,6 +151,7 @@ describe('ImageUploader.vue', () => {
           expect(wrapper.emitted('addImageAspectRatio').slice(-1)).toEqual([[3]])
           expect(wrapper.emitted('addImageType').slice(-1)).toEqual([['image/jpeg']])
           expect(cropper.destroy).toHaveBeenCalled()
+          expect(actions()).toEqual({ canCrop: true, cropping: false })
         })
 
         it('rejects a crop that is too narrow and emits nothing', async () => {
@@ -150,6 +163,58 @@ describe('ImageUploader.vue', () => {
           expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg]])
           expect(wrapper.emitted('addImageType')).toEqual([['image/jpeg']])
           expect(cropper.destroy).not.toHaveBeenCalled()
+        })
+
+        it('clears the spinner after a crop that is too narrow', async () => {
+          canvas.width = 20
+          await wrapper.vm.cropImage()
+          expect(wrapper.vm.isLoadingImage).toBe(false)
+        })
+
+        describe('when the crop is still being converted', () => {
+          // toBlob calls back asynchronously; hold the callback to act in between
+          let finishConversion
+
+          beforeEach(() => {
+            canvas.toBlob = jest.fn((callback) => {
+              finishConversion = () => callback(blob)
+            })
+            wrapper.vm.cropImage()
+          })
+
+          it('shows the spinner', () => {
+            expect(wrapper.vm.isLoadingImage).toBe(true)
+          })
+
+          it('ignores the late crop after a cancel and clears the spinner', () => {
+            wrapper.vm.closeCropper()
+            finishConversion()
+            expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg]])
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+          })
+
+          it('does not bring a deleted image back and clears the spinner', () => {
+            wrapper.vm.closeCropper()
+            wrapper.vm.deleteImage()
+            finishConversion()
+            expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg], [null]])
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+          })
+
+          it('does not bring the image back when it is deleted right away', () => {
+            wrapper.vm.deleteImage()
+            finishConversion()
+            expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg], [null]])
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+          })
+        })
+
+        it('closes the cropper on cancel without emitting an image', async () => {
+          wrapper.vm.closeCropper()
+          await wrapper.vm.$nextTick()
+          expect(cropper.destroy).toHaveBeenCalled()
+          expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg]])
+          expect(actions()).toEqual({ canCrop: true, cropping: false })
         })
       })
     })

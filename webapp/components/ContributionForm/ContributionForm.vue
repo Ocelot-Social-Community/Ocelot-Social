@@ -2,6 +2,37 @@
   <div>
     <form class="contribution-form" @submit.prevent="onSubmit" novalidate>
       <template>
+        <!-- Beside the card, not on the image: the actions act on the image, not on the post -->
+        <aside class="contribution-form__image-actions">
+          <image-actions
+            v-if="formData.image"
+            :can-crop="imageActions.canCrop"
+            :cropping="imageActions.cropping"
+            @crop="$refs.imageUploader.initCropper()"
+            @confirm="$refs.imageUploader.cropImage()"
+            @cancel="$refs.imageUploader.closeCropper()"
+            @delete="$refs.imageUploader.deleteImage()"
+          >
+            <div class="blur-toggle">
+              <input
+                type="checkbox"
+                id="blur-img"
+                v-model="formData.imageBlurred"
+                @change="imageChangedByUser = true"
+              />
+              <label for="blur-img">{{ $t('contribution.inappropriatePicture') }}</label>
+              <!-- a new tab: leaving the form here would ask to discard the post -->
+              <page-params-link
+                class="link"
+                :pageParams="links.FAQ"
+                force-target-blank
+                :title="$t('contribution.inappropriatePicture')"
+              >
+                <os-icon :icon="icons.questionCircle" />
+              </page-params-link>
+            </div>
+          </image-actions>
+        </aside>
         <os-card>
           <template #heroImage>
             <!-- The existing (already saved) image has transformed w320/w640/w1024
@@ -24,26 +55,15 @@
               :class="['image', formData.imageBlurred && '--blur-image']"
             />
             <image-uploader
+              ref="imageUploader"
               :hasImage="!!formData.image"
               :class="[formData.imageBlurred && '--blur-image']"
               @addHeroImage="addHeroImage"
               @addImageAspectRatio="addImageAspectRatio"
               @addImageType="addImageType"
+              @actionsChange="imageActions = $event"
             />
           </template>
-          <div v-if="formData.image" class="blur-toggle">
-            <label for="blur-img">{{ $t('contribution.inappropriatePicture') }}</label>
-            <input
-              type="checkbox"
-              id="blur-img"
-              v-model="formData.imageBlurred"
-              @change="imageChangedByUser = true"
-            />
-            <page-params-link class="link" :pageParams="links.FAQ">
-              {{ $t('contribution.inappropriatePicture') }}
-              <os-icon :icon="icons.questionCircle" />
-            </page-params-link>
-          </div>
           <div class="ds-mt-base ds-mb-large"></div>
           <ocelot-input
             model="title"
@@ -276,6 +296,7 @@ import { fetchMentionSuggestions } from '~/components/Editor/mentionSuggestions'
 import { fetchHashtagSuggestions } from '~/components/Editor/hashtagSuggestions'
 import PostMutations from '~/graphql/PostMutations.js'
 import CategoriesSelect from '~/components/CategoriesSelect/CategoriesSelect'
+import ImageActions from '~/components/Uploader/ImageActions'
 import ImageUploader from '~/components/Uploader/ImageUploader'
 import links from '~/constants/links.js'
 import PageParamsLink from '~/components/_new/features/PageParamsLink/PageParamsLink.vue'
@@ -295,6 +316,7 @@ export default {
     CategoriesSelect,
     DatePicker,
     Editor,
+    ImageActions,
     ImageUploader,
     OsButton,
     OsCard,
@@ -341,6 +363,7 @@ export default {
   data() {
     const formData = this.externalFormData || this.buildInitialFormData()
     return {
+      imageActions: { canCrop: false, cropping: false },
       links,
       branding,
       formData,
@@ -1035,6 +1058,51 @@ export default {
   }
 }
 
+/* The image actions sit in a rail beside the card, as wide as the post type menu on the other side
+   (both --size-width-form-sidebar).
+   The rail is there with or without an image, so the card does not jump when one is added. On a
+   phone the actions come above the card, next to the image they act on. */
+.contribution-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-small);
+}
+
+@media (--vp-tablet-up) {
+  .contribution-form {
+    grid-template-columns: minmax(0, 1fr) var(--size-width-form-sidebar);
+    align-items: start;
+
+    > .contribution-form__image-actions {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+}
+
+.contribution-form__image-actions {
+  &:empty {
+    display: none;
+  }
+
+  .blur-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-x-small);
+    margin-top: var(--space-xx-small);
+    font-size: var(--font-size-small);
+
+    > input {
+      flex: none;
+      margin: var(--space-xxx-small) 0 0;
+    }
+
+    > .link {
+      flex: none;
+    }
+  }
+}
+
 .contribution-form > .os-card {
   display: flex;
   flex-direction: column;
@@ -1116,15 +1184,6 @@ export default {
         /*  important needed because of component inline style */
         margin-bottom: 6px !important;
       }
-    }
-  }
-
-  .blur-toggle {
-    text-align: right;
-    margin-bottom: var(--space-base);
-
-    > .link {
-      display: block;
     }
   }
 

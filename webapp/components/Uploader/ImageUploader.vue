@@ -13,57 +13,14 @@
         {{ $t('contribution.teaserImage.supportedFormats') }}
       </div>
     </vue-dropzone>
-    <div v-show="!showCropper && hasImage">
-      <os-button
-        class="delete-image-button"
-        variant="danger"
-        appearance="filled"
-        circle
-        data-test="delete-button"
-        :title="$t('actions.delete')"
-        :aria-label="$t('actions.delete')"
-        @click.stop="deleteImage"
-      >
-        <template #icon>
-          <os-icon :icon="icons.trash" />
-        </template>
-      </os-button>
-    </div>
-    <div v-show="!showCropper && hasImage && imageCanBeCropped" class="crop-overlay">
-      <os-button
-        class="crop-confirm"
-        variant="primary"
-        data-test="crop-button"
-        @click="initCropper"
-      >
-        {{ $t('contribution.teaserImage.cropImage') }}
-      </os-button>
-    </div>
     <div v-show="showCropper" class="crop-overlay">
       <img id="cropping-image" />
-      <os-button class="crop-confirm" variant="primary" @click="cropImage">
-        {{ $t('contribution.teaserImage.cropperConfirm') }}
-      </os-button>
-      <os-button
-        class="crop-cancel"
-        variant="danger"
-        appearance="filled"
-        circle
-        size="sm"
-        :title="$t('actions.cancel')"
-        :aria-label="$t('actions.cancel')"
-        @click="closeCropper"
-      >
-        <template #icon>
-          <os-icon :icon="icons.close" />
-        </template>
-      </os-button>
     </div>
   </div>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import Cropper from 'cropperjs'
 import VueDropzone from 'nuxt-dropzone'
@@ -73,7 +30,6 @@ const minAspectRatio = 0.3
 
 export default {
   components: {
-    OsButton,
     OsIcon,
     OsSpinner,
     VueDropzone,
@@ -97,7 +53,25 @@ export default {
       showCropper: false,
       imageCanBeCropped: false,
       isLoadingImage: false,
+      pendingCrop: null,
     }
+  },
+  computed: {
+    // What the image actions beside the image may offer; ImageActions renders them
+    actions() {
+      return {
+        canCrop: this.hasImage && this.imageCanBeCropped,
+        cropping: this.showCropper,
+      }
+    },
+  },
+  watch: {
+    actions: {
+      handler(actions) {
+        this.$emit('actionsChange', actions)
+      },
+      immediate: true,
+    },
   },
   created() {
     this.icons = iconRegistry
@@ -142,32 +116,38 @@ export default {
       this.showCropper = true
       const imageElement = document.querySelector('#cropping-image')
       imageElement.src = URL.createObjectURL(this.file)
-      this.cropper = new Cropper(imageElement, { zoomable: false, autoCropArea: 0.9 })
+      this.cropper = new Cropper(imageElement, { viewMode: 1, zoomable: false, autoCropArea: 0.9 })
     },
     cropImage() {
       this.isLoadingImage = true
-      const onCropComplete = (aspectRatio, imageFile, imageType) => {
-        this.saveImage(aspectRatio, imageFile, imageType)
-        this.$nextTick(() => {
-          this.isLoadingImage = false
-        })
-        this.closeCropper()
-      }
+      // toBlob calls back asynchronously; a cancel or delete in between makes this crop stale
+      const crop = Symbol('crop')
+      this.pendingCrop = crop
+      const { file } = this
       // The crop button is only offered for JPEGs (imageCanBeCropped)
       const canvas = this.cropper.getCroppedCanvas()
       canvas.toBlob((blob) => {
+        if (this.pendingCrop !== crop) return
+        this.pendingCrop = null
+        this.isLoadingImage = false
         const imageAspectRatio = canvas.width / canvas.height
         if (imageAspectRatio < minAspectRatio) {
           this.aspectRatioError()
           return
         }
-        const croppedImageFile = new File([blob], this.file.name, { type: this.file.type })
-        onCropComplete(imageAspectRatio, croppedImageFile, 'image/jpeg')
+        const croppedImageFile = new File([blob], file.name, { type: file.type })
+        this.saveImage(imageAspectRatio, croppedImageFile, 'image/jpeg')
+        this.closeCropper()
       }, 'image/jpeg')
     },
     closeCropper() {
+      this.cancelPendingCrop()
       this.showCropper = false
       this.cropper.destroy()
+    },
+    cancelPendingCrop() {
+      this.pendingCrop = null
+      this.isLoadingImage = false
     },
     aspectRatioError() {
       this.$toast.error(this.$t('contribution.teaserImage.errors.aspect-ratio-too-small'))
@@ -178,6 +158,7 @@ export default {
       this.$emit('addImageType', fileType)
     },
     deleteImage() {
+      this.cancelPendingCrop()
       this.file = null
       this.imageCanBeCropped = false
       this.$emit('addHeroImage', null)
@@ -219,28 +200,6 @@ export default {
       display: block;
       max-width: 100%;
     }
-
-    > .crop-confirm {
-      position: absolute !important;
-      left: var(--space-x-small);
-      top: var(--space-x-small);
-      z-index: var(--z-index-surface);
-    }
-
-    > .crop-cancel {
-      position: absolute !important;
-      right: var(--space-x-small) !important;
-      top: var(--space-x-small) !important;
-      z-index: var(--z-index-surface);
-    }
-  }
-
-  .delete-image-button {
-    position: absolute !important;
-    top: var(--space-small) !important;
-    right: var(--space-small) !important;
-    z-index: var(--z-index-surface);
-    cursor: pointer;
   }
 
   .dz-message {
