@@ -78,7 +78,7 @@ Feature: Upload/Delete images on posts
     And I wait for 750 milliseconds
     Then I am on page "/post/.*/new-post"
     And I wait for 750 milliseconds
-    And the post was saved with the teaser image "teaser", 810 pixels wide
+    And the post was saved with the teaser image "teaser", 810 pixels wide without a black border
 
   Scenario: Cancel cropping a teaser image
     When I click on "create post button"
