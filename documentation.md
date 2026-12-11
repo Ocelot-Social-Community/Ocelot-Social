@@ -1,26 +1,20 @@
 # Documentation
 
+This documentation is built with [VuePress](https://vuepress.vuejs.org/) and the [VuePress Theme Hope](https://theme-hope.vuejs.press/) and published at [docs.ocelot.social](https://docs.ocelot.social). Its source is the Markdown files of this repository; the sidebar comes from [SUMMARY.md](/SUMMARY.md).
+
 ## Edit this Documentation
 
-Find the [**table of contents** for this documentation on GitHub](https://github.com/Ocelot-Social-Community/Ocelot-Social/blob/master/SUMMARY.md) and navigate to the file you need to update.
+On [docs.ocelot.social](https://docs.ocelot.social), follow **Edit this page** at the bottom of a page. On GitHub, find the file through the [table of contents](https://github.com/Ocelot-Social-Community/Ocelot-Social/blob/master/SUMMARY.md) and click the **edit pencil** above the text.
 
-Click on the **edit pencil** on the right side directly above the text to edit this file in our repository.
+**Preview** shows your changes before you commit them. When you are done, **Commit changes** creates a branch in your fork, and GitHub offers to open a pull request against our `master` branch. If it fixes one of our [open issues](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues), mention its number in the pull request.
 
-You can see a preview of your changes by clicking the **Preview changes** tab aside the **Edit file** tab.
+A new page also needs an entry in [SUMMARY.md](/SUMMARY.md), otherwise it does not show up in the sidebar.
 
-If you are ready, fill in the **Propose file change** at the end of the webpage.
+### Markdown
 
-After that you have to compare your change branch to our `master` branch with a pull request. Here make a comment which issue you have fixed. (If you are working on one of our [open issues](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues) please include the number.)
+The pages are [GitHub Flavored Markdown](https://github.github.com/gfm/), so they read the same on GitHub and on the website. Some quick examples:
 
-### Markdown your documentation
-
-To design your documentation see the syntax description at GitBook:
-
-[https://toolchain.gitbook.com/syntax/markdown.html](https://toolchain.gitbook.com/syntax/markdown.html)
-
-#### Some quick Examples
-
-##### Headlines
+#### Headlines
 
 ```markdown
 # Main Headline
@@ -28,86 +22,63 @@ To design your documentation see the syntax description at GitBook:
 ### Small Headlines
 ```
 
-##### Commands
+#### Code
 
 ~~~markdown
-```<LANGUAGE> (for text highlighting)
-XXX
+```bash
+npm run docs:dev
 ```
 ~~~
 
-##### Links
+The word after the opening backticks selects the syntax highlighting.
+
+#### Links
 
 ```markdown
-[XXX](https://XXX)
+[Webapp](/webapp/README.md)
 ```
-For the documentation to work in both frameworks - Github and Vuepress - please use absolute path for Github internal documentation links (e.g. /README.md over ../../README.mdetc.)
 
-##### Screenshots or other Images
+Link to other pages of this documentation with an absolute path from the repository root (`/webapp/README.md` rather than `../webapp/README.md`): it works on GitHub and on the website alike.
+
+#### Hints
 
 ```markdown
-![XXX](https://XXX)
+::: tip
+The seed data gives you users to log in with.
+:::
 ```
 
-##### Hints for ToDos
+`info`, `note`, `warning` and `danger` work the same way. GitHub shows the `:::` lines as plain text, so keep hints short and readable without the box.
+
+## Screenshots and other Images
+
+Commit images to the repository next to the page that uses them, or into [docu/](https://github.com/Ocelot-Social-Community/Ocelot-Social/tree/master/docu), and reference them with a path relative to the page, as `webapp/README.md` does:
 
 ```markdown
-{% hint style="info" %} TODO: XXX {% endhint %}
+![UI Screenshot](../docu/gitbook/screenshot.png)
 ```
 
-### Host the Screenshots
+Don't upload them to an image hoster: the picture would depend on a third party, and readers' browsers would contact it.
 
-#### Host on Ocelot-Social \(GitHub\) Repository
+Take screenshots from a local instance with seed data, never from a live network, so they show no real people's names, avatars or content.
 
-{% hint style="info" %}
-TODO: How to host on Ocelot-Social \(GitHub\) repository ...
-{% endhint %}
+To add an arrow or other markings, any image editor will do, e.g. Preview on macOS (**Tools** → **Annotate**), the Snipping Tool on Windows, or Flameshot or ksnip on Linux.
 
-#### Quick Solution
+## Run this Documentation locally
 
-To quickly host the screenshots go to:
+```bash
+# install VuePress and the theme
+npm install
 
-[https://imgur.com](https://imgur.com).
+# serve the documentation with live reload
+npm run docs:dev
 
-There click the green button **New post**.
+# or build the static site into .vuepress/dist
+npm run docs:build
+```
 
-Drag the image into the appropriate area.
-
-Right click on it and choose kind of **Open link in new tab**.
-
-Copy the URL and paste it were you need it.
-
-### Screenshot Modification
-
-#### Add an Arrow or some other Marking Stuff
-
-##### macOS
-
-In the Preview app go to: **Menu** + **Tools** \(GER: Werkzeuge\) + **Annotate** \(GER: Anmerkungen\) + etc.
-
-##### Windows
-
-{% hint style="info" %}
-TODO: How to modify screenshots in Windows ...
-{% endhint %}
-
-##### Linux
-
-{% hint style="info" %}
-TODO: How to modify screenshots in Linux ...
-{% endhint %}
+The CI builds the documentation with Node 20. The [API reference](https://docs.ocelot.social/api/) is generated separately with `npm run docs:api`, which needs the backend's Node version (see `backend/.nvmrc`).
 
 ## Deploy this Documentation
 
-TODO
-
-```bash
-# set configured Node version
-nvm use
-
-# install Vuepress
-npm install
-
-# run vuepress
-npm run docs:dev
-```
+Nothing to do by hand: every push to `master` runs the workflow [deploy-documentation.yml](https://github.com/Ocelot-Social-Community/Ocelot-Social/blob/master/.github/workflows/deploy-documentation.yml). It generates the API reference, builds the site and publishes it to the `gh-pages` branch, which GitHub Pages serves as [docs.ocelot.social](https://docs.ocelot.social). Pull requests that change Markdown files get their links checked and a test build.
