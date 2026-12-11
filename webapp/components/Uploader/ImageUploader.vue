@@ -1,5 +1,5 @@
 <template>
-  <div class="image-uploader">
+  <div :class="['image-uploader', showCropper && '--cropping']">
     <vue-dropzone
       v-show="!showCropper && !hasImage"
       id="postdropzone"
@@ -13,57 +13,14 @@
         {{ $t('contribution.teaserImage.supportedFormats') }}
       </div>
     </vue-dropzone>
-    <div v-show="!showCropper && hasImage">
-      <os-button
-        class="delete-image-button"
-        variant="danger"
-        appearance="filled"
-        circle
-        data-test="delete-button"
-        :title="$t('actions.delete')"
-        :aria-label="$t('actions.delete')"
-        @click.stop="deleteImage"
-      >
-        <template #icon>
-          <os-icon :icon="icons.trash" />
-        </template>
-      </os-button>
-    </div>
-    <div v-show="!showCropper && hasImage && imageCanBeCropped" class="crop-overlay">
-      <os-button
-        class="crop-confirm"
-        variant="primary"
-        data-test="crop-button"
-        @click="initCropper"
-      >
-        {{ $t('contribution.teaserImage.cropImage') }}
-      </os-button>
-    </div>
     <div v-show="showCropper" class="crop-overlay">
       <img id="cropping-image" />
-      <os-button class="crop-confirm" variant="primary" @click="cropImage">
-        {{ $t('contribution.teaserImage.cropperConfirm') }}
-      </os-button>
-      <os-button
-        class="crop-cancel"
-        variant="danger"
-        appearance="filled"
-        circle
-        size="sm"
-        :title="$t('actions.cancel')"
-        :aria-label="$t('actions.cancel')"
-        @click="closeCropper"
-      >
-        <template #icon>
-          <os-icon :icon="icons.close" />
-        </template>
-      </os-button>
     </div>
   </div>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import Cropper from 'cropperjs'
 import VueDropzone from 'nuxt-dropzone'
@@ -73,7 +30,6 @@ const minAspectRatio = 0.3
 
 export default {
   components: {
-    OsButton,
     OsIcon,
     OsSpinner,
     VueDropzone,
@@ -98,6 +54,23 @@ export default {
       imageCanBeCropped: false,
       isLoadingImage: false,
     }
+  },
+  computed: {
+    // What the image actions beside the image may offer; ImageActions renders them
+    actions() {
+      return {
+        canCrop: this.hasImage && this.imageCanBeCropped,
+        cropping: this.showCropper,
+      }
+    },
+  },
+  watch: {
+    actions: {
+      handler(actions) {
+        this.$emit('actionsChange', actions)
+      },
+      immediate: true,
+    },
   },
   created() {
     this.icons = iconRegistry
@@ -204,6 +177,11 @@ export default {
     background-color: var(--background-color-softest);
   }
 
+  /* covers the saved image, which is taller than the cropper and would show below it */
+  &.--cropping {
+    background-color: var(--background-color-base);
+  }
+
   &:disabled {
     pointer-events: none;
   }
@@ -219,28 +197,6 @@ export default {
       display: block;
       max-width: 100%;
     }
-
-    > .crop-confirm {
-      position: absolute !important;
-      left: var(--space-x-small);
-      top: var(--space-x-small);
-      z-index: var(--z-index-surface);
-    }
-
-    > .crop-cancel {
-      position: absolute !important;
-      right: var(--space-x-small) !important;
-      top: var(--space-x-small) !important;
-      z-index: var(--z-index-surface);
-    }
-  }
-
-  .delete-image-button {
-    position: absolute !important;
-    top: var(--space-small) !important;
-    right: var(--space-small) !important;
-    z-index: var(--z-index-surface);
-    cursor: pointer;
   }
 
   .dz-message {

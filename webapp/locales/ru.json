@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Личный профиль",
     "success": "Сохранено!",
     "teaserImage": {
-      "cropImage": "Обрезать изображение",
+      "actions": "Изображение",
+      "cropImage": "Обрезать",
       "cropperConfirm": "Подтвердить",
       "errors": {
         "aspect-ratio-too-small": "Это изображение слишком высокое.",
