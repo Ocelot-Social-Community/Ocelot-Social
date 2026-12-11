@@ -337,6 +337,11 @@ updates:
     # @vue/test-utils 2.x only supports Vue 3
     - dependency-name: "@vue/test-utils"
       update-types: ["version-update:semver-major"]
+    # @vitejs/plugin-vue2 (2.3.4 is final, Vue 2 is EOL) supports vite only up to 7. vite 8 needs
+    # overrides plus esbuild and vue-template-compiler installed by hand — a setup no real Vue 2
+    # project has, so the compatibility check would no longer test what users run (#11345, #11346)
+    - dependency-name: "vite"
+      update-types: ["version-update:semver-major"]
 
 - package-ecosystem: npm
   open-pull-requests-limit: 99
@@ -352,4 +357,9 @@ updates:
       update-types: ["version-update:semver-major"]
     # @vue/test-utils 2.x only supports Vue 3
     - dependency-name: "@vue/test-utils"
+      update-types: ["version-update:semver-major"]
+    # @vitejs/plugin-vue2 (2.3.4 is final, Vue 2 is EOL) supports vite only up to 7. vite 8 needs
+    # overrides plus esbuild and vue-template-compiler installed by hand — a setup no real Vue 2
+    # project has, so the compatibility check would no longer test what users run (#11345, #11346)
+    - dependency-name: "vite"
       update-types: ["version-update:semver-major"]
