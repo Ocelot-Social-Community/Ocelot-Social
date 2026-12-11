@@ -9,8 +9,12 @@
     reported (`hover`), so a page can point at whatever else on it that right decides.
   -->
   <div class="perm-groups">
-    <fieldset v-for="group in grouped" :key="group.name" class="perm-group">
-      <legend class="perm-group__title">{{ groupLabel(group.name) }}</legend>
+    <os-fieldset
+      v-for="group in grouped"
+      :key="group.name"
+      class="perm-group"
+      :legend="groupLabel(group.name)"
+    >
       <label
         v-for="permission in group.permissions"
         :key="permission.key"
@@ -44,13 +48,16 @@
           </span>
         </span>
       </label>
-    </fieldset>
+    </os-fieldset>
   </div>
 </template>
 
 <script>
+import { OsFieldset } from '@ocelot-social/ui'
+
 export default {
   name: 'PermissionMatrix',
+  components: { OsFieldset },
   props: {
     /** The catalog entries to show: `{ key, group, description, … }`. */
     permissions: { type: Array, required: true },
@@ -104,8 +111,6 @@ export default {
 }
 
 .perm-group {
-  border: none;
-  padding: 0;
   margin: var(--space-x-small) 0;
   /* Keep a group (title + its rows) from splitting across the two columns. */
   break-inside: avoid;
@@ -114,14 +119,6 @@ export default {
 /* The first group's top margin would otherwise misalign the two column tops. */
 .perm-group:first-child {
   margin-top: 0;
-}
-
-.perm-group__title {
-  color: var(--text-color-soft);
-  font-weight: bold;
-  font-size: 0.85em;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .perm-row {
