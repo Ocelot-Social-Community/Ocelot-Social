@@ -161,6 +161,23 @@ describe('ReportModal.vue', () => {
       })
     })
 
+    describe('given a name with an emoji at the truncation boundary', () => {
+      // 29 characters, then an emoji (two UTF-16 code units) as the 30th
+      const name = 'A post about my favourite cat😺 and more'
+
+      beforeEach(() => {
+        mocks.$t = jest.fn((key, params) =>
+          key === 'report.contribution.message' ? `<b>${params.name}</b>` : key,
+        )
+        propsData = { ...propsData, type: 'contribution', id: 'p23', name }
+        wrapper = Wrapper()
+      })
+
+      it('keeps the emoji whole', () => {
+        expect(wrapper.find('p b').text()).toBe('A post about my favourite cat😺…')
+      })
+    })
+
     describe('given id', () => {
       beforeEach(() => {
         propsData = {
