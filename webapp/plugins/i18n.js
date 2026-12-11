@@ -4,6 +4,7 @@ import { isEmpty, find, merge } from 'lodash'
 import { branding } from '@ocelot-social/branding'
 import locales from '~/locales'
 import htmlTranslations from '~/locales/html/'
+import { DEFAULT_EXPIRE_DAYS } from '~/utils/authCookie'
 
 let fallbackLocale
 
@@ -15,6 +16,16 @@ export const addTranslation = ({ i18n, locale, translation }) => {
   translation.html = htmlTranslations[locale] || htmlTranslations[fallbackLocale]
   const brandLocale = branding.locales[locale]
   i18n.add(locale, brandLocale ? merge({}, translation, brandLocale) : translation)
+}
+
+// The locale cookie lives as long as the auth cookie: COOKIE_EXPIRE_TIME days from now.
+export const localeCookieExpires = (env, now = new Date()) => {
+  const days = Number(env && env.COOKIE_EXPIRE_TIME)
+  const expires = new Date(now)
+  expires.setDate(
+    expires.getDate() + (Number.isFinite(days) && days > 0 ? days : DEFAULT_EXPIRE_DAYS),
+  )
+  return expires
 }
 
 const registerTranslation = ({ Vue, locale }) => {
@@ -46,11 +57,8 @@ export default ({ app, req, cookie, store }) => {
       return
     }
 
-    const expires = new Date()
-    expires.setDate(expires.getDate() + app.$env && app.$env.COOKIE_EXPIRE_TIME)
     app.$cookies.set(key, localeInStore, {
-      expires,
-      // maxAge: app.$env.COOKIE_EXPIRE_TIME * 60 * 60 * 24, // days to seconds
+      expires: localeCookieExpires(app.$env),
       sameSite: 'lax', // for the meaning see https://www.thinktecture.com/de/identity/samesite/samesite-in-a-nutshell/
     })
     if (!app.$i18n.localeExists(localeInStore)) {
