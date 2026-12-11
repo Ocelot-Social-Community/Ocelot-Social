@@ -88,8 +88,16 @@ Feature: Upload/Delete images on posts
     And I "cancel" the crop
     Then the teaser image is 900 pixels wide without a black border
 
-  Scenario: A PNG teaser image cannot be cropped
+  Scenario: Crop a PNG teaser image, it stays a PNG
     When I click on "create post button"
     Then I wait for 750 milliseconds
     When I add the teaser image "humanconnection.png"
+    And I start cropping the teaser image
+    And I "confirm" the crop
+    Then the teaser image is a PNG 557 pixels wide
+
+  Scenario: A GIF teaser image cannot be cropped
+    When I click on "create post button"
+    Then I wait for 750 milliseconds
+    When I add the teaser image "teaser.gif"
     Then I cannot crop the teaser image
