@@ -142,7 +142,7 @@ export default {
       this.showCropper = true
       const imageElement = document.querySelector('#cropping-image')
       imageElement.src = URL.createObjectURL(this.file)
-      this.cropper = new Cropper(imageElement, { zoomable: false, autoCropArea: 0.9 })
+      this.cropper = new Cropper(imageElement, { viewMode: 1, zoomable: false, autoCropArea: 0.9 })
     },
     cropImage() {
       this.isLoadingImage = true
