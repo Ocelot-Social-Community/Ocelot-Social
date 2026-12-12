@@ -1,5 +1,80 @@
 # Changelog
 
+## [0.0.10](https://github.com/Ocelot-Social-Community/Ocelot-Social/compare/ui-v0.0.9...ui-v0.0.10) (2026-12-12)
+
+
+### Bug Fixes
+
+* **other:** docker compose builds branding and ui on a fresh checkout ([#11160](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11160)) ([e7c9d6f](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/e7c9d6faa6a544ab845f07cecd74e84f43d6ac12))
+
+
+### Documentation
+
+* **package/ui:** the architecture has a document of its own, the project notes become a plan of what is open ([#11312](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11312)) ([ae714d7](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/ae714d7487c922013a18af6ca59747799063d840))
+* **package/ui:** the catalogue lists the webapp components as they are now, everything without a strong binding is a library candidate ([#11314](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11314)) ([41d9736](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/41d9736b1750b7f6c9c3f116365567af201450dd))
+* **package/ui:** the contributing guide matches the code and CI again ([#11307](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11307)) ([20a456a](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/20a456ac20c5d2c2a467596bb92fcd3d5965de08))
+* **package/ui:** the outdated button status file is gone, what was open lives in the project notes ([#11305](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11305)) ([be527fb](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/be527fb5f80ffaf704e0db742001b4db00179629))
+
+
+### Tests
+
+* **package/ui:** the visual tests run in the light and the dark theme ([#11257](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11257)) ([67608ec](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/67608ecfeb244bf1d909ba992a36f168b7f91ac9))
+
+
+### Build System & Dependencies
+
+* **deps-dev:** bump @axe-core/playwright from 4.14.0 to 4.14.1 in /packages/ui ([#11181](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11181)) ([3ed11e4](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/3ed11e473463953487a77a8ce94f5b28ef3fbbf6))
+* **deps-dev:** bump @fontsource-variable/inter from 5.3.0 to 5.3.1 in /packages/ui ([#11340](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11340)) ([28937c6](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/28937c6b0d669c36e0fe9558c5a19500fa26a07e))
+* **deps-dev:** bump @playwright/test from 1.65.1 to 1.65.2 in /packages/ui ([#11288](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11288)) ([f7737c7](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/f7737c7c69ea200a97f846aa3f6eeebd75fe95ee))
+* **deps-dev:** bump @types/node from 26.6.6 to 26.6.7 in /packages/ui ([#11172](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11172)) ([1c1c598](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/1c1c5989f4d89171f0a78612523f4bffc7dc1ef3))
+* **deps-dev:** bump @types/node from 26.6.7 to 26.6.11 in /packages/ui ([#11213](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11213)) ([df9f113](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/df9f113d759b0368cd5a549b35ce9a664d22bea8))
+* **deps-dev:** bump @vitejs/plugin-vue from 6.0.11 to 6.1.1 in /packages/ui/examples/vue3-css ([#11272](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11272)) ([66dcae0](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/66dcae022ecc6071355679416b3160fee35bea39))
+* **deps-dev:** bump @vitejs/plugin-vue from 6.0.11 to 6.1.1 in /packages/ui/examples/vue3-tailwind ([#11273](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11273)) ([1e0ac32](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/1e0ac329fee697e1302b421ed402285323ae031e))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 in /packages/ui ([#11214](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11214)) ([05d82b8](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/05d82b81774e433d639359c3ba042a9ce8013086))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 in /packages/ui/examples/vue2-css ([#11237](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11237)) ([12da1f7](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/12da1f735749eb250ba41347e945729437acccda))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 in /packages/ui/examples/vue2-tailwind ([#11242](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11242)) ([4e06de8](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/4e06de8da9b371df1caebcb6ce17cad41274e2b2))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 in /packages/ui/examples/vue3-css ([#11238](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11238)) ([e47857e](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/e47857e6ac4cdd9acc068ec232731958cdc81599))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 in /packages/ui/examples/vue3-tailwind ([#11234](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11234)) ([1542eba](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/1542eba952bcfbef8f20af76cf0bf28283576834))
+* **deps-dev:** bump eslint-config-it4c from 0.14.1 to 0.15.0 in /packages/ui ([#11178](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11178)) ([7ad696f](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/7ad696f50a974c0f503a41e20d14a722d14cf95c))
+* **deps-dev:** bump eslint-config-it4c from 0.14.1 to 0.15.0 in /packages/ui/examples/vue2-css ([#11165](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11165)) ([4617e62](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/4617e627123cb9c3e1a3c6ec9842a47a0dfcca37))
+* **deps-dev:** bump eslint-config-it4c from 0.14.1 to 0.15.0 in /packages/ui/examples/vue2-tailwind ([#11164](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11164)) ([5591f7e](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/5591f7e108b0e0ab5ebdc000ad45aa1c2f12f4f0))
+* **deps-dev:** bump eslint-config-it4c from 0.14.1 to 0.15.0 in /packages/ui/examples/vue3-css ([#11171](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11171)) ([005bf30](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/005bf30000f9f2cfe1e2a24a0258a0fdb570eab8))
+* **deps-dev:** bump eslint-config-it4c from 0.14.1 to 0.15.0 in /packages/ui/examples/vue3-tailwind ([#11166](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11166)) ([fb32af9](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/fb32af918d28b7f87f2395587cf6d793f78cb759))
+* **deps-dev:** bump eslint-plugin-jsdoc from 65.5.0 to 65.5.4 in /packages/ui ([#11177](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11177)) ([bdeea7e](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/bdeea7ea8194a89ed9e3693d9560828845082caa))
+* **deps-dev:** bump eslint-plugin-jsdoc from 65.5.4 to 65.5.7 in /packages/ui ([#11216](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11216)) ([fec2591](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/fec25913618aaa511945cfc3741213707b3ce47c))
+* **deps-dev:** bump eslint-plugin-jsdoc from 65.5.7 to 65.7.1 in /packages/ui ([#11284](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11284)) ([1ffc7e3](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/1ffc7e3cee427d12289bac8bd1f1b1a1029f82fc))
+* **deps-dev:** bump eslint-plugin-jsdoc from 65.7.1 to 65.7.4 in /packages/ui ([#11339](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11339)) ([1f97e0d](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/1f97e0da254c6de4c75d78714037639a2e323727))
+* **deps-dev:** bump glob from 14.0.6 to 15.0.0 in /packages/ui ([#11281](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11281)) ([dd57e54](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/dd57e546037de7c58ebc1ad706104c28a57adfba))
+* **deps-dev:** bump glob from 15.0.0 to 15.0.1 in /packages/ui ([#11341](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11341)) ([dfdf6f9](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/dfdf6f9cb562a2ecb82dfa06e4713ad4a3ff4ff1))
+* **deps-dev:** bump glob from 15.0.1 to 15.0.2 in /packages/ui ([#11375](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11375)) ([5f55865](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/5f558657acc8e9ecbd6185b1b88a8a397c660ec2))
+* **deps-dev:** bump glob from 15.0.2 to 15.0.3 in /packages/ui ([#11398](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11398)) ([334c151](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/334c151853c1c90ceac5428908c1c97a9a3a835f))
+* **deps-dev:** bump tailwind-csstree from 0.4.2 to 0.4.3 in /packages/ui ([#11282](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11282)) ([49ae3f4](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/49ae3f442cec5cf35f1e016539ad553e076c6ca4))
+* **deps-dev:** bump tailwind-csstree from 0.4.3 to 0.4.4 in /packages/ui ([#11399](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11399)) ([006d445](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/006d445d138eb79d3ca6946143027cdb3e508f97))
+* **deps-dev:** bump the storybook group across 1 directory with 4 updates ([#11276](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11276)) ([12c0bdc](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/12c0bdc1942c9bcdd47afa54dced17c47938b683))
+* **deps-dev:** bump the storybook group in /packages/ui with 4 updates ([#11210](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11210)) ([4371611](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/4371611524ce0afc02d8e6a89b3dbc847f6b527e))
+* **deps-dev:** bump the storybook group in /packages/ui with 4 updates ([#11374](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11374)) ([a00a3f4](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/a00a3f4dbfc348b0a32b536093f7f790629e4697))
+* **deps-dev:** bump the vitest group in /packages/ui with 2 updates ([#11212](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11212)) ([8ef3406](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/8ef3406baee6a70b00e73f5d4dcaf617e8925381))
+* **deps-dev:** bump the vue group across 1 directory with 2 updates ([#11338](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11338)) ([bb347ac](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/bb347ace37947f5272fd7fd52c6b29083570b443))
+* **deps-dev:** bump vite from 8.3.8 to 8.4.0 in /packages/ui/examples/vue3-css ([#11239](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11239)) ([3c1f662](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/3c1f662e3ae01db51f64b0790c4905f2ad493a50))
+* **deps-dev:** bump vite from 8.3.8 to 8.4.1 in /packages/ui/examples/vue3-tailwind ([#11233](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11233)) ([7d42d51](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/7d42d51fc56c6b8962d83c3a5fad6b30038031e7))
+* **deps-dev:** bump vite from 8.4.0 to 8.4.1 in /packages/ui/examples/vue3-css ([#11343](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11343)) ([8d7612d](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/8d7612d070109d68ab5db38ea73fbaf66d7e71af))
+* **deps-dev:** bump vite from 8.4.1 to 8.4.2 in /packages/ui/examples/vue3-css ([#11377](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11377)) ([48f421a](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/48f421a0807774f01523e2c676f59859d1a3d214))
+* **deps-dev:** bump vite from 8.4.1 to 8.4.2 in /packages/ui/examples/vue3-tailwind ([#11376](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11376)) ([d973f54](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/d973f541bec0c1c5ef51c93682bb50f8156cdcc2))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 in /packages/ui/examples/vue2-css ([#11236](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11236)) ([7a43fa7](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/7a43fa705a86c4c1a7f66f8a83550f01bfbb9bc8))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 in /packages/ui/examples/vue2-tailwind ([#11243](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11243)) ([4a4a39e](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/4a4a39e70ed88431115d13a917756bc096942e9a))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 in /packages/ui/examples/vue3-css ([#11240](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11240)) ([452ba6f](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/452ba6f245f5985d1c7b7ba25f211837fb8bf1cd))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 in /packages/ui/examples/vue3-tailwind ([#11232](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11232)) ([0bc1f3d](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/0bc1f3d09e400a164713476ad241c34738d64a86))
+* **deps:** bump node from 26.13.1-alpine to 26.14.0-alpine in /packages/ui ([#11331](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11331)) ([b88be63](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/b88be639eb783957c1f7a219358033f42a57b4aa))
+* **deps:** bump tailwind-merge from 3.7.0 to 3.7.3 in /packages/ui ([#11286](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11286)) ([6eec171](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/6eec17146c9f7049cac9590ef98b0978d57acfc1))
+* **deps:** bump vue from 3.5.46 to 3.5.47 in /packages/ui/examples/vue3-css ([#11342](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11342)) ([7a05deb](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/7a05deb8f23266c05b9442bbe81a517e53a8f279))
+* **deps:** bump vue from 3.5.46 to 3.5.47 in /packages/ui/examples/vue3-tailwind ([#11344](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11344)) ([7ea012e](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/7ea012e2a2ac428345dc91719e34c58b4d66c8cc))
+* **package/ui:** keep the vue2 examples on vite 7, at its latest release ([#11362](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11362)) ([04cb1a9](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/04cb1a9fb85eeef4fce66022d79a84f3430cbd3b))
+
+
+### Continuous Integration
+
+* **workflow:** the visual tests run in the Playwright image of the lockfile's version ([#11319](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11319)) ([81c3e84](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/81c3e84262f0d59943e07289afe8e5ec7604096a))
+
 ## [0.0.9](https://github.com/Ocelot-Social-Community/Ocelot-Social/compare/ui-v0.0.8...ui-v0.0.9) (2026-11-25)
 
 
