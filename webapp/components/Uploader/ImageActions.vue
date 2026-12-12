@@ -1,9 +1,9 @@
 <template>
-  <fieldset class="image-actions" data-test="image-actions">
-    <legend class="image-actions__legend">
+  <os-fieldset framed class="image-actions" data-test="image-actions">
+    <template #legend>
       <os-icon :icon="icons.image" />
       {{ $t('contribution.teaserImage.actions') }}
-    </legend>
+    </template>
     <template v-if="cropping">
       <os-button
         variant="primary"
@@ -56,11 +56,11 @@
       </os-button>
       <slot />
     </template>
-  </fieldset>
+  </os-fieldset>
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsFieldset, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 
 // The actions on an image, framed apart from the form they sit beside, so it is clear they act on
@@ -68,6 +68,7 @@ import { iconRegistry } from '~/utils/iconRegistry'
 export default {
   components: {
     OsButton,
+    OsFieldset,
     OsIcon,
   },
   props: {
@@ -92,25 +93,5 @@ export default {
   display: flex;
   flex-direction: column;
   gap: var(--space-x-small);
-  min-width: 0;
-  margin: calc(var(--font-size-small) / -2) 0 0;
-  padding: var(--space-small);
-  border: var(--border-size-base) solid var(--border-color-soft);
-  border-radius: var(--border-radius-x-large);
-  background-color: var(--background-color-base);
-}
-
-/* The legend sits on the frame's top border. One line high, the frame is pulled up by half of it,
-   so that border lines up with the top of the image beside it. */
-.image-actions__legend {
-  display: flex;
-  height: var(--font-size-small);
-  line-height: 1;
-  align-items: center;
-  gap: var(--space-xx-small);
-  padding: 0 var(--space-xx-small);
-  font-size: var(--font-size-small);
-  font-weight: bold;
-  color: var(--text-color-soft);
 }
 </style>

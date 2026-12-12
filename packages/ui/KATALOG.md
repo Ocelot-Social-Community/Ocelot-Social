@@ -242,7 +242,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 72 | HashtagsFilter | `HashtagsFilter/HashtagsFilter.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 73 | HeaderButton | `FilterMenu/HeaderButton.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 74 | HeaderMenu | `HeaderMenu/HeaderMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store, Store über getCategoriesMixin, Apollo über localeUpdate-Mixin |
-| 75 | ImageActions | `Uploader/ImageActions.vue` | 📦 `ui/ocelot` | `$t` → Props; Aktionen als Events; nutzt OsButton, OsIcon |
+| 75 | ImageActions | `Uploader/ImageActions.vue` | 📦 `ui/ocelot` | `$t` → Props; Aktionen als Events; nutzt OsButton, OsFieldset, OsIcon |
 | 76 | ImageUploader | `Uploader/ImageUploader.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events; Spinner → OsSpinner; die Bildaktionen zeigt ImageActions |
 | 77 | InfiniteScrollList | `features/ProfileList/InfiniteScrollList.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 78 | InternalPage | `_new/features/InternalPage/InternalPage.vue` | 🏠 Bleibt Webapp | Bindung: Store |
@@ -472,7 +472,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-03-23 | Claude | **ds-select → OcelotSelect** | 3 Dateien migriert, Webapp-Komponente, DsSelect+inputMixin+multiinputMixin vereint, Form-Kopplung entfernt, DsChip→OsBadge, DsSpinner→OsSpinner, click-outside inline |
 | 2026-03-23 | Claude | **ds-menu → OsMenu/OsMenuItem** | packages/ui Komponenten mit h() Render, vue-demi, provide/inject, dropdown Prop, eigene CSS in index.css. 17 Nutzungen in 11 Dateien migriert. Vite-Build: ui.css in style.css integriert. Action-Menüs nutzen `<a>` statt router-link. 0 ds-* Tags verbleibend in Webapp. |
 | 2026-10-15 | Claude | **OsConfirmDialog (#10283)** | packages/ui OsConfirmDialog (i18n-frei) auf OsModal; ConfirmModal → Adapter, ReportModal → `size="lg"`. Status-Widerspruch korrigiert: ConfirmModal/ReportModal/Modal standen in den Tabellen als ausstehend, DeleteUserModal/DisableModal/ReleaseModal als migriert statt gelöscht |
-| 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
+| 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles, ImageActions die gerahmte. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
 
 ---
 
