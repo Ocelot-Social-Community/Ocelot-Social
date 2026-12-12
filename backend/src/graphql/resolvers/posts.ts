@@ -572,6 +572,14 @@ export default {
         )
         const [post] = deletePostTransactionResponse.records.map((record) => record.get('post'))
         await images(context.config).deleteImage(post, 'HERO_IMAGE', { transaction })
+        // The content is gone, so the post must not be found by its hashtags anymore.
+        await transaction.run(
+          `
+            MATCH (:Post {id: $postId})-[tagged:TAGGED]->(:Tag)
+            DELETE tagged
+          `,
+          { postId: args.id },
+        )
         return post
       })
       try {

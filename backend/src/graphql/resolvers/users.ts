@@ -456,6 +456,16 @@ export default {
                     userId,
                   },
                 )
+                if (node === 'Post') {
+                  // The content is gone, so the posts must not be found by their hashtags anymore.
+                  await transaction.run(
+                    `
+                    MATCH (:User {id: $userId})-[:WROTE]->(:Post)-[tagged:TAGGED]->(:Tag)
+                    DELETE tagged
+                  `,
+                    { userId },
+                  )
+                }
                 return Promise.all(
                   txResult.records
                     .map((record) => record.get('resource'))
