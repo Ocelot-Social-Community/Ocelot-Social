@@ -23,19 +23,29 @@ const isBlank = (text: unknown): boolean => typeof text === 'string' && text.tri
  * wrapper (and its gap) around nothing. An empty `v-for` leaves a fragment without children, so a
  * fragment shows something only if one of its nodes does.
  */
-function isShown(node: SlotNode): boolean {
+function isShown(value: unknown): boolean {
+  // Vue normalizes a fragment's children only when it mounts them, so a render function's raw values
+  // reach this through the recursion below: `null`, `undefined` and booleans (from `cond && h(...)`)
+  // show nothing, a string or number shows unless it is blank.
+  if (value === null || value === undefined || typeof value === 'boolean') {
+    return false
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    return !isBlank(String(value))
+  }
+  const node = value as SlotNode
   /* v8 ignore start -- Vue 2 only: its nodes carry flags instead of types; tested in the webapp */
   if (isVue2) {
     return !node.isComment && !(node.tag === undefined && isBlank(node.text))
   }
   /* v8 ignore stop */
   if (node.type === Fragment) {
-    return Array.isArray(node.children) && node.children.some((child) => isShown(child as SlotNode))
+    return Array.isArray(node.children) && node.children.some(isShown)
   }
   return node.type !== Comment && !(node.type === Text && isBlank(node.children))
 }
 
 /** The nodes of a slot's output that show something; an empty array for an empty or absent slot. */
 export function shownNodes<Node>(nodes: readonly Node[] | undefined | null): Node[] {
-  return (nodes ?? []).filter((node) => isShown(node as SlotNode))
+  return (nodes ?? []).filter((node) => isShown(node))
 }

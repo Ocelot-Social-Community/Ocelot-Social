@@ -27,6 +27,21 @@ describe(shownNodes, () => {
     expect(shownNodes([nested])).toStrictEqual([nested])
   })
 
+  // Vue normalizes a fragment's children only when it mounts them: in a slot's output they can
+  // still be null, booleans (`cond && h(...)`) or raw strings.
+  it('skips the raw children a render function leaves in a fragment', () => {
+    const empty = h(Fragment, [null, undefined, false, true, '  '])
+    const withElement = h(Fragment, [null, h('span', 'Slot')])
+    const withText = h(Fragment, [false, 'Slot'])
+    const withZero = h(Fragment, [null, 0])
+
+    expect(shownNodes([empty, withElement, withText, withZero])).toStrictEqual([
+      withElement,
+      withText,
+      withZero,
+    ])
+  })
+
   // Blank means nothing but whitespace — not merely padded: a label with spaces around it shows.
   it('keeps text padded with whitespace', () => {
     const padded = h(Text, ' Save ')
