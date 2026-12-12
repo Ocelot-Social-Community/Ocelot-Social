@@ -4,10 +4,9 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 import extractHashtags from './extractHashtags'
 
+// Replaces the tags of the post with the given hashtags. An empty list is a valid update too: every
+// hashtag was removed from the content, so every tag comes off the post (UNWIND then yields no row).
 const updateHashtagsOfPost = async (postId, hashtags, context) => {
-  if (!hashtags.length) {
-    return
-  }
   const session = context.driver.session()
 
   try {

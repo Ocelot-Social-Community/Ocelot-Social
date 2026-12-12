@@ -183,6 +183,55 @@ describe('hashtags', () => {
           })
         })
       })
+
+      describe('updates the Post by removing every hashtag', () => {
+        const content = '<p>Hey Dude, no hashtags anymore.</p>'
+
+        beforeEach(async () => {
+          await mutate({
+            mutation: UpdatePost,
+            variables: {
+              id,
+              title,
+              content,
+              categoryIds,
+            },
+          })
+        })
+
+        it('the Post has no tags anymore', async () => {
+          await expect(
+            query({
+              query: Post,
+              variables: postWithHastagsVariables,
+            }),
+          ).resolves.toMatchObject({
+            data: {
+              Post: [
+                {
+                  tags: [],
+                },
+              ],
+            },
+          })
+        })
+
+        it('the tags themselves are kept', async () => {
+          const session = database.driver.session()
+          try {
+            const result = await session.readTransaction((txc) =>
+              txc.run('MATCH (tag:Tag) RETURN tag.id AS id ORDER BY id'),
+            )
+
+            expect(result.records.map((record) => record.get('id') as string)).toEqual([
+              'Democracy',
+              'Liberty',
+            ])
+          } finally {
+            await session.close()
+          }
+        })
+      })
     })
   })
 })
