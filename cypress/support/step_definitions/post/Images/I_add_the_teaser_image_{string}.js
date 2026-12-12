@@ -1,0 +1,11 @@
+import { defineStep } from '@badeball/cypress-cucumber-preprocessor'
+
+defineStep('I add the teaser image {string}', (fileName) => {
+  const mimeType = fileName.endsWith('.png') ? 'image/png' : 'image/jpeg'
+  cy.get('#postdropzone').selectFile(
+    { contents: `cypress/fixtures/${fileName}`, fileName, mimeType },
+    { action: 'drag-drop', force: true },
+  )
+  cy.get('.os-card__hero-image > .image').should('have.attr', 'src')
+  cy.get('[data-test="image-actions"]').should('be.visible')
+})

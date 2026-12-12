@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Особистий профіль",
     "success": "Збережено!",
     "teaserImage": {
-      "cropImage": "Обрізати зображення",
+      "actions": "Зображення",
+      "cropImage": "Обрізати",
       "cropperConfirm": "Підтвердити",
       "errors": {
         "aspect-ratio-too-small": "Це зображення занадто високе.",

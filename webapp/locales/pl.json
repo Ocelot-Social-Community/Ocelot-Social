@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Profil osobisty",
     "success": "Zapisano!",
     "teaserImage": {
-      "cropImage": "Przytnij obraz",
+      "actions": "Obraz",
+      "cropImage": "Przytnij",
       "cropperConfirm": "Potwierdzać",
       "errors": {
         "aspect-ratio-too-small": "Ten obraz jest za wysoki.",

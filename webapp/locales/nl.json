@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Persoonlijk profiel",
     "success": "Opgeslagen!",
     "teaserImage": {
-      "cropImage": "Afbeelding bijsnijden",
+      "actions": "Afbeelding",
+      "cropImage": "Bijsnijden",
       "cropperConfirm": "Bevestigen",
       "errors": {
         "aspect-ratio-too-small": "Deze afbeelding is te hoog.",

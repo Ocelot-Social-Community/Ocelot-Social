@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Profil personnel",
     "success": "Enregistré !",
     "teaserImage": {
-      "cropImage": "Rogner l'image",
+      "actions": "Image",
+      "cropImage": "Rogner",
       "cropperConfirm": "Confirmer",
       "errors": {
         "aspect-ratio-too-small": "Cette image est trop haute.",

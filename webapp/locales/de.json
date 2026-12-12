@@ -812,7 +812,8 @@
     "postInPersonalProfile": "Persönliches Profil",
     "success": "Gespeichert!",
     "teaserImage": {
-      "cropImage": "Bild zuschneiden",
+      "actions": "Bild",
+      "cropImage": "Zuschneiden",
       "cropperConfirm": "Bestätigen",
       "errors": {
         "aspect-ratio-too-small": "Dieses Bild ist zu hoch.",

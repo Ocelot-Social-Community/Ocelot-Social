@@ -235,6 +235,9 @@
 
   --size-width-filter-sidebar: 85px;
   --size-width-paginate: 200px;
+  /* The post form's side columns: the page's left one and the image actions' right one share
+     this width, but sit in different containers, so it must be a length, never a percentage. */
+  --size-width-form-sidebar: 200px;
   --size-max-width-filter-menu: 1026px;
   /**
  * @tokens Size Avatar
