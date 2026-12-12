@@ -25,6 +25,8 @@ export const expectNoBlackBorder = (img) => {
 
 // An image on another origin (the image server) taints a canvas, so its pixels cannot be read
 // from the page. cy.request fetches it outside the browser, and as a data: URL it is readable.
+// Yields the image wrapped in jQuery: Cypress wraps every DOM element a command yields, so the
+// next callback has to take the element out of it.
 export const loadReadableImage = (url) =>
   cy.request({ url, encoding: 'base64' }).then(
     ({ body, headers }) =>

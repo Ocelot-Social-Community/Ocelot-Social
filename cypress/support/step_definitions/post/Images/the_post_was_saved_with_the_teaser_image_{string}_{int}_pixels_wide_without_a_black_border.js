@@ -19,7 +19,8 @@ defineStep(
           .find(([, descriptor]) => descriptor === '1024w')
         return loadReadableImage(largest)
       })
-      .then((img) => {
+      .then(($img) => {
+        const [img] = $img
         expect(img.naturalWidth).to.be.closeTo(width, 2)
         expectNoBlackBorder(img)
       })
