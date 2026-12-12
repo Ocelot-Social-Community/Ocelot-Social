@@ -29,6 +29,7 @@ describe('ImageUploader.vue', () => {
     describe('image actions', () => {
       const jpeg = { type: 'image/jpeg', name: 'photo.jpg' }
       const png = { type: 'image/png', name: 'graphic.png' }
+      const gif = { type: 'image/gif', name: 'animation.gif' }
       // the latest state reported to the image actions beside the image
       const actions = () => wrapper.emitted('actionsChange').slice(-1)[0][0]
 
@@ -60,8 +61,13 @@ describe('ImageUploader.vue', () => {
         expect(actions()).toEqual({ canCrop: true, cropping: false })
       })
 
-      it('offers no cropping for a PNG', async () => {
+      it('offers cropping for a PNG', async () => {
         await upload(png)
+        expect(actions()).toEqual({ canCrop: true, cropping: false })
+      })
+
+      it('offers no cropping for a GIF, whose animation a crop would lose', async () => {
+        await upload(gif)
         expect(actions()).toEqual({ canCrop: false, cropping: false })
       })
 
@@ -88,15 +94,15 @@ describe('ImageUploader.vue', () => {
           expect(wrapper.emitted('addImageType')).toEqual([['image/jpeg'], [null]])
         })
 
-        it('offers no cropping for a following PNG', async () => {
-          await upload(png)
+        it('offers no cropping for a following GIF', async () => {
+          await upload(gif)
           expect(actions()).toEqual({ canCrop: false, cropping: false })
         })
       })
 
-      it('offers no cropping for a PNG that replaces a JPEG', async () => {
+      it('offers no cropping for a GIF that replaces a JPEG', async () => {
         await upload(jpeg)
-        await upload(png)
+        await upload(gif)
         expect(actions()).toEqual({ canCrop: false, cropping: false })
       })
 
@@ -207,6 +213,18 @@ describe('ImageUploader.vue', () => {
             expect(wrapper.emitted('addHeroImage')).toEqual([[jpeg], [null]])
             expect(wrapper.vm.isLoadingImage).toBe(false)
           })
+        })
+
+        it('saves a cropped PNG as PNG, keeping its transparency', async () => {
+          wrapper.vm.closeCropper()
+          await upload(png)
+          wrapper.vm.initCropper()
+          await wrapper.vm.cropImage()
+          expect(canvas.toBlob).toHaveBeenLastCalledWith(expect.any(Function), 'image/png')
+          const [[croppedFile]] = wrapper.emitted('addHeroImage').slice(-1)
+          expect(croppedFile.name).toBe('graphic.png')
+          expect(croppedFile.type).toBe('image/png')
+          expect(wrapper.emitted('addImageType').slice(-1)).toEqual([['image/png']])
         })
 
         it('closes the cropper on cancel without emitting an image', async () => {

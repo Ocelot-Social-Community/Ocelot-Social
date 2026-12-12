@@ -25,9 +25,9 @@ Phase 4: Tier 2+       ██████████ 100% (OsModal✅, OsConfir
 ### Statistiken
 | Metrik | Wert |
 |--------|------|
-| Webapp Komponenten | 150 (Stand 2026-12-09; 139 bei der Analyse im Februar) |
+| Webapp Komponenten | 151 (Stand 2026-12-12; 139 bei der Analyse im Februar) |
 | Styleguide Komponenten | 38 (23 in Webapp genutzt) |
-| **Gesamt** | **188** |
+| **Gesamt** | **189** |
 | ✅ UI-Library | OsButton, OsIcon, OsSpinner, OsCard, OsBadge, OsNumber (6) |
 | ✅ → Plain HTML | Section, Placeholder, List, ListItem, Container, Heading, Text, Space, Flex, FlexItem, Grid, GridItem, Table (13) |
 | ✅ → OsBadge | Chip (20 Nutzungen → OsBadge), Tag (3 → OsBadge shape="square") |
@@ -140,9 +140,9 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 
 ---
 
-## Webapp Komponenten (150)
+## Webapp Komponenten (151)
 
-> Quelle: `../../webapp/components/` (Stand 2026-12-09, `*.vue` ohne Specs und Stories).
+> Quelle: `../../webapp/components/` (Stand 2026-12-12, `*.vue` ohne Specs und Stories).
 > Ziel: möglichst viel nach `packages/ui`, damit die Vue-3-Migration der Webapp nur noch die
 > gebundenen Komponenten betrifft. Alles ohne starke Bindung an die App zieht um, mindestens
 > vorübergehend (ARCHITECTURE.md §6.1):
@@ -159,7 +159,7 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 
 ### Status-Legende
 - 📦 `ui` — generische Komponente für `@ocelot-social/ui` (18)
-- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (61)
+- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (62)
 - 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (71)
 
 Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
@@ -242,82 +242,83 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 72 | HashtagsFilter | `HashtagsFilter/HashtagsFilter.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 73 | HeaderButton | `FilterMenu/HeaderButton.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 74 | HeaderMenu | `HeaderMenu/HeaderMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store, Store über getCategoriesMixin, Apollo über localeUpdate-Mixin |
-| 75 | ImageUploader | `Uploader/ImageUploader.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events; Crop-Buttons → OsButton, Spinner → OsSpinner |
-| 76 | InfiniteScrollList | `features/ProfileList/InfiniteScrollList.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 77 | InternalPage | `_new/features/InternalPage/InternalPage.vue` | 🏠 Bleibt Webapp | Bindung: Store |
-| 78 | Invitation | `_new/features/Invitations/Invitation.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events |
-| 79 | InvitationList | `_new/features/Invitations/InvitationList.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
-| 80 | InviteCodeList | `_new/features/Invitations/InviteCodeList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
-| 81 | JoinLeaveButton | `Button/JoinLeaveButton.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Nutzt OsButton intern |
-| 82 | LayoutToggle | `LayoutToggle/LayoutToggle.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events, Mixins → Composables |
-| 83 | LocaleSwitch | `LocaleSwitch/LocaleSwitch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo über localeUpdate-Mixin |
-| 84 | LocationInfo | `LocationInfo/LocationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 85 | LocationPickerMap | `Map/LocationPickerMap.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsLocationMap |
-| 86 | LocationSelect | `Select/LocationSelect.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Close-Button → OsButton (icon) |
-| 87 | LocationTeaser | `LocationTeaser/LocationTeaser.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as` |
-| 88 | LoginForm | `LoginForm/LoginForm.vue` | 🏠 Bleibt Webapp | Bindung: Store; Auth |
-| 89 | Logo | `Logo/Logo.vue` | 📦 `ui/ocelot` | Konstanten → Props |
-| 90 | MapEventPopover | `Map/MapEventPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 91 | MasonryGrid | `MasonryGrid/MasonryGrid.vue` | 📦 `ui` | → OsMasonryGrid |
-| 92 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 `ui` | → OsMasonryGrid |
-| 93 | MenuBar | `Editor/MenuBar.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
-| 94 | MenuLegend | `Editor/MenuLegend.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
-| 95 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 📦 `ui/ocelot` | Grenze: `ConfirmModal` (Webapp) → OsConfirmDialog mit Texten als Props; `$t` → Props, Mixins → Composables; Buttons → OsButton |
-| 96 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
-| 97 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
-| 98 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 `ui` | → OsInput |
-| 99 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 `ui` | → OsSelect |
-| 100 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
-| 101 | PageFooter | `PageFooter/PageFooter.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props |
-| 102 | PageParamsLink | `_new/features/PageParamsLink/PageParamsLink.vue` | 📦 `ui/ocelot` | Links → `as` |
-| 103 | PaginationButtons | `_new/generic/PaginationButtons/PaginationButtons.vue` | 📦 `ui` | → OsPagination; `$t` → Props |
-| 104 | PasswordForm | `Password/PasswordForm.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables |
-| 105 | PermissionGate | `_new/generic/PermissionGate/PermissionGate.vue` | 🏠 Bleibt Webapp | Berechtigungsprüfung ist ihr Zweck |
-| 106 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
-| 107 | PostTeaser | `PostTeaser/PostTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin |
-| 108 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 `ui` | → OsSkeleton |
-| 109 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
-| 110 | PreJoin | `VideoCall/PreJoin.vue` | 🏠 Bleibt Webapp | Bindung: Store |
-| 111 | ProfileList | `features/ProfileList/ProfileList.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
-| 112 | ProgressBar | `ProgressBar/ProgressBar.vue` | 📦 `ui` | → OsProgressBar |
-| 113 | RegistrationSlideCreate | `Registration/RegistrationSlideCreate.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Auth |
-| 114 | RegistrationSlideEmail | `Registration/RegistrationSlideEmail.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
-| 115 | RegistrationSlideInvite | `Registration/RegistrationSlideInvite.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
-| 116 | RegistrationSlideNonce | `Registration/RegistrationSlideNonce.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
-| 117 | RegistrationSlideNoPublic | `Registration/RegistrationSlideNoPublic.vue` | 📦 `ui/ocelot` | `$t` → Props, Router → Props/Events; Auth |
-| 118 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 📦 `ui/ocelot` | Grenze: die Slides `RegistrationSlideCreate`, `-Email`, `-Invite`, `-Nonce` und `LocaleSwitch` (Webapp) als Slots; `$t` → Props, Links → `as`, Router → Props/Events, Konstanten → Props; Auth |
-| 119 | ReportList | `features/ReportList/ReportList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 120 | ReportModal | `Modal/ReportModal.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsModal `size="lg"` |
-| 121 | ReportRow | `features/ReportRow/ReportRow.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, `$filters` → Utils; More Details → OsButton |
-| 122 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
-| 123 | Request | `PasswordReset/Request.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 124 | ResponsiveImage | `ResponsiveImage/ResponsiveImage.vue` | 📦 `ui` | → OsImage |
-| 125 | RoleTabs | `Permissions/RoleTabs.vue` | 📦 `ui/ocelot` | ohne App-Bindung; nutzt OsToggleGroup |
-| 126 | RoomHeader | `_new/generic/RoomHeader/RoomHeader.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
-| 127 | RoomTitleLink | `_new/generic/RoomTitleLink/RoomTitleLink.vue` | 📦 `ui/ocelot` | Links → `as` |
-| 128 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Router → Props/Events |
-| 129 | SearchField | `features/SearchField/SearchField.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 130 | SearchGroup | `generic/SearchGroup/SearchGroup.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
-| 131 | SearchHeading | `generic/SearchHeading/SearchHeading.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 132 | SearchPost | `generic/SearchPost/SearchPost.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
-| 133 | SearchResults | `_new/features/SearchResults/SearchResults.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Search |
-| 134 | SelectUserSearch | `generic/SelectUserSearch/SelectUserSearch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 135 | ShowPassword | `ShowPassword/ShowPassword.vue` | 📦 `ui` | → OsInput (Passwort-Sichtbarkeit) |
-| 136 | Signup | `Registration/Signup.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
-| 137 | SocialMedia | `SocialMedia/SocialMedia.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
-| 138 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
-| 139 | Strength | `Password/Strength.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 140 | SuggestionList | `Editor/SuggestionList.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
-| 141 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 `ui` | → OsTabs; `$t` → Props |
-| 142 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events |
-| 143 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | Grenze: `UserAvatarNonAnonymous` (Webapp) als Slot; `$t` → Props, Rechte → Props |
-| 144 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 📦 `ui/ocelot` | Links → `as`, Mixins → Composables |
-| 145 | UserAvatarNonAnonymous | `UserAvatar/UserAvatarNonAnonymous.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
-| 146 | UserAvatarPopover | `UserAvatar/UserAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
-| 147 | UserBadges | `_new/features/Admin/UserBadges/UserBadges.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
-| 148 | UserList | `_new/features/Admin/UserList/UserList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
-| 149 | VideoCall | `VideoCall/VideoCall.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
-| 150 | VideoTile | `VideoCall/VideoTile.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 75 | ImageActions | `Uploader/ImageActions.vue` | 📦 `ui/ocelot` | `$t` → Props; Aktionen als Events; nutzt OsButton, OsIcon |
+| 76 | ImageUploader | `Uploader/ImageUploader.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events; Spinner → OsSpinner; die Bildaktionen zeigt ImageActions |
+| 77 | InfiniteScrollList | `features/ProfileList/InfiniteScrollList.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 78 | InternalPage | `_new/features/InternalPage/InternalPage.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 79 | Invitation | `_new/features/Invitations/Invitation.vue` | 📦 `ui/ocelot` | `$t` → Props, `$toast` → Events |
+| 80 | InvitationList | `_new/features/Invitations/InvitationList.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
+| 81 | InviteCodeList | `_new/features/Invitations/InviteCodeList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 82 | JoinLeaveButton | `Button/JoinLeaveButton.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Nutzt OsButton intern |
+| 83 | LayoutToggle | `LayoutToggle/LayoutToggle.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events, Mixins → Composables |
+| 84 | LocaleSwitch | `LocaleSwitch/LocaleSwitch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo über localeUpdate-Mixin |
+| 85 | LocationInfo | `LocationInfo/LocationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 86 | LocationPickerMap | `Map/LocationPickerMap.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsLocationMap |
+| 87 | LocationSelect | `Select/LocationSelect.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Close-Button → OsButton (icon) |
+| 88 | LocationTeaser | `LocationTeaser/LocationTeaser.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as` |
+| 89 | LoginForm | `LoginForm/LoginForm.vue` | 🏠 Bleibt Webapp | Bindung: Store; Auth |
+| 90 | Logo | `Logo/Logo.vue` | 📦 `ui/ocelot` | Konstanten → Props |
+| 91 | MapEventPopover | `Map/MapEventPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 92 | MasonryGrid | `MasonryGrid/MasonryGrid.vue` | 📦 `ui` | → OsMasonryGrid |
+| 93 | MasonryGridItem | `MasonryGrid/MasonryGridItem.vue` | 📦 `ui` | → OsMasonryGrid |
+| 94 | MenuBar | `Editor/MenuBar.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
+| 95 | MenuLegend | `Editor/MenuLegend.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
+| 96 | MySomethingList | `_new/features/MySomethingList/MySomethingList.vue` | 📦 `ui/ocelot` | Grenze: `ConfirmModal` (Webapp) → OsConfirmDialog mit Texten als Props; `$t` → Props, Mixins → Composables; Buttons → OsButton |
+| 97 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
+| 98 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
+| 99 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 `ui` | → OsInput |
+| 100 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 `ui` | → OsSelect |
+| 101 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 102 | PageFooter | `PageFooter/PageFooter.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props |
+| 103 | PageParamsLink | `_new/features/PageParamsLink/PageParamsLink.vue` | 📦 `ui/ocelot` | Links → `as` |
+| 104 | PaginationButtons | `_new/generic/PaginationButtons/PaginationButtons.vue` | 📦 `ui` | → OsPagination; `$t` → Props |
+| 105 | PasswordForm | `Password/PasswordForm.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables |
+| 106 | PermissionGate | `_new/generic/PermissionGate/PermissionGate.vue` | 🏠 Bleibt Webapp | Berechtigungsprüfung ist ihr Zweck |
+| 107 | PermissionMatrix | `Permissions/PermissionMatrix.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 108 | PostTeaser | `PostTeaser/PostTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store, Store über getCategoriesMixin |
+| 109 | PostTeaserSkeleton | `PostTeaser/PostTeaserSkeleton.vue` | 📦 `ui` | → OsSkeleton |
+| 110 | PostTypeFilter | `FilterMenu/PostTypeFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 111 | PreJoin | `VideoCall/PreJoin.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 112 | ProfileList | `features/ProfileList/ProfileList.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
+| 113 | ProgressBar | `ProgressBar/ProgressBar.vue` | 📦 `ui` | → OsProgressBar |
+| 114 | RegistrationSlideCreate | `Registration/RegistrationSlideCreate.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Auth |
+| 115 | RegistrationSlideEmail | `Registration/RegistrationSlideEmail.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 116 | RegistrationSlideInvite | `Registration/RegistrationSlideInvite.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 117 | RegistrationSlideNonce | `Registration/RegistrationSlideNonce.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 118 | RegistrationSlideNoPublic | `Registration/RegistrationSlideNoPublic.vue` | 📦 `ui/ocelot` | `$t` → Props, Router → Props/Events; Auth |
+| 119 | RegistrationSlider | `Registration/RegistrationSlider.vue` | 📦 `ui/ocelot` | Grenze: die Slides `RegistrationSlideCreate`, `-Email`, `-Invite`, `-Nonce` und `LocaleSwitch` (Webapp) als Slots; `$t` → Props, Links → `as`, Router → Props/Events, Konstanten → Props; Auth |
+| 120 | ReportList | `features/ReportList/ReportList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 121 | ReportModal | `Modal/ReportModal.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; nutzt OsModal `size="lg"` |
+| 122 | ReportRow | `features/ReportRow/ReportRow.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, `$filters` → Utils; More Details → OsButton |
+| 123 | ReportsTable | `features/ReportsTable/ReportsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props |
+| 124 | Request | `PasswordReset/Request.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 125 | ResponsiveImage | `ResponsiveImage/ResponsiveImage.vue` | 📦 `ui` | → OsImage |
+| 126 | RoleTabs | `Permissions/RoleTabs.vue` | 📦 `ui/ocelot` | ohne App-Bindung; nutzt OsToggleGroup |
+| 127 | RoomHeader | `_new/generic/RoomHeader/RoomHeader.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 128 | RoomTitleLink | `_new/generic/RoomTitleLink/RoomTitleLink.vue` | 📦 `ui/ocelot` | Links → `as` |
+| 129 | SearchableInput | `generic/SearchableInput/SearchableInput.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Router → Props/Events |
+| 130 | SearchField | `features/SearchField/SearchField.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 131 | SearchGroup | `generic/SearchGroup/SearchGroup.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
+| 132 | SearchHeading | `generic/SearchHeading/SearchHeading.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 133 | SearchPost | `generic/SearchPost/SearchPost.vue` | 📦 `ui/ocelot` | ohne App-Bindung; Search |
+| 134 | SearchResults | `_new/features/SearchResults/SearchResults.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Search |
+| 135 | SelectUserSearch | `generic/SelectUserSearch/SelectUserSearch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 136 | ShowPassword | `ShowPassword/ShowPassword.vue` | 📦 `ui` | → OsInput (Passwort-Sichtbarkeit) |
+| 137 | Signup | `Registration/Signup.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Auth |
+| 138 | SocialMedia | `SocialMedia/SocialMedia.vue` | 📦 `ui/ocelot` | `$t` → Props, Rechte → Props |
+| 139 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 140 | Strength | `Password/Strength.vue` | 📦 `ui/ocelot` | `$t` → Props |
+| 141 | SuggestionList | `Editor/SuggestionList.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
+| 142 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 `ui` | → OsTabs; `$t` → Props |
+| 143 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events |
+| 144 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | Grenze: `UserAvatarNonAnonymous` (Webapp) als Slot; `$t` → Props, Rechte → Props |
+| 145 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 📦 `ui/ocelot` | Links → `as`, Mixins → Composables |
+| 146 | UserAvatarNonAnonymous | `UserAvatar/UserAvatarNonAnonymous.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 147 | UserAvatarPopover | `UserAvatar/UserAvatarPopover.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 148 | UserBadges | `_new/features/Admin/UserBadges/UserBadges.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
+| 149 | UserList | `_new/features/Admin/UserList/UserList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 150 | VideoCall | `VideoCall/VideoCall.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
+| 151 | VideoTile | `VideoCall/VideoTile.vue` | 📦 `ui/ocelot` | `$t` → Props |
 
 ### Nicht mehr in der Webapp
 
