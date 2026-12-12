@@ -34,12 +34,12 @@ describe(shownNodes, () => {
     const withElement = h(Fragment, [null, h('span', 'Slot')])
     const withText = h(Fragment, [false, 'Slot'])
     const withZero = h(Fragment, [null, 0])
+    const emptyNested = h(Fragment, [[], [null, '  ']])
+    const withNested = h(Fragment, [[], [null, [h('span', 'Slot')]]])
 
-    expect(shownNodes([empty, withElement, withText, withZero])).toStrictEqual([
-      withElement,
-      withText,
-      withZero,
-    ])
+    expect(
+      shownNodes([empty, withElement, withText, withZero, emptyNested, withNested]),
+    ).toStrictEqual([withElement, withText, withZero, withNested])
   })
 
   // Blank means nothing but whitespace — not merely padded: a label with spaces around it shows.

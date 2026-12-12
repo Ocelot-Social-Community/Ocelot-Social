@@ -26,7 +26,11 @@ const isBlank = (text: unknown): boolean => typeof text === 'string' && text.tri
 function isShown(value: unknown): boolean {
   // Vue normalizes a fragment's children only when it mounts them, so a render function's raw values
   // reach this through the recursion below: `null`, `undefined` and booleans (from `cond && h(...)`)
-  // show nothing, a string or number shows unless it is blank.
+  // show nothing, a string or number shows unless it is blank, a nested array if one of its values
+  // does.
+  if (Array.isArray(value)) {
+    return value.some(isShown)
+  }
   if (value === null || value === undefined || typeof value === 'boolean') {
     return false
   }
