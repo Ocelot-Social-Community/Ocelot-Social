@@ -453,6 +453,24 @@ jobs:
           await backend 120 'curl -sf -X POST -H "Content-Type: application/json" -d "{\"query\":\"{__typename}\"}" http://localhost:4000 > /dev/null 2>&1'
           await webapp 120 'curl -sf http://localhost:3000 > /dev/null 2>&1'
 
+      # The image feature reads the saved teaser image back through imagor (localhost:8000), the
+      # way the browser gets it. Only that job starts it: imagor is pulled, not one of the prebuilt
+      # images, and no other feature asks the image server for anything.
+      - name: Boot up test system | imagor
+        if: matrix.feature == 'post/Images.feature'
+        run: |
+          compose() { docker compose -f docker-compose.yml -f docker-compose.test.yml "$@"; }
+          compose up --detach imagor
+          echo "Waiting for imagor (max 60s)..."
+          if timeout 60 bash -c 'until curl -sf http://localhost:8000/healthcheck > /dev/null 2>&1; do sleep 1; done'; then
+            echo "imagor is ready."
+          else
+            echo "::error::imagor did not become ready within 60s"
+            compose ps
+            compose logs --tail=100 imagor
+            exit 1
+          fi
+
       # Same race as in test-backend.yml: `up --detach` returns before Neo4j accepts bolt.
       - name: Wait for Neo4j to accept connections
         run: |
