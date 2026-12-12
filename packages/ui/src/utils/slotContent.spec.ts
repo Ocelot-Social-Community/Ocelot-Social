@@ -9,9 +9,22 @@ describe(shownNodes, () => {
   })
 
   it('keeps elements, components and text that says something', () => {
-    const nodes = [h('svg'), h(Fragment, []), h(Text, 'Save')]
+    const nodes = [h('svg'), h(Fragment, [h('span')]), h(Text, 'Save')]
 
     expect(shownNodes(nodes)).toStrictEqual(nodes)
+  })
+
+  // An empty v-for renders a Fragment without children — a list of nothing shows nothing.
+  it('drops a fragment that holds nothing shown', () => {
+    expect(
+      shownNodes([h(Fragment, []), h(Fragment, [h(Comment, 'v-if'), h(Text, ' ')])]),
+    ).toStrictEqual([])
+  })
+
+  it('keeps a fragment that holds something shown, nested or not', () => {
+    const nested = h(Fragment, [h(Fragment, []), h(Fragment, [h(Text, 'Save')])])
+
+    expect(shownNodes([nested])).toStrictEqual([nested])
   })
 
   // Blank means nothing but whitespace — not merely padded: a label with spaces around it shows.

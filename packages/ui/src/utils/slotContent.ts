@@ -1,4 +1,4 @@
-import { Comment, Text, isVue2 } from 'vue-demi'
+import { Comment, Fragment, Text, isVue2 } from 'vue-demi'
 
 /** A node a slot renders, as far as telling an empty one apart goes. */
 interface SlotNode {
@@ -10,7 +10,7 @@ interface SlotNode {
   text?: string
   /** Vue 3: the node's type — `Comment` or `Text` for those nodes. */
   type?: unknown
-  /** Vue 3: a text node's text. */
+  /** Vue 3: a text node's text, or a fragment's nodes. */
   children?: unknown
 }
 
@@ -20,7 +20,8 @@ const isBlank = (text: unknown): boolean => typeof text === 'string' && text.tri
  * Whether a node from a slot shows anything. A `v-if` that is false leaves a comment behind, and
  * the template's line breaks between two elements a blank text node. A slot holding only those
  * still has a length — a component asking "is this slot filled?" by its length would render the
- * wrapper (and its gap) around nothing.
+ * wrapper (and its gap) around nothing. An empty `v-for` leaves a fragment without children, so a
+ * fragment shows something only if one of its nodes does.
  */
 function isShown(node: SlotNode): boolean {
   /* v8 ignore start -- Vue 2 only: its nodes carry flags instead of types; tested in the webapp */
@@ -28,6 +29,9 @@ function isShown(node: SlotNode): boolean {
     return !node.isComment && !(node.tag === undefined && isBlank(node.text))
   }
   /* v8 ignore stop */
+  if (node.type === Fragment) {
+    return Array.isArray(node.children) && node.children.some((child) => isShown(child as SlotNode))
+  }
   return node.type !== Comment && !(node.type === Text && isBlank(node.children))
 }
 

@@ -51,6 +51,24 @@ describe('osFieldset', () => {
       expect(wrapper.find('legend').text()).toBe('Prop')
     })
 
+    it('falls back to the prop when the legend slot is an empty list', () => {
+      const wrapper = mount(OsFieldset, {
+        props: { legend: 'Prop' },
+        slots: { legend: '<span v-for="item in []" :key="item">{{ item }}</span>' },
+      })
+
+      expect(wrapper.find('legend').text()).toBe('Prop')
+    })
+
+    it('prefers a legend slot list with items over the prop', () => {
+      const wrapper = mount(OsFieldset, {
+        props: { legend: 'Prop' },
+        slots: { legend: '<span v-for="item in [\'Slot\']" :key="item">{{ item }}</span>' },
+      })
+
+      expect(wrapper.find('legend').text()).toBe('Slot')
+    })
+
     it('renders no legend when an empty slot has no prop to fall back to', () => {
       const wrapper = mount(OsFieldset, { slots: { legend: '<span v-if="false">Slot</span>' } })
 
