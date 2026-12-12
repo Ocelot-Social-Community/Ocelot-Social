@@ -51,7 +51,7 @@ Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 - [ ] Groups and profile lists: `GroupDescription` (the `ContentViewer` as a slot), `GroupList`, `GroupStateCard`, `ProfileList`, `InfiniteScrollList`
 - [ ] Invitations: `CreateInvitation`, `InvitationList`, `Invitation`
 - [ ] Reports and notifications: `ReportRow`, `ReportsTable`, `FiledReportsTable`, `NotificationsTable`
-- [ ] Account and registration: `PasswordForm`, `Strength` (on OsProgressBar), `EnterNonce`, `MySomethingList`, `EmailDisplayAndVerify`, `RegistrationSlider`, `RegistrationSlideNoPublic`, `ComponentSlider`, `ImageUploader`
+- [ ] Account and registration: `PasswordForm`, `Strength` (on OsProgressBar), `EnterNonce`, `MySomethingList`, `EmailDisplayAndVerify`, `RegistrationSlider`, `RegistrationSlideNoPublic`, `ComponentSlider`, `ImageUploader`, `ImageActions`
 - [ ] Navigation and layout: `AreaMenu`, `FilterMenuSection`, `HeaderButton`, `PageFooter`, `PageParamsLink`, `LayoutToggle` and `ThemeSwitch` (on OsToggleGroup), `Logo`, `RoomHeader`, `RoomTitleLink`, `CustomButton`, `CtaUnblockAuthor`, `DonationInfo`, `ActionRadiusSelect`
 - [ ] Permissions: `GroupRightsSimple`, `PermissionMatrix`, `RoleTabs`
 - [ ] Social media: `SocialMedia`, `SocialMediaListItem`, `Favicon`
