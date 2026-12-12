@@ -762,6 +762,43 @@ describe('Delete a User as admin', () => {
             )
           })
         })
+
+        describe('deletion of only comments requested', () => {
+          beforeEach(() => {
+            variables = { ...variables, resource: ['Comment'] }
+          })
+
+          it("keeps the tags of the user's posts", async () => {
+            await Factory.build('tag', { id: 'Democracy' })
+            await Factory.build(
+              'post',
+              { id: 'p140' },
+              { author: user, categoryIds, tagIds: ['Democracy'] },
+            )
+
+            await mutate({ mutation: DeleteUser, variables })
+
+            const session = database.driver.session()
+            try {
+              const result = await session.readTransaction((txc) =>
+                txc.run(`
+                  MATCH (tag:Tag)
+                  OPTIONAL MATCH (tag)<-[:TAGGED]-(post:Post)
+                  RETURN tag.id AS id, collect(post.id) AS posts ORDER BY id
+                `),
+              )
+
+              expect(
+                result.records.map((record) => [
+                  record.get('id') as string,
+                  record.get('posts') as string[],
+                ]),
+              ).toEqual([['Democracy', ['p140']]])
+            } finally {
+              await session.close()
+            }
+          })
+        })
       })
 
       describe('connected `EmailAddress` nodes', () => {
