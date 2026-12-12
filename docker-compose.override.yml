@@ -6,7 +6,7 @@ services:
   # the stack.
   packages:
     # the Node image of the Dockerfiles
-    image: node:26.13.1-alpine
+    image: node:26.14.0-alpine
     volumes:
       - ./packages:/packages
       - packages_npm_cache:/root/.npm
