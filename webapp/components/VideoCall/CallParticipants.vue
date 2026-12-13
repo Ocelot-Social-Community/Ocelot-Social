@@ -1175,15 +1175,13 @@ export default {
         this.closeDialog()
       }
     },
-    // Spared from the start: oneself, and those with the floor; without anybody given the
-    // floor, whoever is speaking right now — the one a moderator usually wants to go on.
+    // Spared from the start: oneself, and those with the floor — the floor is how a moderator
+    // lets somebody go on. Not whoever happens to be speaking when it opens: which second the
+    // list was opened in would decide, and in a small call it is often the very one to mute.
     // Those with the floor are spared only for it: taking it back ticks them at once.
     openMuteAll() {
       this.floor = [...this.moderation.speakers]
-      const speaking = this.floor.length
-        ? []
-        : this.people.filter((person) => person.speaking && !person.isMe).map((p) => p.userId)
-      this.spared = [this.meId, ...this.floor, ...speaking].filter(Boolean)
+      this.spared = [this.meId, ...this.floor].filter(Boolean)
       this.sparedForFloor = this.floor.filter((id) => id !== this.meId)
       // A floor given in an earlier choice and answered only now must not change this one.
       this.selection = (this.selection || 0) + 1

@@ -986,7 +986,7 @@ describe('CallParticipants', () => {
   })
 
   describe('muting everybody', () => {
-    it('spares oneself and whoever speaks, and mutes the rest', async () => {
+    it('spares oneself and mutes the rest, whoever speaks as well', async () => {
       wrapper = Wrapper({
         people: [
           person('me', { isMe: true }),
@@ -997,27 +997,27 @@ describe('CallParticipants', () => {
         moderation: moderatedByMe,
       })
       await wrapper.find('[data-test="call-participants-mute-all"]').trigger('click')
-      expect(wrapper.vm.spared).toEqual(['me', 'loud'])
-      expect(wrapper.vm.muteCount).toBe(1)
+      expect(wrapper.vm.spared).toEqual(['me'])
+      expect(wrapper.vm.muteCount).toBe(2)
       // Chosen right in the list: ticked is who is muted, the floor in place of the menu.
       expect(wrapper.find('[data-test="call-participants-mute-all"]').exists()).toBe(false)
-      expect(wrapper.find('[data-test="mute-all-pick-loud"]').element.checked).toBe(false)
+      expect(wrapper.find('[data-test="mute-all-pick-loud"]').element.checked).toBe(true)
       expect(wrapper.find('[data-test="mute-all-pick-bob"]').element.checked).toBe(true)
       // Unticked and ticked again by hand.
       const bob = wrapper.find('[data-test="mute-all-pick-bob"]')
       bob.element.checked = false
       await bob.trigger('change')
-      expect(wrapper.vm.spared).toEqual(['me', 'loud', 'bob'])
-      expect(wrapper.vm.muteCount).toBe(0)
+      expect(wrapper.vm.spared).toEqual(['me', 'bob'])
+      expect(wrapper.vm.muteCount).toBe(1)
       bob.element.checked = true
       await bob.trigger('change')
-      expect(wrapper.vm.spared).toEqual(['me', 'loud'])
+      expect(wrapper.vm.spared).toEqual(['me'])
       expect(wrapper.find('[data-test="mute-all-floor-bob"]').exists()).toBe(true)
       expect(wrapper.find('[data-test="call-participant-menu-bob"]').exists()).toBe(false)
       await wrapper.find('[data-test="mute-all-confirm"]').trigger('click')
       await flushPromises()
       expect(sent()).toEqual([
-        { mutation: 'muteAllInVideoCall', groupId: 'g1', exceptUserIds: ['me', 'loud'] },
+        { mutation: 'muteAllInVideoCall', groupId: 'g1', exceptUserIds: ['me'] },
       ])
       expect(wrapper.vm.muting).toBe(false)
       expect(wrapper.find('[data-test="mute-all-pick-bob"]').exists()).toBe(false)
@@ -1469,7 +1469,7 @@ describe('CallParticipants', () => {
       expect(wrapper.emitted('switch-off')).toBeUndefined()
     })
 
-    it('spares those with the floor instead of whoever speaks', async () => {
+    it('spares those with the floor, not whoever speaks', async () => {
       wrapper = Wrapper({
         people: [
           person('me', { isMe: true }),
