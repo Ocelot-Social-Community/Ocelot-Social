@@ -3,7 +3,7 @@ import { describe, beforeEach, afterAll, it, expect } from 'vitest'
 import { cleanDatabase } from '@db/factories'
 import { getDriver } from '@db/neo4j'
 
-import { down, up } from './migrations/20261010120000-split-group-chat-right'
+import { down, up } from './migrations/20261213120000-split-group-chat-right'
 
 const noop = () => undefined
 

@@ -1,7 +1,7 @@
 import { getDriver } from '@db/neo4j'
 
 export const description =
-  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right: a member whose role may not read the chat leaves its room. Down maps group.chat.write back to participate, drops both and puts every member but applicants back into the rooms, as before. Idempotent; rolesCustomizedAt is left alone.'
+  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right: a member whose role may not read the chat leaves its room. Down maps group.chat.write back to participate, drops both and puts every active member (neither an applicant nor the non-member role) back into the rooms, as before. Idempotent; rolesCustomizedAt is left alone.'
 
 const PARTICIPATE = 'group.chat.participate'
 const READ = 'group.chat.read'
@@ -23,7 +23,12 @@ async function migrate(transform: Transform, syncRoomsCypher: string) {
   const transaction = session.beginTransaction()
   try {
     const result = await transaction.run(
+      // Each role is locked before its permissions are read — writing to it takes its write
+      // lock, held until the transaction ends; the property is removed again at once. A role
+      // edited meanwhile then waits, and is not overwritten with what was read before it.
       `MATCH (r) WHERE r:GroupRole OR r:GroupRoleTemplate
+       SET r.migrationLock = true
+       REMOVE r.migrationLock
        RETURN id(r) AS node, r.id AS id, r.name AS name, r.permissions AS permissions`,
     )
     for (const record of result.records) {
@@ -101,7 +106,7 @@ export async function down(_next) {
       return permissions.includes(WRITE) ? unique([...without, PARTICIPATE]) : without
     },
     `MATCH (room:Room)-[:ROOM_FOR]->(g:Group)<-[membership:MEMBER_OF]-(member:User)
-     WHERE membership.role <> '${PENDING_ROLE}'
+     WHERE NOT membership.role IN ['${NONE_ROLE}', '${PENDING_ROLE}']
      MERGE (member)-[:CHATS_IN]->(room)`,
   )
 }
