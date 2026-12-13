@@ -1252,15 +1252,21 @@ export default {
       // Closes its own choice only: cancelled meanwhile and opened anew, that one stays.
       const selection = this.selection
       // What was sent counts, not what is ticked while it is on its way. Who has the floor is
-      // not sent: the server spares whoever has it when the request arrives, as given and taken
-      // at once (toggleFloor) — by this moderator or by another one meanwhile.
-      // Nor is who moderates: the server spares them as they are when it arrives, oneself
-      // included.
+      // not sent: the server spares whoever has it as it finds the call, as given and taken at
+      // once (toggleFloor) — by this moderator or by another one meanwhile.
+      // Nor is who moderates: the server spares them as it finds them, oneself included.
       // Those spared only for having the floor are not named either: taken back meanwhile, the
       // server would spare them all the same.
+      // Named, though, is whoever has the microphone off: offered no box, they are not muted —
+      // told so all the same, they would get a toast for nothing. Only in this request, not in
+      // `spared`: a microphone switched on again gets its tick back.
+      const micOff = this.people
+        .filter((person) => this.muteSkip(person) === 'micOff')
+        .map((person) => person.userId)
+      const spared = this.spared.filter((userId) => !this.sparedForFloor.includes(userId))
       const done = await this.mutate(
         muteAllInVideoCallMutation(),
-        { exceptUserIds: this.spared.filter((userId) => !this.sparedForFloor.includes(userId)) },
+        { exceptUserIds: [...new Set([...spared, ...micOff])] },
         { toolbar: true },
       )
       if (!done || this.selection !== selection) return

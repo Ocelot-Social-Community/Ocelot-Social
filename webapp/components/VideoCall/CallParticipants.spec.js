@@ -1016,9 +1016,12 @@ describe('CallParticipants', () => {
       expect(wrapper.find('[data-test="call-participant-menu-bob"]').exists()).toBe(false)
       await wrapper.find('[data-test="mute-all-confirm"]').trigger('click')
       await flushPromises()
+      // Quiet, microphone off, offered no box: named so as not to be told of a mute, but only in
+      // the request — not kept as spared.
       expect(sent()).toEqual([
-        { mutation: 'muteAllInVideoCall', groupId: 'g1', exceptUserIds: ['me'] },
+        { mutation: 'muteAllInVideoCall', groupId: 'g1', exceptUserIds: ['me', 'quiet'] },
       ])
+      expect(wrapper.vm.spared).toEqual(['me'])
       expect(wrapper.vm.muting).toBe(false)
       expect(wrapper.find('[data-test="mute-all-pick-bob"]').exists()).toBe(false)
       expect(wrapper.find('[data-test="call-participant-menu-bob"]').exists()).toBe(true)
