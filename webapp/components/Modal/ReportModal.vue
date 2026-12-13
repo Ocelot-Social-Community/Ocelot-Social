@@ -10,8 +10,12 @@
     <!-- eslint-disable-next-line vue/no-v-html -->
     <p v-html="message" />
     <div class="ds-mb-small"></div>
-    <fieldset class="report-radio-group" data-test="report-radio-group" role="radiogroup">
-      <legend>{{ $t('report.reason.category.label') }}</legend>
+    <os-fieldset
+      class="report-radio-group"
+      data-test="report-radio-group"
+      role="radiogroup"
+      :legend="$t('report.reason.category.label')"
+    >
       <div
         v-for="(option, index) in form.reasonCategoryOptions"
         :key="option.value"
@@ -29,7 +33,7 @@
         <span class="report-radio-option-mark" />
         <span class="report-radio-option-label">{{ option.label }}</span>
       </div>
-    </fieldset>
+    </os-fieldset>
     <ocelot-input
       class="reason-description"
       v-model="form.reasonDescription"
@@ -68,7 +72,7 @@
 </template>
 
 <script>
-import { OsButton, OsIcon, OsModal } from '@ocelot-social/ui'
+import { OsButton, OsFieldset, OsIcon, OsModal } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { reportMutation } from '~/graphql/Moderation.js'
 import { valuesReasonCategoryOptions } from '~/constants/modals.js'
@@ -80,6 +84,7 @@ export default {
   name: 'ReportModal',
   components: {
     OsButton,
+    OsFieldset,
     OsIcon,
     OsModal,
     OcelotInput,
@@ -187,15 +192,6 @@ export default {
 </script>
 
 <style>
-.report-modal .report-radio-group {
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-.report-modal .report-radio-group legend {
-  font-weight: bold;
-  margin-bottom: var(--space-xx-small);
-}
 .report-modal .report-radio-option {
   display: flex;
   align-items: center;

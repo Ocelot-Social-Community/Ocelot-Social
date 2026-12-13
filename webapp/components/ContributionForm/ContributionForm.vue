@@ -1081,6 +1081,11 @@ export default {
 }
 
 .contribution-form__image-actions {
+  /* The frame's legend sits on its top border, one line of 0.8em high (OsFieldset framed). Pulled
+     up by half of it, the border lines up with the top of the image. On the wrapper: the
+     fieldset's own utility classes outrank styles set on it. */
+  margin-top: -0.4em;
+
   &:empty {
     display: none;
   }

@@ -34,3 +34,4 @@ export { OsDrawer, drawerPanelVariants, type DrawerSide, type DrawerVariants } f
 export { OsMenu, OsMenuItem, menuItemVariants, type MenuItemVariants } from './OsMenu'
 export { OsValidationHint } from './OsValidationHint'
 export { OsToggleGroup, type ToggleGroupActivation, type ToggleGroupOption } from './OsToggleGroup'
+export { OsFieldset } from './OsFieldset'

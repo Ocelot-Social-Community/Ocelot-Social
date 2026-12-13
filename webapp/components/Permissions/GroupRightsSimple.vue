@@ -91,16 +91,14 @@
          in: what members may do, then what the people waiting see, then what everybody else
          sees. Eight sentences in one list made the reader find that grouping themselves. -->
     <div class="switch-groups">
-      <fieldset
+      <os-fieldset
         v-for="group in switchGroups"
         :key="group.name"
         class="switch-group"
         :class="{ 'switch-group--changes': group.changes }"
         :data-test="`switch-group-${group.name}`"
+        :legend="$t(`group.rights.simpleGroups.${group.name}`)"
       >
-        <legend class="switch-group__title">
-          {{ $t(`group.rights.simpleGroups.${group.name}`) }}
-        </legend>
         <ul class="switches">
           <li
             v-for="item in group.items"
@@ -123,13 +121,13 @@
             </label>
           </li>
         </ul>
-      </fieldset>
+      </os-fieldset>
     </div>
   </div>
 </template>
 
 <script>
-import { OsToggleGroup } from '@ocelot-social/ui'
+import { OsFieldset, OsToggleGroup } from '@ocelot-social/ui'
 
 import GroupStateCard from '~/components/Group/GroupStateCard'
 import { NONE_GROUP_ROLE, PENDING_GROUP_ROLE, USUAL_GROUP_ROLE } from '~/constants/groups'
@@ -206,7 +204,7 @@ const changeBetween = (now, next) => {
 
 export default {
   name: 'GroupRightsSimple',
-  components: { GroupStateCard, OsToggleGroup },
+  components: { GroupStateCard, OsFieldset, OsToggleGroup },
   props: {
     /** The group's (or template's) roles AS DRAFTED: `{ name, permissions, … }`. */
     roles: { type: Array, required: true },
@@ -503,23 +501,13 @@ export default {
 }
 
 .switch-group {
-  border: none;
-  padding: 0;
   margin: 0 0 var(--space-base);
   /* Keep a heading with its sentences rather than splitting them across the two columns. */
   break-inside: avoid;
 }
 
-.switch-group__title {
-  color: var(--text-color-soft);
-  font-weight: bold;
-  font-size: 0.85em;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
 /* A right of this role would change, but none that a sentence here names. */
-.switch-group--changes .switch-group__title {
+.switch-group--changes ::v-deep .os-fieldset__legend {
   color: var(--color-primary);
 }
 

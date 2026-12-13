@@ -20,10 +20,9 @@ describe('PermissionMatrix', () => {
   it('groups the catalog by its own group field, in declaration order', () => {
     const wrapper = Wrapper()
 
-    expect(wrapper.findAll('.perm-group__title').wrappers.map((t) => t.text())).toEqual([
-      'content',
-      'moderation',
-    ])
+    expect(
+      wrapper.findAll('.perm-group .os-fieldset__legend').wrappers.map((t) => t.text()),
+    ).toEqual(['content', 'moderation'])
   })
 
   it('ticks what the role holds and nothing else', () => {
@@ -76,7 +75,7 @@ describe('PermissionMatrix', () => {
       testPrefix: 'role-user-perm-',
     })
 
-    expect(wrapper.find('.perm-group__title').text()).toBe('GROUP:content')
+    expect(wrapper.find('.perm-group .os-fieldset__legend').text()).toBe('GROUP:content')
     expect(wrapper.find('.perm-row__desc').text()).toBe('DESC:post.create')
     expect(wrapper.find('[data-test="role-user-perm-post.create"]').exists()).toBe(true)
   })
