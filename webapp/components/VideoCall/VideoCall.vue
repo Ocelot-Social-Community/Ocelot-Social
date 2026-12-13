@@ -1620,6 +1620,14 @@ export default {
     },
   },
   watch: {
+    // The group's chat, opened on a phone while the call is the bar below the header, lives in
+    // the call (layouts/default.vue, chatLivesInVideoSidebar), which is out of sight: the call
+    // comes back to show it, as a tap on the bar would. Counted openings, so that opening it
+    // again also brings it up; a chat already open as the call was docked stays out of sight.
+    'getShowChat.openings'() {
+      const { showChat, groupId } = this.getShowChat
+      if (this.docked && showChat && groupId && groupId === this.groupId) this.toggleMinimize()
+    },
     // A device that runs has nothing left to say about not starting.
     cameraEnabled(on) {
       if (on) this.deviceIssues.camera = null

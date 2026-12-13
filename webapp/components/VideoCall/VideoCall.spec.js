@@ -1496,6 +1496,61 @@ describe('VideoCall', () => {
       expect(computed.mobileChatOpen.call({ isMobile: true, showChatSidebar: true })).toBe(true)
     })
 
+    describe("when the group's chat is opened", () => {
+      // Reactive, so that opening a chat reaches the store's getter, as SET_OPEN_CHAT does.
+      const chatState = (open = false) =>
+        Vue.observable({
+          showChat: open,
+          chatUserId: null,
+          groupId: open ? 'g1' : null,
+          roomId: null,
+          openings: open ? 1 : 0,
+        })
+      const open = (chat, groupId) => {
+        Object.assign(chat, { showChat: true, groupId, openings: chat.openings + 1 })
+      }
+
+      it('comes back to show it, over the page it was opened on', async () => {
+        const chat = chatState()
+        const { wrapper, setMinimized } = await onPhone({ minimized: true, chat })
+        open(chat, 'g1')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+        expect(wrapper.vm.docked).toBe(false)
+        expect(wrapper.vm.mobileChatOpen).toBe(true)
+        expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
+      })
+
+      it('keeps a chat that was open as it was docked out of sight, until it is opened again', async () => {
+        const chat = chatState(true)
+        const { wrapper, setMinimized } = await onPhone({ minimized: true, chat })
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.docked).toBe(true)
+        expect(setMinimized).not.toHaveBeenCalled()
+        open(chat, 'g1')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+      })
+
+      it("stays the bar for another group's chat, which opens on its own page", async () => {
+        const chat = chatState()
+        const { wrapper, setMinimized } = await onPhone({ minimized: true, chat })
+        open(chat, 'g2')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).not.toHaveBeenCalled()
+        expect(wrapper.vm.docked).toBe(true)
+      })
+
+      it('leaves a maximized call as it is', async () => {
+        const chat = chatState()
+        const { wrapper, setMinimized } = await onPhone({ chat })
+        open(chat, 'g1')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).not.toHaveBeenCalled()
+        expect(wrapper.vm.isMaximized).toBe(true)
+      })
+    })
+
     it('comes back for the list of participants', async () => {
       const { wrapper, setMinimized } = await onPhone({ minimized: true })
       wrapper.vm.openParticipants()
