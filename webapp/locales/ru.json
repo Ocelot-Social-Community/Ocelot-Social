@@ -2040,6 +2040,12 @@
     },
     "dialogLabel": "Групповой видеозвонок",
     "dismissNotice": "Скрыть",
+    "dock": {
+      "back": "Назад",
+      "notices": "Видеозвонок требует вашего внимания",
+      "restore": "Назад к видеозвонку в {name}",
+      "restoreNotices": "Назад к видеозвонку в {name}, он требует вашего внимания"
+    },
     "enableAudio": "Включить звук",
     "enterFullscreen": "Во весь экран",
     "errorBackToPrejoin": "Изменить настройки",

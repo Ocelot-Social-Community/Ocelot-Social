@@ -2040,6 +2040,12 @@
     },
     "dialogLabel": "Appel vidéo de groupe",
     "dismissNotice": "Masquer",
+    "dock": {
+      "back": "Retour",
+      "notices": "L'appel vidéo demande votre attention",
+      "restore": "Retour à l'appel vidéo dans {name}",
+      "restoreNotices": "Retour à l'appel vidéo dans {name}, il demande votre attention"
+    },
     "enableAudio": "Activer le son",
     "enterFullscreen": "Plein écran",
     "errorBackToPrejoin": "Modifier les paramètres",

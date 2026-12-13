@@ -2040,6 +2040,12 @@
     },
     "dialogLabel": "Videochamada de grupo",
     "dismissNotice": "Ocultar",
+    "dock": {
+      "back": "Voltar",
+      "notices": "A videochamada precisa da sua atenção",
+      "restore": "Voltar à videochamada em {name}",
+      "restoreNotices": "Voltar à videochamada em {name}, ela precisa da sua atenção"
+    },
     "enableAudio": "Ativar som",
     "enterFullscreen": "Tela cheia",
     "errorBackToPrejoin": "Alterar configurações",

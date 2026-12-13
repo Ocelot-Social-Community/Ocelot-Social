@@ -2040,6 +2040,12 @@
     },
     "dialogLabel": "Groepsvideogesprek",
     "dismissNotice": "Verbergen",
+    "dock": {
+      "back": "Terug",
+      "notices": "Het videogesprek vraagt je aandacht",
+      "restore": "Terug naar het videogesprek in {name}",
+      "restoreNotices": "Terug naar het videogesprek in {name}, het vraagt je aandacht"
+    },
     "enableAudio": "Geluid inschakelen",
     "enterFullscreen": "Volledig scherm",
     "errorBackToPrejoin": "Instellingen wijzigen",

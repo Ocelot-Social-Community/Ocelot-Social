@@ -2040,6 +2040,12 @@
     },
     "dialogLabel": "Videollamada de grupo",
     "dismissNotice": "Ocultar",
+    "dock": {
+      "back": "Volver",
+      "notices": "La videollamada necesita tu atención",
+      "restore": "Volver a la videollamada en {name}",
+      "restoreNotices": "Volver a la videollamada en {name}, necesita tu atención"
+    },
     "enableAudio": "Activar sonido",
     "enterFullscreen": "Pantalla completa",
     "errorBackToPrejoin": "Cambiar ajustes",

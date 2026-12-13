@@ -89,7 +89,7 @@ export default {
 }
 .tab-navigation {
   position: sticky;
-  top: var(--header-height);
+  top: calc(var(--header-height) + var(--call-dock-height));
   z-index: var(--z-index-sticky);
   transition: top 0.15s ease;
 

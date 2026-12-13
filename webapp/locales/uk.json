@@ -2040,6 +2040,12 @@
     },
     "dialogLabel": "Груповий відеовиклик",
     "dismissNotice": "Приховати",
+    "dock": {
+      "back": "Назад",
+      "notices": "Відеовиклик потребує вашої уваги",
+      "restore": "Назад до відеовиклику в {name}",
+      "restoreNotices": "Назад до відеовиклику в {name}, він потребує вашої уваги"
+    },
     "enableAudio": "Увімкнути звук",
     "enterFullscreen": "На весь екран",
     "errorBackToPrejoin": "Змінити налаштування",

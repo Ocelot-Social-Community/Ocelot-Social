@@ -34,7 +34,8 @@ export const state = () => {
     // them. 'overlay': the call fills the window and they lie on it, see-through; 'hidden':
     // they have moved out of the way along with the call's own bars (nobody touched it).
     // 'manual': solid around the maximized call on a desktop; 'collapsed': moved out of the
-    // way there, by the user's button.
+    // way there, by the user's button. 'docked': as 'normal', with the minimized call as a bar
+    // below the header on a phone, which the page makes room for.
     pageBars: 'normal',
   }
 }
@@ -124,7 +125,7 @@ export const mutations = {
     state.lastChatTab = tab === 'group' ? 'group' : 'call'
   },
   SET_PAGE_BARS(state, pageBars) {
-    state.pageBars = ['overlay', 'hidden', 'manual', 'collapsed'].includes(pageBars)
+    state.pageBars = ['overlay', 'hidden', 'manual', 'collapsed', 'docked'].includes(pageBars)
       ? pageBars
       : 'normal'
   },
