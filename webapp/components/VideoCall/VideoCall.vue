@@ -4393,8 +4393,10 @@ export default {
   transition: top 0.3s ease;
 }
 
-/*  The rest of the call stays mounted, out of sight: the tiles play its audio. */
-.video-call--docked > :not(.video-call__dock) {
+/*  The rest of the call stays mounted, out of sight: the tiles play its audio. Not the question */
+/*  who moderates on: it is over the whole page and holds the page inert until answered — also */
+/*  when the call was minimized to the bar while it was on its way. */
+.video-call--docked > :not(.video-call__dock):not(.video-call__handover) {
   display: none;
 }
 

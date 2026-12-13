@@ -41,4 +41,15 @@ test.describe('VideoCall visual regression', () => {
       await expect(page).toHaveScreenshot(`${name}.png`)
     })
   }
+
+  // Minimized to the bar while leaving waited for the server: the question who moderates on
+  // holds the page inert, so it has to stay in sight to be answered.
+  test('the question who moderates on stays in sight over the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await gotoStory(page, 'videocall--docked-on-a-phone-asked-who-moderates-on')
+    await expect(page.locator('[data-test="video-call-dock"]')).toBeVisible()
+    await expect(page.locator('[data-test="video-call-handover"]')).toBeVisible()
+    await expect(page.locator('[data-test="handover-cancel"]')).toBeVisible()
+    await expect(page).toHaveScreenshot('docked-handover.png')
+  })
 })

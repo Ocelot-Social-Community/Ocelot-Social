@@ -112,3 +112,8 @@ storiesOf('VideoCall', module)
   .add('docked on a phone, muted, with a notice', () =>
     dockedCall({ micEnabled: false, audioBlocked: true }),
   )
+  // Minimized to the bar while leaving waited for the server: the question who moderates on
+  // comes over the whole page all the same.
+  .add('docked on a phone, asked who moderates on', () =>
+    dockedCall({ handover: { suggested: null, choice: 'everyone', busy: false } }),
+  )
