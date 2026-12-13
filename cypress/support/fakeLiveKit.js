@@ -7,6 +7,11 @@
 // the test names them. What the server would change in the room — its metadata, who is there —
 // the test changes through `fake.room`, which emits the events the webapp listens to.
 
+const DisconnectReason = {
+  CLIENT_INITIATED: 1,
+  PARTICIPANT_REMOVED: 4,
+}
+
 const RoomEvent = {
   ParticipantConnected: 'participantConnected',
   ParticipantDisconnected: 'participantDisconnected',
@@ -141,9 +146,13 @@ export const createFakeLiveKit = ({ remotes = [] } = {}) => {
       return Promise.resolve()
     }
 
+    // As the library does: once, and naming the client as the cause, so the webapp's handler
+    // knows the leave is its own and does not leave again.
     disconnect() {
-      this.connected = false
-      this.emit(RoomEvent.Disconnected)
+      if (this.connected) {
+        this.connected = false
+        this.emit(RoomEvent.Disconnected, DisconnectReason.CLIENT_INITIATED)
+      }
       return Promise.resolve()
     }
 
@@ -173,10 +182,7 @@ export const createFakeLiveKit = ({ remotes = [] } = {}) => {
     },
     ParticipantEvent: { LocalTrackCpuConstrained: 'localTrackCpuConstrained' },
     VideoQuality: { LOW: 0, MEDIUM: 1, HIGH: 2 },
-    DisconnectReason: {
-      CLIENT_INITIATED: 1,
-      PARTICIPANT_REMOVED: 4,
-    },
+    DisconnectReason,
   })
 }
 

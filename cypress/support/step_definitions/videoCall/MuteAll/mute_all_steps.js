@@ -73,14 +73,18 @@ defineStep('I choose whom to mute', () => {
   cy.get('[data-test="mute-all-confirm"]').should('be.visible')
 })
 
+// The button's label sits on a line of its own in the template, so its text keeps the line breaks
+// around it: compared trimmed.
+const muteButtonSays = (label) => ($button) => expect($button.text().trim()).to.equal(label)
+
 defineStep('"mute all" would mute {string}', (count) => {
   cy.get('[data-test="mute-all-confirm"]')
-    .should('have.text', `Mute ${count}`)
+    .should(muteButtonSays(`Mute ${count}`))
     .and('not.be.disabled')
 })
 
 defineStep('"mute all" would mute nobody', () => {
-  cy.get('[data-test="mute-all-confirm"]').should('have.text', 'Mute 0').and('be.disabled')
+  cy.get('[data-test="mute-all-confirm"]').should(muteButtonSays('Mute 0')).and('be.disabled')
 })
 
 defineStep('{string} can be muted', (userId) => {
