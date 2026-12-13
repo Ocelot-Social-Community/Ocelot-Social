@@ -168,7 +168,11 @@ const stubs = {
 }
 
 const buildStore = (state = {}) => {
-  const setMinimized = jest.fn()
+  // Kept in the store's own state too: minimizing and restoring change what the getter says.
+  const setMinimized = jest.fn((vuexState, minimized) => {
+    vuexState.minimized = minimized
+    state.minimized = minimized
+  })
   const close = jest.fn()
   const setStorePhase = jest.fn()
   const showChat = jest.fn()
@@ -183,10 +187,13 @@ const buildStore = (state = {}) => {
   const setPageBars = jest.fn()
   return {
     store: new Vuex.Store({
-      state: { participantsOpen: state.participantsOpen ?? false },
+      state: {
+        participantsOpen: state.participantsOpen ?? false,
+        minimized: state.minimized ?? false,
+      },
       getters: {
         'videoCall/showVideoCall': () => state.show ?? false,
-        'videoCall/minimized': () => state.minimized ?? false,
+        'videoCall/minimized': (vuexState) => vuexState.minimized,
         'videoCall/groupId': () => state.groupId ?? null,
         'videoCall/groupName': () => state.groupName ?? null,
         'videoCall/groupSlug': () => state.groupSlug ?? null,
@@ -1373,6 +1380,25 @@ describe('VideoCall', () => {
       const { wrapper } = await onPhone({ minimized: true })
       await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
       expect(wrapper.findAllComponents({ name: 'VideoTile' })).toHaveLength(2)
+    })
+
+    it('keeps the very same tiles through minimizing and restoring, and with them their audio', async () => {
+      const { wrapper } = await onPhone()
+      await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
+      const before = wrapper.findAllComponents({ name: 'VideoTile' }).wrappers.map((t) => t.vm)
+      expect(before).toHaveLength(2)
+      const same = () => {
+        const now = wrapper.findAllComponents({ name: 'VideoTile' }).wrappers.map((t) => t.vm)
+        expect(now).toHaveLength(2)
+        now.forEach((tile, i) => expect(tile).toBe(before[i]))
+      }
+      await wrapper.find('[data-test="video-call-minimize"]').trigger('click')
+      expect(wrapper.vm.docked).toBe(true)
+      same()
+      await wrapper.find('[data-test="video-call-dock-back"]').trigger('click')
+      expect(wrapper.vm.docked).toBe(false)
+      expect(wrapper.vm.isMaximized).toBe(true)
+      same()
     })
 
     it('shows how many take part, once anybody does', async () => {
@@ -6453,12 +6479,10 @@ describe('VideoCall', () => {
     })
 
     it('ends when the call is parked', async () => {
-      // Reactive, so that parking the call reaches the store's getter.
-      const state = Vue.observable({ show: true, minimized: false })
-      const { wrapper } = factory(state)
+      const { wrapper } = factory({ show: true })
       await wrapper.setData({ phase: 'in-call' })
       await wrapper.vm.toggleFullscreen()
-      state.minimized = true
+      wrapper.vm.$store.commit('videoCall/SET_MINIMIZED', true)
       await wrapper.vm.$nextTick()
       expect(wrapper.vm.isMaximized).toBe(false)
       expect(document.exitFullscreen).toHaveBeenCalled()
