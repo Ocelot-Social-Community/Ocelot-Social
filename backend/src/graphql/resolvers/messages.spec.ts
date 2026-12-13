@@ -775,6 +775,51 @@ describe('Message', () => {
           chatMessageStatusUpdated: expect.objectContaining({ roomId, status: 'seen' }),
         })
       })
+
+      describe('in a room the reader is no longer in', () => {
+        // As when a group chat's read right is taken away: the room is gone for the reader
+        // (CHATS_IN), the unread markers they had there stay behind.
+        const cypher = async (statement: string) => {
+          const session = database.driver.session()
+          try {
+            return await session.writeTransaction((transaction) =>
+              transaction.run(statement, { roomId }),
+            )
+          } finally {
+            await session.close()
+          }
+        }
+        const unreadLeft = async () => {
+          const { records } = await cypher(
+            `MATCH (:User { id: 'other-chatting-user' })-[r:HAS_NOT_SEEN]->(:Message)-[:INSIDE]->(:Room { id: $roomId })
+             RETURN count(r) AS n`,
+          )
+          return (records[0].get('n') as { toNumber: () => number }).toNumber()
+        }
+
+        beforeEach(async () => {
+          await cypher(
+            `MATCH (:User { id: 'other-chatting-user' })-[c:CHATS_IN]->(:Room { id: $roomId })
+             DELETE c`,
+          )
+        })
+
+        it('leaves the markers there, and tells no author their message was seen', async () => {
+          const before = await unreadLeft()
+
+          expect(before).toBeGreaterThan(0)
+
+          pubsubSpy.mockClear()
+
+          await expect(
+            mutate({ mutation: MarkMessagesAsSeen, variables: { messageIds } }),
+          ).resolves.toMatchObject({ errors: undefined, data: { MarkMessagesAsSeen: true } })
+          expect(await unreadLeft()).toBe(before)
+          expect(
+            pubsubSpy.mock.calls.filter(([event]) => event === 'CHAT_MESSAGE_STATUS_UPDATED'),
+          ).toHaveLength(0)
+        })
+      })
     })
   })
 

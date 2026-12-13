@@ -403,9 +403,11 @@ export default {
           const cypher = `
             MATCH (user:User { id: $currentUserId })-[r:HAS_NOT_SEEN]->(m:Message)
             WHERE m.id IN $messageIds
+            // Only in a room the caller is still in: a marker left in a room they lost the right
+            // to read (group.chat.read) is not theirs to clear, nor to tell its author about.
+            MATCH (m)-[:INSIDE]->(room:Room)<-[:CHATS_IN]-(user)
             DELETE r
-            WITH m
-            MATCH (m)-[:INSIDE]->(room:Room)
+            WITH m, room
             MATCH (m)<-[:CREATED]-(author:User)
             RETURN DISTINCT room.id AS roomId, author.id AS authorId
           `
