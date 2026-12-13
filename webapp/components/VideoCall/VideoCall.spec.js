@@ -1462,6 +1462,46 @@ describe('VideoCall', () => {
       expect(wrapper.find('[data-test="video-call-dock-notices"]').exists()).toBe(true)
     })
 
+    it('tells a screen reader of a notice that comes on top of another', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      const status = wrapper.find('[data-test="video-call-dock-status"]')
+      await wrapper.setData({ audioOnly: true })
+      const before = status.text()
+      expect(before).toContain('videoCall.audioOnly')
+      await wrapper.setData({ micProblem: true })
+      // The same region, with something new in it: that is what gets said.
+      expect(wrapper.find('[data-test="video-call-dock-status"]').element).toBe(status.element)
+      expect(status.text()).not.toBe(before)
+      expect(status.text()).toContain('videoCall.micNoSignal')
+      expect(status.text()).toContain('videoCall.audioOnly')
+    })
+
+    it('says the notices in the order the call shows them', () => {
+      const vm = {
+        $t: (key) => key,
+        audioBlocked: true,
+        micProblem: true,
+        reloadPending: true,
+        reconnecting: true,
+        audioOnly: true,
+        cpuConstrained: false,
+        cpuStrained: true,
+      }
+      expect(computed.dockNotices.call(vm)).toEqual([
+        'videoCall.audioBlocked',
+        'videoCall.micNoSignal',
+        'videoCall.reloadPending',
+        'videoCall.reconnecting',
+        'videoCall.audioOnly',
+        'videoCall.cpuStrained',
+      ])
+      // Relief already taken: that, not the strain behind it.
+      expect(computed.dockNotices.call({ ...vm, cpuConstrained: true }).pop()).toBe(
+        'videoCall.cpuRelief',
+      )
+      expect(computed.dockNotices.call({ $t: (key) => key })).toEqual([])
+    })
+
     it('tells a screen reader that a notice waits, the notices themselves being out of sight', async () => {
       const { wrapper } = await onPhone({ minimized: true })
       const status = wrapper.find('[data-test="video-call-dock-status"]')
@@ -1471,7 +1511,8 @@ describe('VideoCall', () => {
       const back = wrapper.find('[data-test="video-call-dock-back"]')
       expect(back.attributes('aria-label')).toContain('videoCall.dock.restore:')
       await wrapper.setData({ audioBlocked: true })
-      expect(status.text()).toBe('videoCall.dock.notices')
+      expect(status.text()).toContain('videoCall.dock.notices')
+      expect(status.text()).toContain('videoCall.audioBlocked')
       // The way back says it too, for whoever comes to the bar later.
       expect(back.attributes('aria-label')).toContain('videoCall.dock.restoreNotices:')
       expect(wrapper.find('[data-test="video-call-dock-info"]').attributes('aria-label')).toContain(

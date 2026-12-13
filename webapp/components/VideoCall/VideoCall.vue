@@ -85,7 +85,13 @@
           tree: this says that one waits. There with the bar, before anything is said in it.
         -->
         <span class="video-call__dock-sr-only" role="status" data-test="video-call-dock-status">
-          {{ hasNotices ? $t('videoCall.dock.notices') : '' }}
+          <template v-if="dockNotices.length">
+            <span class="video-call__dock-sr-line">{{ $t('videoCall.dock.notices') }}</span>
+            <!-- Each notice by name: one more changes what is said, and is said. -->
+            <span v-for="notice in dockNotices" :key="notice" class="video-call__dock-sr-line">
+              {{ notice }}
+            </span>
+          </template>
         </span>
       </div>
 
@@ -1464,6 +1470,20 @@ export default {
       return this.hasNotices
         ? this.$t('videoCall.dock.restoreNotices', { name })
         : this.$t('videoCall.dock.restore', { name })
+    },
+    // What the call's notices say, in the order the call shows them: docked, they are out of
+    // sight, and the bar's status region says them instead.
+    dockNotices() {
+      return [
+        this.audioBlocked && this.$t('videoCall.audioBlocked'),
+        this.micProblem && this.$t('videoCall.micNoSignal'),
+        this.reloadPending && this.$t('videoCall.reloadPending'),
+        this.reconnecting && this.$t('videoCall.reconnecting'),
+        this.audioOnly && this.$t('videoCall.audioOnly'),
+        this.cpuConstrained
+          ? this.$t('videoCall.cpuRelief')
+          : this.cpuStrained && this.$t('videoCall.cpuStrained'),
+      ].filter(Boolean)
     },
     hasNotices() {
       return !!(
@@ -4499,6 +4519,11 @@ export default {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/*  One line each, so that a screen reader pauses between them. */
+.video-call__dock-sr-line {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {
