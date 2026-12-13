@@ -1058,10 +1058,7 @@ export default guardSchema(
         hasGroupPermission('group.videoCall.moderate'),
       ),
       // As for a message: whoever may write in the room may keep a draft there.
-      SaveRoomDraft: and(
-        isAuthenticated,
-        hasGroupPermission('group.chat.write', byRoom('roomId')),
-      ),
+      SaveRoomDraft: and(isAuthenticated, hasGroupPermission('group.chat.write', byRoom('roomId'))),
       AddRoomDraftFile: and(
         isAuthenticated,
         hasGroupPermission('group.chat.write', byRoom('roomId')),

@@ -1128,7 +1128,8 @@
       "pendingBlocked": "Askush nuk e ka këtë rol për momentin: askush nuk mund të kërkojë të bashkohet.",
       "pendingUnreachable": "Askush nuk mund të kërkojë të bashkohet për momentin, prandaj askush nuk e ka këtë rol. Këtë e vendos pranimi.",
       "perm": {
-        "group_chat_participate": "Lexo dhe shkruaj në bisedën e grupit.",
+        "group_chat_read": "Leximi i bisedës së grupit.",
+        "group_chat_write": "Shkrimi në bisedën e grupit; përfshin leximin e saj.",
         "group_comment_create": "Komento postimet në grup.",
         "group_content_read": "Lexo postimet dhe komentet e grupit.",
         "group_invite": "Krijo lidhje ftese për njerëz që kanë tashmë një llogari.",

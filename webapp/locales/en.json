@@ -1128,7 +1128,8 @@
       "pendingBlocked": "Nobody holds this role at the moment: nobody can ask to join.",
       "pendingUnreachable": "Nobody can ask to join at the moment, so nobody holds this role. The admission setting decides that.",
       "perm": {
-        "group_chat_participate": "Read and write in the group chat.",
+        "group_chat_read": "Read the group chat.",
+        "group_chat_write": "Write in the group chat; includes reading it.",
         "group_comment_create": "Comment on posts in the group.",
         "group_content_read": "Read the group's posts and comments.",
         "group_invite": "Create invite links for people who already have an account.",

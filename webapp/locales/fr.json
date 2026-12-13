@@ -1128,7 +1128,8 @@
       "pendingBlocked": "Personne n'a ce rôle pour le moment : personne ne peut demander à rejoindre.",
       "pendingUnreachable": "Personne ne peut demander à rejoindre pour le moment, donc personne n'a ce rôle. C'est l'admission qui en décide.",
       "perm": {
-        "group_chat_participate": "Lire et écrire dans le chat du groupe.",
+        "group_chat_read": "Lire le chat du groupe.",
+        "group_chat_write": "Écrire dans le chat du groupe ; inclut sa lecture.",
         "group_comment_create": "Commenter les publications du groupe.",
         "group_content_read": "Lire les publications et les commentaires du groupe.",
         "group_invite": "Créer des liens d'invitation pour des personnes qui ont déjà un compte.",

@@ -1128,7 +1128,8 @@
       "pendingBlocked": "Al momento nessuno ha questo ruolo: nessuno può chiedere di unirsi.",
       "pendingUnreachable": "Al momento nessuno può chiedere di unirsi, quindi nessuno ha questo ruolo. Lo decide l’ammissione.",
       "perm": {
-        "group_chat_participate": "Leggere e scrivere nella chat del gruppo.",
+        "group_chat_read": "Leggere la chat del gruppo.",
+        "group_chat_write": "Scrivere nella chat del gruppo; include la lettura.",
         "group_comment_create": "Commentare i post nel gruppo.",
         "group_content_read": "Leggere i post e i commenti del gruppo.",
         "group_invite": "Creare link di invito per persone che hanno già un account.",

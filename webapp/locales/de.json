@@ -1128,7 +1128,8 @@
       "pendingBlocked": "Diese Rolle hat zurzeit niemand: es kann niemand eine Mitgliedschaft beantragen.",
       "pendingUnreachable": "Zurzeit kann niemand eine Mitgliedschaft beantragen — diese Rolle hat deshalb niemand. Darüber entscheidet der Einlass.",
       "perm": {
-        "group_chat_participate": "Im Gruppen-Chat lesen und schreiben.",
+        "group_chat_read": "Den Gruppen-Chat lesen.",
+        "group_chat_write": "Im Gruppen-Chat schreiben; schließt das Lesen ein.",
         "group_comment_create": "Beiträge in der Gruppe kommentieren.",
         "group_content_read": "Die Beiträge und Kommentare der Gruppe lesen.",
         "group_invite": "Einladungslinks für Menschen erzeugen, die schon ein Konto haben.",

@@ -1128,7 +1128,8 @@
       "pendingBlocked": "Nikt obecnie nie ma tej roli: nikt nie może poprosić o dołączenie.",
       "pendingUnreachable": "Nikt nie może obecnie poprosić o dołączenie, więc nikt nie ma tej roli. Decyduje o tym przyjmowanie.",
       "perm": {
-        "group_chat_participate": "Czytanie i pisanie na czacie grupy.",
+        "group_chat_read": "Czytanie czatu grupy.",
+        "group_chat_write": "Pisanie na czacie grupy; obejmuje jego czytanie.",
         "group_comment_create": "Komentowanie wpisów w grupie.",
         "group_content_read": "Czytanie wpisów i komentarzy grupy.",
         "group_invite": "Tworzenie linków z zaproszeniem dla osób, które mają już konto.",
