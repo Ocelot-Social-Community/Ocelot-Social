@@ -3,9 +3,10 @@
     :class="[
       'layout-default',
       {
-        'layout-default--call-bars-movable': videoCallPageBars !== 'normal',
+        'layout-default--call-bars-movable': !['normal', 'docked'].includes(videoCallPageBars),
         'layout-default--call-bars-glass': ['overlay', 'hidden'].includes(videoCallPageBars),
         'layout-default--call-bars-away': ['hidden', 'collapsed'].includes(videoCallPageBars),
+        'layout-default--call-docked': videoCallPageBars === 'docked',
       },
     ]"
   >
@@ -230,7 +231,8 @@ export default {
       // avoiding a brief moment with two chats visible side by side.
       return (
         this.showVideoCall &&
-        // A phone has no parked call window: the call is always full screen there.
+        // On a phone the chat stays in the call even while the call is a bar below the header:
+        // there is no chat window beside it, and it is there again as the call comes back.
         (!this.videoCallMinimized || this.isMobile) &&
         (this.videoCallPhase === 'in-call' || this.videoCallPhase === 'connecting') &&
         ((!!this.getShowChat.groupId && this.getShowChat.groupId === this.videoCallGroupId) ||
@@ -433,9 +435,15 @@ export default {
   padding-bottom: 8rem;
 }
 
+/*  On a phone the minimized call is a bar below the header (VideoCall.vue, docked): the page */
+/*  moves down by its height, and so does what stands or sticks below the header. */
+.layout-default--call-docked {
+  --call-dock-height: 48px;
+}
+
 @media (--vp-mobile) {
   .main-container {
-    padding-top: 4rem;
+    padding-top: calc(4rem + var(--call-dock-height));
     padding-bottom: var(--space-x-small);
   }
 

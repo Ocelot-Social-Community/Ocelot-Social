@@ -53,6 +53,10 @@ const fakeMediaDevices = {
 const fakePermissions = {
   query: async () => ({ state: 'granted', addEventListener() {}, removeEventListener() {} }),
 }
+const fakeDevices = () => {
+  Object.defineProperty(navigator, 'mediaDevices', { value: fakeMediaDevices, configurable: true })
+  Object.defineProperty(navigator, 'permissions', { value: fakePermissions, configurable: true })
+}
 
 // The call parked in the corner of a desktop window, taken past joining straight into the call,
 // over the page beneath. The page gives the story its height: the call is fixed and has none in
@@ -60,14 +64,8 @@ const fakePermissions = {
 const parkedCall = () => ({
   components: { VideoCall },
   store: callStore(),
-  beforeCreate() {
-    // Before the call mounts PreJoin, which asks for the devices during its own mount.
-    Object.defineProperty(navigator, 'mediaDevices', {
-      value: fakeMediaDevices,
-      configurable: true,
-    })
-    Object.defineProperty(navigator, 'permissions', { value: fakePermissions, configurable: true })
-  },
+  // Before the call mounts PreJoin, which asks for the devices during its own mount.
+  beforeCreate: fakeDevices,
   mounted() {
     Object.assign(this.$refs.call, { phase: 'in-call', tiles: [tile] })
   },
@@ -81,6 +79,36 @@ const parkedCall = () => ({
     </div>`,
 })
 
+// A page as a phone shows it: the page header, the bar of the minimized call right below it, and
+// the page beneath, moved down by the bar (layouts/default.vue, --call-dock-height). The call is
+// taken past joining straight into the call; with no room there are no tiles, which the bar does
+// not show anyway. See VideoCall.visual.spec.js.
+const dockedCall = (data = {}) => ({
+  components: { VideoCall },
+  store: callStore(),
+  // Before the call mounts PreJoin, which asks for the devices during its own mount.
+  beforeCreate: fakeDevices,
+  mounted() {
+    Object.assign(this.$refs.call, { phase: 'in-call', ...data })
+  },
+  template: `
+    <div style="--header-height: 56px; --call-dock-height: 48px">
+      <div
+        style="position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 2600;
+          background: var(--color-header-background); box-shadow: var(--box-shadow-base)"
+      />
+      <main style="padding: calc(56px + 48px + 16px) 16px 16px">
+        <h2>A post on the page beneath</h2>
+        <p>The page stays in reach while the call goes on: it starts below the call's bar.</p>
+      </main>
+      <video-call ref="call" />
+    </div>`,
+})
+
 storiesOf('VideoCall', module)
   .addDecorator(StoryRouter())
   .add('parked', () => parkedCall())
+  .add('docked on a phone', () => dockedCall())
+  .add('docked on a phone, muted, with a notice', () =>
+    dockedCall({ micEnabled: false, audioBlocked: true }),
+  )

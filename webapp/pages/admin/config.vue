@@ -358,7 +358,7 @@ export default {
     /*  by border-collapse while scrolling); opaque background so scrolled rows don't show through. */
     border-bottom: none;
     position: sticky;
-    top: var(--header-height);
+    top: calc(var(--header-height) + var(--call-dock-height));
     z-index: var(--z-index-sticky);
     background: var(--background-color-base);
     box-shadow: inset 0 -2px 0 var(--border-color-softer);

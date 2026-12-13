@@ -2040,6 +2040,10 @@
     },
     "dialogLabel": "Group video call",
     "dismissNotice": "Dismiss",
+    "dock": {
+      "back": "Back",
+      "restore": "Back to the video call in {name}"
+    },
     "enableAudio": "Enable sound",
     "enterFullscreen": "Fullscreen",
     "errorBackToPrejoin": "Change settings",

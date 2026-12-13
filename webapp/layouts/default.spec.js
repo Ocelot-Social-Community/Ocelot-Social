@@ -126,6 +126,13 @@ describe('default.vue', () => {
         expect(await showing('manual')).toEqual(['movable'])
         expect(await showing('collapsed')).toEqual(['movable', 'away'])
       })
+
+      it('stay as they are beside the bar of the minimized call on a phone, which gets room', async () => {
+        expect(await showing('docked')).toEqual([])
+        expect(wrapper.classes()).toContain('layout-default--call-docked')
+        expect(await showing('normal')).toEqual([])
+        expect(wrapper.classes()).not.toContain('layout-default--call-docked')
+      })
     })
   })
 
