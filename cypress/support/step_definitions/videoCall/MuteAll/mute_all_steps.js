@@ -101,10 +101,11 @@ defineStep('I mute them', () => {
   cy.get('[data-test="mute-all-confirm"]').click()
 })
 
-defineStep('"mute all" was asked to spare only {string}', (userId) => {
+// The user ids, comma-separated, in the order they are sent.
+defineStep('"mute all" was asked to spare only {string}', (userIds) => {
   cy.wait('@muteAllInVideoCall')
     .its('request.body.variables.exceptUserIds')
-    .should('deep.equal', [userId])
+    .should('deep.equal', userIds.split(',').map((userId) => userId.trim()))
   cy.get('[data-test="mute-all-confirm"]').should('not.exist')
 })
 

@@ -41,7 +41,8 @@ Feature: Muting everybody in a running video call
     When in the video call "alice" moderates
     Then "bob" can be muted
     When I mute them
-    Then "mute all" was asked to spare only "alice"
+    # Dora's microphone is off: named, so she is not told of a mute that did nothing.
+    Then "mute all" was asked to spare only "alice, dora"
 
   Scenario: "Mute all" is offered only where it would mute somebody
     When I join the video call of group "call-group"
