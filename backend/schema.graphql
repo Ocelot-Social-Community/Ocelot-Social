@@ -1356,7 +1356,7 @@ type Mutation {
   moderateVideoCallParticipant(action: VideoCallModerationAction!, groupId: ID!, userId: ID!): Boolean!
 
   """
-  Mute everybody in the group's running call except those named and those who have the floor. Requires moderating the call. Returns how many people were muted.
+  Mute everybody in the group's running call except those named, those who have the floor and those who moderate it (the caller included), as the server finds them while handling the request, not as the caller saw them when choosing. Requires moderating the call. Returns how many people were muted.
   """
   muteAllInVideoCall(exceptUserIds: [ID!]!, groupId: ID!): Int!
 
