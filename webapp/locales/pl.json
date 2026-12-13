@@ -2042,7 +2042,9 @@
     "dismissNotice": "Ukryj",
     "dock": {
       "back": "Wróć",
-      "restore": "Wróć do rozmowy wideo w {name}"
+      "notices": "Rozmowa wideo wymaga twojej uwagi",
+      "restore": "Wróć do rozmowy wideo w {name}",
+      "restoreNotices": "Wróć do rozmowy wideo w {name}, wymaga twojej uwagi"
     },
     "enableAudio": "Włącz dźwięk",
     "enterFullscreen": "Pełny ekran",

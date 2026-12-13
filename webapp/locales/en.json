@@ -2042,7 +2042,9 @@
     "dismissNotice": "Dismiss",
     "dock": {
       "back": "Back",
-      "restore": "Back to the video call in {name}"
+      "notices": "The video call needs your attention",
+      "restore": "Back to the video call in {name}",
+      "restoreNotices": "Back to the video call in {name}, it needs your attention"
     },
     "enableAudio": "Enable sound",
     "enterFullscreen": "Fullscreen",

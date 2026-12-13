@@ -2042,7 +2042,9 @@
     "dismissNotice": "Verbergen",
     "dock": {
       "back": "Terug",
-      "restore": "Terug naar het videogesprek in {name}"
+      "notices": "Het videogesprek vraagt je aandacht",
+      "restore": "Terug naar het videogesprek in {name}",
+      "restoreNotices": "Terug naar het videogesprek in {name}, het vraagt je aandacht"
     },
     "enableAudio": "Geluid inschakelen",
     "enterFullscreen": "Volledig scherm",

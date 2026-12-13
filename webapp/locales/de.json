@@ -2042,7 +2042,9 @@
     "dismissNotice": "Ausblenden",
     "dock": {
       "back": "Zurück",
-      "restore": "Zurück zum Videoanruf in {name}"
+      "notices": "Der Videoanruf braucht deine Aufmerksamkeit",
+      "restore": "Zurück zum Videoanruf in {name}",
+      "restoreNotices": "Zurück zum Videoanruf in {name}, er braucht deine Aufmerksamkeit"
     },
     "enableAudio": "Ton aktivieren",
     "enterFullscreen": "Vollbild",

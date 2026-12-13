@@ -80,6 +80,13 @@
           </template>
           {{ $t('videoCall.dock.back') }}
         </os-button>
+        <!--
+          The call's notices are out of sight with the rest of it, and out of the accessibility
+          tree: this says that one waits. There with the bar, before anything is said in it.
+        -->
+        <span class="video-call__dock-sr-only" role="status" data-test="video-call-dock-status">
+          {{ hasNotices ? $t('videoCall.dock.notices') : '' }}
+        </span>
       </div>
 
       <room-header
@@ -1453,9 +1460,10 @@ export default {
       return this.phase === 'in-call' && this.minimized && this.isMobile
     },
     dockRestoreLabel() {
-      return this.$t('videoCall.dock.restore', {
-        name: this.groupName || this.$t('videoCall.title'),
-      })
+      const name = this.groupName || this.$t('videoCall.title')
+      return this.hasNotices
+        ? this.$t('videoCall.dock.restoreNotices', { name })
+        : this.$t('videoCall.dock.restore', { name })
     },
     hasNotices() {
       return !!(
@@ -4474,6 +4482,15 @@ export default {
   font-size: 12px;
   color: var(--color-warning-contrast);
   background: var(--color-warning);
+}
+
+.video-call__dock-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

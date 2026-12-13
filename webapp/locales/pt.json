@@ -2042,7 +2042,9 @@
     "dismissNotice": "Ocultar",
     "dock": {
       "back": "Voltar",
-      "restore": "Voltar à videochamada em {name}"
+      "notices": "A videochamada precisa da sua atenção",
+      "restore": "Voltar à videochamada em {name}",
+      "restoreNotices": "Voltar à videochamada em {name}, ela precisa da sua atenção"
     },
     "enableAudio": "Ativar som",
     "enterFullscreen": "Tela cheia",

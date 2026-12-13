@@ -1436,6 +1436,23 @@ describe('VideoCall', () => {
       expect(wrapper.find('[data-test="video-call-dock-notices"]').exists()).toBe(true)
     })
 
+    it('tells a screen reader that a notice waits, the notices themselves being out of sight', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      const status = wrapper.find('[data-test="video-call-dock-status"]')
+      // There with the bar before anything is said in it: a live region announces changes only.
+      expect(status.attributes('role')).toBe('status')
+      expect(status.text()).toBe('')
+      const back = wrapper.find('[data-test="video-call-dock-back"]')
+      expect(back.attributes('aria-label')).toContain('videoCall.dock.restore:')
+      await wrapper.setData({ audioBlocked: true })
+      expect(status.text()).toBe('videoCall.dock.notices')
+      // The way back says it too, for whoever comes to the bar later.
+      expect(back.attributes('aria-label')).toContain('videoCall.dock.restoreNotices:')
+      expect(wrapper.find('[data-test="video-call-dock-info"]').attributes('aria-label')).toContain(
+        'videoCall.dock.restoreNotices:',
+      )
+    })
+
     it('shrinks to the bar, not ending the call, when the system back leaves its URL', async () => {
       const { wrapper, setMinimized, close } = await onPhone({
         routeName: 'call-id-slug',

@@ -2042,7 +2042,9 @@
     "dismissNotice": "Nascondi",
     "dock": {
       "back": "Torna",
-      "restore": "Torna alla videochiamata in {name}"
+      "notices": "La videochiamata richiede la tua attenzione",
+      "restore": "Torna alla videochiamata in {name}",
+      "restoreNotices": "Torna alla videochiamata in {name}, richiede la tua attenzione"
     },
     "enableAudio": "Attiva audio",
     "enterFullscreen": "Schermo intero",

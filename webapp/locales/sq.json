@@ -2042,7 +2042,9 @@
     "dismissNotice": "Fshih",
     "dock": {
       "back": "Kthehu",
-      "restore": "Kthehu te telefonata me video në {name}"
+      "notices": "Telefonata me video kërkon vëmendjen tuaj",
+      "restore": "Kthehu te telefonata me video në {name}",
+      "restoreNotices": "Kthehu te telefonata me video në {name}, ajo kërkon vëmendjen tuaj"
     },
     "enableAudio": "Aktivizo zërin",
     "enterFullscreen": "Ekran i plotë",
