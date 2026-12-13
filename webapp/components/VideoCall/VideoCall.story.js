@@ -42,12 +42,32 @@ const tile = {
   cameraHidden: false,
 }
 
+// The call starts in pre-join and only then is taken into the call: PreJoin mounts on the first
+// render and asks for the devices. These answer it without a permission prompt or a capture.
+const fakeMediaDevices = {
+  getUserMedia: async () => new MediaStream(),
+  enumerateDevices: async () => [],
+  addEventListener() {},
+  removeEventListener() {},
+}
+const fakePermissions = {
+  query: async () => ({ state: 'granted', addEventListener() {}, removeEventListener() {} }),
+}
+
 // The call parked in the corner of a desktop window, taken past joining straight into the call,
 // over the page beneath. The page gives the story its height: the call is fixed and has none in
 // the flow. See VideoCall.visual.spec.js.
 const parkedCall = () => ({
   components: { VideoCall },
   store: callStore(),
+  beforeCreate() {
+    // Before the call mounts PreJoin, which asks for the devices during its own mount.
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: fakeMediaDevices,
+      configurable: true,
+    })
+    Object.defineProperty(navigator, 'permissions', { value: fakePermissions, configurable: true })
+  },
   mounted() {
     Object.assign(this.$refs.call, { phase: 'in-call', tiles: [tile] })
   },
