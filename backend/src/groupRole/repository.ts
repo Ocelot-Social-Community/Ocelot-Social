@@ -217,6 +217,34 @@ export const withinTransaction = (transaction: RoleSeedTransaction): DbContext =
   write: async ({ query, variables }) => transaction.run(query, variables),
 })
 
+/** As much of the driver as opening one write transaction takes. */
+export interface TransactionDriver {
+  session: () => {
+    writeTransaction: <T>(work: (transaction: RoleSeedTransaction) => Promise<T>) => Promise<T>
+    close: () => Promise<void>
+  }
+}
+
+/**
+ * Run `work` in one write transaction when the context has a driver to open one with (the
+ * server's database context), and on the context itself otherwise (a fake in a unit test).
+ */
+const inOneTransaction = async (
+  db: DbContext & { driver?: TransactionDriver },
+  work: (db: DbContext) => Promise<void>,
+): Promise<void> => {
+  if (!db.driver) {
+    await work(db)
+    return
+  }
+  const session = db.driver.session()
+  try {
+    await session.writeTransaction(async (transaction) => work(withinTransaction(transaction)))
+  } finally {
+    await session.close()
+  }
+}
+
 /** A db context, as the runner the seeding path already speaks. */
 const runnerFor = (db: DbContext): RoleSeedTransaction => ({
   run: async (query, variables) => db.write({ query, variables }),
@@ -651,7 +679,7 @@ const GROUPS_WITHOUT_ROLES_CYPHER = `
  * Idempotent, and bounded by the number of groups in that state — normally zero, so one scan.
  */
 export async function seedRolesForGroupsWithoutRoles(
-  db: DbContext,
+  db: DbContext & { driver?: TransactionDriver },
   now: string,
 ): Promise<{ seeded: string[]; skipped: string[] }> {
   const result = await db.query({ query: GROUPS_WITHOUT_ROLES_CYPHER, variables: {} })
@@ -666,13 +694,17 @@ export async function seedRolesForGroupsWithoutRoles(
       skipped.push(groupId)
       continue
     }
-    await seedRolesForNewGroup(runnerFor(db), groupId, template, now)
-    if (record.get('showMembers') === true) {
-      await keepMemberListOpen(db, groupId, now)
-    }
-    // A group that had a chat room before it had roles (a restored dump): its room now follows
-    // the roles it was just given, as every room does.
-    await syncGroupChatRoom(runnerFor(db), groupId)
+    // One commit per group: its roles, its member list, and its chat room (a group that had a
+    // room before it had roles — a restored dump — now follows the roles it was just given).
+    // Committed one by one, a crash after the roles would leave the room unsynced, and the
+    // next boot, finding roles, would not come back to it.
+    await inOneTransaction(db, async (group) => {
+      await seedRolesForNewGroup(runnerFor(group), groupId, template, now)
+      if (record.get('showMembers') === true) {
+        await keepMemberListOpen(group, groupId, now)
+      }
+      await syncGroupChatRoom(runnerFor(group), groupId)
+    })
     seeded.push(groupId)
   }
   return { seeded, skipped }

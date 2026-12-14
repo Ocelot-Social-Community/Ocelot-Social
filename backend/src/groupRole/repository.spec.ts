@@ -634,6 +634,47 @@ describe(seedRolesForGroupsWithoutRoles, () => {
     ])
   })
 
+  it("commits each group's roles and its chat room together", async () => {
+    // A crash between the two would leave a group with roles — which the next boot skips —
+    // and a room nobody brought in line with them.
+    const { db, statements } = fakeDatabase([
+      { groupId: 'older-group', template: 'closed' },
+      { groupId: 'restored-group', template: 'public' },
+    ])
+    const transactions: string[][] = []
+    const driver = {
+      session: () => ({
+        writeTransaction: async <T>(
+          work: (transaction: {
+            run: (query: string, variables?: Record<string, unknown>) => Promise<unknown>
+          }) => Promise<T>,
+        ) => {
+          const ran: string[] = []
+          transactions.push(ran)
+          return work({
+            run: async (query, variables) => {
+              ran.push(query)
+              return db.write({ query, variables })
+            },
+          })
+        },
+        close: async () => Promise.resolve(),
+      }),
+    }
+
+    await seedRolesForGroupsWithoutRoles({ ...db, driver } as never, NOW)
+
+    expect(transactions).toHaveLength(2)
+
+    for (const ran of transactions) {
+      expect(ran.some((query) => query.includes('GroupRoleTemplate'))).toBe(true)
+      expect(ran.some((query) => query.includes('CHATS_IN'))).toBe(true)
+    }
+
+    // Nothing of the seeding went past the transactions: only the scan for groups did.
+    expect(statements.filter((statement) => !statement.variables)).toHaveLength(1)
+  })
+
   describe('a member list opened before the rights existed', () => {
     // `showMembers` was the setting; the right on the non-member role is what decides now.
     const memberListWrites = (statements: Array<{ variables?: Record<string, unknown> }>) =>
