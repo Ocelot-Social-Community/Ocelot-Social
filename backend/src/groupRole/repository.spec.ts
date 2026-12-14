@@ -617,6 +617,23 @@ describe(seedRolesForGroupsWithoutRoles, () => {
     expect(copies.map((statement) => statement.variables?.template)).toEqual(['closed', 'public'])
   })
 
+  it('brings the chat room of every group it seeded in line with its new roles', async () => {
+    // A restored dump: the room was there before the roles were.
+    const { db, statements } = fakeDatabase([
+      { groupId: 'older-group', template: 'closed' },
+      { groupId: 'restored-group', template: 'public' },
+    ])
+
+    await seedRolesForGroupsWithoutRoles(db, NOW)
+
+    const syncs = statements.filter((statement) => statement.query.includes('CHATS_IN'))
+
+    expect(syncs.map((statement) => statement.variables?.groupId)).toEqual([
+      'older-group',
+      'restored-group',
+    ])
+  })
+
   describe('a member list opened before the rights existed', () => {
     // `showMembers` was the setting; the right on the non-member role is what decides now.
     const memberListWrites = (statements: Array<{ variables?: Record<string, unknown> }>) =>

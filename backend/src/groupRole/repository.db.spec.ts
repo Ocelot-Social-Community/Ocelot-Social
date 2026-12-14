@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
 import { describe, beforeEach, afterAll, it, expect } from 'vitest'
 
 import databaseContext from '@context/database'
@@ -210,6 +212,41 @@ describe(syncGroupChatRoom, () => {
     await syncGroupChatRoom(runner, 'g1', 'newcomer')
 
     expect(await participants()).toEqual(['newcomer', 'stale'])
+  })
+
+  it('waits for a role edit under way, so a member moved meanwhile gets no stale edge', async () => {
+    // Two admins at once: one takes the read right from `listener`, the other moves somebody
+    // into it. Each transaction writes first and syncs second; without a common lock each
+    // would read the other's old state, and the member would keep an edge the revocation was
+    // meant to deny.
+    await groupWithRoom()
+    await member('mover', 'outsider', false)
+    const roleEdit = database.driver.session()
+    const move = database.driver.session()
+    const edit = roleEdit.beginTransaction()
+    const moving = move.beginTransaction()
+    try {
+      await edit.run(
+        `MATCH (:Group {id: 'g1'})-[:HAS_GROUP_ROLE]->(r:GroupRole {name: 'listener'})
+         SET r.permissions = '["group.read"]'`,
+      )
+      await syncGroupChatRoom({ run: async (q, v) => edit.run(q, v) }, 'g1')
+
+      await moving.run(
+        `MATCH (:User {id: 'mover'})-[m:MEMBER_OF]->(:Group {id: 'g1'}) SET m.role = 'listener'`,
+      )
+      const moved = syncGroupChatRoom({ run: async (q, v) => moving.run(q, v) }, 'g1', 'mover')
+      // Time for the move's sync to run ahead, were nothing holding it back.
+      await delay(300)
+      await edit.commit()
+      await moved
+      await moving.commit()
+    } finally {
+      await roleEdit.close()
+      await move.close()
+    }
+
+    expect(await participants()).toEqual([])
   })
 
   it('does nothing for a group that has no room yet', async () => {

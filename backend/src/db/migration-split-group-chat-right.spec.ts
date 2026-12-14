@@ -150,6 +150,26 @@ describe('migration: split-group-chat-right', () => {
     expect(await roomParticipants()).toEqual(['boss', 'reader'])
   })
 
+  it('leaves the room of a group without roles yet alone, drafts and all', async () => {
+    // A restored dump: nothing says who may read it until the boot seeds its roles.
+    await run(
+      `CREATE (g:Group {id: 'bare'})
+       CREATE (room:Room {id: 'bare-room'})-[:ROOM_FOR]->(g)
+       CREATE (u:User {id: 'old-member'})-[:MEMBER_OF {role: 'usual'}]->(g)
+       CREATE (u)-[:CHATS_IN {draft: 'half a thought'}]->(room)`,
+    )
+
+    await up(noop)
+
+    const result = await run(
+      `MATCH (:User {id: 'old-member'})-[c:CHATS_IN]->(:Room {id: 'bare-room'}) RETURN c.draft AS draft`,
+    )
+
+    expect(result.records.map((record) => record.get('draft') as string)).toEqual([
+      'half a thought',
+    ])
+  })
+
   it('keeps applicants out of the chat, even where their role held participate', async () => {
     // participate never let an applicant in: only active members got into the room. So it
     // goes without a successor.

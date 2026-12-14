@@ -100,12 +100,16 @@ export async function up(_next) {
     // What syncGroupChatRoom does at run time, for every group room at once: out who may not
     // read, in who may.
     [
+      // A group without roles yet (a restored dump) is left alone: nothing here says who may
+      // read it, and its room would lose everybody, drafts and all. The boot seeds its roles
+      // and syncs its room after them (seedRolesForGroupsWithoutRoles).
       `MATCH (participant:User)-[chatsIn:CHATS_IN]->(:Room)-[:ROOM_FOR]->(g:Group)
-       WHERE NOT EXISTS {
-         MATCH (participant)-[membership:MEMBER_OF]->(g),
-               (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)
-         WHERE role.name = membership.role AND (${holds(READ)} OR ${holds(WRITE)})
-       }
+       WHERE EXISTS { MATCH (g)-[:HAS_GROUP_ROLE]->(:GroupRole) }
+         AND NOT EXISTS {
+           MATCH (participant)-[membership:MEMBER_OF]->(g),
+                 (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)
+           WHERE role.name = membership.role AND (${holds(READ)} OR ${holds(WRITE)})
+         }
        DELETE chatsIn`,
       `MATCH (room:Room)-[:ROOM_FOR]->(g:Group)<-[membership:MEMBER_OF]-(reader:User),
              (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)

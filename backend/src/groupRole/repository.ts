@@ -260,7 +260,17 @@ export async function syncNonMemberAccess(
 // Restricted to one user when `$userId` is given (a membership changed), the whole group
 // otherwise (a role changed). Edges are removed first and added second, so one statement
 // leaves the room exactly as the rights say, whichever way they moved.
+//
+// It starts by taking the group's write lock (a property written and removed at once), held
+// until the transaction ends. Both callers — a membership change and a role edit — write first
+// and sync second; each sync then reads what the other has COMMITTED, as the other one's lock
+// makes it wait for that. Without it, the two could each read the other's old state and leave
+// an edge a revoked read right should have taken away.
 const SYNC_GROUP_CHAT_ROOM_CYPHER = `
+  MATCH (lock:Group {id: $groupId})
+  SET lock.chatSyncLock = true
+  REMOVE lock.chatSyncLock
+  WITH lock
   MATCH (room:Room)-[:ROOM_FOR]->(g:Group {id: $groupId})
   OPTIONAL MATCH (participant:User)-[chatsIn:CHATS_IN]->(room)
   WHERE ($userId IS NULL OR participant.id = $userId)
@@ -660,6 +670,9 @@ export async function seedRolesForGroupsWithoutRoles(
     if (record.get('showMembers') === true) {
       await keepMemberListOpen(db, groupId, now)
     }
+    // A group that had a chat room before it had roles (a restored dump): its room now follows
+    // the roles it was just given, as every room does.
+    await syncGroupChatRoom(runnerFor(db), groupId)
     seeded.push(groupId)
   }
   return { seeded, skipped }
