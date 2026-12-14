@@ -711,6 +711,29 @@ describe('Chat.vue', () => {
         )
       })
 
+      it('asks anew for the right of a room opened again, granted meanwhile', async () => {
+        const readOnly = groupRoom(['group.chat.read'])
+        wrapper.vm.selectedRoom = mockRoom()
+        await wrapper.vm.$nextTick()
+        mocks.$apollo.query.mockResolvedValueOnce({
+          data: {
+            Room: [
+              {
+                id: 'r2',
+                isGroupRoom: true,
+                group: { id: 'g1', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+              },
+            ],
+          },
+        })
+
+        wrapper.vm.selectedRoom = readOnly
+        await wrapper.vm.$nextTick()
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
       it('offers the input row once writing is granted', async () => {
         mocks.$apollo.query.mockResolvedValueOnce({
           data: {

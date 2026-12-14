@@ -2079,6 +2079,9 @@ export default {
       this._writeRightsSub?.unsubscribe()
       this._writeRightsSub = null
       if (!groupId) return
+      // What changed while the room was not open (or not yet listened to) is asked for now: a
+      // room opened again from the list comes with the rights it was loaded with.
+      this.refreshWriteRight()
       this._writeRightsSub = this.$apollo
         .subscribe({
           query: groupPermissionsChangedSubscription(),
