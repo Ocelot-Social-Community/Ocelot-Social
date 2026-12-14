@@ -22,6 +22,7 @@ describe('videoCall store', () => {
         conferenceUnread: 0,
         groupChatUnread: 0,
         lastChatTab: 'call',
+        groupChatReadable: true,
         participantsOpen: false,
         participantsView: null,
         phase: 'idle',
@@ -299,6 +300,24 @@ describe('videoCall store', () => {
         shown()
         mutations.CLOSE(state)
         expect(state).toMatchObject({ participantsOpen: false, participantsView: null })
+      })
+    })
+
+    describe('SET_GROUP_CHAT_READABLE', () => {
+      it('holds whether the chat of the group may be read', () => {
+        mutations.SET_GROUP_CHAT_READABLE(state, false)
+        expect(getters.groupChatReadable(state)).toBe(false)
+        mutations.SET_GROUP_CHAT_READABLE(state, true)
+        expect(getters.groupChatReadable(state)).toBe(true)
+      })
+
+      it('takes it as readable again for the next call, and after one', () => {
+        mutations.SET_GROUP_CHAT_READABLE(state, false)
+        mutations.OPEN(state, { groupId: 'other' })
+        expect(state.groupChatReadable).toBe(true)
+        mutations.SET_GROUP_CHAT_READABLE(state, false)
+        mutations.CLOSE(state)
+        expect(state.groupChatReadable).toBe(true)
       })
     })
 

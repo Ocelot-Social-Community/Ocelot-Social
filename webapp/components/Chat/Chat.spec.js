@@ -624,6 +624,60 @@ describe('Chat.vue', () => {
       expect(wrapper.vm.selectedRoomWritable).toBe(true)
     })
 
+    describe('where it may not be written in', () => {
+      let root
+
+      beforeEach(() => {
+        root = document.createElement('div').attachShadow({ mode: 'open' })
+        root.innerHTML = '<div class="vac-box-footer"><textarea id="roomTextarea"></textarea></div>'
+        Object.defineProperty(wrapper.vm.$el, 'shadowRoot', { configurable: true, get: () => root })
+      })
+
+      const field = () => root.querySelector('#roomTextarea')
+      const style = () => root.querySelector('style[data-chat-read-only]')
+
+      it('is shown greyed and shut, saying the right is missing', async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.vm.readOnlyReason).toBe('chat.readOnly.noWriteRight')
+        expect(wrapper.vm.textMessages.TYPE_MESSAGE).toBe('chat.readOnly.noWriteRight')
+        expect(field().disabled).toBe(true)
+        expect(field().getAttribute('aria-disabled')).toBe('true')
+        expect(style()).not.toBeNull()
+      })
+
+      it('says so when the call of a conference chat is over', () => {
+        wrapper.vm.selectedRoom = { ...mockRoom(), isCallRoom: true, isWritable: false }
+
+        expect(wrapper.vm.readOnlyReason).toBe('chat.readOnly.callOver')
+        expect(wrapper.vm.selectedRoomWritable).toBe(false)
+      })
+
+      it('opens again once writing is allowed', async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read', 'group.chat.write'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.vm.textMessages.TYPE_MESSAGE).toBe('chat.typeMessage')
+        expect(field().disabled).toBe(false)
+        expect(field().hasAttribute('aria-disabled')).toBe(false)
+        expect(style()).toBeNull()
+      })
+
+      it('sends nothing from there', async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+
+        await wrapper.vm.sendMessage({ roomId: 'r2', content: 'hello', files: [] })
+
+        expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+      })
+    })
+
     it("stays in a call's conference chat, which the group's chat rights have no say in", () => {
       wrapper.vm.selectedRoom = wrapper.vm.fixRoomObject({
         ...groupRoom(['group.chat.read']),

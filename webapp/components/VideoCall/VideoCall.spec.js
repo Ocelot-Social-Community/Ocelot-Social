@@ -194,6 +194,7 @@ const buildStore = (state = {}) => {
         'videoCall/chatRoomId': () => state.chatRoomId ?? null,
         'videoCall/conferenceUnread': () => state.conferenceUnread ?? 0,
         'videoCall/groupChatUnread': () => state.groupChatUnread ?? 0,
+        'videoCall/groupChatReadable': () => state.groupChatReadable ?? true,
         'videoCall/lastChatTab': () => state.lastChatTab ?? 'call',
         'videoCall/participantsOpen': (vuexState) => vuexState.participantsOpen,
         'reload/pending': () => state.reloadPending ?? false,
@@ -208,6 +209,7 @@ const buildStore = (state = {}) => {
         'videoCall/SET_CHAT_ROOM_ID': setChatRoomId,
         'videoCall/SET_CONFERENCE_UNREAD': setConferenceUnread,
         'videoCall/SET_GROUP_CHAT_UNREAD': jest.fn(),
+        'videoCall/SET_GROUP_CHAT_READABLE': jest.fn(),
         'videoCall/SET_LAST_CHAT_TAB': setLastChatTab,
         'videoCall/SET_PARTICIPANTS_OPEN': setParticipantsOpen,
         'videoCall/SET_PARTICIPANTS_VIEW': jest.fn(),
@@ -7097,6 +7099,20 @@ describe('VideoCall', () => {
       })
     })
 
+    it('selectChatTab opens the chat of the call instead where the group chat may not be read', () => {
+      const setShowChat = jest.fn()
+      VideoCall.methods.selectChatTab.call(
+        { groupId: 'g1', chatRoomId: 'room-1', setShowChat, groupChatReadable: false },
+        'group',
+      )
+      expect(setShowChat).toHaveBeenCalledWith({
+        showChat: true,
+        chatUserId: null,
+        groupId: null,
+        roomId: 'room-1',
+      })
+    })
+
     it('onCallRoute reflects the call route name', () => {
       expect(factory({ show: true, routeName: 'call-id-slug' }).wrapper.vm.onCallRoute).toBe(true)
       expect(factory({ show: true, routeName: 'groups-id-slug' }).wrapper.vm.onCallRoute).toBe(
@@ -7288,6 +7304,41 @@ describe('VideoCall — the people in the call and their moderation', () => {
       }
       await wrapper.vm.loadModerationPermission()
       expect(wrapper.vm.mayTakeOverModeration).toBe(false)
+    })
+
+    it('learns whether the chat of the group may be read, and leaves it when not', async () => {
+      const { wrapper, showChat } = factory({
+        show: true,
+        groupId: 'g1',
+        chatRoomId: 'room-1',
+        chat: { showChat: true, chatUserId: null, groupId: 'g1' },
+      })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      wrapper.vm.$apollo = {
+        query: jest
+          .fn()
+          .mockResolvedValue({ data: { Group: [{ myGroupPermissions: ['group.read'] }] } }),
+      }
+      await wrapper.vm.loadModerationPermission()
+      expect(setReadable).toHaveBeenCalledWith(false)
+      expect(showChat).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ roomId: 'room-1', groupId: null }),
+      )
+    })
+
+    it('takes the chat of the group as readable with either chat right', async () => {
+      const { wrapper } = factory({ show: true, groupId: 'g1' })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      wrapper.vm.$apollo = {
+        query: jest
+          .fn()
+          .mockResolvedValue({ data: { Group: [{ myGroupPermissions: ['group.chat.read'] }] } }),
+      }
+      await wrapper.vm.loadModerationPermission()
+      expect(setReadable).toHaveBeenCalledWith(true)
     })
 
     it('offers no take-over when the group cannot be asked, or there is none', async () => {

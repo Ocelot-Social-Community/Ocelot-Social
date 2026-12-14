@@ -589,6 +589,10 @@
     "messagesEmpty": "Brak wiadomości",
     "newMessages": "Nowe wiadomości",
     "notSent": "Wiadomość nie została wysłana. Wykrzyknik obok niej pozwala wysłać ją ponownie.",
+    "readOnly": {
+      "callOver": "Rozmowa wideo się zakończyła – na tym czacie nie można już pisać.",
+      "noWriteRight": "Nie masz uprawnień do pisania na tym czacie."
+    },
     "roomEmpty": "Nie wybrano pokoju",
     "roomsEmpty": "Brak pokojów",
     "search": "Filtruj pokoje czatu",
@@ -1978,6 +1982,7 @@
       "callTitle": "Czat rozmowy",
       "group": "Grupa",
       "groupHint": "Widoczny dla wszystkich członków grupy (z powiadomieniami)",
+      "groupNoRight": "Nie masz uprawnień do czytania czatu tej grupy.",
       "groupTitle": "Czat grupy",
       "label": "Wybierz czat",
       "participants": "Uczestnicy",

@@ -22,6 +22,7 @@
           'call-chat-tabs__cell--active': tab.value === active,
           'call-chat-tabs__cell--counted': tab.count > 0,
           'call-chat-tabs__cell--compact': compact.includes(tab.value),
+          'call-chat-tabs__cell--disabled': tab.disabled,
         },
       ]"
     >
@@ -43,6 +44,7 @@
         class="call-chat-tabs__tab"
         :aria-label="tab.title"
         :aria-selected="tab.value === active ? 'true' : 'false'"
+        :aria-disabled="tab.disabled ? 'true' : null"
         :aria-description="tab.hint"
         :tabindex="tab.value === focusable ? 0 : -1"
         :data-test="'call-chat-tab-' + tab.value"
@@ -129,6 +131,7 @@ export default {
       chatRoomId: 'videoCall/chatRoomId',
       unread: 'videoCall/conferenceUnread',
       groupUnread: 'videoCall/groupChatUnread',
+      groupChatReadable: 'videoCall/groupChatReadable',
       chat: 'chat/showChat',
       participantsOpen: 'videoCall/participantsOpen',
     }),
@@ -195,8 +198,14 @@ export default {
           label: this.$t('videoCall.chatTabs.group'),
           title: this.$t('videoCall.chatTabs.groupTitle'),
           icon: this.icons.chatBubble,
-          hint: this.$t('videoCall.chatTabs.groupHint'),
-          count: this.groupUnread,
+          // Without the right to read the group's chat the tab stays, greyed, and says why: a tab
+          // that is simply missing would leave the viewer wondering where the group's chat went.
+          // Still reached by the arrow keys, so a screen reader hears the reason too.
+          hint: this.groupChatReadable
+            ? this.$t('videoCall.chatTabs.groupHint')
+            : this.$t('videoCall.chatTabs.groupNoRight'),
+          count: this.groupChatReadable ? this.groupUnread : 0,
+          disabled: !this.groupChatReadable,
         },
       ]
     },
@@ -235,6 +244,7 @@ export default {
       setParticipantsOpen: 'videoCall/SET_PARTICIPANTS_OPEN',
     }),
     select(tab) {
+      if (this.tabs.find(({ value }) => value === tab)?.disabled) return
       if (tab === 'participants') {
         this.setParticipantsOpen(true)
         return
@@ -243,11 +253,20 @@ export default {
       this.openChat(callChatTarget(tab, this))
     },
     // Arrow keys move to the neighbouring tab and open it, wrapping at the ends.
+    // A greyed tab is focused but not opened, and the next key goes on from it.
     step(direction) {
-      const index = this.tabs.findIndex((tab) => tab.value === this.focusable)
+      // By the tab's value: Vue 2 keeps no order in a list of refs once it re-renders.
+      const focused = (this.$refs.tabs || []).find((tab) => tab === document.activeElement)
+      const from = focused ? focused.dataset.test.replace('call-chat-tab-', '') : this.focusable
+      const index = this.tabs.findIndex((tab) => tab.value === from)
       const next = (index + direction + this.tabs.length) % this.tabs.length
-      this.select(this.tabs[next].value)
-      this.$nextTick(() => this.$refs.tabs[next]?.focus())
+      const value = this.tabs[next].value
+      this.select(value)
+      this.$nextTick(() =>
+        (this.$refs.tabs || [])
+          .find((tab) => tab.dataset.test === 'call-chat-tab-' + value)
+          ?.focus(),
+      )
     },
   },
 }
@@ -347,6 +366,17 @@ export default {
 /*  Too narrow for the least of its title: no "…" with a letter or two, the symbol alone. */
 .call-chat-tabs__cell--compact .call-chat-tabs__tab .call-chat-tabs__label {
   display: none;
+}
+
+/*  May not be opened (the group's chat without the right to read it): greyed, its tooltip saying */
+/*  why. aria-disabled rather than disabled, so the tooltip still shows on hover. */
+.call-chat-tabs__cell--disabled,
+.call-chat-tabs__cell--disabled:hover {
+  border-bottom-color: transparent;
+}
+.call-chat-tabs__cell--disabled .call-chat-tabs__tab {
+  color: var(--text-color-disabled);
+  cursor: not-allowed;
 }
 
 .call-chat-tabs__tab:focus-visible {

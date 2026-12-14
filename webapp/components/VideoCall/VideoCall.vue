@@ -1044,6 +1044,7 @@ export default {
       conferenceUnread: 'videoCall/conferenceUnread',
       groupChatUnread: 'videoCall/groupChatUnread',
       lastChatTab: 'videoCall/lastChatTab',
+      groupChatReadable: 'videoCall/groupChatReadable',
       participantsOpen: 'videoCall/participantsOpen',
       reloadPending: 'reload/pending',
       getShowChat: 'chat/showChat',
@@ -1784,6 +1785,7 @@ export default {
       setChatRoomId: 'videoCall/SET_CHAT_ROOM_ID',
       setConferenceUnread: 'videoCall/SET_CONFERENCE_UNREAD',
       setGroupChatUnread: 'videoCall/SET_GROUP_CHAT_UNREAD',
+      setGroupChatReadable: 'videoCall/SET_GROUP_CHAT_READABLE',
       setLastChatTab: 'videoCall/SET_LAST_CHAT_TAB',
       setParticipantsOpen: 'videoCall/SET_PARTICIPANTS_OPEN',
       setParticipantsView: 'videoCall/SET_PARTICIPANTS_VIEW',
@@ -2228,6 +2230,14 @@ export default {
         if (!this.isLive(room) || this.groupId !== groupId) return
         const permissions = (Group && Group[0] && Group[0].myGroupPermissions) || []
         this.mayTakeOverModeration = permissions.includes('group.videoCall.moderate')
+        // The same answer tells whether the group's chat is the viewer's to read; without it,
+        // its tab is greyed, and an open group chat gives way to the call's own.
+        const readable =
+          permissions.includes('group.chat.read') || permissions.includes('group.chat.write')
+        this.setGroupChatReadable(readable)
+        if (!readable && this.activeChatTab === 'group') {
+          this.setShowChat(callChatTarget('call', this))
+        }
       } catch (_e) {
         /* without the answer the list does not offer it */
       }
@@ -2450,7 +2460,10 @@ export default {
       }
     },
     selectChatTab(tab) {
-      this.setShowChat(callChatTarget(tab, this))
+      // The group's chat is not opened for somebody who may not read it: the call's instead.
+      this.setShowChat(
+        callChatTarget(tab === 'group' && this.groupChatReadable === false ? 'call' : tab, this),
+      )
     },
     // The conference chat is for those IN the call, so the server is asked for it
     // only now that the client is connected — it checks that with the media

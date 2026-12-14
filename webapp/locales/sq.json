@@ -589,6 +589,10 @@
     "messagesEmpty": "Nuk ka mesazhe",
     "newMessages": "Mesazhe të reja",
     "notSent": "Mesazhi nuk u dërgua. Me pikëçuditjen pranë tij mund ta dërgoni përsëri.",
+    "readOnly": {
+      "callOver": "Telefonata me video ka përfunduar – në këtë bisedë nuk mund të shkruhet më.",
+      "noWriteRight": "Nuk ke leje të shkruash në këtë bisedë."
+    },
     "roomEmpty": "Asnjë dhomë e zgjedhur",
     "roomsEmpty": "Nuk ka dhoma",
     "search": "Filtro dhomat e bisedës",
@@ -1978,6 +1982,7 @@
       "callTitle": "Biseda e thirrjes",
       "group": "Grupi",
       "groupHint": "E dukshme për të gjithë anëtarët e grupit (me njoftime)",
+      "groupNoRight": "Nuk ke leje të lexosh bisedën e këtij grupi.",
       "groupTitle": "Biseda e grupit",
       "label": "Zgjidh bisedën",
       "participants": "Pjesëmarrësit",

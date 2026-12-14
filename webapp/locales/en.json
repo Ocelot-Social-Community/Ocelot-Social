@@ -589,6 +589,10 @@
     "messagesEmpty": "No messages",
     "newMessages": "New Messages",
     "notSent": "The message was not sent. Use the exclamation mark beside it to send it again.",
+    "readOnly": {
+      "callOver": "The video call has ended – this chat can no longer be written in.",
+      "noWriteRight": "You don't have permission to write in this chat."
+    },
     "roomEmpty": "No room selected",
     "roomsEmpty": "No rooms",
     "search": "Filter chat rooms",
@@ -1978,6 +1982,7 @@
       "callTitle": "Call chat",
       "group": "Group",
       "groupHint": "Visible to all members of the group (with notifications)",
+      "groupNoRight": "You don't have permission to read this group's chat.",
       "groupTitle": "Group chat",
       "label": "Choose chat",
       "participants": "Participants",

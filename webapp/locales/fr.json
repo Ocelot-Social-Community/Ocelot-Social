@@ -589,6 +589,10 @@
     "messagesEmpty": "Aucun message",
     "newMessages": "Nouveaux messages",
     "notSent": "Le message n'a pas été envoyé. Le point d'exclamation à côté permet de l'envoyer à nouveau.",
+    "readOnly": {
+      "callOver": "L'appel vidéo est terminé : il n'est plus possible d'écrire dans ce chat.",
+      "noWriteRight": "Tu n'as pas l'autorisation d'écrire dans ce chat."
+    },
     "roomEmpty": "Aucun salon sélectionné",
     "roomsEmpty": "Aucun salon",
     "search": "Filtrer les salons de chat",
@@ -1978,6 +1982,7 @@
       "callTitle": "Chat de l’appel",
       "group": "Groupe",
       "groupHint": "Visible par tous les membres du groupe (avec notifications)",
+      "groupNoRight": "Tu n'as pas l'autorisation de lire le chat de ce groupe.",
       "groupTitle": "Chat du groupe",
       "label": "Choisir le chat",
       "participants": "Participants",

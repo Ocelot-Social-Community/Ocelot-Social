@@ -589,6 +589,10 @@
     "messagesEmpty": "Keine Nachrichten",
     "newMessages": "Neue Nachrichten",
     "notSent": "Die Nachricht wurde nicht gesendet. Über das Ausrufezeichen an ihr lässt sie sich erneut senden.",
+    "readOnly": {
+      "callOver": "Der Videoanruf ist beendet – hier kann nicht mehr geschrieben werden.",
+      "noWriteRight": "Du hast keine Berechtigung, in diesem Chat zu schreiben."
+    },
     "roomEmpty": "Keinen Raum selektiert",
     "roomsEmpty": "Keine Räume",
     "search": "Chat-Räume filtern",
@@ -1978,6 +1982,7 @@
       "callTitle": "Anrufchat",
       "group": "Gruppe",
       "groupHint": "Für alle Mitglieder der Gruppe sichtbar (mit Benachrichtigung)",
+      "groupNoRight": "Du hast keine Berechtigung, den Chat dieser Gruppe zu lesen.",
       "groupTitle": "Gruppenchat",
       "label": "Chat auswählen",
       "participants": "Teilnehmer",

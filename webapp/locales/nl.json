@@ -589,6 +589,10 @@
     "messagesEmpty": "Geen berichten",
     "newMessages": "Nieuwe berichten",
     "notSent": "Het bericht is niet verzonden. Met het uitroepteken ernaast kun je het opnieuw verzenden.",
+    "readOnly": {
+      "callOver": "Het videogesprek is beëindigd – in deze chat kan niet meer worden geschreven.",
+      "noWriteRight": "Je hebt geen toestemming om in deze chat te schrijven."
+    },
     "roomEmpty": "Geen ruimte geselecteerd",
     "roomsEmpty": "Geen ruimtes",
     "search": "Chatruimtes filteren",
@@ -1978,6 +1982,7 @@
       "callTitle": "Gesprekschat",
       "group": "Groep",
       "groupHint": "Zichtbaar voor alle leden van de groep (met meldingen)",
+      "groupNoRight": "Je hebt geen toestemming om de chat van deze groep te lezen.",
       "groupTitle": "Groepschat",
       "label": "Chat kiezen",
       "participants": "Deelnemers",

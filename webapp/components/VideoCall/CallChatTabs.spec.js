@@ -19,6 +19,7 @@ describe('CallChatTabs', () => {
         'videoCall/chatRoomId': () => ('chatRoomId' in state ? state.chatRoomId : 'room-1'),
         'videoCall/conferenceUnread': () => state.unread ?? 0,
         'videoCall/groupChatUnread': () => state.groupUnread ?? 0,
+        'videoCall/groupChatReadable': () => state.groupChatReadable ?? true,
         'chat/showChat': () =>
           state.chat ?? { showChat: true, chatUserId: null, groupId: null, roomId: 'room-1' },
         'videoCall/participantsOpen': () => state.participantsOpen ?? false,
@@ -231,6 +232,44 @@ describe('CallChatTabs', () => {
     expect(opened()).toEqual([
       { showChat: true, chatUserId: null, groupId: null, roomId: 'room-1' },
     ])
+  })
+
+  describe('without the right to read the chat of the group', () => {
+    beforeEach(() => {
+      wrapper = Wrapper({ groupChatReadable: false, groupUnread: 3 })
+    })
+
+    it('offers its tab greyed, saying why', () => {
+      const group = tab(wrapper, 'group')
+      expect(group.attributes('aria-disabled')).toBe('true')
+      expect(group.element.parentElement.classList).toContain('call-chat-tabs__cell--disabled')
+      expect(group.attributes('aria-description')).toBe('videoCall.chatTabs.groupNoRight')
+      expect(wrapper.vm.tabs.find(({ value }) => value === 'group').tooltip).toBe(
+        'videoCall.chatTabs.groupTitle – videoCall.chatTabs.groupNoRight',
+      )
+      expect(tab(wrapper, 'call').attributes('aria-disabled')).toBeUndefined()
+    })
+
+    it('counts nothing unread on it', () => {
+      expect(wrapper.find('[data-test="call-chat-tab-count-group"]').exists()).toBe(false)
+    })
+
+    it('does not open it on a click', async () => {
+      await tab(wrapper, 'group').trigger('click')
+      expect(openChat).not.toHaveBeenCalled()
+    })
+
+    it('lets the arrow keys reach it, and go on past it', async () => {
+      await tab(wrapper, 'call').trigger('keydown.right')
+      expect(openChat).not.toHaveBeenCalled()
+      expect(document.activeElement).toBe(tab(wrapper, 'group').element)
+
+      await tab(wrapper, 'group').trigger('keydown.right')
+      expect(opened()).toEqual([
+        { showChat: true, chatUserId: null, groupId: null, roomId: 'room-1' },
+      ])
+      expect(document.activeElement).toBe(tab(wrapper, 'call').element)
+    })
   })
 
   describe('the participants beside the chats', () => {

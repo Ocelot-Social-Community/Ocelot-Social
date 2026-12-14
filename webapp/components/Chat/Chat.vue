@@ -18,7 +18,7 @@
     capture-files="true"
     :height="chatHeight"
     :styles="JSON.stringify(computedChatStyle)"
-    :show-footer="selectedRoomWritable ? 'true' : 'false'"
+    show-footer="true"
     :responsive-breakpoint="600"
     :single-room="singleRoom"
     show-reaction-emojis="false"
@@ -389,6 +389,9 @@ export default {
     writeRightsGroupId(groupId) {
       this.watchWriteRights(groupId)
     },
+    readOnlyReason() {
+      this.$nextTick(() => this.applyReadOnly())
+    },
     // The host can start or stop bringing its own header while this chat stays the same —
     // beside a video call, once the call's conference chat is confirmed. The styles that
     // take the built-in header out are written once, so they are written anew.
@@ -580,13 +583,19 @@ export default {
         ? this.$t('chat.callRoomName', { name: this.selectedRoom.roomName })
         : this.selectedRoom.roomName
     },
+    // Why the open room may not be written in, or null: the conference chat of a video call
+    // that is over (isWritable), and a group chat the member may read but not write in
+    // (canWrite: group.chat.read without write). The message field then stays, greyed, and says
+    // so — a field that is simply gone leaves one wondering what happened to it.
+    readOnlyReason() {
+      const room = this.selectedRoom
+      if (!room) return null
+      if (room.isWritable === false) return this.$t('chat.readOnly.callOver')
+      if (room.canWrite === false) return this.$t('chat.readOnly.noWriteRight')
+      return null
+    },
     selectedRoomWritable() {
-      // Read-only: the conference chat of a video call that is over (isWritable), and a group
-      // chat the member may read but not write in (canWrite: group.chat.read without write).
-      return (
-        !this.selectedRoom ||
-        (this.selectedRoom.isWritable !== false && this.selectedRoom.canWrite !== false)
-      )
+      return !this.readOnlyReason
     },
     // The group whose chat rights decide whether the open room may be written in: that of a
     // group room, not that of a call's conference chat, which the group's rights have no say in.
@@ -605,7 +614,7 @@ export default {
             ? this.$t('chat.callRoomEmpty')
             : this.$t('chat.messagesEmpty'),
         CONVERSATION_STARTED: this.$t('chat.conversationStarted'),
-        TYPE_MESSAGE: this.$t('chat.typeMessage'),
+        TYPE_MESSAGE: this.readOnlyReason || this.$t('chat.typeMessage'),
         SEARCH: this.$t('chat.search'),
         IS_ONLINE: this.$t('chat.isOnline'),
         LAST_SEEN: this.$t('chat.lastSeen'),
@@ -624,6 +633,36 @@ export default {
     // offers no place there to put anything into, so it is added to its message column from
     // outside, as the styles in injectShadowStyles are. Called again whenever the column may
     // have been drawn anew (a room opened) and whenever the hint changes or is dismissed.
+    // The message field of a room that may not be written in: shown, greyed and shut, with the
+    // reason where one would type (TYPE_MESSAGE); its buttons (emoji, files, voice, send) gone.
+    // The field is the library's, inside its shadow root, so it is shut there.
+    applyReadOnly() {
+      const shadowRoot = this.$el?.shadowRoot
+      if (!shadowRoot?.querySelector) return
+      const readOnly = !!this.readOnlyReason
+      const field = shadowRoot.querySelector('#roomTextarea')
+      if (field instanceof Element) {
+        field.disabled = readOnly
+        if (readOnly) field.setAttribute('aria-disabled', 'true')
+        else field.removeAttribute('aria-disabled')
+      }
+      let style = shadowRoot.querySelector('style[data-chat-read-only]')
+      if (!readOnly) {
+        style?.remove()
+        return
+      }
+      if (style) return
+      style = document.createElement('style')
+      style.dataset.chatReadOnly = ''
+      style.textContent = `
+        .vac-box-footer .vac-svg-button,
+        .vac-box-footer .vac-icon-textarea,
+        .vac-box-footer .vac-icon-textarea-left { display: none; }
+        .vac-box-footer #roomTextarea { cursor: not-allowed; opacity: 0.6; }
+      `
+      shadowRoot.appendChild(style)
+    },
+
     renderHint() {
       const shadowRoot = this.$el?.shadowRoot
       // Only real elements count: whatever else answers to a selector is not markup to add to.
@@ -1398,6 +1437,7 @@ export default {
           this.setupMessageVisibilityTracking()
           // A room opened may have had its message column drawn anew.
           this.renderHint()
+          this.applyReadOnly()
         })
         return true
       } catch (error) {
@@ -1518,6 +1558,8 @@ export default {
     // draft as it is: that is what was written since.
     async sendMessage(messageDetails, { again = false } = {}) {
       const { roomId, content, files } = messageDetails
+      // A field shut by applyReadOnly sends nothing; a file dropped on the room might still.
+      if (!again && !this.selectedRoomWritable) return
       const isVirtualRoom = roomId.startsWith('temp-')
       if (!again) {
         // Sending ends the draft, on the server too (CreateMessage). The emptied field reports

@@ -589,6 +589,10 @@
     "messagesEmpty": "Nessun messaggio",
     "newMessages": "Nuovi messaggi",
     "notSent": "Il messaggio non è stato inviato. Con il punto esclamativo accanto puoi inviarlo di nuovo.",
+    "readOnly": {
+      "callOver": "La videochiamata è terminata: in questa chat non si può più scrivere.",
+      "noWriteRight": "Non hai il permesso di scrivere in questa chat."
+    },
     "roomEmpty": "Nessuna stanza selezionata",
     "roomsEmpty": "Nessuna stanza",
     "search": "Filtra stanze chat",
@@ -1978,6 +1982,7 @@
       "callTitle": "Chat della chiamata",
       "group": "Gruppo",
       "groupHint": "Visibile a tutti i membri del gruppo (con notifiche)",
+      "groupNoRight": "Non hai il permesso di leggere la chat di questo gruppo.",
       "groupTitle": "Chat del gruppo",
       "label": "Scegli la chat",
       "participants": "Partecipanti",
