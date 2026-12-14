@@ -2594,8 +2594,23 @@ export default {
     },
     // The room of the group's chat and what is unread in it. The room is asked for by the
     // group, as it need not exist; updates then arrive by its id.
-    async loadGroupChatUnread() {
+    // One read at a time per group, each after the one before: a rights change asks again,
+    // and Apollo would hand a query started while an identical one is on its way that one's
+    // answer — read before the change. In a row, each answer is fresh and the newest is kept.
+    loadGroupChatUnread() {
       const groupId = this.groupId
+      if (!this.groupChatUnreadReads) this.groupChatUnreadReads = new Map()
+      const read = (this.groupChatUnreadReads.get(groupId) || Promise.resolve()).then(() =>
+        this.readGroupChatUnread(groupId),
+      )
+      this.groupChatUnreadReads.set(groupId, read)
+      read.then(() => {
+        if (this.groupChatUnreadReads.get(groupId) === read)
+          this.groupChatUnreadReads.delete(groupId)
+      })
+      return read
+    },
+    async readGroupChatUnread(groupId) {
       const pushes = this.groupChatUnreadPushes
       try {
         const { data } = await this.$apollo.query({

@@ -6971,9 +6971,32 @@ describe('VideoCall', () => {
         groupChatUnreadPushes: 0,
         $apollo: { query },
         setGroupChatUnread: jest.fn(),
+        readGroupChatUnread(groupId) {
+          return VideoCall.methods.readGroupChatUnread.call(this, groupId)
+        },
         ...overrides,
       })
       const load = (ctx) => VideoCall.methods.loadGroupChatUnread.call(ctx)
+
+      it('reads one after the other, so a read after a rights change is not handed an older one', async () => {
+        let answerFirst
+        const query = jest
+          .fn()
+          .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+          .mockResolvedValueOnce({ data: { Room: [{ id: 'group-room', unreadCount: 2 }] } })
+        const ctx = context(query)
+
+        const first = load(ctx)
+        const second = load(ctx)
+        await Promise.resolve()
+        expect(query).toHaveBeenCalledTimes(1)
+
+        answerFirst({ data: { Room: [] } })
+        await Promise.all([first, second])
+
+        expect(query).toHaveBeenCalledTimes(2)
+        expect(ctx.setGroupChatUnread.mock.calls.map(([count]) => count)).toEqual([0, 2])
+      })
 
       it('takes the room and what is unread in it', async () => {
         const ctx = context(
