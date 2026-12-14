@@ -634,8 +634,8 @@ export default {
     // outside, as the styles in injectShadowStyles are. Called again whenever the column may
     // have been drawn anew (a room opened) and whenever the hint changes or is dismissed.
     // The message field of a room that may not be written in: shut, and in its place a line
-    // looking like it, greyed, with the reason — in full, wrapped where the chat is narrow (the
-    // library keeps its field one line high, which cuts a placeholder off), and as a tooltip.
+    // looking like it, greyed, with the reason — one line high like the field, cut with "…"
+    // where the chat is narrow, and in full as a tooltip.
     // Its buttons (emoji, files, voice, send) are gone. All of it the library's, inside its
     // shadow root, so it is done there.
     applyReadOnly() {
@@ -680,7 +680,9 @@ export default {
             font-size: 16px;
             line-height: 18px;
             cursor: not-allowed;
-            overflow-wrap: anywhere;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
           }
         `
         shadowRoot.appendChild(style)

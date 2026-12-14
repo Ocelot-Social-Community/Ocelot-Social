@@ -646,7 +646,7 @@ describe('Chat.vue', () => {
         expect(field().disabled).toBe(true)
         expect(field().getAttribute('aria-disabled')).toBe('true')
         expect(style()).not.toBeNull()
-        // In full, where the library's one-line field would cut it off, and as a tooltip.
+        // One line, like the field it stands in for; in full as a tooltip.
         expect(notice().textContent).toBe('chat.readOnly.noWriteRight')
         expect(notice().parentElement).toBe(root.querySelector('.vac-box-footer'))
         expect(createTooltip).toHaveBeenCalledWith(notice(), {
