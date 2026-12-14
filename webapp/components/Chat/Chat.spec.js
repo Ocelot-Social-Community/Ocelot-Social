@@ -635,6 +635,7 @@ describe('Chat.vue', () => {
 
       const field = () => root.querySelector('#roomTextarea')
       const style = () => root.querySelector('style[data-chat-read-only]')
+      const notice = () => root.querySelector('.chat-read-only')
 
       it('is shown greyed and shut, saying the right is missing', async () => {
         wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
@@ -642,10 +643,16 @@ describe('Chat.vue', () => {
         await wrapper.vm.$nextTick()
 
         expect(wrapper.vm.readOnlyReason).toBe('chat.readOnly.noWriteRight')
-        expect(wrapper.vm.textMessages.TYPE_MESSAGE).toBe('chat.readOnly.noWriteRight')
         expect(field().disabled).toBe(true)
         expect(field().getAttribute('aria-disabled')).toBe('true')
         expect(style()).not.toBeNull()
+        // In full, where the library's one-line field would cut it off, and as a tooltip.
+        expect(notice().textContent).toBe('chat.readOnly.noWriteRight')
+        expect(notice().parentElement).toBe(root.querySelector('.vac-box-footer'))
+        expect(createTooltip).toHaveBeenCalledWith(notice(), {
+          content: 'chat.readOnly.noWriteRight',
+          placement: 'top',
+        })
       })
 
       it('says so when the call of a conference chat is over', () => {
@@ -663,10 +670,10 @@ describe('Chat.vue', () => {
         await wrapper.vm.$nextTick()
         await wrapper.vm.$nextTick()
 
-        expect(wrapper.vm.textMessages.TYPE_MESSAGE).toBe('chat.typeMessage')
         expect(field().disabled).toBe(false)
         expect(field().hasAttribute('aria-disabled')).toBe(false)
         expect(style()).toBeNull()
+        expect(notice()).toBeNull()
       })
 
       it('sends nothing from there', async () => {

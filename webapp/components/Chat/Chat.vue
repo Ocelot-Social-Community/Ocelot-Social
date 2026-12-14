@@ -614,7 +614,7 @@ export default {
             ? this.$t('chat.callRoomEmpty')
             : this.$t('chat.messagesEmpty'),
         CONVERSATION_STARTED: this.$t('chat.conversationStarted'),
-        TYPE_MESSAGE: this.readOnlyReason || this.$t('chat.typeMessage'),
+        TYPE_MESSAGE: this.$t('chat.typeMessage'),
         SEARCH: this.$t('chat.search'),
         IS_ONLINE: this.$t('chat.isOnline'),
         LAST_SEEN: this.$t('chat.lastSeen'),
@@ -633,34 +633,72 @@ export default {
     // offers no place there to put anything into, so it is added to its message column from
     // outside, as the styles in injectShadowStyles are. Called again whenever the column may
     // have been drawn anew (a room opened) and whenever the hint changes or is dismissed.
-    // The message field of a room that may not be written in: shown, greyed and shut, with the
-    // reason where one would type (TYPE_MESSAGE); its buttons (emoji, files, voice, send) gone.
-    // The field is the library's, inside its shadow root, so it is shut there.
+    // The message field of a room that may not be written in: shut, and in its place a line
+    // looking like it, greyed, with the reason — in full, wrapped where the chat is narrow (the
+    // library keeps its field one line high, which cuts a placeholder off), and as a tooltip.
+    // Its buttons (emoji, files, voice, send) are gone. All of it the library's, inside its
+    // shadow root, so it is done there.
     applyReadOnly() {
       const shadowRoot = this.$el?.shadowRoot
       if (!shadowRoot?.querySelector) return
-      const readOnly = !!this.readOnlyReason
-      const field = shadowRoot.querySelector('#roomTextarea')
-      if (field instanceof Element) {
-        field.disabled = readOnly
-        if (readOnly) field.setAttribute('aria-disabled', 'true')
+      const reason = this.readOnlyReason
+      const find = (selector) => {
+        const node = shadowRoot.querySelector(selector)
+        return node instanceof Element ? node : null
+      }
+      const field = find('#roomTextarea')
+      if (field) {
+        field.disabled = !!reason
+        if (reason) field.setAttribute('aria-disabled', 'true')
         else field.removeAttribute('aria-disabled')
       }
-      let style = shadowRoot.querySelector('style[data-chat-read-only]')
-      if (!readOnly) {
+      let notice = find('.chat-read-only')
+      let style = find('style[data-chat-read-only]')
+      if (!reason) {
+        if (notice?._tooltip) destroyTooltip(notice)
+        notice?.remove()
         style?.remove()
         return
       }
-      if (style) return
-      style = document.createElement('style')
-      style.dataset.chatReadOnly = ''
-      style.textContent = `
-        .vac-box-footer .vac-svg-button,
-        .vac-box-footer .vac-icon-textarea,
-        .vac-box-footer .vac-icon-textarea-left { display: none; }
-        .vac-box-footer #roomTextarea { cursor: not-allowed; opacity: 0.6; }
-      `
-      shadowRoot.appendChild(style)
+      if (!style) {
+        style = document.createElement('style')
+        style.dataset.chatReadOnly = ''
+        style.textContent = `
+          .vac-box-footer .vac-svg-button,
+          .vac-box-footer .vac-icon-textarea,
+          .vac-box-footer .vac-icon-textarea-left,
+          .vac-box-footer #roomTextarea { display: none; }
+          .chat-read-only {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 7px 16px;
+            border-radius: 20px;
+            border: var(--chat-border-style-input);
+            background: var(--chat-bg-color-input);
+            color: var(--chat-color);
+            opacity: 0.6;
+            font-size: 16px;
+            line-height: 18px;
+            cursor: not-allowed;
+            overflow-wrap: anywhere;
+          }
+        `
+        shadowRoot.appendChild(style)
+      }
+      const footer = find('.vac-box-footer')
+      if (!footer) return
+      if (!notice || notice.parentElement !== footer) {
+        notice?.remove()
+        notice = document.createElement('div')
+        notice.className = 'chat-read-only'
+        notice.dataset.test = 'chat-read-only'
+        footer.appendChild(notice)
+      }
+      if (notice.textContent !== reason) {
+        notice.textContent = reason
+        if (notice._tooltip) destroyTooltip(notice)
+        createTooltip(notice, { content: reason, placement: 'top' })
+      }
     },
 
     renderHint() {
