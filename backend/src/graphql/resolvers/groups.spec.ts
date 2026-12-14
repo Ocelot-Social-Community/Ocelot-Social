@@ -9,10 +9,11 @@
 import { setImmediate as scheduleMacrotask } from 'node:timers/promises'
 
 import { PubSub } from 'graphql-subscriptions'
-import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect } from 'vitest'
+import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect, vi } from 'vitest'
 
 import {
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
+  GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
 } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
@@ -50,7 +51,10 @@ let ownerMemberUser
 let secondOwnerMemberUser
 
 let authenticatedUser: Context['user']
-const context = () => ({ authenticatedUser, policy })
+// Its own, so that what the mutations announce can be looked at.
+const pubsub = new PubSub()
+const published = vi.spyOn(pubsub, 'publish')
+const context = () => ({ authenticatedUser, policy, pubsub })
 let mutate: ApolloTestSetup['mutate']
 let query: ApolloTestSetup['query']
 let database: ApolloTestSetup['database']
@@ -2406,6 +2410,16 @@ describe('in mode', () => {
                         },
                       },
                       errors: undefined,
+                    })
+                  })
+
+                  it("tells whoever has the group open that the member's rights changed", async () => {
+                    published.mockClear()
+
+                    await mutate({ mutation: ChangeGroupMemberRole, variables })
+
+                    expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                      groupPermissionsChanged: { groupId: 'closed-group' },
                     })
                   })
 

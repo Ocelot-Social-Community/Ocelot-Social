@@ -720,7 +720,7 @@ export default {
       const { groupId, userId, roleInGroup } = params
       const session = context.driver.session()
       try {
-        return await session.writeTransaction(async (transaction) => {
+        const changed = await session.writeTransaction(async (transaction) => {
           // Setting `membership.role` is the whole operation now. It used to be followed by a
           // FOREACH that deleted or created one CANNOT_SEE edge per post in the group — and
           // the two branches disagreed: the demoting one had no author exception, so losing
@@ -752,6 +752,13 @@ export default {
           await syncGroupChatRoom(transaction, groupId, userId)
           return member
         })
+        // The member's rights changed with the role: whatever they have open of the group — its
+        // page, its chat, a call in it — asks for them anew. Told after the commit, so what is
+        // asked for is the new role.
+        void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
+          groupPermissionsChanged: { groupId },
+        })
+        return changed
       } finally {
         await session.close()
       }
