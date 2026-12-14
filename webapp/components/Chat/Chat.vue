@@ -2137,19 +2137,26 @@ export default {
         })
     },
 
-    // One read at a time, each after the one before: Apollo hands a query started while an
-    // identical one is on its way that one's answer — taken before the change that set this
-    // one off. In a row, each answer is fresh, and the newest is the one applied last.
+    // One read at a time per room, each after the one before for that room: Apollo hands a
+    // query started while an identical one is on its way that one's answer — taken before the
+    // change that set this one off. In a row, each answer is fresh, and the newest is the one
+    // applied last. Rooms do not wait for each other: their queries differ anyway.
     refreshWriteRight() {
-      this._writeRightRead = (this._writeRightRead || Promise.resolve()).then(() =>
-        this.readWriteRight(),
+      const roomId = this.selectedRoom?.id
+      if (!roomId) return Promise.resolve()
+      if (!this._writeRightReads) this._writeRightReads = new Map()
+      const read = (this._writeRightReads.get(roomId) || Promise.resolve()).then(() =>
+        this.readWriteRight(roomId),
       )
-      return this._writeRightRead
+      this._writeRightReads.set(roomId, read)
+      // The queue of a room ends with its last read.
+      read.then(() => {
+        if (this._writeRightReads.get(roomId) === read) this._writeRightReads.delete(roomId)
+      })
+      return read
     },
 
-    async readWriteRight() {
-      const roomId = this.selectedRoom?.id
-      if (!roomId) return
+    async readWriteRight(roomId) {
       let canWrite
       try {
         const {

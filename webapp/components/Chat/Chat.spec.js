@@ -769,6 +769,42 @@ describe('Chat.vue', () => {
         expect(wrapper.vm.selectedRoomWritable).toBe(true)
       })
 
+      it("does not hold one room's read back behind another's", async () => {
+        await new Promise((resolve) => setTimeout(resolve))
+        mocks.$apollo.query.mockClear()
+        mocks.$apollo.query
+          .mockImplementationOnce(() => new Promise(() => {}))
+          .mockResolvedValueOnce({
+            data: {
+              Room: [
+                {
+                  id: 'r3',
+                  isGroupRoom: true,
+                  group: { id: 'g2', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+                },
+              ],
+            },
+          })
+        // Room r2's read never answers.
+        rightsChanged()
+        await Promise.resolve()
+
+        const other = groupRoom(['group.chat.read'])
+        wrapper.vm.selectedRoom = {
+          ...other,
+          id: 'r3',
+          roomId: 'r3',
+          groupProfile: { ...other.groupProfile, id: 'g2' },
+        }
+        await wrapper.vm.$nextTick()
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(mocks.$apollo.query).toHaveBeenLastCalledWith(
+          expect.objectContaining({ variables: { id: 'r3' } }),
+        )
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
       it('offers the input row once writing is granted', async () => {
         mocks.$apollo.query.mockResolvedValueOnce({
           data: {
