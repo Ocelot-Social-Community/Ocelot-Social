@@ -221,6 +221,18 @@ describe('CallChatTabs', () => {
     expect(document.activeElement).toBe(tab(wrapper, 'group').element)
   })
 
+  it('finds the tabs without the attributes the production build strips', async () => {
+    wrapper = Wrapper()
+    wrapper.findAll('[data-test]').wrappers.forEach((w) => w.element.removeAttribute('data-test'))
+    const [call, group] = wrapper.findAll('[role="tab"]').wrappers
+    call.element.focus()
+
+    await call.trigger('keydown.right')
+
+    expect(opened()).toEqual([{ showChat: true, chatUserId: null, groupId: 'g1' }])
+    expect(document.activeElement).toBe(group.element)
+  })
+
   it('wraps around at the ends', async () => {
     wrapper = Wrapper()
     await tab(wrapper, 'call').trigger('keydown.left')

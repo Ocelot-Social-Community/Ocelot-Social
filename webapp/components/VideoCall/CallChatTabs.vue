@@ -48,6 +48,7 @@
         :aria-description="tab.hint"
         :tabindex="tab.value === focusable ? 0 : -1"
         :data-test="'call-chat-tab-' + tab.value"
+        :data-tab="tab.value"
         @click="select(tab.value)"
         @keydown.left.prevent="step(-1)"
         @keydown.right.prevent="step(1)"
@@ -255,17 +256,16 @@ export default {
     // Arrow keys move to the neighbouring tab and open it, wrapping at the ends.
     // A greyed tab is focused but not opened, and the next key goes on from it.
     step(direction) {
-      // By the tab's value: Vue 2 keeps no order in a list of refs once it re-renders.
+      // By the tab's value (data-tab: the production build strips data-test). Vue 2 keeps no
+      // order in a list of refs once it re-renders.
       const focused = (this.$refs.tabs || []).find((tab) => tab === document.activeElement)
-      const from = focused ? focused.dataset.test.replace('call-chat-tab-', '') : this.focusable
+      const from = focused ? focused.dataset.tab : this.focusable
       const index = this.tabs.findIndex((tab) => tab.value === from)
       const next = (index + direction + this.tabs.length) % this.tabs.length
       const value = this.tabs[next].value
       this.select(value)
       this.$nextTick(() =>
-        (this.$refs.tabs || [])
-          .find((tab) => tab.dataset.test === 'call-chat-tab-' + value)
-          ?.focus(),
+        (this.$refs.tabs || []).find((tab) => tab.dataset.tab === value)?.focus(),
       )
     },
   },
