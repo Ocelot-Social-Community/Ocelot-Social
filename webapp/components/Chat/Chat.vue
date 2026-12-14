@@ -2137,7 +2137,17 @@ export default {
         })
     },
 
-    async refreshWriteRight() {
+    // One read at a time, each after the one before: Apollo hands a query started while an
+    // identical one is on its way that one's answer — taken before the change that set this
+    // one off. In a row, each answer is fresh, and the newest is the one applied last.
+    refreshWriteRight() {
+      this._writeRightRead = (this._writeRightRead || Promise.resolve()).then(() =>
+        this.readWriteRight(),
+      )
+      return this._writeRightRead
+    },
+
+    async readWriteRight() {
       const roomId = this.selectedRoom?.id
       if (!roomId) return
       let canWrite

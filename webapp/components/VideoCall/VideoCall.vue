@@ -1653,6 +1653,11 @@ export default {
       if (previous && this.getShowChat.showChat && this.getShowChat.roomId === previous) {
         this.setShowChat({ showChat: !!next, chatUserId: null, groupId: null, roomId: next })
       }
+      // The group's chat, open for somebody who may not read it (before the call knew), gives
+      // way to the call's own as soon as there is one.
+      if (next && this.groupChatReadable === false && this.activeChatTab === 'group') {
+        this.setShowChat(callChatTarget('call', this))
+      }
     },
     tiles(newTiles) {
       // Clear the spotlight if the pinned tile no longer exists (participant
@@ -2216,7 +2221,17 @@ export default {
       if (this.$toast && typeof this.$toast.error === 'function') this.$toast.error(text)
     },
     // Whether the viewer may step into the moderation: asked of the group once per call.
-    async loadModerationPermission() {
+    // One read at a time, each after the one before (the rights can change twice in a row):
+    // Apollo hands a query started while an identical one is on its way that one's answer —
+    // taken before the change that set this one off. In a row, each answer is fresh, and the
+    // newest is the one applied last.
+    loadModerationPermission() {
+      this.groupRightsRead = (this.groupRightsRead || Promise.resolve()).then(() =>
+        this.readGroupRights(),
+      )
+      return this.groupRightsRead
+    },
+    async readGroupRights() {
       this.mayTakeOverModeration = false
       if (!this.groupId) return
       // An answer for a call left meanwhile is not this one's.
@@ -2238,8 +2253,15 @@ export default {
         const readable =
           permissions.includes('group.chat.read') || permissions.includes('group.chat.write')
         this.setGroupChatReadable(readable)
+        // Told what was just learnt rather than asking the store for it again.
         if (!readable && this.activeChatTab === 'group') {
-          this.setShowChat(callChatTarget('call', this))
+          this.setShowChat(
+            callChatTarget('group', {
+              groupId: this.groupId,
+              chatRoomId: this.chatRoomId,
+              groupChatReadable: false,
+            }),
+          )
         }
       } catch (_e) {
         /* without the answer the list does not offer it */
@@ -2463,10 +2485,7 @@ export default {
       }
     },
     selectChatTab(tab) {
-      // The group's chat is not opened for somebody who may not read it: the call's instead.
-      this.setShowChat(
-        callChatTarget(tab === 'group' && this.groupChatReadable === false ? 'call' : tab, this),
-      )
+      this.setShowChat(callChatTarget(tab, this))
     },
     // The conference chat is for those IN the call, so the server is asked for it
     // only now that the client is connected — it checks that with the media

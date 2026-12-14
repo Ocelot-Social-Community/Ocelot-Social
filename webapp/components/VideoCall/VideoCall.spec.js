@@ -7373,6 +7373,49 @@ describe('VideoCall — the people in the call and their moderation', () => {
       )
     })
 
+    it('reads the rights one after the other, so the newest answer is the one kept', async () => {
+      const { wrapper } = factory({ show: true, groupId: 'g1' })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      let answerFirst
+      const answer = (permissions) => ({ data: { Group: [{ myGroupPermissions: permissions }] } })
+      const query = jest
+        .fn()
+        .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+        .mockResolvedValueOnce(answer(['group.chat.read']))
+      wrapper.vm.$apollo = { query }
+
+      const first = wrapper.vm.loadModerationPermission()
+      const second = wrapper.vm.loadModerationPermission()
+      await Promise.resolve()
+      // The second waits for the first, rather than being handed its answer.
+      expect(query).toHaveBeenCalledTimes(1)
+
+      answerFirst(answer(['group.read']))
+      await Promise.all([first, second])
+
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(setReadable.mock.calls.map(([readable]) => readable)).toEqual([false, true])
+    })
+
+    it("moves an open group chat the viewer may not read to the call's, once there is one", () => {
+      const { wrapper, showChat } = factory({
+        show: true,
+        groupId: 'g1',
+        chatRoomId: 'room-1',
+        groupChatReadable: false,
+        chat: { showChat: true, chatUserId: null, groupId: 'g1' },
+      })
+      showChat.mockClear()
+
+      wrapper.vm.$options.watch.chatRoomId.call(wrapper.vm, 'room-1', null)
+
+      expect(showChat).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ roomId: 'room-1', groupId: null }),
+      )
+    })
+
     it('takes the chat of the group as readable with either chat right', async () => {
       const { wrapper } = factory({ show: true, groupId: 'g1' })
       wrapper.vm.room = { name: 'first' }

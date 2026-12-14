@@ -741,6 +741,34 @@ describe('Chat.vue', () => {
         expect(wrapper.vm.selectedRoomWritable).toBe(true)
       })
 
+      it('reads the right one after the other, so the newest answer is the one kept', async () => {
+        await new Promise((resolve) => setTimeout(resolve))
+        mocks.$apollo.query.mockClear()
+        let answerFirst
+        const room = (permissions) => ({
+          data: {
+            Room: [
+              { id: 'r2', isGroupRoom: true, group: { id: 'g1', myGroupPermissions: permissions } },
+            ],
+          },
+        })
+        mocks.$apollo.query
+          .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+          .mockResolvedValueOnce(room(['group.chat.read', 'group.chat.write']))
+
+        const first = rightsChanged()
+        const second = rightsChanged()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(mocks.$apollo.query).toHaveBeenCalledTimes(1)
+
+        answerFirst(room(['group.chat.read']))
+        await Promise.all([first, second])
+
+        expect(mocks.$apollo.query).toHaveBeenCalledTimes(2)
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
       it('offers the input row once writing is granted', async () => {
         mocks.$apollo.query.mockResolvedValueOnce({
           data: {
