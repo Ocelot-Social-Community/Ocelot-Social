@@ -776,6 +776,40 @@ describe('Message', () => {
         })
       })
 
+      it('tells the author only of the messages that were marked as seen', async () => {
+        const session = database.driver.session()
+        let unseen: string[]
+        try {
+          const { records } = await session.readTransaction((transaction) =>
+            transaction.run(
+              `MATCH (:User { id: 'other-chatting-user' })-[:HAS_NOT_SEEN]->(m:Message)
+               RETURN m.id AS id`,
+            ),
+          )
+          unseen = records.map((record) => record.get('id') as string)
+        } finally {
+          await session.close()
+        }
+
+        expect(unseen.length).toBeGreaterThan(0)
+
+        pubsubSpy.mockClear()
+        await mutate({
+          mutation: MarkMessagesAsSeen,
+          variables: { messageIds: [...messageIds, 'not-a-message-of-this-room'] },
+        })
+        const seen = pubsubSpy.mock.calls.find(
+          ([event, payload]) =>
+            event === 'CHAT_MESSAGE_STATUS_UPDATED' &&
+            (payload as { chatMessageStatusUpdated?: { status?: string } })
+              ?.chatMessageStatusUpdated?.status === 'seen',
+        )
+        const published = (seen?.[1] as { chatMessageStatusUpdated: { messageIds: string[] } })
+          .chatMessageStatusUpdated.messageIds
+
+        expect([...published].sort()).toEqual([...unseen].sort())
+      })
+
       describe('in a room the reader is no longer in', () => {
         // As when a group chat's read right is taken away: the room is gone for the reader
         // (CHATS_IN), the unread markers they had there stay behind.

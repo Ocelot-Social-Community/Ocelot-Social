@@ -550,7 +550,7 @@ koennen. Aber nicht Inhaber bestimmen koennen."):
 | `CreateGroupRoom` | `hasGroupPermission('group.chat.read')` |
 | `CreateMessage` (Gruppen-Room) | `hasGroupPermission('group.chat.write')` |
 | `SaveRoomDraft`, `AddRoomDraftFile`, `RemoveRoomDraftFile` (Gruppen-Room) | `hasGroupPermission('group.chat.write')`: wer schreiben darf, darf einen Entwurf halten |
-| `MarkMessagesAsSeen` | nur `isAuthenticated`: die Mutation nennt Nachrichten, keinen Room, ein `byRoom`-Locator fand nichts (Gate nur dem Anschein nach); entfernt nur die eigenen Ungelesen-Marker, und nur in Rooms, in denen der Aufrufer noch ist (`CHATS_IN`) — Marker aus einem Room, dessen Leserecht entzogen wurde, bleiben, und kein Autor erfaehrt ein falsches "gesehen" |
+| `MarkMessagesAsSeen` | nur `isAuthenticated`: die Mutation nennt Nachrichten, keinen Room, ein `byRoom`-Locator fand nichts (Gate nur dem Anschein nach); entfernt nur die eigenen Ungelesen-Marker, und nur in Rooms, in denen der Aufrufer noch ist (`CHATS_IN`) — Marker aus einem Room, dessen Leserecht entzogen wurde, bleiben, und kein Autor erfaehrt ein falsches "gesehen": gemeldet werden ihm nur die eigenen Nachrichten, deren Marker tatsaechlich entfernt wurden |
 | `joinGroupVideoCall` | `hasGroupPermission('group.videoCall.join')`, Start `group.videoCall.create` |
 | `muteGroup`, `unmuteGroup`, `setGroupMembershipVisibility` | `hasGroupPermission('group.content.read')` (Mitgliedschaft implizit) |
 | `Group: { '*': isAuthenticated }` + TODO im Shield | Feldregeln gegen `group.read` / `group.content.read` — erledigt das dortige "TODO — only those who are allowed to see the group" |

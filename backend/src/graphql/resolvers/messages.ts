@@ -409,7 +409,8 @@ export default {
             DELETE r
             WITH m, room
             MATCH (m)<-[:CREATED]-(author:User)
-            RETURN DISTINCT room.id AS roomId, author.id AS authorId
+            // Each author hears of their own messages that were cleared here, no others.
+            RETURN room.id AS roomId, author.id AS authorId, collect(DISTINCT m.id) AS seenIds
           `
           return transaction.run(cypher, {
             messageIds,
@@ -421,10 +422,11 @@ export default {
         for (const record of result.records) {
           const roomId = record.get('roomId')
           const authorId = record.get('authorId')
+          const seenIds = record.get('seenIds') as string[]
           roomIds.add(roomId)
           void context.pubsub.publish(CHAT_MESSAGE_STATUS_UPDATED, {
             authorId,
-            chatMessageStatusUpdated: { roomId, messageIds, status: 'seen' },
+            chatMessageStatusUpdated: { roomId, messageIds: seenIds, status: 'seen' },
           })
         }
         // Notify the reader that their per-room unread count has changed.
