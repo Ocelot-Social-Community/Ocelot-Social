@@ -800,6 +800,7 @@ import {
   videoCallModerationSuccessorQuery,
 } from '~/graphql/VideoCalls'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
+import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import Chat from '~/components/Chat/Chat.vue'
 import CallChatTabs from '~/components/VideoCall/CallChatTabs.vue'
 import CallChatToolbar from '~/components/VideoCall/CallChatToolbar.vue'
@@ -1116,6 +1117,7 @@ export default {
       conferenceUnread: 'videoCall/conferenceUnread',
       groupChatUnread: 'videoCall/groupChatUnread',
       lastChatTab: 'videoCall/lastChatTab',
+      groupChatReadable: 'videoCall/groupChatReadable',
       participantsOpen: 'videoCall/participantsOpen',
       reloadPending: 'reload/pending',
       getShowChat: 'chat/showChat',
@@ -1756,6 +1758,11 @@ export default {
       if (previous && this.getShowChat.showChat && this.getShowChat.roomId === previous) {
         this.setShowChat({ showChat: !!next, chatUserId: null, groupId: null, roomId: next })
       }
+      // The group's chat, open for somebody who may not read it (before the call knew), gives
+      // way to the call's own as soon as there is one.
+      if (next && this.groupChatReadable === false && this.activeChatTab === 'group') {
+        this.setShowChat(callChatTarget('call', this))
+      }
     },
     tiles(newTiles) {
       // Clear the spotlight if the pinned tile no longer exists (participant
@@ -1836,6 +1843,7 @@ export default {
     // How often the camera has been switched, on or off (toggleCamera; see retryDevices).
     this.cameraToggles = 0
     this.callChatsSub = null
+    this.groupRightsSub = null
     this.groupChatRoomId = null
     this.callChatRetryTimer = null
     // How often the conference chat has been asked for; see joinCallChat.
@@ -1879,6 +1887,7 @@ export default {
     this.stopSidebarResize()
     this.cleanup()
     this.watchCallChats(false)
+    this.watchGroupRights(false)
   },
   methods: {
     ...mapMutations({
@@ -1889,6 +1898,7 @@ export default {
       setChatRoomId: 'videoCall/SET_CHAT_ROOM_ID',
       setConferenceUnread: 'videoCall/SET_CONFERENCE_UNREAD',
       setGroupChatUnread: 'videoCall/SET_GROUP_CHAT_UNREAD',
+      setGroupChatReadable: 'videoCall/SET_GROUP_CHAT_READABLE',
       setLastChatTab: 'videoCall/SET_LAST_CHAT_TAB',
       setParticipantsOpen: 'videoCall/SET_PARTICIPANTS_OPEN',
       setParticipantsView: 'videoCall/SET_PARTICIPANTS_VIEW',
@@ -2317,7 +2327,17 @@ export default {
       if (this.$toast && typeof this.$toast.error === 'function') this.$toast.error(text)
     },
     // Whether the viewer may step into the moderation: asked of the group once per call.
-    async loadModerationPermission() {
+    // One read at a time, each after the one before (the rights can change twice in a row):
+    // Apollo hands a query started while an identical one is on its way that one's answer —
+    // taken before the change that set this one off. In a row, each answer is fresh, and the
+    // newest is the one applied last.
+    loadModerationPermission() {
+      this.groupRightsRead = (this.groupRightsRead || Promise.resolve()).then(() =>
+        this.readGroupRights(),
+      )
+      return this.groupRightsRead
+    },
+    async readGroupRights() {
       this.mayTakeOverModeration = false
       if (!this.groupId) return
       // An answer for a call left meanwhile is not this one's.
@@ -2334,6 +2354,21 @@ export default {
         if (!this.isLive(room) || this.groupId !== groupId) return
         const permissions = (Group && Group[0] && Group[0].myGroupPermissions) || []
         this.mayTakeOverModeration = permissions.includes('group.videoCall.moderate')
+        // The same answer tells whether the group's chat is the viewer's to read; without it,
+        // its tab is greyed, and an open group chat gives way to the call's own.
+        const readable =
+          permissions.includes('group.chat.read') || permissions.includes('group.chat.write')
+        this.setGroupChatReadable(readable)
+        // Told what was just learnt rather than asking the store for it again.
+        if (!readable && this.activeChatTab === 'group') {
+          this.setShowChat(
+            callChatTarget('group', {
+              groupId: this.groupId,
+              chatRoomId: this.chatRoomId,
+              groupChatReadable: false,
+            }),
+          )
+        }
       } catch (_e) {
         /* without the answer the list does not offer it */
       }
@@ -2621,6 +2656,34 @@ export default {
         this.callChatsSub = null
       }
     },
+    // The group's rights, as they change while the call runs — an owner editing the roles, the
+    // viewer promoted: asked anew, they open or grey the group's tab (and its unread count) and
+    // the take-over of the moderation, without leaving the call.
+    watchGroupRights(active) {
+      if (this.groupRightsSub) {
+        this.groupRightsSub.unsubscribe()
+        this.groupRightsSub = null
+      }
+      if (!active || !this.groupId) return
+      // Like the counts above: nothing here may touch the call.
+      try {
+        this.groupRightsSub = this.$apollo
+          .subscribe({
+            query: groupPermissionsChangedSubscription(),
+            variables: { groupId: this.groupId },
+            fetchPolicy: 'no-cache',
+          })
+          .subscribe({
+            next: () => {
+              this.loadModerationPermission()
+              this.loadGroupChatUnread()
+            },
+            error: () => {},
+          })
+      } catch (_e) {
+        this.groupRightsSub = null
+      }
+    },
     onCallChatUpdated(room) {
       if (!room) return
       if (this.chatRoomId && room.id === this.chatRoomId) {
@@ -2637,8 +2700,23 @@ export default {
     },
     // The room of the group's chat and what is unread in it. The room is asked for by the
     // group, as it need not exist; updates then arrive by its id.
-    async loadGroupChatUnread() {
+    // One read at a time per group, each after the one before: a rights change asks again,
+    // and Apollo would hand a query started while an identical one is on its way that one's
+    // answer — read before the change. In a row, each answer is fresh and the newest is kept.
+    loadGroupChatUnread() {
       const groupId = this.groupId
+      if (!this.groupChatUnreadReads) this.groupChatUnreadReads = new Map()
+      const read = (this.groupChatUnreadReads.get(groupId) || Promise.resolve()).then(() =>
+        this.readGroupChatUnread(groupId),
+      )
+      this.groupChatUnreadReads.set(groupId, read)
+      read.then(() => {
+        if (this.groupChatUnreadReads.get(groupId) === read)
+          this.groupChatUnreadReads.delete(groupId)
+      })
+      return read
+    },
+    async readGroupChatUnread(groupId) {
       const pushes = this.groupChatUnreadPushes
       try {
         const { data } = await this.$apollo.query({
@@ -3109,6 +3187,7 @@ export default {
         this.startSenderStats()
         this.joinCallChat(room)
         this.loadModerationPermission()
+        this.watchGroupRights(true)
         this.watchCallChats(true)
         this.loadGroupChatUnread()
         this.refreshKnownDevices()
@@ -4339,6 +4418,7 @@ export default {
       // The conference chat belongs to the call just left (see the chatRoomId watcher).
       this.setChatRoomId(null)
       this.watchCallChats(false)
+      this.watchGroupRights(false)
       this.groupChatRoomId = null
       this.setGroupChatUnread(0)
       this.lastRemoteSpeakerId = null

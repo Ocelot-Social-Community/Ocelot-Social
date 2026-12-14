@@ -135,6 +135,33 @@ describe('the conference chat of a video call', () => {
     ])
   })
 
+  // The conference chat is the call's, not the group's: what the group's roles say about its
+  // own chat (group.chat.read / group.chat.write) has no say in it. Being in the call is what
+  // counts. Rights of its own for a conference are a question for another day.
+  it("takes messages from a participant whose role may not use the group's chat", async () => {
+    const session = setup.database.driver.session()
+    try {
+      await session.writeTransaction((transaction) =>
+        transaction.run(
+          `MATCH (ben:User { id: 'ben' }), (group:Group { id: 'yoga' })
+           MERGE (ben)-[membership:MEMBER_OF]->(group)
+           SET membership.role = 'usual'
+           WITH group
+           MATCH (group)-[:HAS_GROUP_ROLE]->(role:GroupRole { name: 'usual' })
+           SET role.permissions = '["group.read","group.content.read","group.leave"]'`,
+        ),
+      )
+    } finally {
+      await session.close()
+    }
+    as(ben)
+
+    const sent = await send({ roomId: callRoomId, content: 'from the call' })
+
+    expect(sent.errors).toBeUndefined()
+    expect(sent.data.CreateMessage.room.id).toBe(callRoomId)
+  })
+
   it('takes no message from somebody who is not in the call, and shows them none', async () => {
     as(anna)
     await send({ roomId: callRoomId, content: 'hello call' })

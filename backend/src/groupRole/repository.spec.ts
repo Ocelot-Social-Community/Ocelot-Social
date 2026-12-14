@@ -345,7 +345,21 @@ describe(writeGroupRole, () => {
 
     await writeGroupRole(db, 'g1', definition('admin', ['group.invite']), 'editor', NOW)
 
-    expect(sent).toHaveLength(1)
+    expect(sent.some((statement) => statement.query.includes('SET g.nonMemberRead'))).toBe(false)
+  })
+
+  it('lets the chat room follow the role, whichever role it is', async () => {
+    // Taking the read right off `usual` has to take its members out of the room right away —
+    // the room is what every chat path reads by.
+    const { db, sent } = fakeDb()
+
+    await writeGroupRole(db, 'g1', definition('usual', ['group.chat.read']), 'editor', NOW)
+
+    const sync = sent.find((statement) =>
+      statement.query.includes('MERGE (reader)-[:CHATS_IN]->(room)'),
+    )
+
+    expect(sync?.variables).toEqual({ groupId: 'g1', userId: null })
   })
 })
 
@@ -371,6 +385,15 @@ describe(deleteGroupRole, () => {
     expect(sent[0].query).toContain('SET m.role = $reassignTo')
     expect(sent[0].query).toContain('DETACH DELETE r')
     expect(sent[0].variables).toMatchObject({ name: 'steward', reassignTo: 'usual' })
+  })
+
+  it('lets the chat room follow the role the members were moved to', async () => {
+    const { db, sent } = fakeDb()
+
+    await deleteGroupRole(db, 'g1', 'steward', 'usual', NOW)
+
+    expect(sent[1].query).toContain('MERGE (reader)-[:CHATS_IN]->(room)')
+    expect(sent[1].variables).toEqual({ groupId: 'g1', userId: null })
   })
 })
 
@@ -592,6 +615,64 @@ describe(seedRolesForGroupsWithoutRoles, () => {
     const copies = statements.filter((statement) => statement.query.includes('GroupRoleTemplate'))
 
     expect(copies.map((statement) => statement.variables?.template)).toEqual(['closed', 'public'])
+  })
+
+  it('brings the chat room of every group it seeded in line with its new roles', async () => {
+    // A restored dump: the room was there before the roles were.
+    const { db, statements } = fakeDatabase([
+      { groupId: 'older-group', template: 'closed' },
+      { groupId: 'restored-group', template: 'public' },
+    ])
+
+    await seedRolesForGroupsWithoutRoles(db, NOW)
+
+    const syncs = statements.filter((statement) => statement.query.includes('CHATS_IN'))
+
+    expect(syncs.map((statement) => statement.variables?.groupId)).toEqual([
+      'older-group',
+      'restored-group',
+    ])
+  })
+
+  it("commits each group's roles and its chat room together", async () => {
+    // A crash between the two would leave a group with roles — which the next boot skips —
+    // and a room nobody brought in line with them.
+    const { db, statements } = fakeDatabase([
+      { groupId: 'older-group', template: 'closed' },
+      { groupId: 'restored-group', template: 'public' },
+    ])
+    const transactions: string[][] = []
+    const driver = {
+      session: () => ({
+        writeTransaction: async <T>(
+          work: (transaction: {
+            run: (query: string, variables?: Record<string, unknown>) => Promise<unknown>
+          }) => Promise<T>,
+        ) => {
+          const ran: string[] = []
+          transactions.push(ran)
+          return work({
+            run: async (query, variables) => {
+              ran.push(query)
+              return db.write({ query, variables })
+            },
+          })
+        },
+        close: async () => Promise.resolve(),
+      }),
+    }
+
+    await seedRolesForGroupsWithoutRoles({ ...db, driver } as never, NOW)
+
+    expect(transactions).toHaveLength(2)
+
+    for (const ran of transactions) {
+      expect(ran.some((query) => query.includes('GroupRoleTemplate'))).toBe(true)
+      expect(ran.some((query) => query.includes('CHATS_IN'))).toBe(true)
+    }
+
+    // Nothing of the seeding went past the transactions: only the scan for groups did.
+    expect(statements.filter((statement) => !statement.variables)).toHaveLength(1)
   })
 
   describe('a member list opened before the rights existed', () => {

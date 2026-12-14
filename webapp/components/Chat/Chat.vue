@@ -18,7 +18,7 @@
     capture-files="true"
     :height="chatHeight"
     :styles="JSON.stringify(computedChatStyle)"
-    :show-footer="selectedRoomWritable ? 'true' : 'false'"
+    show-footer="true"
     :responsive-breakpoint="600"
     :single-room="singleRoom"
     show-reaction-emojis="false"
@@ -158,6 +158,7 @@ import {
   unreadRoomsQuery,
   userProfileQuery,
 } from '~/graphql/Rooms'
+import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import {
   messageQuery,
   createMessageMutation,
@@ -383,6 +384,14 @@ export default {
     selectedRoom() {
       this.scheduleUnreadAbove()
     },
+    // The rights can change while the room is open — an owner editing the roles, a member
+    // promoted: the input row follows them, not what they were when the room was loaded.
+    writeRightsGroupId(groupId) {
+      this.watchWriteRights(groupId)
+    },
+    readOnlyReason() {
+      this.$nextTick(() => this.applyReadOnly())
+    },
     // The host can start or stop bringing its own header while this chat stays the same —
     // beside a video call, once the call's conference chat is confirmed. The styles that
     // take the built-in header out are written once, so they are written anew.
@@ -448,7 +457,10 @@ export default {
     if (this._unreadAboveFrame) cancelAnimationFrame(this._unreadAboveFrame)
     this._scrollContainer?.removeEventListener?.('scroll', this.scheduleUnreadAbove)
     this.removeUnreadAbove()
+    // The read-only notice's tooltip lives outside the chat and would outlast it.
+    this.releaseReadOnlyNotice()
     this._subscriptions?.forEach((s) => s.unsubscribe())
+    this._writeRightsSub?.unsubscribe()
     if (this._intersectionObserver) this._intersectionObserver.disconnect()
     if (this._roomLoaderObserver) this._roomLoaderObserver.disconnect()
     if (this._mutationObserver) this._mutationObserver.disconnect()
@@ -545,6 +557,8 @@ export default {
         )
         .join('\n')
     },
+    // The input row, only where the viewer may write: a member who may only read the group's chat
+    // gets the conversation without it.
     selectedRoomProfile() {
       if (!this.selectedRoom) return null
       return this.selectedRoom.isGroupRoom
@@ -571,9 +585,25 @@ export default {
         ? this.$t('chat.callRoomName', { name: this.selectedRoom.roomName })
         : this.selectedRoom.roomName
     },
+    // Why the open room may not be written in, or null: the conference chat of a video call
+    // that is over (isWritable), and a group chat the member may read but not write in
+    // (canWrite: group.chat.read without write). The message field then stays, greyed, and says
+    // so — a field that is simply gone leaves one wondering what happened to it.
+    readOnlyReason() {
+      const room = this.selectedRoom
+      if (!room) return null
+      if (room.isWritable === false) return this.$t('chat.readOnly.callOver')
+      if (room.canWrite === false) return this.$t('chat.readOnly.noWriteRight')
+      return null
+    },
     selectedRoomWritable() {
-      // Only the conference chat of a video call that is over is read-only.
-      return !this.selectedRoom || this.selectedRoom.isWritable !== false
+      return !this.readOnlyReason
+    },
+    // The group whose chat rights decide whether the open room may be written in: that of a
+    // group room, not that of a call's conference chat, which the group's rights have no say in.
+    writeRightsGroupId() {
+      const room = this.selectedRoom
+      return (room?.isGroupRoom && !room.isCallRoom && room.groupProfile?.id) || null
     },
     textMessages() {
       return {
@@ -605,6 +635,90 @@ export default {
     // offers no place there to put anything into, so it is added to its message column from
     // outside, as the styles in injectShadowStyles are. Called again whenever the column may
     // have been drawn anew (a room opened) and whenever the hint changes or is dismissed.
+    // The message field of a room that may not be written in: shut, and in its place a line
+    // looking like it, greyed, with the reason — one line high like the field, cut with "…"
+    // where the chat is narrow, and in full as a tooltip.
+    // Its buttons (emoji, files, voice, send) are gone. All of it the library's, inside its
+    // shadow root, so it is done there.
+    applyReadOnly() {
+      const shadowRoot = this.$el?.shadowRoot
+      if (!shadowRoot?.querySelector) return
+      const reason = this.readOnlyReason
+      const find = (selector) => {
+        const node = shadowRoot.querySelector(selector)
+        return node instanceof Element ? node : null
+      }
+      const field = find('#roomTextarea')
+      if (field) {
+        field.disabled = !!reason
+        if (reason) field.setAttribute('aria-disabled', 'true')
+        else field.removeAttribute('aria-disabled')
+      }
+      // The notice put in last, kept here: when the library draws its footer anew, the old
+      // notice goes with it — out of reach of a query, but not its tooltip, which is released.
+      let notice = this._readOnlyNotice
+      if (notice && !notice.isConnected) {
+        this.releaseReadOnlyNotice()
+        notice = null
+      }
+      let style = find('style[data-chat-read-only]')
+      if (!reason) {
+        this.releaseReadOnlyNotice()
+        style?.remove()
+        return
+      }
+      if (!style) {
+        style = document.createElement('style')
+        style.dataset.chatReadOnly = ''
+        style.textContent = `
+          .vac-box-footer .vac-svg-button,
+          .vac-box-footer .vac-icon-textarea,
+          .vac-box-footer .vac-icon-textarea-left,
+          .vac-box-footer #roomTextarea { display: none; }
+          .chat-read-only {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 7px 16px;
+            border-radius: 20px;
+            border: var(--chat-border-style-input);
+            background: var(--chat-bg-color-input);
+            color: var(--chat-color);
+            opacity: 0.6;
+            font-size: 16px;
+            line-height: 18px;
+            cursor: not-allowed;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        `
+        shadowRoot.appendChild(style)
+      }
+      const footer = find('.vac-box-footer')
+      if (!footer) return
+      if (!notice || notice.parentElement !== footer) {
+        this.releaseReadOnlyNotice()
+        notice = document.createElement('div')
+        notice.className = 'chat-read-only'
+        notice.dataset.test = 'chat-read-only'
+        footer.appendChild(notice)
+        this._readOnlyNotice = notice
+      }
+      if (notice.textContent !== reason) {
+        notice.textContent = reason
+        if (notice._tooltip) destroyTooltip(notice)
+        createTooltip(notice, { content: reason, placement: 'top' })
+      }
+    },
+
+    releaseReadOnlyNotice() {
+      const notice = this._readOnlyNotice
+      if (!notice) return
+      if (notice._tooltip) destroyTooltip(notice)
+      notice.remove()
+      this._readOnlyNotice = null
+    },
+
     renderHint() {
       const shadowRoot = this.$el?.shadowRoot
       // Only real elements count: whatever else answers to a selector is not markup to add to.
@@ -1379,6 +1493,7 @@ export default {
           this.setupMessageVisibilityTracking()
           // A room opened may have had its message column drawn anew.
           this.renderHint()
+          this.applyReadOnly()
         })
         return true
       } catch (error) {
@@ -1499,6 +1614,8 @@ export default {
     // draft as it is: that is what was written since.
     async sendMessage(messageDetails, { again = false } = {}) {
       const { roomId, content, files } = messageDetails
+      // A field shut by applyReadOnly sends nothing; a file dropped on the room might still.
+      if (!again && !this.selectedRoomWritable) return
       const isVirtualRoom = roomId.startsWith('temp-')
       if (!again) {
         // Sending ends the draft, on the server too (CreateMessage). The emptied field reports
@@ -2004,6 +2121,82 @@ export default {
       roomIds.forEach((roomId) => this.keepDraft(roomId))
     },
 
+    mayWriteIn(room, isGroupRoom) {
+      // A group room may be readable without being writable (group.chat.read without
+      // group.chat.write). Not so the conference chat of a call, which carries its group but is
+      // the call's: being in the call is what counts there (and isWritable, once it is over).
+      // Unknown counts as writable: the backend refuses anyway, and a missing field must not
+      // silence a direct conversation.
+      if (!isGroupRoom || room.isCallRoom) return true
+      return room.group?.myGroupPermissions?.includes('group.chat.write') ?? true
+    },
+
+    watchWriteRights(groupId) {
+      this._writeRightsSub?.unsubscribe()
+      this._writeRightsSub = null
+      if (!groupId) return
+      // What changed while the room was not open (or not yet listened to) is asked for now: a
+      // room opened again from the list comes with the rights it was loaded with.
+      this.refreshWriteRight()
+      this._writeRightsSub = this.$apollo
+        .subscribe({
+          query: groupPermissionsChangedSubscription(),
+          variables: { groupId },
+          fetchPolicy: 'no-cache',
+        })
+        .subscribe({
+          next: () => this.refreshWriteRight(),
+          error: (err) => {
+            // eslint-disable-next-line no-console
+            console.error('groupPermissionsChanged subscription error:', err)
+          },
+        })
+    },
+
+    // One read at a time per room, each after the one before for that room: Apollo hands a
+    // query started while an identical one is on its way that one's answer — taken before the
+    // change that set this one off. In a row, each answer is fresh, and the newest is the one
+    // applied last. Rooms do not wait for each other: their queries differ anyway.
+    refreshWriteRight() {
+      const roomId = this.selectedRoom?.id
+      if (!roomId) return Promise.resolve()
+      if (!this._writeRightReads) this._writeRightReads = new Map()
+      const read = (this._writeRightReads.get(roomId) || Promise.resolve()).then(() =>
+        this.readWriteRight(roomId),
+      )
+      this._writeRightReads.set(roomId, read)
+      // The queue of a room ends with its last read.
+      read.then(() => {
+        if (this._writeRightReads.get(roomId) === read) this._writeRightReads.delete(roomId)
+      })
+      return read
+    },
+
+    async readWriteRight(roomId) {
+      let canWrite
+      try {
+        const {
+          data: { Room },
+        } = await this.$apollo.query({
+          query: roomQuery(),
+          variables: { id: roomId },
+          fetchPolicy: 'no-cache',
+        })
+        // No room any more: the read right went with the write right.
+        canWrite = Room?.length ? this.mayWriteIn(Room[0], true) : false
+      } catch {
+        return
+      }
+      // Only where it changed, and on the open room in place: other code holds on to that very
+      // object (jumpToOldestUnread checks it is still the room it started in).
+      if (this.rooms.some((room) => room.id === roomId && room.canWrite !== canWrite)) {
+        this.rooms = this.rooms.map((room) => (room.id === roomId ? { ...room, canWrite } : room))
+      }
+      if (this.selectedRoom?.id === roomId && this.selectedRoom.canWrite !== canWrite) {
+        this.$set(this.selectedRoom, 'canWrite', canWrite)
+      }
+    },
+
     fixRoomObject(room) {
       // This fixes the room object which arrives from the backend
       const isGroupRoom = room.isGroupRoom || !!room.group
@@ -2020,6 +2213,7 @@ export default {
             }
           : null,
         userProfile: null,
+        canWrite: this.mayWriteIn(room, isGroupRoom),
         index: room.lastMessage ? room.lastMessage.date : room.createdAt,
         avatar: room.avatar?.w320 || room.avatar,
         lastMessage: room.lastMessage ? this.buildLastMessage(room.lastMessage) : { content: '' },

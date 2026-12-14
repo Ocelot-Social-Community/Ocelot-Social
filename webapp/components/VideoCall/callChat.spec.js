@@ -55,4 +55,31 @@ describe('callChatTarget', () => {
       groupId: 'g1',
     })
   })
+
+  describe('for somebody who may not read the chat of the group', () => {
+    const unreadable = { ...call, groupChatReadable: false }
+
+    it("opens the call's chat for the group's tab", () => {
+      expect(callChatTarget('group', unreadable)).toEqual({
+        showChat: true,
+        chatUserId: null,
+        groupId: null,
+        roomId: 'room-1',
+      })
+    })
+
+    it('opens no chat at all while the call has none of its own', () => {
+      const without = { ...unreadable, chatRoomId: null }
+      expect(callChatTarget('call', without)).toEqual({
+        showChat: false,
+        chatUserId: null,
+        groupId: null,
+      })
+      expect(callChatTarget('group', without)).toEqual({
+        showChat: false,
+        chatUserId: null,
+        groupId: null,
+      })
+    })
+  })
 })

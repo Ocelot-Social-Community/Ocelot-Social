@@ -589,6 +589,10 @@
     "messagesEmpty": "Brak wiadomości",
     "newMessages": "Nowe wiadomości",
     "notSent": "Wiadomość nie została wysłana. Wykrzyknik obok niej pozwala wysłać ją ponownie.",
+    "readOnly": {
+      "callOver": "Rozmowa wideo się zakończyła – na tym czacie nie można już pisać.",
+      "noWriteRight": "Nie masz uprawnień do pisania na tym czacie."
+    },
     "roomEmpty": "Nie wybrano pokoju",
     "roomsEmpty": "Brak pokojów",
     "search": "Filtruj pokoje czatu",
@@ -1120,6 +1124,7 @@
       "labelField": "Nazwa wyświetlana",
       "mandatory": "Zawsze przyznane: członkostwo, którego nie można zakończyć, nie jest ustawieniem.",
       "members": "{count} członków",
+      "mootChat": "Czat grupy jest tylko dla członków: kto nie jest członkiem, nie ma do niego dostępu.",
       "mootJoin": "Kto już należy, nie dołącza po raz drugi.",
       "mootLeave": "Kto nie jest członkiem, nie ma członkostwa do opuszczenia.",
       "noRight": "Nie możesz nadać uprawnienia, którego sam nie masz.",
@@ -1127,7 +1132,8 @@
       "pendingBlocked": "Nikt obecnie nie ma tej roli: nikt nie może poprosić o dołączenie.",
       "pendingUnreachable": "Nikt nie może obecnie poprosić o dołączenie, więc nikt nie ma tej roli. Decyduje o tym przyjmowanie.",
       "perm": {
-        "group_chat_participate": "Czytanie i pisanie na czacie grupy.",
+        "group_chat_read": "Czytanie czatu grupy.",
+        "group_chat_write": "Pisanie na czacie grupy; obejmuje jego czytanie.",
         "group_comment_create": "Komentowanie wpisów w grupie.",
         "group_content_read": "Czytanie wpisów i komentarzy grupy.",
         "group_invite": "Tworzenie linków z zaproszeniem dla osób, które mają już konto.",
@@ -1161,6 +1167,7 @@
       "simple": {
         "applicants-read": "Oczekujący kandydaci mogą czytać wpisy",
         "members-chat": "Członkowie mogą pisać na czacie grupy",
+        "members-chat-read": "Członkowie mogą czytać czat grupy",
         "members-comment": "Członkowie mogą komentować",
         "members-invite": "Członkowie mogą zapraszać innych",
         "members-post": "Członkowie mogą pisać wpisy",
@@ -1975,6 +1982,7 @@
       "callTitle": "Czat rozmowy",
       "group": "Grupa",
       "groupHint": "Widoczny dla wszystkich członków grupy (z powiadomieniami)",
+      "groupNoRight": "Nie masz uprawnień do czytania czatu tej grupy.",
       "groupTitle": "Czat grupy",
       "label": "Wybierz czat",
       "participants": "Uczestnicy",

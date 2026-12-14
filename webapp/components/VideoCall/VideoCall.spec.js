@@ -201,6 +201,7 @@ const buildStore = (state = {}) => {
         'videoCall/chatRoomId': () => state.chatRoomId ?? null,
         'videoCall/conferenceUnread': () => state.conferenceUnread ?? 0,
         'videoCall/groupChatUnread': () => state.groupChatUnread ?? 0,
+        'videoCall/groupChatReadable': () => state.groupChatReadable ?? true,
         'videoCall/lastChatTab': () => state.lastChatTab ?? 'call',
         'videoCall/participantsOpen': (vuexState) => vuexState.participantsOpen,
         'reload/pending': () => state.reloadPending ?? false,
@@ -215,6 +216,7 @@ const buildStore = (state = {}) => {
         'videoCall/SET_CHAT_ROOM_ID': setChatRoomId,
         'videoCall/SET_CONFERENCE_UNREAD': setConferenceUnread,
         'videoCall/SET_GROUP_CHAT_UNREAD': jest.fn(),
+        'videoCall/SET_GROUP_CHAT_READABLE': jest.fn(),
         'videoCall/SET_LAST_CHAT_TAB': setLastChatTab,
         'videoCall/SET_PARTICIPANTS_OPEN': setParticipantsOpen,
         'videoCall/SET_PARTICIPANTS_VIEW': jest.fn(),
@@ -7160,6 +7162,51 @@ describe('VideoCall', () => {
       expect(ctx.callChatsSub).toBeNull()
     })
 
+    describe("the group's rights while the call runs", () => {
+      const context = ($apollo, overrides = {}) => ({
+        groupRightsSub: null,
+        groupId: 'g1',
+        loadModerationPermission: jest.fn(),
+        loadGroupChatUnread: jest.fn(),
+        $apollo,
+        ...overrides,
+      })
+
+      it('asks for them anew whenever they change, and stops when told to', () => {
+        const { handlers, unsubscribe, $apollo } = subscription()
+        const ctx = context($apollo)
+        VideoCall.methods.watchGroupRights.call(ctx, true)
+        expect($apollo.subscribe).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: { groupId: 'g1' } }),
+        )
+
+        handlers.next({ data: { groupPermissionsChanged: { groupId: 'g1' } } })
+        expect(ctx.loadModerationPermission).toHaveBeenCalled()
+        expect(ctx.loadGroupChatUnread).toHaveBeenCalled()
+
+        VideoCall.methods.watchGroupRights.call(ctx, false)
+        expect(unsubscribe).toHaveBeenCalled()
+        expect(ctx.groupRightsSub).toBeNull()
+      })
+
+      it('listens to nothing without a group', () => {
+        const { $apollo } = subscription()
+        const ctx = context($apollo, { groupId: null })
+        VideoCall.methods.watchGroupRights.call(ctx, true)
+        expect($apollo.subscribe).not.toHaveBeenCalled()
+      })
+
+      it('leaves the call alone when listening cannot be set up', () => {
+        const ctx = context({
+          subscribe: () => {
+            throw new Error('no socket')
+          },
+        })
+        expect(() => VideoCall.methods.watchGroupRights.call(ctx, true)).not.toThrow()
+        expect(ctx.groupRightsSub).toBeNull()
+      })
+    })
+
     describe('unread counts of the two chats', () => {
       const context = (overrides = {}) => ({
         chatRoomId: 'room-1',
@@ -7215,9 +7262,32 @@ describe('VideoCall', () => {
         groupChatUnreadPushes: 0,
         $apollo: { query },
         setGroupChatUnread: jest.fn(),
+        readGroupChatUnread(groupId) {
+          return VideoCall.methods.readGroupChatUnread.call(this, groupId)
+        },
         ...overrides,
       })
       const load = (ctx) => VideoCall.methods.loadGroupChatUnread.call(ctx)
+
+      it('reads one after the other, so a read after a rights change is not handed an older one', async () => {
+        let answerFirst
+        const query = jest
+          .fn()
+          .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+          .mockResolvedValueOnce({ data: { Room: [{ id: 'group-room', unreadCount: 2 }] } })
+        const ctx = context(query)
+
+        const first = load(ctx)
+        const second = load(ctx)
+        await Promise.resolve()
+        expect(query).toHaveBeenCalledTimes(1)
+
+        answerFirst({ data: { Room: [] } })
+        await Promise.all([first, second])
+
+        expect(query).toHaveBeenCalledTimes(2)
+        expect(ctx.setGroupChatUnread.mock.calls.map(([count]) => count)).toEqual([0, 2])
+      })
 
       it('takes the room and what is unread in it', async () => {
         const ctx = context(
@@ -7385,6 +7455,20 @@ describe('VideoCall', () => {
         showChat: true,
         chatUserId: null,
         groupId: 'g1',
+      })
+    })
+
+    it('selectChatTab opens the chat of the call instead where the group chat may not be read', () => {
+      const setShowChat = jest.fn()
+      VideoCall.methods.selectChatTab.call(
+        { groupId: 'g1', chatRoomId: 'room-1', setShowChat, groupChatReadable: false },
+        'group',
+      )
+      expect(setShowChat).toHaveBeenCalledWith({
+        showChat: true,
+        chatUserId: null,
+        groupId: null,
+        roomId: 'room-1',
       })
     })
 
@@ -7579,6 +7663,84 @@ describe('VideoCall — the people in the call and their moderation', () => {
       }
       await wrapper.vm.loadModerationPermission()
       expect(wrapper.vm.mayTakeOverModeration).toBe(false)
+    })
+
+    it('learns whether the chat of the group may be read, and leaves it when not', async () => {
+      const { wrapper, showChat } = factory({
+        show: true,
+        groupId: 'g1',
+        chatRoomId: 'room-1',
+        chat: { showChat: true, chatUserId: null, groupId: 'g1' },
+      })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      wrapper.vm.$apollo = {
+        query: jest
+          .fn()
+          .mockResolvedValue({ data: { Group: [{ myGroupPermissions: ['group.read'] }] } }),
+      }
+      await wrapper.vm.loadModerationPermission()
+      expect(setReadable).toHaveBeenCalledWith(false)
+      expect(showChat).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ roomId: 'room-1', groupId: null }),
+      )
+    })
+
+    it('reads the rights one after the other, so the newest answer is the one kept', async () => {
+      const { wrapper } = factory({ show: true, groupId: 'g1' })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      let answerFirst
+      const answer = (permissions) => ({ data: { Group: [{ myGroupPermissions: permissions }] } })
+      const query = jest
+        .fn()
+        .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+        .mockResolvedValueOnce(answer(['group.chat.read']))
+      wrapper.vm.$apollo = { query }
+
+      const first = wrapper.vm.loadModerationPermission()
+      const second = wrapper.vm.loadModerationPermission()
+      await Promise.resolve()
+      // The second waits for the first, rather than being handed its answer.
+      expect(query).toHaveBeenCalledTimes(1)
+
+      answerFirst(answer(['group.read']))
+      await Promise.all([first, second])
+
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(setReadable.mock.calls.map(([readable]) => readable)).toEqual([false, true])
+    })
+
+    it("moves an open group chat the viewer may not read to the call's, once there is one", () => {
+      const { wrapper, showChat } = factory({
+        show: true,
+        groupId: 'g1',
+        chatRoomId: 'room-1',
+        groupChatReadable: false,
+        chat: { showChat: true, chatUserId: null, groupId: 'g1' },
+      })
+      showChat.mockClear()
+
+      wrapper.vm.$options.watch.chatRoomId.call(wrapper.vm, 'room-1', null)
+
+      expect(showChat).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ roomId: 'room-1', groupId: null }),
+      )
+    })
+
+    it('takes the chat of the group as readable with either chat right', async () => {
+      const { wrapper } = factory({ show: true, groupId: 'g1' })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      wrapper.vm.$apollo = {
+        query: jest
+          .fn()
+          .mockResolvedValue({ data: { Group: [{ myGroupPermissions: ['group.chat.read'] }] } }),
+      }
+      await wrapper.vm.loadModerationPermission()
+      expect(setReadable).toHaveBeenCalledWith(true)
     })
 
     it('offers no take-over when the group cannot be asked, or there is none', async () => {

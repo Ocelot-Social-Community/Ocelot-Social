@@ -589,6 +589,10 @@
     "messagesEmpty": "Sem mensagens",
     "newMessages": "Novas mensagens",
     "notSent": "A mensagem não foi enviada. Pelo ponto de exclamação ao lado dela você pode enviá-la de novo.",
+    "readOnly": {
+      "callOver": "A videochamada terminou – não é mais possível escrever neste chat.",
+      "noWriteRight": "Você não tem permissão para escrever neste chat."
+    },
     "roomEmpty": "Nenhuma sala selecionada",
     "roomsEmpty": "Sem salas",
     "search": "Filtrar salas de chat",
@@ -1120,6 +1124,7 @@
       "labelField": "Nome visível",
       "mandatory": "Sempre concedido: uma adesão que não se pode terminar não é uma opção.",
       "members": "{count} membros",
+      "mootChat": "O chat do grupo é só para membros: quem não é membro não tem acesso a ele.",
       "mootJoin": "Quem já tem adesão não entra outra vez.",
       "mootLeave": "Quem não é membro não tem nenhuma adesão para terminar.",
       "noRight": "Não podes conceder uma permissão que tu mesmo não tens.",
@@ -1127,7 +1132,8 @@
       "pendingBlocked": "Ninguém tem esta função neste momento: ninguém pode pedir para entrar.",
       "pendingUnreachable": "Ninguém pode pedir para entrar neste momento, por isso ninguém tem esta função. É a admissão que decide.",
       "perm": {
-        "group_chat_participate": "Ler e escrever no chat do grupo.",
+        "group_chat_read": "Ler o chat do grupo.",
+        "group_chat_write": "Escrever no chat do grupo; inclui lê-lo.",
         "group_comment_create": "Comentar publicações no grupo.",
         "group_content_read": "Ler as publicações e os comentários do grupo.",
         "group_invite": "Criar links de convite para pessoas que já têm uma conta.",
@@ -1161,6 +1167,7 @@
       "simple": {
         "applicants-read": "Os candidatos pendentes podem ler as publicações",
         "members-chat": "Os membros podem escrever no chat do grupo",
+        "members-chat-read": "Os membros podem ler o chat do grupo",
         "members-comment": "Os membros podem comentar",
         "members-invite": "Os membros podem convidar outras pessoas",
         "members-post": "Os membros podem escrever publicações",
@@ -1975,6 +1982,7 @@
       "callTitle": "Chat da chamada",
       "group": "Grupo",
       "groupHint": "Visível para todos os membros do grupo (com notificações)",
+      "groupNoRight": "Você não tem permissão para ler o chat deste grupo.",
       "groupTitle": "Chat do grupo",
       "label": "Escolher chat",
       "participants": "Participantes",

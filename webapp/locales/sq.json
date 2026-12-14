@@ -589,6 +589,10 @@
     "messagesEmpty": "Nuk ka mesazhe",
     "newMessages": "Mesazhe të reja",
     "notSent": "Mesazhi nuk u dërgua. Me pikëçuditjen pranë tij mund ta dërgoni përsëri.",
+    "readOnly": {
+      "callOver": "Telefonata me video ka përfunduar – në këtë bisedë nuk mund të shkruhet më.",
+      "noWriteRight": "Nuk ke leje të shkruash në këtë bisedë."
+    },
     "roomEmpty": "Asnjë dhomë e zgjedhur",
     "roomsEmpty": "Nuk ka dhoma",
     "search": "Filtro dhomat e bisedës",
@@ -1120,6 +1124,7 @@
       "labelField": "Emri i shfaqur",
       "mandatory": "Gjithmonë e dhënë: një anëtarësim që nuk mund të përfundohet nuk është një rregullim.",
       "members": "{count} anëtarë",
+      "mootChat": "Chat-i i grupit është vetëm për anëtarët: kush nuk është anëtar, nuk ka qasje në të.",
       "mootJoin": "Kush e ka tashmë një anëtarësi nuk bashkohet sërish.",
       "mootLeave": "Kush nuk është anëtar, nuk ka anëtarësi për të lënë.",
       "noRight": "Nuk mund të dhurosh një leje që ti vetë nuk e ke.",
@@ -1127,7 +1132,8 @@
       "pendingBlocked": "Askush nuk e ka këtë rol për momentin: askush nuk mund të kërkojë të bashkohet.",
       "pendingUnreachable": "Askush nuk mund të kërkojë të bashkohet për momentin, prandaj askush nuk e ka këtë rol. Këtë e vendos pranimi.",
       "perm": {
-        "group_chat_participate": "Lexo dhe shkruaj në bisedën e grupit.",
+        "group_chat_read": "Leximi i bisedës së grupit.",
+        "group_chat_write": "Shkrimi në bisedën e grupit; përfshin leximin e saj.",
         "group_comment_create": "Komento postimet në grup.",
         "group_content_read": "Lexo postimet dhe komentet e grupit.",
         "group_invite": "Krijo lidhje ftese për njerëz që kanë tashmë një llogari.",
@@ -1161,6 +1167,7 @@
       "simple": {
         "applicants-read": "Aplikuesit në pritje mund të lexojnë postimet",
         "members-chat": "Anëtarët mund të shkruajnë në chat-in e grupit",
+        "members-chat-read": "Anëtarët mund të lexojnë chat-in e grupit",
         "members-comment": "Anëtarët mund të komentojnë",
         "members-invite": "Anëtarët mund të ftojnë të tjerë",
         "members-post": "Anëtarët mund të shkruajnë postime",
@@ -1975,6 +1982,7 @@
       "callTitle": "Biseda e thirrjes",
       "group": "Grupi",
       "groupHint": "E dukshme për të gjithë anëtarët e grupit (me njoftime)",
+      "groupNoRight": "Nuk ke leje të lexosh bisedën e këtij grupi.",
       "groupTitle": "Biseda e grupit",
       "label": "Zgjidh bisedën",
       "participants": "Pjesëmarrësit",

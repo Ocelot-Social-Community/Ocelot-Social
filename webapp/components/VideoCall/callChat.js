@@ -12,8 +12,14 @@ export const activeCallChatTab = (chat, { groupId, chatRoomId }) => {
 }
 
 // What to hand the chat store to open that chat. Without a conference chat — the server has
-// not confirmed the participation — 'call' falls back to the group's chat.
-export const callChatTarget = (tab, { groupId, chatRoomId }) =>
-  tab === 'call' && chatRoomId
-    ? { showChat: true, chatUserId: null, groupId: null, roomId: chatRoomId }
-    : { showChat: true, chatUserId: null, groupId }
+// not confirmed the participation — 'call' falls back to the group's chat. Not so for somebody
+// who may not read the group's chat (groupChatReadable false): the group's tab opens the call's
+// chat instead, and while there is none, no chat is open at all.
+export const callChatTarget = (tab, { groupId, chatRoomId, groupChatReadable }) => {
+  const mayReadGroup = groupChatReadable !== false
+  if (chatRoomId && (tab === 'call' || !mayReadGroup)) {
+    return { showChat: true, chatUserId: null, groupId: null, roomId: chatRoomId }
+  }
+  if (!mayReadGroup) return { showChat: false, chatUserId: null, groupId: null }
+  return { showChat: true, chatUserId: null, groupId }
+}
