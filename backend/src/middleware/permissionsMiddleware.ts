@@ -663,9 +663,6 @@ const isLeavingSelf = rule({ cache: 'no_cache' })(async (_parent, args, ctx: Con
   return !!ctx.user && ctx.user.id === args.userId
 })
 
-// The chat rights a role may carry: what self-assignment must not hand out to oneself.
-const CHAT_RIGHTS = ['group.chat.read', 'group.chat.write'] as const
-
 // Changing a member's role: the right, plus the two act-on rules from groupRole/authority.ts —
 // dominance over the member as they are now, and coverage of the role they would become.
 const canAssignGroupRole = rule({ cache: 'no_cache' })(async (_parent, args, ctx: Context) => {
@@ -692,14 +689,7 @@ const canAssignGroupRole = rule({ cache: 'no_cache' })(async (_parent, args, ctx
     // demoting yourself is not an act of power over anybody — it is what an owner does when
     // handing a group over (#6173), and with an owner-less group being legal it needs no
     // second owner to exist first.
-    //
-    // Coverage leaves out what a member DOES (authority.ts), so on its own it would let somebody
-    // who may not read the group's chat give themselves a role that may — and the role, through
-    // syncGroupChatRoom, the room's whole history. The chat rights are asked for here too.
-    return (
-      coversRole(authorization.effective, assigned) &&
-      CHAT_RIGHTS.every((right) => !assigned.has(right) || authorization.effective.has(right))
-    )
+    return coversRole(authorization.effective, assigned)
   }
   // Assigning the role somebody already holds changes nothing, so it does not need the
   // authority to change them — and the group UI sends it (a role picker set to its current

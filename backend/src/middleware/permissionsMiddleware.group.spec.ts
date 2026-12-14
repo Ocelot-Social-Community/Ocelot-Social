@@ -584,28 +584,6 @@ describe('canAssignGroupRole', () => {
     )
   })
 
-  it('does not let somebody give themselves a chat they may not read', async () => {
-    // Coverage alone leaves the chat rights out (they are what a member does, not authority):
-    // a role that may read the chat would open its whole history to them.
-    const withoutChat = contextFor({
-      group: { effective: ['group.member.role.assign'] },
-      rolePermissions: ['group.chat.read'],
-    })
-    const withChat = contextFor({
-      group: { effective: ['group.member.role.assign', 'group.chat.read'] },
-      rolePermissions: ['group.chat.read'],
-    })
-    const writeWithoutIt = contextFor({
-      group: { effective: ['group.member.role.assign', 'group.chat.read'] },
-      rolePermissions: ['group.chat.read', 'group.chat.write'],
-    })
-    const self = { ...args, userId: 'actor' }
-
-    expect(await resolve(canAssignGroupRole, {}, self, withoutChat)).toBe(false)
-    expect(await resolve(canAssignGroupRole, {}, self, withChat)).toBe(true)
-    expect(await resolve(canAssignGroupRole, {}, self, writeWithoutIt)).toBe(false)
-  })
-
   it('allows assigning the role somebody already holds', async () => {
     // The group UI sends it (a role picker set to its current value), and it changes nothing,
     // so it needs no authority over that person.
