@@ -262,9 +262,93 @@ describe('audioPlayoutGuard', () => {
       await settle()
       await flush()
       expect(onPlaybackBlocked).toHaveBeenCalledTimes(1)
+      expect(onPlaybackBlocked).toHaveBeenCalledWith(true)
       expect(
         logged(call.logger, 'not played after the switch, blocked: c microphone'),
       ).toHaveLength(1)
+    })
+
+    const unmuteA = ({ guard, a, aMic }) => {
+      aMic.isMuted = false
+      guard.onMuteChanged(aMic, a, false)
+    }
+
+    it('takes its block back once a later replay plays again', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      const cEl = call.cMic.track.attachedElements[0]
+      cEl.play.mockReturnValueOnce(Promise.reject(refusal('NotAllowedError')))
+      muteA(call)
+      await settle()
+      await flush()
+      unmuteA(call)
+      await settle()
+      await flush()
+      expect(onPlaybackBlocked.mock.calls).toEqual([[true], [false]])
+      expect(logged(call.logger, 'plays again after the switch')).toHaveLength(1)
+    })
+
+    it('reports nothing for a replay that plays without an earlier block', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      muteA(call)
+      await settle()
+      await flush()
+      expect(onPlaybackBlocked).not.toHaveBeenCalled()
+    })
+
+    it('keeps the block while one element still is refused', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      const played = audioElement()
+      const refused = audioElement()
+      refused.play.mockReturnValue(Promise.reject(refusal('NotAllowedError')))
+      call.cMic.track.attachedElements = [played, refused]
+      muteA(call)
+      await settle()
+      await flush()
+      unmuteA(call)
+      await settle()
+      await flush()
+      expect(onPlaybackBlocked.mock.calls).toEqual([[true], [true]])
+      expect(logged(call.logger, 'plays again')).toHaveLength(0)
+    })
+
+    it('takes no block back on a replay that played nothing', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      const cEl = call.cMic.track.attachedElements[0]
+      cEl.play.mockReturnValueOnce(Promise.reject(refusal('NotAllowedError')))
+      muteA(call)
+      await settle()
+      await flush()
+      cEl.play.mockReturnValueOnce(Promise.reject(refusal('AbortError')))
+      // A switching once more, still muted: only C is replayed, and plays nothing.
+      muteA(call)
+      await settle()
+      await flush()
+      expect(cEl.play).toHaveBeenCalledTimes(2)
+      expect(onPlaybackBlocked.mock.calls).toEqual([[true]])
+    })
+
+    it('goes by the latest replay, not by an earlier one settling late', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      const cEl = call.cMic.track.attachedElements[0]
+      let refuse
+      cEl.play.mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          refuse = reject
+        }),
+      )
+      muteA(call)
+      await settle()
+      unmuteA(call)
+      await settle()
+      await flush()
+      refuse(refusal('NotAllowedError'))
+      await flush()
+      expect(onPlaybackBlocked).not.toHaveBeenCalled()
     })
 
     it('takes any other rejection of play() for no block', async () => {

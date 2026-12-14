@@ -3196,9 +3196,10 @@ export default {
           Track,
           isPaused: () => this.reconnecting,
           // Its replay refused by the autoplay policy: the notice offers the gesture
-          // (enableAudio, startAudio) that plays every element again.
-          onPlaybackBlocked: () => {
-            if (this.room === room) this.audioBlocked = true
+          // (enableAudio, startAudio) that plays every element again. A later replay that
+          // plays takes the notice back, unless LiveKit itself still reports a block.
+          onPlaybackBlocked: (blocked) => {
+            if (this.room === room) this.audioBlocked = blocked || !room.canPlaybackAudio
           },
         })
         this.startSenderStats()

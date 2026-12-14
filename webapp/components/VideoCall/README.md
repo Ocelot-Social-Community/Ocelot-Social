@@ -85,6 +85,7 @@ In B's console, per switch:
 - `[video-call] remote audio replayed after the switch: …`: WebKit only.
 - `[video-call] remote audio decoded since the microphone switch`, three seconds later: the sound decoded per track meanwhile. An `energy` above zero for C while B hears nothing places the loss in the playout, after decoding. An `energy` of zero only says that no decoded sound was measured for C: either nothing arrives, or what arrives decodes to silence; the watchdog's cause (below) and `bytesReceived` tell which.
 - `[video-call] remote audio not played after the switch, blocked: …`: WebKit refused to play a replayed element (autoplay policy). The call shows its "enable audio" notice; a click on it plays every element again.
+- `[video-call] remote audio plays again after the switch`: a later replay played where the one before was refused; the notice goes, unless LiveKit itself still reports blocked playback.
 - `[video-call] audio of … does not reach us (no-packets|no-sound), resubscribing`: the watchdog. `no-packets`: the server stopped forwarding C's sound. `no-sound`: bytes arrive, but decode to silence. Either way the loss lies before the playout, a different fault.
 
 If B loses C again all the same, note what else was going on: Bluetooth headphones, many participants, a moderator muting A, a screen share running.

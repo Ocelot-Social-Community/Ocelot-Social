@@ -2354,7 +2354,7 @@ describe('VideoCall', () => {
         const { wrapper, room } = await connected()
         const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
         expect(wrapper.vm.audioBlocked).toBe(false)
-        onPlaybackBlocked()
+        onPlaybackBlocked(true)
         expect(wrapper.vm.audioBlocked).toBe(true)
         // The gesture plays every element again, and the notice goes.
         room.startAudio = jest.fn(() => Promise.resolve())
@@ -2367,8 +2367,20 @@ describe('VideoCall', () => {
         const { wrapper } = await connected()
         const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
         await wrapper.vm.cleanup()
-        onPlaybackBlocked()
+        onPlaybackBlocked(true)
         expect(wrapper.vm.audioBlocked).toBe(false)
+      })
+
+      it('takes the notice back when a later replay plays, unless LiveKit still blocks', async () => {
+        const { wrapper, room } = await connected()
+        const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
+        onPlaybackBlocked(true)
+        onPlaybackBlocked(false)
+        expect(wrapper.vm.audioBlocked).toBe(false)
+        onPlaybackBlocked(true)
+        room.canPlaybackAudio = false
+        onPlaybackBlocked(false)
+        expect(wrapper.vm.audioBlocked).toBe(true)
       })
 
       it('is not looked at while reconnecting', async () => {

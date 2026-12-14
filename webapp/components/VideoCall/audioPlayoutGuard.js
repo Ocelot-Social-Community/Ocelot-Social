@@ -42,8 +42,9 @@ export function createAudioPlayoutGuard({
   Track,
   replay = isWebKit(),
   isPaused = () => false,
-  // The browser refused to play a replayed element: the call is to offer the gesture that
-  // unblocks it, as for any other blocked playback.
+  // Whether the last replay was refused by the browser: true, the call is to offer the
+  // gesture that unblocks it, as for any other blocked playback; false, once a later replay
+  // played again, it may take its notice back.
   onPlaybackBlocked = () => {},
   logger = console,
 }) {
@@ -96,18 +97,39 @@ export function createAudioPlayoutGuard({
   // play() after a replay runs from a timer, outside any gesture: WebKit may refuse it
   // (NotAllowedError), and LiveKit does not learn of that, so canPlaybackAudio stays true.
   // Anything else (AbortError: the element got its stream anew once more) is no block.
-  const playRefused = (participant, pub) => (error) => {
-    if (stopped || !error || error.name !== 'NotAllowedError') return
-    logger.info(
-      `[video-call] remote audio not played after the switch, blocked: ${participant.identity} ${pub.source}`,
+  const outcomeOf = (el) =>
+    el.play().then(
+      () => 'played',
+      (error) => (error && error.name === 'NotAllowedError' ? 'blocked' : 'other'),
     )
-    onPlaybackBlocked()
+
+  // Only the latest replay counts: what an earlier one reports comes too late.
+  let round = 0
+  // What we told the call last: only a block of ours is ours to take back.
+  let reportedBlocked = false
+
+  const report = async (thisRound, plays) => {
+    const outcomes = await Promise.all(plays.map(({ el }) => outcomeOf(el)))
+    if (stopped || thisRound !== round) return
+    const blocked = plays.filter((_play, i) => outcomes[i] === 'blocked').map(({ name }) => name)
+    if (blocked.length) {
+      logger.info(
+        `[video-call] remote audio not played after the switch, blocked: ${blocked.join(', ')}`,
+      )
+      reportedBlocked = true
+      onPlaybackBlocked(true)
+    } else if (reportedBlocked && outcomes.includes('played')) {
+      logger.info('[video-call] remote audio plays again after the switch')
+      reportedBlocked = false
+      onPlaybackBlocked(false)
+    }
   }
 
   // Each element gets its stream anew: in WebKit that builds the playout of the
   // element up again. A muted track has nothing to play.
   const replayAudio = (audio) => {
     const replayed = []
+    const plays = []
     for (const { participant, pub, track } of audio) {
       if (!track || pub.isMuted) continue
       for (const el of track.attachedElements || []) {
@@ -115,10 +137,13 @@ export function createAudioPlayoutGuard({
         if (!stream) continue
         el.srcObject = null
         el.srcObject = stream
-        if (room.canPlaybackAudio) el.play().catch(playRefused(participant, pub))
-        replayed.push(`${participant.identity} ${pub.source}`)
+        const name = `${participant.identity} ${pub.source}`
+        if (room.canPlaybackAudio) plays.push({ el, name })
+        replayed.push(name)
       }
     }
+    round += 1
+    if (plays.length) report(round, plays)
     return replayed
   }
 
