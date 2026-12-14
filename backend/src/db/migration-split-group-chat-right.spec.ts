@@ -165,6 +165,20 @@ describe('migration: split-group-chat-right', () => {
     expect(await roomParticipants()).toEqual(['applicant', 'reader'])
   })
 
+  it('goes back: an applicant let in for a role that held participate leaves the room again', async () => {
+    await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
+    await groupRole('pending', ['group.read', 'group.chat.participate'])
+    await memberInRoom('reader', 'usual')
+    await run(
+      `MATCH (g:Group {id: 'g1'}) CREATE (:User {id: 'applicant'})-[:MEMBER_OF {role: 'pending'}]->(g)`,
+    )
+
+    await up(noop)
+    await down(noop)
+
+    expect(await roomParticipants()).toEqual(['reader'])
+  })
+
   it('goes back: participate where writing was held, every member but applicants in the room', async () => {
     await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
     await groupRole('admin', ['group.read', 'group.content.read', 'group.leave'])

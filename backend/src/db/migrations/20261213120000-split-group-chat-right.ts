@@ -1,7 +1,7 @@
 import { getDriver } from '@db/neo4j'
 
 export const description =
-  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right, as at run time: a member whose role may not read the chat leaves its room, and one whose role may now read it (an applicant role that was given participate) joins it. Down maps group.chat.write back to participate, drops both and puts every active member (neither an applicant nor the non-member role) back into the rooms, as before. Idempotent; rolesCustomizedAt is left alone.'
+  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right, as at run time: a member whose role may not read the chat leaves its room, and one whose role may now read it (an applicant role that was given participate) joins it. Down maps group.chat.write back to participate, drops both and puts the rooms back to the old rule: every active member (neither an applicant nor the non-member role) in, everybody else out. Idempotent; rolesCustomizedAt is left alone.'
 
 const PARTICIPATE = 'group.chat.participate'
 const READ = 'group.chat.read'
@@ -115,7 +115,15 @@ export async function down(_next) {
       const without = permissions.filter((key) => key !== READ && key !== WRITE)
       return permissions.includes(WRITE) ? unique([...without, PARTICIPATE]) : without
     },
+    // The old rule, both halves: out who is no active member (an applicant `up` let in, as
+    // their role held participate), in every active member.
     [
+      `MATCH (participant:User)-[chatsIn:CHATS_IN]->(:Room)-[:ROOM_FOR]->(g:Group)
+       WHERE NOT EXISTS {
+         MATCH (participant)-[membership:MEMBER_OF]->(g)
+         WHERE NOT membership.role IN ['${NONE_ROLE}', '${PENDING_ROLE}']
+       }
+       DELETE chatsIn`,
       `MATCH (room:Room)-[:ROOM_FOR]->(g:Group)<-[membership:MEMBER_OF]-(member:User)
        WHERE NOT membership.role IN ['${NONE_ROLE}', '${PENDING_ROLE}']
        MERGE (member)-[:CHATS_IN]->(room)`,
