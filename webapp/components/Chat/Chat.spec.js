@@ -676,6 +676,32 @@ describe('Chat.vue', () => {
         expect(notice()).toBeNull()
       })
 
+      it("releases the notice's tooltip when the notice goes, and when the chat does", async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        const first = notice()
+        first._tooltip = {}
+        destroyTooltip.mockClear()
+
+        // The library draws its footer anew: the notice is put into the new one.
+        root
+          .querySelector('.vac-box-footer')
+          .replaceWith(
+            Object.assign(document.createElement('div'), { className: 'vac-box-footer' }),
+          )
+        wrapper.vm.applyReadOnly()
+
+        expect(destroyTooltip).toHaveBeenCalledWith(first)
+
+        notice()._tooltip = {}
+        destroyTooltip.mockClear()
+        const last = notice()
+        wrapper.destroy()
+
+        expect(destroyTooltip).toHaveBeenCalledWith(last)
+      })
+
       it('sends nothing from there', async () => {
         wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
 
@@ -802,6 +828,27 @@ describe('Chat.vue', () => {
         expect(mocks.$apollo.query).toHaveBeenLastCalledWith(
           expect.objectContaining({ variables: { id: 'r3' } }),
         )
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it('keeps the open room the same object, changing only its right', async () => {
+        await new Promise((resolve) => setTimeout(resolve))
+        const open = wrapper.vm.selectedRoom
+        mocks.$apollo.query.mockResolvedValueOnce({
+          data: {
+            Room: [
+              {
+                id: 'r2',
+                isGroupRoom: true,
+                group: { id: 'g1', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+              },
+            ],
+          },
+        })
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoom).toBe(open)
         expect(wrapper.vm.selectedRoomWritable).toBe(true)
       })
 

@@ -457,6 +457,8 @@ export default {
     if (this._unreadAboveFrame) cancelAnimationFrame(this._unreadAboveFrame)
     this._scrollContainer?.removeEventListener?.('scroll', this.scheduleUnreadAbove)
     this.removeUnreadAbove()
+    // The read-only notice's tooltip lives outside the chat and would outlast it.
+    this.releaseReadOnlyNotice()
     this._subscriptions?.forEach((s) => s.unsubscribe())
     this._writeRightsSub?.unsubscribe()
     if (this._intersectionObserver) this._intersectionObserver.disconnect()
@@ -652,11 +654,16 @@ export default {
         if (reason) field.setAttribute('aria-disabled', 'true')
         else field.removeAttribute('aria-disabled')
       }
-      let notice = find('.chat-read-only')
+      // The notice put in last, kept here: when the library draws its footer anew, the old
+      // notice goes with it — out of reach of a query, but not its tooltip, which is released.
+      let notice = this._readOnlyNotice
+      if (notice && !notice.isConnected) {
+        this.releaseReadOnlyNotice()
+        notice = null
+      }
       let style = find('style[data-chat-read-only]')
       if (!reason) {
-        if (notice?._tooltip) destroyTooltip(notice)
-        notice?.remove()
+        this.releaseReadOnlyNotice()
         style?.remove()
         return
       }
@@ -690,17 +697,26 @@ export default {
       const footer = find('.vac-box-footer')
       if (!footer) return
       if (!notice || notice.parentElement !== footer) {
-        notice?.remove()
+        this.releaseReadOnlyNotice()
         notice = document.createElement('div')
         notice.className = 'chat-read-only'
         notice.dataset.test = 'chat-read-only'
         footer.appendChild(notice)
+        this._readOnlyNotice = notice
       }
       if (notice.textContent !== reason) {
         notice.textContent = reason
         if (notice._tooltip) destroyTooltip(notice)
         createTooltip(notice, { content: reason, placement: 'top' })
       }
+    },
+
+    releaseReadOnlyNotice() {
+      const notice = this._readOnlyNotice
+      if (!notice) return
+      if (notice._tooltip) destroyTooltip(notice)
+      notice.remove()
+      this._readOnlyNotice = null
     },
 
     renderHint() {
@@ -2171,9 +2187,13 @@ export default {
       } catch {
         return
       }
-      this.rooms = this.rooms.map((room) => (room.id === roomId ? { ...room, canWrite } : room))
-      if (this.selectedRoom?.id === roomId) {
-        this.selectedRoom = { ...this.selectedRoom, canWrite }
+      // Only where it changed, and on the open room in place: other code holds on to that very
+      // object (jumpToOldestUnread checks it is still the room it started in).
+      if (this.rooms.some((room) => room.id === roomId && room.canWrite !== canWrite)) {
+        this.rooms = this.rooms.map((room) => (room.id === roomId ? { ...room, canWrite } : room))
+      }
+      if (this.selectedRoom?.id === roomId && this.selectedRoom.canWrite !== canWrite) {
+        this.$set(this.selectedRoom, 'canWrite', canWrite)
       }
     },
 
