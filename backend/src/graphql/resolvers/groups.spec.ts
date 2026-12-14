@@ -1195,8 +1195,9 @@ describe('in mode', () => {
 
         describe('public group', () => {
           describe('joined by "owner-of-closed-group"', () => {
-            it('has "usual" as membership role', async () => {
+            it('has "usual" as membership role, and tells the group the rights changed', async () => {
               authenticatedUser = await ownerOfClosedGroupUser.toJson()
+              published.mockClear()
 
               await expect(
                 mutate({
@@ -1219,11 +1220,29 @@ describe('in mode', () => {
                 },
                 errors: undefined,
               })
+              expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                groupPermissionsChanged: { groupId: 'public-group' },
+              })
             })
           })
 
           describe('joined by its owner', () => {
             describe('does not create additional "MEMBER_OF" relation and therefore', () => {
+              it('tells nobody of changed rights, as nothing changed', async () => {
+                authenticatedUser = await user.toJson()
+                published.mockClear()
+
+                await mutate({
+                  mutation: JoinGroup,
+                  variables: { groupId: 'public-group', userId: 'current-user' },
+                })
+
+                expect(published).not.toHaveBeenCalledWith(
+                  GROUP_PERMISSIONS_CHANGED,
+                  expect.anything(),
+                )
+              })
+
               it('has still "owner" as membership role', async () => {
                 authenticatedUser = await user.toJson()
 
