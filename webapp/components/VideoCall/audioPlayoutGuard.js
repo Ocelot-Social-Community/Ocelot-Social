@@ -11,12 +11,13 @@
 // silent (A muted: the server stops forwarding A's packets) or comes back.
 //
 // Two things happen here:
+// - Mitigation, in WebKit only: the other remote audio elements get their stream
+//   anew and play again, which builds their playout up again.
 // - Diagnosis, in every browser: right after a switch the state of every remote
 //   audio element is logged, and a few seconds later how much sound each remote
 //   audio track decoded meanwhile. Sound decoded for C while B hears nothing
-//   pins the loss on the playout.
-// - Mitigation, in WebKit only: the other remote audio elements get their stream
-//   anew and play again, which builds their playout up again.
+//   pins the loss on the playout. Kept for a while, to read a recurrence in the
+//   field from the console; to be removed with #11412.
 
 // Switches this close together (a moderator muting everyone) are taken as one.
 export const AUDIO_PLAYOUT_SETTLE_MS = 300
@@ -34,26 +35,12 @@ export function isWebKit(nav = globalThis.navigator) {
   return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)
 }
 
-// For testing on a device: `localStorage.setItem('videoCallAudioReplay', 'off')`
-// keeps the replay away, to tell whether it is what helps. Logged all the same.
-export const AUDIO_REPLAY_SWITCH = 'videoCallAudioReplay'
-
-export function audioReplayWanted(nav = globalThis.navigator, storage = globalThis.localStorage) {
-  if (!isWebKit(nav)) return false
-  try {
-    return !storage || storage.getItem(AUDIO_REPLAY_SWITCH) !== 'off'
-  } catch (_e) {
-    // Storage refused (private mode, policies): the default holds.
-    return true
-  }
-}
-
 const counter = (value) => (typeof value === 'number' ? value : null)
 
 export function createAudioPlayoutGuard({
   room,
   Track,
-  replay = audioReplayWanted(),
+  replay = isWebKit(),
   isPaused = () => false,
   logger = console,
 }) {

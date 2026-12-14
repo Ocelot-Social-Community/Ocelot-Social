@@ -1,7 +1,5 @@
 import {
   createAudioPlayoutGuard,
-  audioReplayWanted,
-  AUDIO_REPLAY_SWITCH,
   isWebKit,
   AUDIO_PLAYOUT_SETTLE_MS,
   AUDIO_PLAYOUT_MEASURE_MS,
@@ -176,40 +174,43 @@ describe('audioPlayoutGuard', () => {
     })
   })
 
-  describe('audioReplayWanted', () => {
-    const safari = {
-      userAgent:
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  describe('the replay by default', () => {
+    const userAgent = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent')
+    const setUserAgent = (value) =>
+      Object.defineProperty(window.navigator, 'userAgent', { value, configurable: true })
+
+    afterEach(() => {
+      if (userAgent) Object.defineProperty(window.navigator, 'userAgent', userAgent)
+      else delete window.navigator.userAgent
+    })
+
+    const guardOf = () => {
+      const call = setup()
+      const logger = { info: jest.fn() }
+      const guard = createAudioPlayoutGuard({ room: call.room, Track, logger })
+      return { ...call, guard, logger }
     }
-    const chrome = { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0' }
-    const storage = (value) => ({
-      getItem: jest.fn((key) => (key === AUDIO_REPLAY_SWITCH ? value : null)),
+
+    it('is on in WebKit', async () => {
+      setUserAgent(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+      )
+      const call = guardOf()
+      muteA(call)
+      await settle()
+      expect(logged(call.logger, '(replay on)')).toHaveLength(1)
+      expect(logged(call.logger, 'replayed after the switch: c microphone')).toHaveLength(1)
     })
 
-    it('is on in WebKit', () => {
-      expect(audioReplayWanted(safari, storage(null))).toBe(true)
-      expect(audioReplayWanted(safari, null)).toBe(true)
-    })
-
-    it('is off outside WebKit', () => {
-      expect(audioReplayWanted(chrome, storage(null))).toBe(false)
-    })
-
-    it('is switched off for a test', () => {
-      expect(audioReplayWanted(safari, storage('off'))).toBe(false)
-    })
-
-    it('holds its default when the storage refuses', () => {
-      const refusing = {
-        getItem: () => {
-          throw new Error('SecurityError')
-        },
-      }
-      expect(audioReplayWanted(safari, refusing)).toBe(true)
-    })
-
-    it('reads the page by default', () => {
-      expect(typeof audioReplayWanted()).toBe('boolean')
+    it('is off outside WebKit', async () => {
+      setUserAgent(
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+      )
+      const call = guardOf()
+      muteA(call)
+      await settle()
+      expect(logged(call.logger, '(replay off)')).toHaveLength(1)
+      expect(logged(call.logger, 'replayed')).toHaveLength(0)
     })
   })
 
@@ -305,7 +306,7 @@ describe('audioPlayoutGuard', () => {
     })
   })
 
-  describe('with the replay off (outside WebKit, or switched off)', () => {
+  describe('with the replay off (outside WebKit)', () => {
     it('only looks, it does not replay', async () => {
       const call = setup({ replay: false })
       muteA(call)

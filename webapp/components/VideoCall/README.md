@@ -60,9 +60,14 @@ What to expect:
 
 ### A third person going silent when somebody mutes (#11083)
 
-Reported from the field: listener **B**, on an Apple device, stops hearing speaker **C** as soon as a third participant **A** mutes their own microphone, and hears C again the moment A unmutes. Everyone else keeps hearing C. The suspicion is WebKit's playout of remote audio. `audioPlayoutGuard.js` logs the state of the remote audio after every microphone switch of somebody else, in every browser. In WebKit (Safari, every browser on iOS and iPadOS) it also gives the other remote audio elements their stream anew and plays them again. `audioWatchdog.js` cannot see this case: the receiver stats it reads are taken after decoding, before playout.
+Reported from the field: listener **B**, on an Apple device, stopped hearing speaker **C** as soon as a third participant **A** muted their own microphone, and heard C again the moment A unmuted. Everyone else kept hearing C. Everything points to WebKit's playout of remote audio. `audioWatchdog.js` cannot see this case: the receiver stats it reads are taken after decoding, before playout.
 
-Only B needs to be an Apple device. A and C can be two Chrome instances on another machine, logged in as two different users. C needs sound that runs without anybody talking, and A needs a microphone it can mute:
+`audioPlayoutGuard.js` acts on every microphone switch of somebody else (switches within 300 ms, as from muting everyone, count as one):
+
+- **In WebKit** (Safari, every browser on iOS and iPadOS) it gives the other remote audio elements their stream anew and plays them again. That builds their playout up again, and C stays audible, perhaps with a short gap right after the switch.
+- **In every browser** it logs what it saw, for reading a recurrence from the console. The logging is to be removed with #11412.
+
+To check it by hand, only B needs to be an Apple device. A and C can be two Chrome instances on another machine, logged in as two different users. C needs sound that runs without anybody talking, and A needs a microphone it can mute:
 
 ```sh
 # C: a speech recording as microphone, looped; A: Chrome's fake microphone
@@ -72,21 +77,13 @@ google-chrome --user-data-dir=/tmp/call-a --use-fake-ui-for-media-stream \
   --use-fake-device-for-media-stream
 ```
 
-B listens with headphones, so that the sound of the other machine does not mix in. The console of B is read with Safari's Web Inspector. On iPhone and iPad that needs a Mac with Safari, connected by cable ("Develop" menu). Without one, note only what is heard.
-
-Each round: all three join, B hears C, then **A mutes and unmutes five times, ten seconds apart**. For each mute, note whether B still hears C, and whether C's tile at B still lights up as speaking.
-
-| Round | B                                                                   | Replay                                                                                 | Expectation if the suspicion holds                                |
-| ----- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1     | Safari                                                              | off: `localStorage.setItem('videoCallAudioReplay', 'off')` in B's console, then reload | C goes silent at B while A is muted (the bug)                     |
-| 2     | Safari                                                              | on: `localStorage.removeItem('videoCallAudioReplay')`, reload                          | C stays audible, perhaps with a short gap right after each switch |
-| 3     | Chrome on the same Mac (macOS only; on iOS every browser is WebKit) | not WebKit, nothing replayed                                                           | C stays audible                                                   |
+B listens with headphones, so that the sound of the other machine does not mix in. All three join, B hears C, then **A mutes and unmutes a few times, ten seconds apart**: B keeps hearing C. The console of B is read with Safari's Web Inspector (on iPhone and iPad: a Mac with Safari, connected by cable, "Develop" menu).
 
 In B's console, per switch:
 
-- `[video-call] microphone switched (… off), remote audio here (replay on|off)`: the state of every remote audio element right after the switch (`paused`, `readyState`, `trackMuted` and more).
-- `[video-call] remote audio replayed after the switch: …`: only with the replay on.
+- `[video-call] microphone switched (… off), remote audio here (replay on|off)`: the state of every remote audio element right after the switch (`paused`, `readyState`, `trackMuted` and more). `on` in WebKit, `off` elsewhere.
+- `[video-call] remote audio replayed after the switch: …`: WebKit only.
 - `[video-call] remote audio decoded since the microphone switch`, three seconds later: the sound decoded per track meanwhile. An `energy` above zero for C while B hears nothing places the loss in the playout, after decoding. An `energy` of zero means C's sound does not even arrive.
-- `[video-call] audio of … does not reach us … resubscribing`: the watchdog. If it shows up, the sound got lost on the way from the server, and the suspicion is wrong.
+- `[video-call] audio of … does not reach us … resubscribing`: the watchdog. If it shows up, the sound got lost on the way from the server, a different fault.
 
-If round 1 does not bring about the bug, try what the reports had: Bluetooth headphones at B, more participants, a moderator muting A instead of A muting themselves, a screen share running.
+If B loses C again all the same, note what else was going on: Bluetooth headphones, many participants, a moderator muting A, a screen share running.
