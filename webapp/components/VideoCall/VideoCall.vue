@@ -728,6 +728,7 @@ import {
   videoCallModerationSuccessorQuery,
 } from '~/graphql/VideoCalls'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
+import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import Chat from '~/components/Chat/Chat.vue'
 import CallChatTabs from '~/components/VideoCall/CallChatTabs.vue'
 import CallChatToolbar from '~/components/VideoCall/CallChatToolbar.vue'
@@ -1732,6 +1733,7 @@ export default {
     // How often the camera has been switched, on or off (toggleCamera; see retryDevices).
     this.cameraToggles = 0
     this.callChatsSub = null
+    this.groupRightsSub = null
     this.groupChatRoomId = null
     this.callChatRetryTimer = null
     // How often the conference chat has been asked for; see joinCallChat.
@@ -1775,6 +1777,7 @@ export default {
     this.stopSidebarResize()
     this.cleanup()
     this.watchCallChats(false)
+    this.watchGroupRights(false)
   },
   methods: {
     ...mapMutations({
@@ -2528,6 +2531,34 @@ export default {
         this.callChatsSub = null
       }
     },
+    // The group's rights, as they change while the call runs — an owner editing the roles, the
+    // viewer promoted: asked anew, they open or grey the group's tab (and its unread count) and
+    // the take-over of the moderation, without leaving the call.
+    watchGroupRights(active) {
+      if (this.groupRightsSub) {
+        this.groupRightsSub.unsubscribe()
+        this.groupRightsSub = null
+      }
+      if (!active || !this.groupId) return
+      // Like the counts above: nothing here may touch the call.
+      try {
+        this.groupRightsSub = this.$apollo
+          .subscribe({
+            query: groupPermissionsChangedSubscription(),
+            variables: { groupId: this.groupId },
+            fetchPolicy: 'no-cache',
+          })
+          .subscribe({
+            next: () => {
+              this.loadModerationPermission()
+              this.loadGroupChatUnread()
+            },
+            error: () => {},
+          })
+      } catch (_e) {
+        this.groupRightsSub = null
+      }
+    },
     onCallChatUpdated(room) {
       if (!room) return
       if (this.chatRoomId && room.id === this.chatRoomId) {
@@ -3016,6 +3047,7 @@ export default {
         this.startSenderStats()
         this.joinCallChat(room)
         this.loadModerationPermission()
+        this.watchGroupRights(true)
         this.watchCallChats(true)
         this.loadGroupChatUnread()
         this.refreshKnownDevices()
@@ -4246,6 +4278,7 @@ export default {
       // The conference chat belongs to the call just left (see the chatRoomId watcher).
       this.setChatRoomId(null)
       this.watchCallChats(false)
+      this.watchGroupRights(false)
       this.groupChatRoomId = null
       this.setGroupChatUnread(0)
       this.lastRemoteSpeakerId = null

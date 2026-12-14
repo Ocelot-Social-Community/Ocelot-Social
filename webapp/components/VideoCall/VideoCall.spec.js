@@ -6871,6 +6871,51 @@ describe('VideoCall', () => {
       expect(ctx.callChatsSub).toBeNull()
     })
 
+    describe("the group's rights while the call runs", () => {
+      const context = ($apollo, overrides = {}) => ({
+        groupRightsSub: null,
+        groupId: 'g1',
+        loadModerationPermission: jest.fn(),
+        loadGroupChatUnread: jest.fn(),
+        $apollo,
+        ...overrides,
+      })
+
+      it('asks for them anew whenever they change, and stops when told to', () => {
+        const { handlers, unsubscribe, $apollo } = subscription()
+        const ctx = context($apollo)
+        VideoCall.methods.watchGroupRights.call(ctx, true)
+        expect($apollo.subscribe).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: { groupId: 'g1' } }),
+        )
+
+        handlers.next({ data: { groupPermissionsChanged: { groupId: 'g1' } } })
+        expect(ctx.loadModerationPermission).toHaveBeenCalled()
+        expect(ctx.loadGroupChatUnread).toHaveBeenCalled()
+
+        VideoCall.methods.watchGroupRights.call(ctx, false)
+        expect(unsubscribe).toHaveBeenCalled()
+        expect(ctx.groupRightsSub).toBeNull()
+      })
+
+      it('listens to nothing without a group', () => {
+        const { $apollo } = subscription()
+        const ctx = context($apollo, { groupId: null })
+        VideoCall.methods.watchGroupRights.call(ctx, true)
+        expect($apollo.subscribe).not.toHaveBeenCalled()
+      })
+
+      it('leaves the call alone when listening cannot be set up', () => {
+        const ctx = context({
+          subscribe: () => {
+            throw new Error('no socket')
+          },
+        })
+        expect(() => VideoCall.methods.watchGroupRights.call(ctx, true)).not.toThrow()
+        expect(ctx.groupRightsSub).toBeNull()
+      })
+    })
+
     describe('unread counts of the two chats', () => {
       const context = (overrides = {}) => ({
         chatRoomId: 'room-1',
