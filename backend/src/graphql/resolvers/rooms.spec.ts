@@ -836,6 +836,43 @@ describe('Room', () => {
         rolesOverride = undefined
         authenticatedUser = await chattingUser.toJson()
       })
+
+      it('opens the first room for an applicant whose role was given the read right', async () => {
+        // The shield lets the applicant through (group.chat.read on `pending`); building the
+        // room must not refuse them for being no full member yet.
+        await Factory.build(
+          'group',
+          { id: 'applicant-group', name: 'Applicant Group' },
+          { owner: chattingUser },
+        )
+        const session = database.driver.session()
+        try {
+          await session.writeTransaction((txc) =>
+            txc.run(
+              `MATCH (u:User {id: 'not-chatting-user'}), (g:Group {id: 'applicant-group'})
+               MERGE (u)-[m:MEMBER_OF]->(g) SET m.role = 'pending', m.createdAt = toString(datetime())
+               WITH g
+               MATCH (g)-[:HAS_GROUP_ROLE]->(role:GroupRole {name: 'pending'})
+               SET role.permissions = '["group.read","group.chat.read"]'`,
+            ),
+          )
+        } finally {
+          await session.close()
+        }
+        authenticatedUser = await notChattingUser.toJson()
+
+        const result = await mutate({
+          mutation: CreateGroupRoom,
+          variables: { groupId: 'applicant-group' },
+        })
+
+        expect(result.errors).toBeUndefined()
+        expect(result.data.CreateGroupRoom.users).toEqual(
+          expect.arrayContaining([expect.objectContaining({ id: 'not-chatting-user' })]),
+        )
+
+        authenticatedUser = await chattingUser.toJson()
+      })
     })
 
     describe('query by groupId', () => {

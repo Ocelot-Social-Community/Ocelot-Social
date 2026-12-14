@@ -12,7 +12,6 @@ import CONFIG from '@config/index'
 import { ROOM_UPDATED } from '@constants/subscriptions'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError } from '@graphql/errors'
-import { isActiveMembership } from '@graphql/resolvers/helpers/groupAccessCypher'
 import { syncGroupChatRoom } from '@src/groupRole'
 
 import { attachments, deleteStoredFiles } from './attachments/attachments'
@@ -422,12 +421,12 @@ export default {
       const session = context.driver.session()
       try {
         const room = await session.writeTransaction(async (transaction: RoleSeedTransaction) => {
-          // Step 1: Create/merge the room. Who may is the shield's question (group.chat.read);
-          // the membership match only keeps a stranger from conjuring a room for a group.
+          // Step 1: Create/merge the room. Who may is the shield's question (group.chat.read),
+          // an applicant whose role was given it included; the membership match only keeps a
+          // stranger from conjuring a room for a group.
           await transaction.run(
             `
-              MATCH (:User { id: $currentUserId })-[membership:MEMBER_OF]->(group:Group { id: $groupId })
-              WHERE ${isActiveMembership('membership')}
+              MATCH (:User { id: $currentUserId })-[:MEMBER_OF]->(group:Group { id: $groupId })
               MERGE (room:Room)-[:ROOM_FOR]->(group)
               ON CREATE SET
                 room.createdAt = toString(datetime()),
