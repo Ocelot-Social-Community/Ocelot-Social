@@ -941,6 +941,35 @@ describe('resolvers/searches — typed entry points', () => {
       }
     })
 
+    it('offers a group to an applicant whose role was given its chat', async () => {
+      // As the group page and CreateGroupRoom do: the right, not the role name, decides.
+      authenticatedUser = authorJson
+      await database.write({
+        query: `MATCH (author:User {id: 'quokka-author'})
+                CREATE (g:Group {id: 'qg-applied', name: 'Quokka Applied', slug: 'quokka-applied',
+                                 deleted: false, disabled: false})
+                CREATE (g)-[:HAS_GROUP_ROLE]->(:GroupRole {id: 'qg-applied:pending', name: 'pending',
+                                 permissions: '["group.read","group.chat.read"]'})
+                CREATE (author)-[:MEMBER_OF {role: 'pending'}]->(g)`,
+        variables: {},
+      })
+
+      try {
+        const { data, errors } = await query({
+          query: searchChatTargetsQuery,
+          variables: { query: 'quokka', limit: 10 },
+        })
+
+        expect(errors).toBeUndefined()
+        expect(data.searchChatTargets).toContainEqual({ __typename: 'Group', id: 'qg-applied' })
+      } finally {
+        await database.write({
+          query: `MATCH (g:Group {id: 'qg-applied'}) OPTIONAL MATCH (g)-[:HAS_GROUP_ROLE]->(r) DETACH DELETE g, r`,
+          variables: {},
+        })
+      }
+    })
+
     it('drops group targets while the groups feature is off', async () => {
       // Mirrors searchGroups being gated away entirely; direct-message targets must
       // survive, otherwise switching groups off breaks chat as a whole.
