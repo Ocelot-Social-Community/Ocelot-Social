@@ -42,6 +42,7 @@ import {
   writeGroupRole,
   writeGroupTemplate,
   writeGroupRoleTemplate,
+  withinTransaction,
 } from '@src/groupRole/repository'
 import {
   byPrivacyThenName,
@@ -210,6 +211,23 @@ const announce = (context: Context, groupId: string): void => {
   void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
     groupPermissionsChanged: { groupId },
   })
+}
+
+/**
+ * Run a role edit and all that follows from it in one transaction: the role, the non-member
+ * columns mirrored from it, and the group's chat room (syncGroupChatRoom). Committed one by
+ * one, a failure after the role would leave members in a room their role may no longer read.
+ */
+const atomically = async (
+  context: Context,
+  work: (db: ReturnType<typeof withinTransaction>) => Promise<void>,
+): Promise<void> => {
+  const session = context.driver.session()
+  try {
+    await session.writeTransaction(async (transaction) => work(withinTransaction(transaction)))
+  } finally {
+    await session.close()
+  }
 }
 
 const touched = async (context: Context, groupId: string, now: string): Promise<void> => {
@@ -415,12 +433,8 @@ export default {
           throw new AppError(Errors.GROUP_ROLE_OWNER_NOT_EDITABLE)
         }
         const relabelled = { ...existing, label }
-        await writeGroupRole(
-          context.database,
-          groupId,
-          relabelled,
-          actorId(context),
-          new Date().toISOString(),
+        await atomically(context, async (db) =>
+          writeGroupRole(db, groupId, relabelled, actorId(context), new Date().toISOString()),
         )
         await touched(context, groupId, new Date().toISOString())
         return { ...relabelled, groupId, memberCount: null }
@@ -441,7 +455,9 @@ export default {
       const permissions = storableRightsFor(name, requested)
       const now = new Date().toISOString()
       const updated = { ...existing, label, permissions }
-      await writeGroupRole(context.database, groupId, updated, actorId(context), now)
+      await atomically(context, async (db) =>
+        writeGroupRole(db, groupId, updated, actorId(context), now),
+      )
       await touched(context, groupId, now)
       const [withCount] = await withMemberCounts(context, groupId, [updated])
       return withCount
@@ -475,7 +491,9 @@ export default {
         protected: false,
         permissions,
       }
-      await writeGroupRole(context.database, groupId, created, actorId(context), now)
+      await atomically(context, async (db) =>
+        writeGroupRole(db, groupId, created, actorId(context), now),
+      )
       await touched(context, groupId, now)
       return { ...created, groupId, memberCount: 0 }
     },
@@ -530,7 +548,7 @@ export default {
         await requireCoverage(context, groupId, [...permissionsForGroupRole(target)])
       }
       const now = new Date().toISOString()
-      await deleteGroupRole(context.database, groupId, name, reassignTo, now)
+      await atomically(context, async (db) => deleteGroupRole(db, groupId, name, reassignTo, now))
       await touched(context, groupId, now)
       return name
     },
@@ -590,15 +608,17 @@ export default {
         }
       }
       const now = new Date().toISOString()
-      await replaceGroupRoles(
-        context.database,
-        groupId,
-        template,
-        // Members of a role the template does not have become ordinary members rather than
-        // losing their membership.
-        USUAL_ROLE,
-        actorId(context),
-        now,
+      await atomically(context, async (db) =>
+        replaceGroupRoles(
+          db,
+          groupId,
+          template,
+          // Members of a role the template does not have become ordinary members rather than
+          // losing their membership.
+          USUAL_ROLE,
+          actorId(context),
+          now,
+        ),
       )
       // The group now runs on the template it was given, which is what the admin area counts
       // when it says how many groups an edit would reach.
@@ -790,13 +810,8 @@ export default {
       const now = new Date().toISOString()
       let changed = 0
       for (const groupId of groups?.untouchedIds ?? []) {
-        await replaceGroupRoles(
-          context.database,
-          groupId,
-          template,
-          USUAL_ROLE,
-          actorId(context),
-          now,
+        await atomically(context, async (db) =>
+          replaceGroupRoles(db, groupId, template, USUAL_ROLE, actorId(context), now),
         )
         // The group's rights may well have changed, so its members need to refetch — but its
         // rolesCustomizedAt stays null: the group still runs on the template, it did not

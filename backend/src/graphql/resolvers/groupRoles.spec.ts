@@ -52,6 +52,10 @@ vi.mock('@src/groupRole/repository', () => ({
   writeElevation: vi.fn(),
   clearElevation: vi.fn(),
   syncGroupChatRoom: vi.fn(),
+  // Marks the db context of a running transaction, so a test can tell a write made inside one
+  // from a write made through the request's own context (the repository is mocked, so nothing
+  // runs through it).
+  withinTransaction: vi.fn((transaction: unknown) => ({ inTransaction: true, transaction })),
 }))
 
 // The mocked repository, named once so the tests read as `mocked.writeGroupRole` rather than
@@ -173,6 +177,10 @@ const contextFor = (options: ContextOptions = {}) => {
 }
 
 const { Query, Group, Mutation } = resolvers
+
+// A role edit and the chat room that follows it commit together (atomically in groupRoles.ts):
+// the repository is handed the db context of a running transaction, not the request's own.
+const inTransaction: unknown = expect.objectContaining({ inTransaction: true })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -822,7 +830,7 @@ describe('Mutation.updateGroupRole', () => {
       memberCount: 3,
     })
     expect(mocked.writeGroupRole).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       expect.objectContaining({ name: 'admin', permissions: ['group.invite', 'group.leave'] }),
       'actor',
@@ -1066,7 +1074,7 @@ describe('Mutation.deleteGroupRole', () => {
       ),
     ).toBe('steward')
     expect(mocked.deleteGroupRole).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       'steward',
       'usual',
@@ -1108,7 +1116,7 @@ describe('Mutation.resetGroupRoles', () => {
     await Mutation.resetGroupRoles({}, { groupId: 'g1' }, context)
 
     expect(mocked.replaceGroupRoles).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       template,
       'usual',
@@ -1262,7 +1270,7 @@ describe('Mutation.resetGroupRoles', () => {
     await Mutation.resetGroupRoles({}, { groupId: 'g1' }, context)
 
     expect(mocked.replaceGroupRoles).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       template,
       'usual',
