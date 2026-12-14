@@ -150,6 +150,21 @@ describe('migration: split-group-chat-right', () => {
     expect(await roomParticipants()).toEqual(['boss', 'reader'])
   })
 
+  it('puts members whose role may now read the chat into its room', async () => {
+    // An applicant role an owner gave participate: under the old rule (every role but
+    // `pending`) its holders were kept out all the same; reading is what counts now.
+    await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
+    await groupRole('pending', ['group.read', 'group.chat.participate'])
+    await memberInRoom('reader', 'usual')
+    await run(
+      `MATCH (g:Group {id: 'g1'}) CREATE (:User {id: 'applicant'})-[:MEMBER_OF {role: 'pending'}]->(g)`,
+    )
+
+    await up(noop)
+
+    expect(await roomParticipants()).toEqual(['applicant', 'reader'])
+  })
+
   it('goes back: participate where writing was held, every member but applicants in the room', async () => {
     await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
     await groupRole('admin', ['group.read', 'group.content.read', 'group.leave'])

@@ -1,7 +1,7 @@
 import { getDriver } from '@db/neo4j'
 
 export const description =
-  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right: a member whose role may not read the chat leaves its room. Down maps group.chat.write back to participate, drops both and puts every active member (neither an applicant nor the non-member role) back into the rooms, as before. Idempotent; rolesCustomizedAt is left alone.'
+  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right, as at run time: a member whose role may not read the chat leaves its room, and one whose role may now read it (an applicant role that was given participate) joins it. Down maps group.chat.write back to participate, drops both and puts every active member (neither an applicant nor the non-member role) back into the rooms, as before. Idempotent; rolesCustomizedAt is left alone.'
 
 const PARTICIPATE = 'group.chat.participate'
 const READ = 'group.chat.read'
@@ -17,7 +17,7 @@ const unique = (keys: string[]) => keys.filter((key, index) => keys.indexOf(key)
 // Group roles store their permission keys JSON-stringified on the node, like network roles;
 // Cypher can't rewrite that cleanly, so parse, change and write back in JS — the roles of every
 // group and the templates, and the chat rooms after them, within one transaction.
-async function migrate(transform: Transform, syncRoomsCypher: string) {
+async function migrate(transform: Transform, syncRoomsCypher: string[]) {
   const driver = getDriver()
   const session = driver.session()
   const transaction = session.beginTransaction()
@@ -60,7 +60,9 @@ async function migrate(transform: Transform, syncRoomsCypher: string) {
         permissions: JSON.stringify(next),
       })
     }
-    await transaction.run(syncRoomsCypher)
+    for (const cypher of syncRoomsCypher) {
+      await transaction.run(cypher)
+    }
     await transaction.commit()
   } catch (error) {
     await transaction.rollback()
@@ -89,13 +91,21 @@ export async function up(_next) {
       }
       return without
     },
-    `MATCH (participant:User)-[chatsIn:CHATS_IN]->(:Room)-[:ROOM_FOR]->(g:Group)
-     WHERE NOT EXISTS {
-       MATCH (participant)-[membership:MEMBER_OF]->(g),
+    // What syncGroupChatRoom does at run time, for every group room at once: out who may not
+    // read, in who may.
+    [
+      `MATCH (participant:User)-[chatsIn:CHATS_IN]->(:Room)-[:ROOM_FOR]->(g:Group)
+       WHERE NOT EXISTS {
+         MATCH (participant)-[membership:MEMBER_OF]->(g),
+               (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)
+         WHERE role.name = membership.role AND (${holds(READ)} OR ${holds(WRITE)})
+       }
+       DELETE chatsIn`,
+      `MATCH (room:Room)-[:ROOM_FOR]->(g:Group)<-[membership:MEMBER_OF]-(reader:User),
              (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)
        WHERE role.name = membership.role AND (${holds(READ)} OR ${holds(WRITE)})
-     }
-     DELETE chatsIn`,
+       MERGE (reader)-[:CHATS_IN]->(room)`,
+    ],
   )
 }
 
@@ -105,8 +115,10 @@ export async function down(_next) {
       const without = permissions.filter((key) => key !== READ && key !== WRITE)
       return permissions.includes(WRITE) ? unique([...without, PARTICIPATE]) : without
     },
-    `MATCH (room:Room)-[:ROOM_FOR]->(g:Group)<-[membership:MEMBER_OF]-(member:User)
-     WHERE NOT membership.role IN ['${NONE_ROLE}', '${PENDING_ROLE}']
-     MERGE (member)-[:CHATS_IN]->(room)`,
+    [
+      `MATCH (room:Room)-[:ROOM_FOR]->(g:Group)<-[membership:MEMBER_OF]-(member:User)
+       WHERE NOT membership.role IN ['${NONE_ROLE}', '${PENDING_ROLE}']
+       MERGE (member)-[:CHATS_IN]->(room)`,
+    ],
   )
 }
