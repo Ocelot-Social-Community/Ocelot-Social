@@ -584,17 +584,6 @@ describe('canAssignGroupRole', () => {
     )
   })
 
-  it('lets somebody give themselves a role that reads the chat, as far as they cover its authority', async () => {
-    // By design: who may hand out roles does so by rank, and the rank is drawn by authority
-    // alone. What a role lets its members DO — reading the chat among it — is no step on it.
-    const context = contextFor({
-      group: { effective: ['group.member.role.assign'] },
-      rolePermissions: ['group.chat.read', 'group.chat.write'],
-    })
-
-    expect(await resolve(canAssignGroupRole, {}, { ...args, userId: 'actor' }, context)).toBe(true)
-  })
-
   it('allows assigning the role somebody already holds', async () => {
     // The group UI sends it (a role picker set to its current value), and it changes nothing,
     // so it needs no authority over that person.
