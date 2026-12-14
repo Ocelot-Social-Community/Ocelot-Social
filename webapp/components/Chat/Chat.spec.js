@@ -624,6 +624,84 @@ describe('Chat.vue', () => {
       expect(wrapper.vm.selectedRoomWritable).toBe(true)
     })
 
+    it("stays in a call's conference chat, which the group's chat rights have no say in", () => {
+      wrapper.vm.selectedRoom = wrapper.vm.fixRoomObject({
+        ...groupRoom(['group.chat.read']),
+        isGroupRoom: false,
+        isCallRoom: true,
+        isWritable: true,
+      })
+
+      expect(wrapper.vm.selectedRoomWritable).toBe(true)
+    })
+
+    describe('when the group rights change while the room is open', () => {
+      let rightsChanged
+
+      beforeEach(async () => {
+        mocks.$apollo.subscribe.mockImplementation(({ variables }) => ({
+          subscribe: jest.fn((handlers) => {
+            if (variables?.groupId) rightsChanged = handlers.next
+            return { unsubscribe: jest.fn() }
+          }),
+        }))
+        const room = groupRoom(['group.chat.read'])
+        wrapper.vm.rooms = [room]
+        wrapper.vm.selectedRoom = room
+        await wrapper.vm.$nextTick()
+      })
+
+      it('listens to the rights of the group of the open room', () => {
+        expect(mocks.$apollo.subscribe).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: { groupId: 'g1' } }),
+        )
+      })
+
+      it('offers the input row once writing is granted', async () => {
+        mocks.$apollo.query.mockResolvedValueOnce({
+          data: {
+            Room: [
+              {
+                id: 'r2',
+                isGroupRoom: true,
+                group: { id: 'g1', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+              },
+            ],
+          },
+        })
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+        expect(wrapper.vm.rooms[0].canWrite).toBe(true)
+      })
+
+      it('withholds it once the room is gone with the read right', async () => {
+        wrapper.vm.selectedRoom = { ...wrapper.vm.selectedRoom, canWrite: true }
+        mocks.$apollo.query.mockResolvedValueOnce({ data: { Room: [] } })
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(false)
+      })
+
+      it('keeps what it knew when the room cannot be asked for', async () => {
+        wrapper.vm.selectedRoom = { ...wrapper.vm.selectedRoom, canWrite: true }
+        mocks.$apollo.query.mockRejectedValueOnce(new Error('offline'))
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it('stops listening when the chat is taken down', () => {
+        const sub = wrapper.vm._writeRightsSub
+        wrapper.destroy()
+
+        expect(sub.unsubscribe).toHaveBeenCalled()
+      })
+    })
+
     it('stays in a direct conversation and before any room is open', () => {
       expect(wrapper.vm.selectedRoomWritable).toBe(true)
 

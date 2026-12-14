@@ -158,6 +158,7 @@ import {
   unreadRoomsQuery,
   userProfileQuery,
 } from '~/graphql/Rooms'
+import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import {
   messageQuery,
   createMessageMutation,
@@ -383,6 +384,11 @@ export default {
     selectedRoom() {
       this.scheduleUnreadAbove()
     },
+    // The rights can change while the room is open — an owner editing the roles, a member
+    // promoted: the input row follows them, not what they were when the room was loaded.
+    writeRightsGroupId(groupId) {
+      this.watchWriteRights(groupId)
+    },
     // The host can start or stop bringing its own header while this chat stays the same —
     // beside a video call, once the call's conference chat is confirmed. The styles that
     // take the built-in header out are written once, so they are written anew.
@@ -449,6 +455,7 @@ export default {
     this._scrollContainer?.removeEventListener?.('scroll', this.scheduleUnreadAbove)
     this.removeUnreadAbove()
     this._subscriptions?.forEach((s) => s.unsubscribe())
+    this._writeRightsSub?.unsubscribe()
     if (this._intersectionObserver) this._intersectionObserver.disconnect()
     if (this._roomLoaderObserver) this._roomLoaderObserver.disconnect()
     if (this._mutationObserver) this._mutationObserver.disconnect()
@@ -580,6 +587,12 @@ export default {
         !this.selectedRoom ||
         (this.selectedRoom.isWritable !== false && this.selectedRoom.canWrite !== false)
       )
+    },
+    // The group whose chat rights decide whether the open room may be written in: that of a
+    // group room, not that of a call's conference chat, which the group's rights have no say in.
+    writeRightsGroupId() {
+      const room = this.selectedRoom
+      return (room?.isGroupRoom && !room.isCallRoom && room.groupProfile?.id) || null
     },
     textMessages() {
       return {
@@ -2010,6 +2023,58 @@ export default {
       roomIds.forEach((roomId) => this.keepDraft(roomId))
     },
 
+    mayWriteIn(room, isGroupRoom) {
+      // A group room may be readable without being writable (group.chat.read without
+      // group.chat.write). Not so the conference chat of a call, which carries its group but is
+      // the call's: being in the call is what counts there (and isWritable, once it is over).
+      // Unknown counts as writable: the backend refuses anyway, and a missing field must not
+      // silence a direct conversation.
+      if (!isGroupRoom || room.isCallRoom) return true
+      return room.group?.myGroupPermissions?.includes('group.chat.write') ?? true
+    },
+
+    watchWriteRights(groupId) {
+      this._writeRightsSub?.unsubscribe()
+      this._writeRightsSub = null
+      if (!groupId) return
+      this._writeRightsSub = this.$apollo
+        .subscribe({
+          query: groupPermissionsChangedSubscription(),
+          variables: { groupId },
+          fetchPolicy: 'no-cache',
+        })
+        .subscribe({
+          next: () => this.refreshWriteRight(),
+          error: (err) => {
+            // eslint-disable-next-line no-console
+            console.error('groupPermissionsChanged subscription error:', err)
+          },
+        })
+    },
+
+    async refreshWriteRight() {
+      const roomId = this.selectedRoom?.id
+      if (!roomId) return
+      let canWrite
+      try {
+        const {
+          data: { Room },
+        } = await this.$apollo.query({
+          query: roomQuery(),
+          variables: { id: roomId },
+          fetchPolicy: 'no-cache',
+        })
+        // No room any more: the read right went with the write right.
+        canWrite = Room?.length ? this.mayWriteIn(Room[0], true) : false
+      } catch {
+        return
+      }
+      this.rooms = this.rooms.map((room) => (room.id === roomId ? { ...room, canWrite } : room))
+      if (this.selectedRoom?.id === roomId) {
+        this.selectedRoom = { ...this.selectedRoom, canWrite }
+      }
+    },
+
     fixRoomObject(room) {
       // This fixes the room object which arrives from the backend
       const isGroupRoom = room.isGroupRoom || !!room.group
@@ -2026,12 +2091,7 @@ export default {
             }
           : null,
         userProfile: null,
-        // A group room may be readable without being writable (group.chat.read without
-        // group.chat.write). Unknown counts as writable: the backend refuses anyway, and a missing
-        // field must not silence a direct conversation.
-        canWrite: isGroupRoom
-          ? (room.group?.myGroupPermissions?.includes('group.chat.write') ?? true)
-          : true,
+        canWrite: this.mayWriteIn(room, isGroupRoom),
         index: room.lastMessage ? room.lastMessage.date : room.createdAt,
         avatar: room.avatar?.w320 || room.avatar,
         lastMessage: room.lastMessage ? this.buildLastMessage(room.lastMessage) : { content: '' },
