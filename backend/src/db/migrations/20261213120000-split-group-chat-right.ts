@@ -1,7 +1,7 @@
 import { getDriver } from '@db/neo4j'
 
 export const description =
-  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A role that held participate holds both. A membership role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along. The non-member role gets neither (the chat rights are moot on it), and nothing else changes. The group chat rooms then follow the new right, as at run time: a member whose role may not read the chat leaves its room, and one whose role may now read it (an applicant role that was given participate) joins it. Down maps group.chat.write back to participate, drops both and puts the rooms back to the old rule: every active member (neither an applicant nor the non-member role) in, everybody else out. Idempotent; rolesCustomizedAt is left alone.'
+  'Split group.chat.participate into group.chat.read and group.chat.write (#10355), on every GroupRole and GroupRoleTemplate. A member role that held participate holds both. A member role without it but with group.content.read gets group.chat.read: the right only ever gated writing, and its members read the chat all along; one that may not read the content gets neither (a deliberate tightening). The applicant role loses participate without a successor, as applicants were never in the chat; the non-member role gets neither (the chat rights are moot on it). Nothing else changes. The group chat rooms then follow the new rights, as at run time: who may not read the chat leaves its room, who may joins it. Down maps group.chat.write back to participate, drops both and puts the rooms back to the old rule: every active member (neither an applicant nor the non-member role) in, everybody else out. Idempotent; rolesCustomizedAt is left alone.'
 
 const PARTICIPATE = 'group.chat.participate'
 const READ = 'group.chat.read'
@@ -83,10 +83,16 @@ export async function up(_next) {
       if (roleName === NONE_ROLE) {
         return without.filter((key) => key !== READ && key !== WRITE)
       }
+      // An applicant was never in the chat, participate or not: it opened nothing, as only an
+      // active member got into the room. So it goes without a successor, and applicants stay
+      // out. A chat right given to the role since (by its owner) is left alone.
+      if (roleName === PENDING_ROLE) {
+        return without
+      }
       if (permissions.includes(PARTICIPATE)) {
         return unique([...without, READ, WRITE])
       }
-      if (roleName !== PENDING_ROLE && permissions.includes('group.content.read')) {
+      if (permissions.includes('group.content.read')) {
         return unique([...without, READ])
       }
       return without

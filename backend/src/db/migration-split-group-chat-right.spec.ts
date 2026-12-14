@@ -109,7 +109,7 @@ describe('migration: split-group-chat-right', () => {
     ])
   })
 
-  it('reads an applicant role by what it held, not by its content right', async () => {
+  it('gives the applicant role no chat right, even where it reads the content', async () => {
     await groupRole('pending', ['group.read', 'group.content.read', 'group.leave'])
 
     await up(noop)
@@ -150,11 +150,48 @@ describe('migration: split-group-chat-right', () => {
     expect(await roomParticipants()).toEqual(['boss', 'reader'])
   })
 
-  it('puts members whose role may now read the chat into its room', async () => {
-    // An applicant role an owner gave participate: under the old rule (every role but
-    // `pending`) its holders were kept out all the same; reading is what counts now.
+  it('keeps applicants out of the chat, even where their role held participate', async () => {
+    // participate never let an applicant in: only active members got into the room. So it
+    // goes without a successor.
     await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
     await groupRole('pending', ['group.read', 'group.chat.participate'])
+    await memberInRoom('reader', 'usual')
+    await run(
+      `MATCH (g:Group {id: 'g1'}) CREATE (:User {id: 'applicant'})-[:MEMBER_OF {role: 'pending'}]->(g)`,
+    )
+
+    await up(noop)
+
+    expect(await permissionsOf('GroupRole', 'g1:pending')).toEqual(['group.read'])
+    expect(await roomParticipants()).toEqual(['reader'])
+  })
+
+  it('leaves a chat right given to the applicant role since alone when run again', async () => {
+    await groupRole('pending', ['group.read', 'group.chat.read'])
+
+    await up(noop)
+
+    expect(await permissionsOf('GroupRole', 'g1:pending')).toEqual([
+      'group.read',
+      'group.chat.read',
+    ])
+  })
+
+  it('lets in whose role may read the chat but was not in its room', async () => {
+    await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
+    await memberInRoom('reader', 'usual')
+    await run(
+      `MATCH (g:Group {id: 'g1'}) CREATE (:User {id: 'latecomer'})-[:MEMBER_OF {role: 'usual'}]->(g)`,
+    )
+
+    await up(noop)
+
+    expect(await roomParticipants()).toEqual(['latecomer', 'reader'])
+  })
+
+  it('goes back: an applicant let in by a chat right given since leaves the room again', async () => {
+    await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
+    await groupRole('pending', ['group.read', 'group.chat.read'])
     await memberInRoom('reader', 'usual')
     await run(
       `MATCH (g:Group {id: 'g1'}) CREATE (:User {id: 'applicant'})-[:MEMBER_OF {role: 'pending'}]->(g)`,
@@ -163,17 +200,7 @@ describe('migration: split-group-chat-right', () => {
     await up(noop)
 
     expect(await roomParticipants()).toEqual(['applicant', 'reader'])
-  })
 
-  it('goes back: an applicant let in for a role that held participate leaves the room again', async () => {
-    await groupRole('usual', ['group.read', 'group.content.read', 'group.chat.participate'])
-    await groupRole('pending', ['group.read', 'group.chat.participate'])
-    await memberInRoom('reader', 'usual')
-    await run(
-      `MATCH (g:Group {id: 'g1'}) CREATE (:User {id: 'applicant'})-[:MEMBER_OF {role: 'pending'}]->(g)`,
-    )
-
-    await up(noop)
     await down(noop)
 
     expect(await roomParticipants()).toEqual(['reader'])
