@@ -65,7 +65,7 @@ Feature: Group Chat
     And I navigate to page "/chat"
     When I open the group chat for "test-group"
     Then I see the message "Read me" in the chat
-    And I see no message input in the chat
+    And I see the message input shut in the chat
 
   Scenario: A member the group withholds its chat from is not offered it
     Given "bob" is a member of group "test-group"
