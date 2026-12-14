@@ -77,6 +77,7 @@ const setup = (opts = {}) => {
     Track,
     replay: opts.replay !== undefined ? opts.replay : true,
     isPaused: opts.isPaused,
+    onPlaybackBlocked: opts.onPlaybackBlocked,
     logger,
   })
   return { a, c, aMic, cMic, room, logger, guard }
@@ -249,13 +250,66 @@ describe('audioPlayoutGuard', () => {
       expect(cEl.play).not.toHaveBeenCalled()
     })
 
-    it('ignores a rejected play()', async () => {
-      const call = setup()
-      call.cMic.track.attachedElements[0].play.mockReturnValue(Promise.reject(new Error('no')))
+    const refusal = (name) => Object.assign(new Error(name), { name })
+
+    it('reports a play() the browser refuses, so the call offers to unblock it', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      call.cMic.track.attachedElements[0].play.mockReturnValue(
+        Promise.reject(refusal('NotAllowedError')),
+      )
       muteA(call)
       await settle()
       await flush()
-      expect(call.cMic.track.attachedElements[0].play).toHaveBeenCalled()
+      expect(onPlaybackBlocked).toHaveBeenCalledTimes(1)
+      expect(
+        logged(call.logger, 'not played after the switch, blocked: c microphone'),
+      ).toHaveLength(1)
+    })
+
+    it('takes any other rejection of play() for no block', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      const cEl = call.cMic.track.attachedElements[0]
+      cEl.play.mockReturnValueOnce(Promise.reject(refusal('AbortError')))
+      muteA(call)
+      await settle()
+      await flush()
+      cEl.play.mockReturnValueOnce(Promise.reject(undefined))
+      call.aMic.isMuted = false
+      call.guard.onMuteChanged(call.aMic, call.a, false)
+      await settle()
+      await flush()
+      expect(cEl.play).toHaveBeenCalledTimes(2)
+      expect(onPlaybackBlocked).not.toHaveBeenCalled()
+    })
+
+    it('reports no refusal that comes in after the guard stopped', async () => {
+      const onPlaybackBlocked = jest.fn()
+      const call = setup({ onPlaybackBlocked })
+      let refuse
+      call.cMic.track.attachedElements[0].play.mockReturnValue(
+        new Promise((_resolve, reject) => {
+          refuse = reject
+        }),
+      )
+      muteA(call)
+      await settle()
+      call.guard.stop()
+      refuse(refusal('NotAllowedError'))
+      await flush()
+      expect(onPlaybackBlocked).not.toHaveBeenCalled()
+    })
+
+    it('does without a report of a refused play()', async () => {
+      const call = setup()
+      call.cMic.track.attachedElements[0].play.mockReturnValue(
+        Promise.reject(refusal('NotAllowedError')),
+      )
+      muteA(call)
+      await settle()
+      await flush()
+      expect(logged(call.logger, 'blocked')).toHaveLength(1)
     })
 
     it('leaves elements without a stream and tracks not subscribed alone', async () => {

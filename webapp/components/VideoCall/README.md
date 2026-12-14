@@ -83,7 +83,8 @@ In B's console, per switch:
 
 - `[video-call] microphone switched (… off), remote audio here (replay on|off)`: the state of every remote audio element right after the switch (`paused`, `readyState`, `trackMuted` and more). `on` in WebKit, `off` elsewhere.
 - `[video-call] remote audio replayed after the switch: …`: WebKit only.
-- `[video-call] remote audio decoded since the microphone switch`, three seconds later: the sound decoded per track meanwhile. An `energy` above zero for C while B hears nothing places the loss in the playout, after decoding. An `energy` of zero means C's sound does not even arrive.
-- `[video-call] audio of … does not reach us … resubscribing`: the watchdog. If it shows up, the sound got lost on the way from the server, a different fault.
+- `[video-call] remote audio decoded since the microphone switch`, three seconds later: the sound decoded per track meanwhile. An `energy` above zero for C while B hears nothing places the loss in the playout, after decoding. An `energy` of zero only says that no decoded sound was measured for C: either nothing arrives, or what arrives decodes to silence; the watchdog's cause (below) and `bytesReceived` tell which.
+- `[video-call] remote audio not played after the switch, blocked: …`: WebKit refused to play a replayed element (autoplay policy). The call shows its "enable audio" notice; a click on it plays every element again.
+- `[video-call] audio of … does not reach us (no-packets|no-sound), resubscribing`: the watchdog. `no-packets`: the server stopped forwarding C's sound. `no-sound`: bytes arrive, but decode to silence. Either way the loss lies before the playout, a different fault.
 
 If B loses C again all the same, note what else was going on: Bluetooth headphones, many participants, a moderator muting A, a screen share running.

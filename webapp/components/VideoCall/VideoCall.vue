@@ -3195,6 +3195,11 @@ export default {
           room,
           Track,
           isPaused: () => this.reconnecting,
+          // Its replay refused by the autoplay policy: the notice offers the gesture
+          // (enableAudio, startAudio) that plays every element again.
+          onPlaybackBlocked: () => {
+            if (this.room === room) this.audioBlocked = true
+          },
         })
         this.startSenderStats()
         this.joinCallChat(room)

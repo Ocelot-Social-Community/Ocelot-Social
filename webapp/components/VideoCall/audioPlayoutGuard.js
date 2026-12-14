@@ -42,6 +42,9 @@ export function createAudioPlayoutGuard({
   Track,
   replay = isWebKit(),
   isPaused = () => false,
+  // The browser refused to play a replayed element: the call is to offer the gesture that
+  // unblocks it, as for any other blocked playback.
+  onPlaybackBlocked = () => {},
   logger = console,
 }) {
   const audioSources = [Track.Source.Microphone, Track.Source.ScreenShareAudio]
@@ -90,6 +93,17 @@ export function createAudioPlayoutGuard({
     }
   }
 
+  // play() after a replay runs from a timer, outside any gesture: WebKit may refuse it
+  // (NotAllowedError), and LiveKit does not learn of that, so canPlaybackAudio stays true.
+  // Anything else (AbortError: the element got its stream anew once more) is no block.
+  const playRefused = (participant, pub) => (error) => {
+    if (stopped || !error || error.name !== 'NotAllowedError') return
+    logger.info(
+      `[video-call] remote audio not played after the switch, blocked: ${participant.identity} ${pub.source}`,
+    )
+    onPlaybackBlocked()
+  }
+
   // Each element gets its stream anew: in WebKit that builds the playout of the
   // element up again. A muted track has nothing to play.
   const replayAudio = (audio) => {
@@ -101,7 +115,7 @@ export function createAudioPlayoutGuard({
         if (!stream) continue
         el.srcObject = null
         el.srcObject = stream
-        if (room.canPlaybackAudio) el.play().catch(() => {})
+        if (room.canPlaybackAudio) el.play().catch(playRefused(participant, pub))
         replayed.push(`${participant.identity} ${pub.source}`)
       }
     }

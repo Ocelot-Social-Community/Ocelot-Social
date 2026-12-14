@@ -2350,6 +2350,27 @@ describe('VideoCall', () => {
         expect(guard.onMuteChanged).toHaveBeenCalledWith(mic, bob, false)
       })
 
+      it('offers to unblock the sound when the browser refuses its replay', async () => {
+        const { wrapper, room } = await connected()
+        const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
+        expect(wrapper.vm.audioBlocked).toBe(false)
+        onPlaybackBlocked()
+        expect(wrapper.vm.audioBlocked).toBe(true)
+        // The gesture plays every element again, and the notice goes.
+        room.startAudio = jest.fn(() => Promise.resolve())
+        await wrapper.vm.enableAudio()
+        expect(room.startAudio).toHaveBeenCalled()
+        expect(wrapper.vm.audioBlocked).toBe(false)
+      })
+
+      it('offers nothing for a refusal from a call that is over', async () => {
+        const { wrapper } = await connected()
+        const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
+        await wrapper.vm.cleanup()
+        onPlaybackBlocked()
+        expect(wrapper.vm.audioBlocked).toBe(false)
+      })
+
       it('is not looked at while reconnecting', async () => {
         const { wrapper, room } = await connected()
         const { isPaused } = wrapper.vm.audioPlayoutGuard.opts
