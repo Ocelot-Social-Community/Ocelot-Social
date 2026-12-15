@@ -98,8 +98,8 @@ export default {
       disabled: true,
       data: null,
       error: null,
-    },
-    
+    }
+
   },
   computed: {
     submitMessage() {
