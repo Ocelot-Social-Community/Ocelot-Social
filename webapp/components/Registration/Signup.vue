@@ -98,14 +98,8 @@ export default {
       disabled: true,
       data: null,
       error: null,
-    }
-
-mounted() {
-  this.$nextTick(() => {
-    this.$refs.email.$el.querySelector('input').focus()
-  })
-},
-
+    },
+    
   },
   computed: {
     submitMessage() {
