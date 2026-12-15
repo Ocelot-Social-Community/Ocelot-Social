@@ -1,6 +1,6 @@
 import Filters from '~/plugins/vue-filters'
 
-const { removeLinks } = Filters({ app: {} }).$filters
+const { removeLinks, truncateStr } = Filters({ app: {} }).$filters
 
 describe('removeLinks', () => {
   it('returns an empty string for missing content', () => {
@@ -44,6 +44,36 @@ describe('removeLinks', () => {
 
   it('discards content that is only linebreaks', () => {
     expect(removeLinks('<br><br>')).toBe('')
+  })
+})
+
+describe('truncateStr', () => {
+  it('returns an empty string for a missing value', () => {
+    expect(truncateStr(undefined, 5)).toBe('')
+    expect(truncateStr('', 5)).toBe('')
+  })
+
+  it('returns the value unchanged without a positive length or when it fits', () => {
+    expect(truncateStr('Tom & Jerry')).toBe('Tom & Jerry')
+    expect(truncateStr('Tom & Jerry', 11)).toBe('Tom & Jerry')
+  })
+
+  it('cuts the plain text, markup and entities included, and adds an ellipsis', () => {
+    expect(truncateStr('<i class="x">Tom</i> &amp; Jerry', 13)).toBe('<i class="x">…')
+    expect(truncateStr('Tom &amp; Jerry', 6)).toBe('Tom &a…')
+  })
+
+  it('never splits an emoji at the boundary', () => {
+    // '😀' is two UTF-16 code units; a code-unit cut at 3 would keep a lone high surrogate
+    expect(truncateStr('ab😀cd', 3)).toBe('ab😀…')
+    expect(truncateStr('ab😀cd', 2)).toBe('ab…')
+  })
+
+  it('keeps composed emoji whole', () => {
+    // family (ZWJ sequence), flag (regional indicators), thumbs up with skin tone
+    expect(truncateStr('a👨‍👩‍👧b', 2)).toBe('a👨‍👩‍👧…')
+    expect(truncateStr('a🇩🇪b', 2)).toBe('a🇩🇪…')
+    expect(truncateStr('a👍🏽b', 2)).toBe('a👍🏽…')
   })
 })
 

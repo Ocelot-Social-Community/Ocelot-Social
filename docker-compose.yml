@@ -82,7 +82,6 @@ services:
       # set the name of the database to be used
       # - NEO4J_dbms_default__database=graph.db
       # - NEO4J_dbms_default__database=neo4j
-      # TODO: Remove the playground from production
     # bring the database in offline mode to export or load dumps
     # command: ["tail", "-f", "/dev/null"]
 

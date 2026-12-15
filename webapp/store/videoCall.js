@@ -20,6 +20,10 @@ export const state = () => {
     // Which of the call's two chats was looked at last: 'call' or 'group'. Kept across
     // closing the chat and across calls, so the chat button opens where one left off.
     lastChatTab: 'call',
+    // Whether the viewer may read the chat of the call's group (group.chat.read): without it the
+    // group's tab is offered greyed, with the reason, and never opened. Unknown counts as yes —
+    // the chat refuses anyway — until the call has asked the group (VideoCall).
+    groupChatReadable: true,
     // Whether the call's sidebar shows its participants rather than one of its chats. The
     // third tab beside the two chats; the chat store knows nothing of it.
     participantsOpen: false,
@@ -34,7 +38,8 @@ export const state = () => {
     // them. 'overlay': the call fills the window and they lie on it, see-through; 'hidden':
     // they have moved out of the way along with the call's own bars (nobody touched it).
     // 'manual': solid around the maximized call on a desktop; 'collapsed': moved out of the
-    // way there, by the user's button.
+    // way there, by the user's button. 'docked': as 'normal', with the minimized call as a bar
+    // below the header on a phone, which the page makes room for.
     pageBars: 'normal',
   }
 }
@@ -67,6 +72,7 @@ export const mutations = {
     state.chatRoomId = null
     state.conferenceUnread = 0
     state.groupChatUnread = 0
+    state.groupChatReadable = true
     state.participantsOpen = false
     state.participantsView = null
   },
@@ -90,6 +96,7 @@ export const mutations = {
     state.chatRoomId = null
     state.conferenceUnread = 0
     state.groupChatUnread = 0
+    state.groupChatReadable = true
     state.participantsOpen = false
     state.participantsView = null
   },
@@ -114,6 +121,9 @@ export const mutations = {
   SET_GROUP_CHAT_UNREAD(state, count) {
     state.groupChatUnread = Number(count) || 0
   },
+  SET_GROUP_CHAT_READABLE(state, readable) {
+    state.groupChatReadable = !!readable
+  },
   SET_PARTICIPANTS_VIEW(state, view) {
     state.participantsView = view || null
   },
@@ -124,7 +134,7 @@ export const mutations = {
     state.lastChatTab = tab === 'group' ? 'group' : 'call'
   },
   SET_PAGE_BARS(state, pageBars) {
-    state.pageBars = ['overlay', 'hidden', 'manual', 'collapsed'].includes(pageBars)
+    state.pageBars = ['overlay', 'hidden', 'manual', 'collapsed', 'docked'].includes(pageBars)
       ? pageBars
       : 'normal'
   },
@@ -166,6 +176,9 @@ export const getters = {
   },
   lastChatTab(state) {
     return state.lastChatTab
+  },
+  groupChatReadable(state) {
+    return state.groupChatReadable
   },
   participantsOpen(state) {
     return state.participantsOpen

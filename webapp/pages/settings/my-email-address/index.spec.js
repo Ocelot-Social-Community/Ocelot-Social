@@ -102,6 +102,30 @@ describe('EmailSettingsIndexPage', () => {
           })
         })
 
+        describe('backend returns an email address with markup', () => {
+          const email = '<i class="injected">tom</i>&jerry@example.org'
+
+          beforeEach(async () => {
+            // Mirrors the real translation, which carries markup around the interpolated email
+            mocks.$t = jest.fn((key, params) =>
+              key === 'settings.email.submitted'
+                ? `An e-mail has been sent to <b>${params.email}</b>.`
+                : key,
+            )
+            mocks.$apollo.mutate = jest
+              .fn()
+              .mockResolvedValue({ data: { AddEmailAddress: { email } } })
+            wrapper = Wrapper()
+            wrapper.find('#email').setValue('yet-another-email@example.org')
+            await wrapper.find('form').trigger('submit')
+          })
+
+          it('renders it as text in bold, never as HTML', () => {
+            expect(wrapper.find('.injected').exists()).toBe(false)
+            expect(wrapper.find('p b').text()).toBe(email)
+          })
+        })
+
         describe('if backend responds with unique constraint violation', () => {
           beforeEach(() => {
             mocks.$apollo.mutate = jest.fn().mockRejectedValue({

@@ -36,6 +36,7 @@
 
 <script>
 import { mapGetters } from 'vuex'
+import { escape } from 'lodash'
 import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { AddEmailAddressMutation } from '~/graphql/EmailAddress.js'
@@ -73,7 +74,7 @@ export default {
   computed: {
     submitMessage() {
       const { email } = this.data.AddEmailAddress
-      return this.$t('settings.email.submitted', { email })
+      return this.$t('settings.email.submitted', { email: escape(email) })
     },
     ...mapGetters({
       currentUser: 'auth/user',

@@ -193,22 +193,14 @@ beforeEach(() => {
   })
 })
 
-// TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
 afterEach(async () => {
   fetchSpy.mockRestore()
   await cleanDatabase()
 })
 
 describe('Location Service', () => {
-  // Authentication
-  // TODO: unify, externalize, simplify, wtf?
-  beforeEach(async () => {
-    const user = await Factory.build('user', {
-      id: 'location-user',
-    })
-    authenticatedUser = await user.toJson()
-  })
-
+  // queryLocations is allowed without a login (registration picks a location before there
+  // is a user), so these cases run as a guest - as the shared beforeEach leaves them.
   it('passes proximity to the Mapbox URL when provided', async () => {
     variables = { place: 'Berlin', lang: 'en', proximity: '10.0,53.55' }
     await query({ query: queryLocations, variables })

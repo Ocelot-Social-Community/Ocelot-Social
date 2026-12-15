@@ -66,6 +66,9 @@ assertWipeAllowed(CONFIG, 'db:seed')
 // those addresses — and it needed a reachable mail server just to finish, as a notification mail
 // that cannot be delivered rejects outside of any request and ends the process.
 CONFIG.SEND_MAIL = false
+// Nor renders it: the seed's chats and groups trigger about 9,000 notification mails, and rendering
+// them, even unsent, took half of the seed's time (#8389).
+CONFIG.RENDER_MAIL = false
 
 const languages = ['de', 'en', 'es', 'fr', 'it', 'pt', 'pl']
 

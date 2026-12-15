@@ -590,6 +590,10 @@
     "messagesEmpty": "No messages",
     "newMessages": "New Messages",
     "notSent": "The message was not sent. Use the exclamation mark beside it to send it again.",
+    "readOnly": {
+      "callOver": "The video call has ended – this chat can no longer be written in.",
+      "noWriteRight": "You don't have permission to write in this chat."
+    },
     "roomEmpty": "No room selected",
     "roomsEmpty": "No rooms",
     "search": "Filter chat rooms",
@@ -813,7 +817,8 @@
     "postInPersonalProfile": "Personal profile",
     "success": "Saved!",
     "teaserImage": {
-      "cropImage": "Crop image",
+      "actions": "Image",
+      "cropImage": "Crop",
       "cropperConfirm": "Confirm",
       "errors": {
         "aspect-ratio-too-small": "This image is too high.",
@@ -1120,6 +1125,7 @@
       "labelField": "Display name",
       "mandatory": "Always granted: a membership one cannot end is not a setting.",
       "members": "{count} members",
+      "mootChat": "The group chat is for members only: a non-member has no way into it.",
       "mootJoin": "Somebody who already has a membership does not join again.",
       "mootLeave": "A non-member has no membership to leave.",
       "noRight": "You cannot grant a right you do not hold yourself.",
@@ -1127,7 +1133,8 @@
       "pendingBlocked": "Nobody holds this role at the moment: nobody can ask to join.",
       "pendingUnreachable": "Nobody can ask to join at the moment, so nobody holds this role. The admission setting decides that.",
       "perm": {
-        "group_chat_participate": "Read and write in the group chat.",
+        "group_chat_read": "Read the group chat.",
+        "group_chat_write": "Write in the group chat; includes reading it.",
         "group_comment_create": "Comment on posts in the group.",
         "group_content_read": "Read the group's posts and comments.",
         "group_invite": "Create invite links for people who already have an account.",
@@ -1161,6 +1168,7 @@
       "simple": {
         "applicants-read": "Waiting applicants may read the posts",
         "members-chat": "Members may write in the group chat",
+        "members-chat-read": "Members may read the group chat",
         "members-comment": "Members may comment",
         "members-invite": "Members may invite others",
         "members-post": "Members may write posts",
@@ -1975,6 +1983,7 @@
       "callTitle": "Call chat",
       "group": "Group",
       "groupHint": "Visible to all members of the group (with notifications)",
+      "groupNoRight": "You don't have permission to read this group's chat.",
       "groupTitle": "Group chat",
       "label": "Choose chat",
       "participants": "Participants",
@@ -2040,6 +2049,12 @@
     },
     "dialogLabel": "Group video call",
     "dismissNotice": "Dismiss",
+    "dock": {
+      "back": "Back",
+      "notices": "The video call needs your attention",
+      "restore": "Back to the video call in {name}",
+      "restoreNotices": "Back to the video call in {name}, it needs your attention"
+    },
     "enableAudio": "Enable sound",
     "enterFullscreen": "Fullscreen",
     "errorBackToPrejoin": "Change settings",
@@ -2145,6 +2160,12 @@
       "muteForMe": "Mute for me",
       "muteMicrophone": "Mute microphone",
       "muteName": "Mute {name}",
+      "muteSkip": {
+        "floor": "Whoever has the floor is not muted",
+        "micOff": "Microphone already off",
+        "moderator": "Moderators are not muted",
+        "self": "You are not muted by this"
+      },
       "muteWhom": "Whom to mute?",
       "open": "Show the participants",
       "openProfile": "Open profile",

@@ -588,6 +588,324 @@ describe('Chat.vue', () => {
     })
   })
 
+  describe('the input row', () => {
+    const groupRoom = (myGroupPermissions) =>
+      wrapper.vm.fixRoomObject({
+        id: 'r2',
+        roomId: 'r2',
+        roomName: 'Group',
+        isGroupRoom: true,
+        createdAt: '2026-01-01',
+        lastMessage: null,
+        group: { id: 'g1', slug: 'g', name: 'G', avatar: null, myGroupPermissions },
+        users: [{ id: 'current-user', name: 'Me', avatar: null }],
+      })
+
+    beforeEach(() => {
+      wrapper = Wrapper()
+    })
+
+    it('is offered in a group room the viewer may write in', () => {
+      wrapper.vm.selectedRoom = groupRoom(['group.chat.read', 'group.chat.write'])
+
+      expect(wrapper.vm.selectedRoomWritable).toBe(true)
+    })
+
+    it('is withheld where the viewer may only read', () => {
+      // group.chat.read without group.chat.write: the conversation, without a way into it.
+      wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+
+      expect(wrapper.vm.selectedRoomWritable).toBe(false)
+    })
+
+    it('stays where the rights are not known, since the backend refuses anyway', () => {
+      wrapper.vm.selectedRoom = groupRoom(undefined)
+
+      expect(wrapper.vm.selectedRoomWritable).toBe(true)
+    })
+
+    describe('where it may not be written in', () => {
+      let root
+
+      beforeEach(() => {
+        root = document.createElement('div').attachShadow({ mode: 'open' })
+        root.innerHTML = '<div class="vac-box-footer"><textarea id="roomTextarea"></textarea></div>'
+        Object.defineProperty(wrapper.vm.$el, 'shadowRoot', { configurable: true, get: () => root })
+      })
+
+      const field = () => root.querySelector('#roomTextarea')
+      const style = () => root.querySelector('style[data-chat-read-only]')
+      const notice = () => root.querySelector('.chat-read-only')
+
+      it('is shown greyed and shut, saying the right is missing', async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.vm.readOnlyReason).toBe('chat.readOnly.noWriteRight')
+        expect(field().disabled).toBe(true)
+        expect(field().getAttribute('aria-disabled')).toBe('true')
+        expect(style()).not.toBeNull()
+        // One line, like the field it stands in for; in full as a tooltip.
+        expect(notice().textContent).toBe('chat.readOnly.noWriteRight')
+        expect(notice().parentElement).toBe(root.querySelector('.vac-box-footer'))
+        expect(createTooltip).toHaveBeenCalledWith(notice(), {
+          content: 'chat.readOnly.noWriteRight',
+          placement: 'top',
+        })
+      })
+
+      it('says so when the call of a conference chat is over', () => {
+        wrapper.vm.selectedRoom = { ...mockRoom(), isCallRoom: true, isWritable: false }
+
+        expect(wrapper.vm.readOnlyReason).toBe('chat.readOnly.callOver')
+        expect(wrapper.vm.selectedRoomWritable).toBe(false)
+      })
+
+      it('opens again once writing is allowed', async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read', 'group.chat.write'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+
+        expect(field().disabled).toBe(false)
+        expect(field().hasAttribute('aria-disabled')).toBe(false)
+        expect(style()).toBeNull()
+        expect(notice()).toBeNull()
+      })
+
+      it("releases the notice's tooltip when the notice goes, and when the chat does", async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        const first = notice()
+        first._tooltip = {}
+        destroyTooltip.mockClear()
+
+        // The library draws its footer anew: the notice is put into the new one.
+        root
+          .querySelector('.vac-box-footer')
+          .replaceWith(
+            Object.assign(document.createElement('div'), { className: 'vac-box-footer' }),
+          )
+        wrapper.vm.applyReadOnly()
+
+        expect(destroyTooltip).toHaveBeenCalledWith(first)
+
+        notice()._tooltip = {}
+        destroyTooltip.mockClear()
+        const last = notice()
+        wrapper.destroy()
+
+        expect(destroyTooltip).toHaveBeenCalledWith(last)
+      })
+
+      it('sends nothing from there', async () => {
+        wrapper.vm.selectedRoom = groupRoom(['group.chat.read'])
+
+        await wrapper.vm.sendMessage({ roomId: 'r2', content: 'hello', files: [] })
+
+        expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+      })
+    })
+
+    it("stays in a call's conference chat, which the group's chat rights have no say in", () => {
+      wrapper.vm.selectedRoom = wrapper.vm.fixRoomObject({
+        ...groupRoom(['group.chat.read']),
+        isGroupRoom: false,
+        isCallRoom: true,
+        isWritable: true,
+      })
+
+      expect(wrapper.vm.selectedRoomWritable).toBe(true)
+    })
+
+    describe('when the group rights change while the room is open', () => {
+      let rightsChanged
+
+      beforeEach(async () => {
+        mocks.$apollo.subscribe.mockImplementation(({ variables }) => ({
+          subscribe: jest.fn((handlers) => {
+            if (variables?.groupId) rightsChanged = handlers.next
+            return { unsubscribe: jest.fn() }
+          }),
+        }))
+        const room = groupRoom(['group.chat.read'])
+        wrapper.vm.rooms = [room]
+        wrapper.vm.selectedRoom = room
+        await wrapper.vm.$nextTick()
+      })
+
+      it('listens to the rights of the group of the open room', () => {
+        expect(mocks.$apollo.subscribe).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: { groupId: 'g1' } }),
+        )
+      })
+
+      it('asks anew for the right of a room opened again, granted meanwhile', async () => {
+        const readOnly = groupRoom(['group.chat.read'])
+        wrapper.vm.selectedRoom = mockRoom()
+        await wrapper.vm.$nextTick()
+        mocks.$apollo.query.mockResolvedValueOnce({
+          data: {
+            Room: [
+              {
+                id: 'r2',
+                isGroupRoom: true,
+                group: { id: 'g1', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+              },
+            ],
+          },
+        })
+
+        wrapper.vm.selectedRoom = readOnly
+        await wrapper.vm.$nextTick()
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it('reads the right one after the other, so the newest answer is the one kept', async () => {
+        await new Promise((resolve) => setTimeout(resolve))
+        mocks.$apollo.query.mockClear()
+        let answerFirst
+        const room = (permissions) => ({
+          data: {
+            Room: [
+              { id: 'r2', isGroupRoom: true, group: { id: 'g1', myGroupPermissions: permissions } },
+            ],
+          },
+        })
+        mocks.$apollo.query
+          .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+          .mockResolvedValueOnce(room(['group.chat.read', 'group.chat.write']))
+
+        const first = rightsChanged()
+        const second = rightsChanged()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(mocks.$apollo.query).toHaveBeenCalledTimes(1)
+
+        answerFirst(room(['group.chat.read']))
+        await Promise.all([first, second])
+
+        expect(mocks.$apollo.query).toHaveBeenCalledTimes(2)
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it("does not hold one room's read back behind another's", async () => {
+        await new Promise((resolve) => setTimeout(resolve))
+        mocks.$apollo.query.mockClear()
+        mocks.$apollo.query
+          .mockImplementationOnce(() => new Promise(() => {}))
+          .mockResolvedValueOnce({
+            data: {
+              Room: [
+                {
+                  id: 'r3',
+                  isGroupRoom: true,
+                  group: { id: 'g2', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+                },
+              ],
+            },
+          })
+        // Room r2's read never answers.
+        rightsChanged()
+        await Promise.resolve()
+
+        const other = groupRoom(['group.chat.read'])
+        wrapper.vm.selectedRoom = {
+          ...other,
+          id: 'r3',
+          roomId: 'r3',
+          groupProfile: { ...other.groupProfile, id: 'g2' },
+        }
+        await wrapper.vm.$nextTick()
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(mocks.$apollo.query).toHaveBeenLastCalledWith(
+          expect.objectContaining({ variables: { id: 'r3' } }),
+        )
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it('keeps the open room the same object, changing only its right', async () => {
+        await new Promise((resolve) => setTimeout(resolve))
+        const open = wrapper.vm.selectedRoom
+        mocks.$apollo.query.mockResolvedValueOnce({
+          data: {
+            Room: [
+              {
+                id: 'r2',
+                isGroupRoom: true,
+                group: { id: 'g1', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+              },
+            ],
+          },
+        })
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoom).toBe(open)
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it('offers the input row once writing is granted', async () => {
+        mocks.$apollo.query.mockResolvedValueOnce({
+          data: {
+            Room: [
+              {
+                id: 'r2',
+                isGroupRoom: true,
+                group: { id: 'g1', myGroupPermissions: ['group.chat.read', 'group.chat.write'] },
+              },
+            ],
+          },
+        })
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+        expect(wrapper.vm.rooms[0].canWrite).toBe(true)
+      })
+
+      it('withholds it once the room is gone with the read right', async () => {
+        wrapper.vm.selectedRoom = { ...wrapper.vm.selectedRoom, canWrite: true }
+        mocks.$apollo.query.mockResolvedValueOnce({ data: { Room: [] } })
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(false)
+      })
+
+      it('keeps what it knew when the room cannot be asked for', async () => {
+        wrapper.vm.selectedRoom = { ...wrapper.vm.selectedRoom, canWrite: true }
+        mocks.$apollo.query.mockRejectedValueOnce(new Error('offline'))
+
+        await rightsChanged()
+
+        expect(wrapper.vm.selectedRoomWritable).toBe(true)
+      })
+
+      it('stops listening when the chat is taken down', () => {
+        const sub = wrapper.vm._writeRightsSub
+        wrapper.destroy()
+
+        expect(sub.unsubscribe).toHaveBeenCalled()
+      })
+    })
+
+    it('stays in a direct conversation and before any room is open', () => {
+      expect(wrapper.vm.selectedRoomWritable).toBe(true)
+
+      wrapper.vm.selectedRoom = mockRoom()
+
+      expect(wrapper.vm.selectedRoomWritable).toBe(true)
+    })
+  })
+
   describe('chatMessageAdded', () => {
     beforeEach(() => {
       wrapper = Wrapper()

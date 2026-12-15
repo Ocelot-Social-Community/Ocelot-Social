@@ -148,7 +148,7 @@ export default [
             '/^permissions\\.sections\\./',
             '/^profile\\.(groups|network)\\./',
             '/^map\\.legend\\.(event|group|theUser|user)$/',
-            '/^videoCall\\.(errors|deviceIssue|prejoin\\.permission|deviceSettings\\.quality)\\./',
+            '/^videoCall\\.(errors|deviceIssue|prejoin\\.permission|deviceSettings\\.quality|participants\\.muteSkip)\\./',
             // one key per resource type (ContentMenu, ReportModal, ReportList)
             '/^(report|disable|release)\\.[^.]+\\.(title|message)$/',
             '/^(disable|release)\\.(submit|success|cancel)$/',
@@ -167,7 +167,7 @@ export default [
             '/^error-pages\\./',
             '/^group\\.(invite-links|members)$/',
             '/^group\\.leaveModal\\./',
-            '/^group\\.rights\\.(confirmApplyTemplate|confirmApplyTemplateDiscards|mootJoin|mootLeave)$/',
+            '/^group\\.rights\\.(confirmApplyTemplate|confirmApplyTemplateDiscards|mootChat|mootJoin|mootLeave)$/',
             '/^group\\.rights\\.roleManageWarning\\./',
             '/^invite-codes\\.delete-modal\\./',
             '/^moderation\\.reports\\.decideModal\\.(cancel|submit)$/',

@@ -1,0 +1,10 @@
+query validateInviteCodeIssuerFields($code: String!) {
+  validateInviteCode(code: $code) {
+    code
+    comment
+    expiresAt
+    redeemedBy {
+      id
+    }
+  }
+}

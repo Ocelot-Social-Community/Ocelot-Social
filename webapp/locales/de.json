@@ -590,6 +590,10 @@
     "messagesEmpty": "Keine Nachrichten",
     "newMessages": "Neue Nachrichten",
     "notSent": "Die Nachricht wurde nicht gesendet. Über das Ausrufezeichen an ihr lässt sie sich erneut senden.",
+    "readOnly": {
+      "callOver": "Der Videoanruf ist beendet – hier kann nicht mehr geschrieben werden.",
+      "noWriteRight": "Du hast keine Berechtigung, in diesem Chat zu schreiben."
+    },
     "roomEmpty": "Keinen Raum selektiert",
     "roomsEmpty": "Keine Räume",
     "search": "Chat-Räume filtern",
@@ -813,7 +817,8 @@
     "postInPersonalProfile": "Persönliches Profil",
     "success": "Gespeichert!",
     "teaserImage": {
-      "cropImage": "Bild zuschneiden",
+      "actions": "Bild",
+      "cropImage": "Zuschneiden",
       "cropperConfirm": "Bestätigen",
       "errors": {
         "aspect-ratio-too-small": "Dieses Bild ist zu hoch.",
@@ -1120,6 +1125,7 @@
       "labelField": "Anzeigename",
       "mandatory": "Immer vergeben: eine Mitgliedschaft, die man nicht beenden kann, ist keine Einstellung.",
       "members": "{count} Mitglieder",
+      "mootChat": "Der Gruppen-Chat ist nur für Mitglieder: Wer nicht Mitglied ist, kommt nicht hinein.",
       "mootJoin": "Wer schon eine Mitgliedschaft hat, tritt nicht noch einmal bei.",
       "mootLeave": "Wer nicht Mitglied ist, hat keine Mitgliedschaft zu beenden.",
       "noRight": "Dieses Recht kannst du nicht vergeben, weil du es selbst nicht hast.",
@@ -1127,7 +1133,8 @@
       "pendingBlocked": "Diese Rolle hat zurzeit niemand: es kann niemand eine Mitgliedschaft beantragen.",
       "pendingUnreachable": "Zurzeit kann niemand eine Mitgliedschaft beantragen — diese Rolle hat deshalb niemand. Darüber entscheidet der Einlass.",
       "perm": {
-        "group_chat_participate": "Im Gruppen-Chat lesen und schreiben.",
+        "group_chat_read": "Den Gruppen-Chat lesen.",
+        "group_chat_write": "Im Gruppen-Chat schreiben; schließt das Lesen ein.",
         "group_comment_create": "Beiträge in der Gruppe kommentieren.",
         "group_content_read": "Die Beiträge und Kommentare der Gruppe lesen.",
         "group_invite": "Einladungslinks für Menschen erzeugen, die schon ein Konto haben.",
@@ -1161,6 +1168,7 @@
       "simple": {
         "applicants-read": "Wartende Bewerber dürfen die Beiträge lesen",
         "members-chat": "Mitglieder dürfen im Gruppen-Chat schreiben",
+        "members-chat-read": "Mitglieder dürfen den Gruppen-Chat lesen",
         "members-comment": "Mitglieder dürfen kommentieren",
         "members-invite": "Mitglieder dürfen andere einladen",
         "members-post": "Mitglieder dürfen Beiträge schreiben",
@@ -1975,6 +1983,7 @@
       "callTitle": "Anrufchat",
       "group": "Gruppe",
       "groupHint": "Für alle Mitglieder der Gruppe sichtbar (mit Benachrichtigung)",
+      "groupNoRight": "Du hast keine Berechtigung, den Chat dieser Gruppe zu lesen.",
       "groupTitle": "Gruppenchat",
       "label": "Chat auswählen",
       "participants": "Teilnehmer",
@@ -2040,6 +2049,12 @@
     },
     "dialogLabel": "Gruppen-Videoanruf",
     "dismissNotice": "Ausblenden",
+    "dock": {
+      "back": "Zurück",
+      "notices": "Der Videoanruf braucht deine Aufmerksamkeit",
+      "restore": "Zurück zum Videoanruf in {name}",
+      "restoreNotices": "Zurück zum Videoanruf in {name}, er braucht deine Aufmerksamkeit"
+    },
     "enableAudio": "Ton aktivieren",
     "enterFullscreen": "Vollbild",
     "errorBackToPrejoin": "Einstellungen ändern",
@@ -2145,6 +2160,12 @@
       "muteForMe": "Für mich stummschalten",
       "muteMicrophone": "Mikrofon stummschalten",
       "muteName": "{name} stummschalten",
+      "muteSkip": {
+        "floor": "Wer das Wort hat, wird nicht stummgeschaltet",
+        "micOff": "Mikrofon schon aus",
+        "moderator": "Moderatoren werden nicht stummgeschaltet",
+        "self": "Du wirst dabei nicht stummgeschaltet"
+      },
       "muteWhom": "Wen stummschalten?",
       "open": "Teilnehmer anzeigen",
       "openProfile": "Profil öffnen",

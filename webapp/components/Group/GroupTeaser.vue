@@ -10,22 +10,31 @@
         'disabled-content': group.disabled,
       }"
     >
-      <h2 class="title hyphenate-text">{{ group.name }}</h2>
-      <div class="slug-location">
-        <!-- group slug -->
-        <div>
-          <p class="ds-text ds-text-soft">
-            {{ `&${group.slug}` }}
-          </p>
+      <header class="header">
+        <div class="header__meta">
+          <avatar-image :profile="group" size="medium" class="header__avatar" />
+          <div class="slug-location">
+            <!-- group slug -->
+            <div class="slug-item">
+              <p class="ds-text ds-text-soft" :title="`&${group.slug}`">
+                {{ `&${group.slug}` }}
+              </p>
+            </div>
+            <!-- group location -->
+            <div class="location-item">
+              <p
+                class="ds-text ds-text-soft"
+                v-if="group && group.location"
+                :title="group.location.name"
+              >
+                <os-icon :icon="icons.mapMarker" />
+                {{ group && group.location ? group.location.name : '' }}
+              </p>
+            </div>
+          </div>
         </div>
-        <!-- group location -->
-        <div class="location-item">
-          <p class="ds-text ds-text-soft" v-if="group && group.location">
-            <os-icon :icon="icons.mapMarker" />
-            {{ group && group.location ? group.location.name : '' }}
-          </p>
-        </div>
-      </div>
+        <h2 class="title hyphenate-text">{{ group.name }}</h2>
+      </header>
       <!-- TODO: replace editor content with tiptap render view -->
       <!-- eslint-disable-next-line vue/no-v-html -->
       <div class="content hyphenate-text" v-html="descriptionExcerpt" />
@@ -84,6 +93,7 @@
 import { OsBadge, OsCard, OsIcon } from '@ocelot-social/ui'
 import { branding } from '@ocelot-social/branding'
 import { iconRegistry } from '~/utils/iconRegistry'
+import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import Category from '~/components/Category'
 import GroupContentMenu from '~/components/ContentMenu/GroupContentMenu'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
@@ -93,6 +103,7 @@ export default {
   name: 'GroupTeaser',
   mixins: [GetCategories, groupRights],
   components: {
+    AvatarImage,
     Category,
     GroupContentMenu,
     OsBadge,
@@ -158,15 +169,31 @@ export default {
 .group-teaser,
 .group-teaser:hover,
 .group-teaser:active {
+  --group-teaser-avatar-size: var(--size-avatar-medium);
+
   position: relative;
   display: block;
+  box-sizing: border-box;
   height: 100%;
+  /* Room for the third of the avatar that stands out above the card, so it does not reach into
+     the row above in a list. */
+  padding-top: calc(var(--group-teaser-avatar-size) / 3);
   color: var(--text-color-base);
 
   > .ribbon {
     position: absolute;
     top: 50%;
     right: -7px;
+  }
+}
+
+/* The list's gap between cards is a percentage of its width, so on a phone it is only a few
+   pixels: the avatar would touch the card above. */
+@media (--vp-mobile) {
+  .group-teaser,
+  .group-teaser:hover,
+  .group-teaser:active {
+    padding-top: calc(var(--group-teaser-avatar-size) / 3 + var(--space-small));
   }
 }
 
@@ -181,16 +208,70 @@ export default {
   flex-direction: column;
   height: 100%;
 
-  > .title {
-    font-size: 32px;
-  }
-
-  > .slug-location {
-    display: flex;
+  > .header {
     margin-bottom: var(--space-small);
 
-    > .location-item {
-      margin-left: var(--space-small);
+    /* The avatar stands a third out of the card's top edge, as on the group page (the card's
+       padding is --space-base); slug and location sit at the right, level with its lower edge, and the
+       title gets the card's full width below. */
+    > .header__meta {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-small);
+      margin-top: calc(-1 * var(--space-base) - var(--group-teaser-avatar-size) / 3);
+
+      > .header__avatar {
+        flex-shrink: 0;
+      }
+
+      /* One line, always: a second one would grow upwards, out of the card. A long slug or
+         location ends in an ellipsis instead of running into the avatar. */
+      > .slug-location {
+        display: flex;
+        justify-content: flex-end;
+        min-width: 0;
+
+        > .slug-item {
+          min-width: 0;
+
+          > p {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+
+        > .location-item {
+          min-width: 0;
+          margin-left: var(--space-small);
+
+          > p {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+      }
+    }
+
+    /* Next to the avatar there is no room for a long slug on a phone: it would wrap upwards out
+       of the card. The location stays; the slug is in the card's link anyway. */
+    @media (--vp-mobile) {
+      > .header__meta > .slug-location {
+        > .slug-item {
+          display: none;
+        }
+
+        > .location-item {
+          margin-left: 0;
+        }
+      }
+    }
+
+    > .title {
+      margin-top: var(--space-small);
+      font-size: var(--font-size-xx-large);
     }
   }
 

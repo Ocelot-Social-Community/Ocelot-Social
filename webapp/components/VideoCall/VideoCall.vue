@@ -24,6 +24,77 @@
       @mouseleave="pointerOnParked = false"
       @transitionend.self="measureStage"
     >
+      <!--
+        On a phone the minimized call is this bar below the page's header: the page beneath stays
+        usable, a tap on the bar brings the call back. Everything else of the call is kept mounted
+        but out of sight (video-call--docked): the tiles hold the <audio> elements the call is
+        heard through, and their hidden <video> elements let LiveKit's adaptive stream pause the
+        pictures nobody sees.
+      -->
+      <div v-if="docked" class="video-call__dock" data-test="video-call-dock">
+        <button
+          type="button"
+          class="video-call__dock-info"
+          data-test="video-call-dock-info"
+          :aria-label="dockRestoreLabel"
+          @click="toggleMinimize"
+        >
+          <span class="video-call__dock-live" aria-hidden="true" />
+          <span class="video-call__dock-title">{{ titleLabel }}</span>
+          <span v-if="uniqueParticipantCount" class="video-call__dock-count" aria-hidden="true">
+            {{ uniqueParticipantCount }}
+          </span>
+          <span
+            v-if="hasNotices"
+            class="video-call__dock-notices"
+            data-test="video-call-dock-notices"
+            aria-hidden="true"
+          >
+            <os-icon :icon="icons.warning" />
+          </span>
+        </button>
+        <os-button
+          data-test="video-call-dock-mic"
+          :variant="micEnabled ? 'default' : 'danger'"
+          appearance="outline"
+          size="sm"
+          circle
+          :aria-label="micAction"
+          :loading="devicesStarting.audioinput > 0"
+          @click="toggleMic"
+        >
+          <template #icon>
+            <os-icon :icon="micEnabled ? icons.microphone : icons.microphoneSlash" />
+          </template>
+        </os-button>
+        <os-button
+          data-test="video-call-dock-back"
+          variant="primary"
+          appearance="filled"
+          size="sm"
+          :aria-label="dockRestoreLabel"
+          @click="toggleMinimize"
+        >
+          <template #icon>
+            <os-icon :icon="icons.expand" />
+          </template>
+          {{ $t('videoCall.dock.back') }}
+        </os-button>
+        <!--
+          The call's notices are out of sight with the rest of it, and out of the accessibility
+          tree: this says that one waits. There with the bar, before anything is said in it.
+        -->
+        <span class="video-call__dock-sr-only" role="status" data-test="video-call-dock-status">
+          <template v-if="dockNotices.length">
+            <span class="video-call__dock-sr-line">{{ $t('videoCall.dock.notices') }}</span>
+            <!-- Each notice by name: one more changes what is said, and is said. -->
+            <span v-for="notice in dockNotices" :key="notice" class="video-call__dock-sr-line">
+              {{ notice }}
+            </span>
+          </template>
+        </span>
+      </div>
+
       <room-header
         class="video-call__header"
         compact
@@ -78,8 +149,9 @@
             </template>
           </os-button>
           <os-button
-            v-if="canMinimize && phase === 'in-call'"
+            v-if="phase === 'in-call'"
             v-tooltip="minimizeLabel"
+            data-test="video-call-minimize"
             variant="primary"
             appearance="outline"
             size="sm"
@@ -728,6 +800,7 @@ import {
   videoCallModerationSuccessorQuery,
 } from '~/graphql/VideoCalls'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
+import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import Chat from '~/components/Chat/Chat.vue'
 import CallChatTabs from '~/components/VideoCall/CallChatTabs.vue'
 import CallChatToolbar from '~/components/VideoCall/CallChatToolbar.vue'
@@ -754,6 +827,8 @@ const withDeadline = (request) => {
 }
 import { saveDevicePreference } from './devicePreferences'
 import { createAudioWatchdog } from './audioWatchdog'
+import { createAudioPlayoutGuard } from './audioPlayoutGuard'
+import { loadLiveKit } from './loadLiveKit'
 import { inertAround, takeFocus, trapFocus } from './dialogFocus'
 
 // How long a participant keeps the speaking treatment after LiveKit drops them
@@ -1043,6 +1118,7 @@ export default {
       conferenceUnread: 'videoCall/conferenceUnread',
       groupChatUnread: 'videoCall/groupChatUnread',
       lastChatTab: 'videoCall/lastChatTab',
+      groupChatReadable: 'videoCall/groupChatReadable',
       participantsOpen: 'videoCall/participantsOpen',
       reloadPending: 'reload/pending',
       getShowChat: 'chat/showChat',
@@ -1066,8 +1142,9 @@ export default {
     showChatSidebar() {
       // Embedded in the maximized call view. In the minimized/parked state the
       // chat continues to live in the chat-modul (layouts/default.vue). On a
-      // phone the call is always maximized and the chat takes the place below
-      // a single small tile (see mobileChatOpen).
+      // phone the chat takes the place below a single small tile (see
+      // mobileChatOpen); docked, it stays there out of sight, open again as the
+      // call comes back.
       return (
         this.phase === 'in-call' &&
         (this.chatOpenForThisCall || this.participantsOpen) &&
@@ -1319,16 +1396,13 @@ export default {
       if (!this.groupId || !this.groupSlug) return null
       return { name: 'groups-id-slug', params: { id: this.groupId, slug: this.groupSlug } }
     },
-    canMinimize() {
-      return !this.isMobile
-    },
     isPreJoinModal() {
       return this.phase === 'prejoin'
     },
     isMaximized() {
       // During prejoin we render as a centered modal — not maximized.
       if (this.isPreJoinModal) return false
-      return this.isMobile || !this.minimized || this.phase !== 'in-call'
+      return !this.minimized || this.phase !== 'in-call'
     },
     // On a phone, and in fullscreen, the maximized call fills the screen: its header and
     // control bar lie on the videos, see-through, and move out of the way by themselves —
@@ -1358,6 +1432,7 @@ export default {
     // What the page's header and footer do meanwhile (layouts/default.vue). In fullscreen
     // they stay away, also with the chat open on a phone: the call is all there is.
     pageBars() {
+      if (this.docked) return 'docked'
       if (this.inFullscreen) return 'hidden'
       if (this.barsOverlay) return this.barsHidden ? 'hidden' : 'overlay'
       if (this.barsManual) return this.barsCollapsed ? 'collapsed' : 'manual'
@@ -1376,6 +1451,7 @@ export default {
     },
     modeClass() {
       if (this.isPreJoinModal) return 'video-call--modal'
+      if (this.docked) return 'video-call--docked'
       return this.isMaximized ? 'video-call--maximized' : 'video-call--minimized'
     },
     onCallRoute() {
@@ -1383,9 +1459,34 @@ export default {
     },
     parked() {
       // The call sits in the corner as a small window: during an active call —
-      // not during the prejoin modal — and never on a phone, where the call is
-      // always maximized.
+      // not during the prejoin modal — and not on a phone, where the minimized
+      // call is a bar below the page's header instead (see docked).
       return this.phase === 'in-call' && this.minimized && !this.isMobile
+    },
+    // On a phone the minimized call shrinks to a bar below the page's header: a corner
+    // window would take too much of the small screen and lie on the page's own buttons.
+    docked() {
+      return this.phase === 'in-call' && this.minimized && this.isMobile
+    },
+    dockRestoreLabel() {
+      const name = this.groupName || this.$t('videoCall.title')
+      return this.hasNotices
+        ? this.$t('videoCall.dock.restoreNotices', { name })
+        : this.$t('videoCall.dock.restore', { name })
+    },
+    // What the call's notices say, in the order the call shows them: docked, they are out of
+    // sight, and the bar's status region says them instead.
+    dockNotices() {
+      return [
+        this.audioBlocked && this.$t('videoCall.audioBlocked'),
+        this.micProblem && this.$t('videoCall.micNoSignal'),
+        this.reloadPending && this.$t('videoCall.reloadPending'),
+        this.reconnecting && this.$t('videoCall.reconnecting'),
+        this.audioOnly && this.$t('videoCall.audioOnly'),
+        this.cpuConstrained
+          ? this.$t('videoCall.cpuRelief')
+          : this.cpuStrained && this.$t('videoCall.cpuStrained'),
+      ].filter(Boolean)
     },
     hasNotices() {
       return !!(
@@ -1542,6 +1643,14 @@ export default {
     },
   },
   watch: {
+    // The group's chat, opened on a phone while the call is the bar below the header, lives in
+    // the call (layouts/default.vue, chatLivesInVideoSidebar), which is out of sight: the call
+    // comes back to show it, as a tap on the bar would. Counted openings, so that opening it
+    // again also brings it up; a chat already open as the call was docked stays out of sight.
+    'getShowChat.openings'() {
+      const { showChat, groupId } = this.getShowChat
+      if (this.docked && showChat && groupId && groupId === this.groupId) this.toggleMinimize()
+    },
     // A device that runs has nothing left to say about not starting.
     cameraEnabled(on) {
       if (on) this.deviceIssues.camera = null
@@ -1650,6 +1759,11 @@ export default {
       if (previous && this.getShowChat.showChat && this.getShowChat.roomId === previous) {
         this.setShowChat({ showChat: !!next, chatUserId: null, groupId: null, roomId: next })
       }
+      // The group's chat, open for somebody who may not read it (before the call knew), gives
+      // way to the call's own as soon as there is one.
+      if (next && this.groupChatReadable === false && this.activeChatTab === 'group') {
+        this.setShowChat(callChatTarget('call', this))
+      }
     },
     tiles(newTiles) {
       // Clear the spotlight if the pinned tile no longer exists (participant
@@ -1711,6 +1825,7 @@ export default {
     this.qualityTimer = null
     this.qualityClass = null
     this.audioWatchdog = null
+    this.audioPlayoutGuard = null
     this.leaving = false
     this.unmounting = false
     // The room cleanup() is taking down: this.room stays it until the disconnect is through.
@@ -1730,6 +1845,7 @@ export default {
     // How often the camera has been switched, on or off (toggleCamera; see retryDevices).
     this.cameraToggles = 0
     this.callChatsSub = null
+    this.groupRightsSub = null
     this.groupChatRoomId = null
     this.callChatRetryTimer = null
     // How often the conference chat has been asked for; see joinCallChat.
@@ -1773,6 +1889,7 @@ export default {
     this.stopSidebarResize()
     this.cleanup()
     this.watchCallChats(false)
+    this.watchGroupRights(false)
   },
   methods: {
     ...mapMutations({
@@ -1783,6 +1900,7 @@ export default {
       setChatRoomId: 'videoCall/SET_CHAT_ROOM_ID',
       setConferenceUnread: 'videoCall/SET_CONFERENCE_UNREAD',
       setGroupChatUnread: 'videoCall/SET_GROUP_CHAT_UNREAD',
+      setGroupChatReadable: 'videoCall/SET_GROUP_CHAT_READABLE',
       setLastChatTab: 'videoCall/SET_LAST_CHAT_TAB',
       setParticipantsOpen: 'videoCall/SET_PARTICIPANTS_OPEN',
       setParticipantsView: 'videoCall/SET_PARTICIPANTS_VIEW',
@@ -2030,13 +2148,14 @@ export default {
     },
     openParticipants() {
       this.setParticipantsOpen(true)
-      // In the parked window there is no sidebar: the list needs the call maximized.
-      if (this.minimized && !this.isMobile) this.toggleMinimize()
+      // In the parked window and the bar on a phone there is no sidebar: the list needs the call
+      // maximized.
+      if (this.minimized) this.toggleMinimize()
     },
     // Shows that person large, as a click on their tile does — in the call brought up from the
     // corner, where it was parked.
     spotlightPerson(userId) {
-      if (this.minimized && !this.isMobile) this.toggleMinimize()
+      if (this.minimized) this.toggleMinimize()
       // On a phone the open list keeps the stage to one tile, the one speaking: closed, the
       // person shows.
       if (this.isMobile && this.participantsShown) this.closeInCallChat()
@@ -2210,7 +2329,17 @@ export default {
       if (this.$toast && typeof this.$toast.error === 'function') this.$toast.error(text)
     },
     // Whether the viewer may step into the moderation: asked of the group once per call.
-    async loadModerationPermission() {
+    // One read at a time, each after the one before (the rights can change twice in a row):
+    // Apollo hands a query started while an identical one is on its way that one's answer —
+    // taken before the change that set this one off. In a row, each answer is fresh, and the
+    // newest is the one applied last.
+    loadModerationPermission() {
+      this.groupRightsRead = (this.groupRightsRead || Promise.resolve()).then(() =>
+        this.readGroupRights(),
+      )
+      return this.groupRightsRead
+    },
+    async readGroupRights() {
       this.mayTakeOverModeration = false
       if (!this.groupId) return
       // An answer for a call left meanwhile is not this one's.
@@ -2227,6 +2356,21 @@ export default {
         if (!this.isLive(room) || this.groupId !== groupId) return
         const permissions = (Group && Group[0] && Group[0].myGroupPermissions) || []
         this.mayTakeOverModeration = permissions.includes('group.videoCall.moderate')
+        // The same answer tells whether the group's chat is the viewer's to read; without it,
+        // its tab is greyed, and an open group chat gives way to the call's own.
+        const readable =
+          permissions.includes('group.chat.read') || permissions.includes('group.chat.write')
+        this.setGroupChatReadable(readable)
+        // Told what was just learnt rather than asking the store for it again.
+        if (!readable && this.activeChatTab === 'group') {
+          this.setShowChat(
+            callChatTarget('group', {
+              groupId: this.groupId,
+              chatRoomId: this.chatRoomId,
+              groupChatReadable: false,
+            }),
+          )
+        }
       } catch (_e) {
         /* without the answer the list does not offer it */
       }
@@ -2514,6 +2658,34 @@ export default {
         this.callChatsSub = null
       }
     },
+    // The group's rights, as they change while the call runs — an owner editing the roles, the
+    // viewer promoted: asked anew, they open or grey the group's tab (and its unread count) and
+    // the take-over of the moderation, without leaving the call.
+    watchGroupRights(active) {
+      if (this.groupRightsSub) {
+        this.groupRightsSub.unsubscribe()
+        this.groupRightsSub = null
+      }
+      if (!active || !this.groupId) return
+      // Like the counts above: nothing here may touch the call.
+      try {
+        this.groupRightsSub = this.$apollo
+          .subscribe({
+            query: groupPermissionsChangedSubscription(),
+            variables: { groupId: this.groupId },
+            fetchPolicy: 'no-cache',
+          })
+          .subscribe({
+            next: () => {
+              this.loadModerationPermission()
+              this.loadGroupChatUnread()
+            },
+            error: () => {},
+          })
+      } catch (_e) {
+        this.groupRightsSub = null
+      }
+    },
     onCallChatUpdated(room) {
       if (!room) return
       if (this.chatRoomId && room.id === this.chatRoomId) {
@@ -2530,8 +2702,23 @@ export default {
     },
     // The room of the group's chat and what is unread in it. The room is asked for by the
     // group, as it need not exist; updates then arrive by its id.
-    async loadGroupChatUnread() {
+    // One read at a time per group, each after the one before: a rights change asks again,
+    // and Apollo would hand a query started while an identical one is on its way that one's
+    // answer — read before the change. In a row, each answer is fresh and the newest is kept.
+    loadGroupChatUnread() {
       const groupId = this.groupId
+      if (!this.groupChatUnreadReads) this.groupChatUnreadReads = new Map()
+      const read = (this.groupChatUnreadReads.get(groupId) || Promise.resolve()).then(() =>
+        this.readGroupChatUnread(groupId),
+      )
+      this.groupChatUnreadReads.set(groupId, read)
+      read.then(() => {
+        if (this.groupChatUnreadReads.get(groupId) === read)
+          this.groupChatUnreadReads.delete(groupId)
+      })
+      return read
+    },
+    async readGroupChatUnread(groupId) {
       const pushes = this.groupChatUnreadPushes
       try {
         const { data } = await this.$apollo.query({
@@ -2715,7 +2902,7 @@ export default {
       // tears that down without cleanup(), so let go of it here for every way in.
       this.micRestart = null
       this.micSilenceProbe = null
-      this.stopAudioWatchdog()
+      this.stopAudioChecks()
       this.dtxApplying = false
       this.dtxPreference = null
       this.dtxDefault = !!(this.$policy && this.$policy.get('videoCallDtx'))
@@ -2735,7 +2922,7 @@ export default {
         if (!this.groupId) throw new Error('Missing group id')
         const payload = await this.takeJoinPayload(this.groupId)
 
-        const livekit = await import('livekit-client')
+        const livekit = await loadLiveKit()
         const {
           Room,
           RoomEvent,
@@ -2849,9 +3036,13 @@ export default {
           ) {
             this.syncSwitchedOff('mic')
           }
+          if (this.audioPlayoutGuard) this.audioPlayoutGuard.onMuteChanged(pub, participant, true)
           onAny()
         })
-        room.on(RoomEvent.TrackUnmuted, onAny)
+        room.on(RoomEvent.TrackUnmuted, (pub, participant) => {
+          if (this.audioPlayoutGuard) this.audioPlayoutGuard.onMuteChanged(pub, participant, false)
+          onAny()
+        })
         // Token metadata carries the avatar URL — re-render tiles when it
         // changes so the avatar updates without a reconnect.
         room.on(RoomEvent.ParticipantMetadataChanged, onAny)
@@ -2999,9 +3190,22 @@ export default {
           isPaused: () => this.reconnecting,
         })
         this.audioWatchdog.start()
+        // Somebody else switching their microphone can silence a third person here (#11083).
+        this.audioPlayoutGuard = createAudioPlayoutGuard({
+          room,
+          Track,
+          isPaused: () => this.reconnecting,
+          // Its replay refused by the autoplay policy: the notice offers the gesture
+          // (enableAudio, startAudio) that plays every element again. A later replay that
+          // plays takes the notice back, unless LiveKit itself still reports a block.
+          onPlaybackBlocked: (blocked) => {
+            if (this.room === room) this.audioBlocked = blocked || !room.canPlaybackAudio
+          },
+        })
         this.startSenderStats()
         this.joinCallChat(room)
         this.loadModerationPermission()
+        this.watchGroupRights(true)
         this.watchCallChats(true)
         this.loadGroupChatUnread()
         this.refreshKnownDevices()
@@ -3415,7 +3619,7 @@ export default {
       if (!groupId) return
       const promise = (async () => {
         // Loads the client library chunk as well, the other half of the wait.
-        await import('livekit-client')
+        await loadLiveKit()
         return this.fetchJoinPayload(groupId)
       })()
       // A failure here is not the user's business yet: connect() asks again
@@ -3504,9 +3708,11 @@ export default {
       this.audioOnlyDismissed = true
       this.setAudioOnly(false)
     },
-    stopAudioWatchdog() {
+    stopAudioChecks() {
       if (this.audioWatchdog) this.audioWatchdog.stop()
       this.audioWatchdog = null
+      if (this.audioPlayoutGuard) this.audioPlayoutGuard.stop()
+      this.audioPlayoutGuard = null
     },
     // forced: asked for by the user, so it lowers their own choices as well.
     relieveCpu(forced = false) {
@@ -4175,8 +4381,8 @@ export default {
       // A quality chosen holds for this call only.
       this.sendQuality = 'auto'
       this.receiveQuality = 'auto'
-      // Before the disconnect: a check must not resubscribe on a room going away.
-      this.stopAudioWatchdog()
+      // Before the disconnect: a check must not resubscribe or replay on a room going away.
+      this.stopAudioChecks()
       this.stopSenderStats()
       // First, before the disconnect below is awaited: nothing may ask for the call's chat
       // any more once the call is being left.
@@ -4232,6 +4438,7 @@ export default {
       // The conference chat belongs to the call just left (see the chatRoomId watcher).
       this.setChatRoomId(null)
       this.watchCallChats(false)
+      this.watchGroupRights(false)
       this.groupChatRoomId = null
       this.setGroupChatUnread(0)
       this.lastRemoteSpeakerId = null
@@ -4305,6 +4512,128 @@ export default {
   /*  the rounded tile inside showed the window's square corner behind it. */
   border-radius: var(--border-radius-base);
   overflow: hidden;
+}
+
+.video-call--docked {
+  /*  The bar of the minimized call on a phone: right below the page's header, following it */
+  /*  as it moves away on scrolling. The page leaves it room (layouts/default.vue, */
+  /*  --call-dock-height). Below the page chrome, so the header's menus open over it. */
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  height: var(--call-dock-height);
+  z-index: var(--z-index-call-maximized);
+  box-shadow: var(--box-shadow-base);
+  background: var(--window-bar-background);
+  /*  The page header slides away and back in 0.3s (HeaderMenu): the bar keeps pace. */
+  transition: top 0.3s ease;
+}
+
+/*  The rest of the call stays mounted, out of sight: the tiles play its audio. Not the question */
+/*  who moderates on: it is over the whole page and holds the page inert until answered — also */
+/*  when the call was minimized to the bar while it was on its way. */
+.video-call--docked > :not(.video-call__dock):not(.video-call__handover) {
+  display: none;
+}
+
+.video-call__dock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xx-small);
+  height: 100%;
+  padding: 0 var(--space-x-small);
+  box-sizing: border-box;
+}
+
+.video-call__dock-info {
+  flex: 1;
+  min-width: 0;
+  /*  The whole bar is the target that brings the call back, as high as a finger needs. */
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xx-small);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/*  Says at a glance that the call is still on. */
+.video-call__dock-live {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--border-radius-rounded);
+  background: var(--color-success);
+  animation: video-call-dock-live 2s ease-in-out infinite;
+}
+
+@keyframes video-call-dock-live {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.video-call__dock-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--font-weight-bold);
+}
+
+.video-call__dock-count {
+  flex: none;
+  background: var(--color-primary);
+  color: var(--color-primary-inverse);
+  padding: 2px var(--space-x-small);
+  border-radius: var(--border-radius-rounded);
+  font-size: var(--font-size-small);
+  min-width: 28px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.video-call__dock-notices {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--border-radius-rounded);
+  font-size: 12px;
+  color: var(--color-warning-contrast);
+  background: var(--color-warning);
+}
+
+.video-call__dock-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/*  One line each, so that a screen reader pauses between them. */
+.video-call__dock-sr-line {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-call--docked {
+    transition: none;
+  }
+
+  .video-call__dock-live {
+    animation: none;
+  }
 }
 
 .video-call--modal {
@@ -5085,6 +5414,13 @@ export default {
 .video-call--parked-bars:is(:has(:focus-visible), .video-call--bars-held)
   :is(.video-call__parked-count, .video-call__parked-notices) {
   opacity: 0;
+}
+
+/*  The tile's name lies where the control bar comes in: white on its light glass, it would */
+/*  show through it. It fades out while the bar is there, and comes back with the picture */
+/*  (VideoTile, --video-tile-bottom-opacity; #11152). */
+.video-call--parked-bars:is(:has(:focus-visible), .video-call--bars-held) {
+  --video-tile-bottom-opacity: 0;
 }
 
 /*  The parked window's notices, unfolded: in the corner of the button that unfolds them, */

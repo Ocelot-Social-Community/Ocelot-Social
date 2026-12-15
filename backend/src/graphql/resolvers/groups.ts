@@ -20,10 +20,10 @@ import { AppError, UserInputError } from '@graphql/errors'
 import { removeHtmlTags } from '@middleware/helpers/cleanHtml'
 import { branding } from '@src/branding'
 import {
-  isActiveMembershipRole,
   NONE_ROLE,
   PENDING_ROLE,
   privacyLevelFrom,
+  syncGroupChatRoom,
   templateVisibility,
   USUAL_ROLE,
 } from '@src/groupRole'
@@ -661,6 +661,8 @@ export default {
         const result = await session.writeTransaction(async (transaction) => {
           const joinGroupCypher = `
             MATCH (user:User {id: $userId}), (group:Group {id: $groupId})
+            OPTIONAL MATCH (user)-[before:MEMBER_OF]->(group)
+            WITH user, group, before.role AS previousRole
             MERGE (user)-[membership:MEMBER_OF]->(group)
             ON CREATE SET
               membership.createdAt = toString(datetime()),
@@ -682,7 +684,7 @@ export default {
                 WHEN membership.role = $pendingRole AND $role <> $pendingRole THEN $role
                 ELSE membership.role
               END
-            RETURN user {.*}, membership {.*}
+            RETURN user {.*}, membership {.*}, previousRole
           `
           const transactionResponse = await transaction.run(joinGroupCypher, {
             groupId,
@@ -691,18 +693,31 @@ export default {
             pendingRole: PENDING_ROLE,
           })
           const records = transactionResponse.records.map((record) => {
-            return { user: record.get('user'), membership: record.get('membership') }
+            return {
+              user: record.get('user'),
+              membership: record.get('membership'),
+              previousRole: record.get('previousRole') as string | null,
+            }
           })
-          // Add user to group chat room if they are an active member (not pending)
-          if (records[0]?.membership?.role && isActiveMembershipRole(records[0].membership.role)) {
-            await addUserToGroupChatRoom(transaction, groupId, userId)
+          // Into the group's chat room if the role they landed in may read it.
+          if (records[0]?.membership) {
+            await syncGroupChatRoom(transaction, groupId, userId)
           }
           return records
         })
         if (!result[0]) {
           throw new UserInputError('Could not find User or Group')
         }
-        return result[0]
+        const { previousRole, ...joined } = result[0]
+        // A role that changed — somebody new, or an applicant let in — changes what they may do
+        // here: whatever they have open of the group asks anew (as after ChangeGroupMemberRole).
+        // Told after the commit, so what is asked for is the new role.
+        if (previousRole !== (joined.membership as { role?: string }).role) {
+          void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
+            groupPermissionsChanged: { groupId },
+          })
+        }
+        return joined
       } finally {
         await session.close()
       }
@@ -720,7 +735,7 @@ export default {
       const { groupId, userId, roleInGroup } = params
       const session = context.driver.session()
       try {
-        return await session.writeTransaction(async (transaction) => {
+        const changed = await session.writeTransaction(async (transaction) => {
           // Setting `membership.role` is the whole operation now. It used to be followed by a
           // FOREACH that deleted or created one CANNOT_SEE edge per post in the group — and
           // the two branches disagreed: the demoting one had no author exception, so losing
@@ -748,14 +763,17 @@ export default {
           const [member] = transactionResponse.records.map((record) => {
             return { user: record.get('user'), membership: record.get('membership') }
           })
-          // Manage group chat room membership based on role
-          if (isActiveMembershipRole(roleInGroup)) {
-            await addUserToGroupChatRoom(transaction, groupId, userId)
-          } else {
-            await removeUserFromGroupChatRoom(transaction, groupId, userId)
-          }
+          // The chat room follows the new role's right to read it.
+          await syncGroupChatRoom(transaction, groupId, userId)
           return member
         })
+        // The member's rights changed with the role: whatever they have open of the group — its
+        // page, its chat, a call in it — asks for them anew. Told after the commit, so what is
+        // asked for is the new role.
+        void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
+          groupPermissionsChanged: { groupId },
+        })
+        return changed
       } finally {
         await session.close()
       }
@@ -1148,19 +1166,6 @@ export default {
       ),
     },
   },
-}
-
-export const addUserToGroupChatRoom = async (transaction, groupId, userId) => {
-  await transaction.run(
-    `
-    OPTIONAL MATCH (room:Room)-[:ROOM_FOR]->(group:Group {id: $groupId})
-    WITH room
-    WHERE room IS NOT NULL
-    MATCH (user:User {id: $userId})
-    MERGE (user)-[:CHATS_IN]->(room)
-    `,
-    { groupId, userId },
-  )
 }
 
 export const removeUserFromGroupChatRoom = async (transaction, groupId, userId) => {

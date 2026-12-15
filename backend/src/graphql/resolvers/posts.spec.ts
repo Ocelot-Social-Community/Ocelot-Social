@@ -2817,6 +2817,53 @@ describe('DeletePost', () => {
         await expect(mutate({ mutation: DeletePost, variables })).resolves.toMatchObject(expected)
       })
     })
+
+    describe('if the post has hashtags', () => {
+      beforeEach(async () => {
+        await Factory.build('tag', { id: 'Democracy' })
+        await Factory.build('tag', { id: 'Liberty' })
+        await Factory.build('post', { id: 'p4712' }, { categoryIds, tagIds: ['Liberty'] })
+        const session = database.driver.session()
+        try {
+          await session.writeTransaction((txc) =>
+            txc.run(`
+              MATCH (post:Post {id: 'p4711'}), (tag:Tag)
+              WHERE tag.id IN ['Democracy', 'Liberty']
+              MERGE (post)-[:TAGGED]->(tag)
+            `),
+          )
+        } finally {
+          await session.close()
+        }
+      })
+
+      it('takes the tags off the deleted post and keeps the tags of other posts', async () => {
+        await mutate({ mutation: DeletePost, variables })
+
+        const session = database.driver.session()
+        try {
+          const result = await session.readTransaction((txc) =>
+            txc.run(`
+              MATCH (tag:Tag)
+              OPTIONAL MATCH (tag)<-[:TAGGED]-(post:Post)
+              RETURN tag.id AS id, collect(post.id) AS posts ORDER BY id
+            `),
+          )
+
+          expect(
+            result.records.map((record) => [
+              record.get('id') as string,
+              record.get('posts') as string[],
+            ]),
+          ).toEqual([
+            ['Democracy', []],
+            ['Liberty', ['p4712']],
+          ])
+        } finally {
+          await session.close()
+        }
+      })
+    })
   })
 })
 

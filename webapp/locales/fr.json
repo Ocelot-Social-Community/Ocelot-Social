@@ -590,6 +590,10 @@
     "messagesEmpty": "Aucun message",
     "newMessages": "Nouveaux messages",
     "notSent": "Le message n'a pas été envoyé. Le point d'exclamation à côté permet de l'envoyer à nouveau.",
+    "readOnly": {
+      "callOver": "L'appel vidéo est terminé : il n'est plus possible d'écrire dans ce chat.",
+      "noWriteRight": "Tu n'as pas l'autorisation d'écrire dans ce chat."
+    },
     "roomEmpty": "Aucun salon sélectionné",
     "roomsEmpty": "Aucun salon",
     "search": "Filtrer les salons de chat",
@@ -813,7 +817,8 @@
     "postInPersonalProfile": "Profil personnel",
     "success": "Enregistré !",
     "teaserImage": {
-      "cropImage": "Rogner l'image",
+      "actions": "Image",
+      "cropImage": "Rogner",
       "cropperConfirm": "Confirmer",
       "errors": {
         "aspect-ratio-too-small": "Cette image est trop haute.",
@@ -1120,6 +1125,7 @@
       "labelField": "Nom affiché",
       "mandatory": "Toujours accordé : une adhésion qu'on ne peut pas quitter n'est pas un réglage.",
       "members": "{count} membres",
+      "mootChat": "Le chat du groupe est réservé aux membres : qui n'est pas membre n'y a pas accès.",
       "mootJoin": "Qui a déjà une adhésion ne rejoint pas une seconde fois.",
       "mootLeave": "Qui n'est pas membre n'a pas d'adhésion à quitter.",
       "noRight": "Vous ne pouvez pas accorder une permission que vous n’avez pas vous-même.",
@@ -1127,7 +1133,8 @@
       "pendingBlocked": "Personne n'a ce rôle pour le moment : personne ne peut demander à rejoindre.",
       "pendingUnreachable": "Personne ne peut demander à rejoindre pour le moment, donc personne n'a ce rôle. C'est l'admission qui en décide.",
       "perm": {
-        "group_chat_participate": "Lire et écrire dans le chat du groupe.",
+        "group_chat_read": "Lire le chat du groupe.",
+        "group_chat_write": "Écrire dans le chat du groupe ; inclut sa lecture.",
         "group_comment_create": "Commenter les publications du groupe.",
         "group_content_read": "Lire les publications et les commentaires du groupe.",
         "group_invite": "Créer des liens d'invitation pour des personnes qui ont déjà un compte.",
@@ -1161,6 +1168,7 @@
       "simple": {
         "applicants-read": "Les candidats en attente peuvent lire les publications",
         "members-chat": "Les membres peuvent écrire dans le chat du groupe",
+        "members-chat-read": "Les membres peuvent lire le chat du groupe",
         "members-comment": "Les membres peuvent commenter",
         "members-invite": "Les membres peuvent inviter d’autres personnes",
         "members-post": "Les membres peuvent écrire des publications",
@@ -1975,6 +1983,7 @@
       "callTitle": "Chat de l’appel",
       "group": "Groupe",
       "groupHint": "Visible par tous les membres du groupe (avec notifications)",
+      "groupNoRight": "Tu n'as pas l'autorisation de lire le chat de ce groupe.",
       "groupTitle": "Chat du groupe",
       "label": "Choisir le chat",
       "participants": "Participants",
@@ -2040,6 +2049,12 @@
     },
     "dialogLabel": "Appel vidéo de groupe",
     "dismissNotice": "Masquer",
+    "dock": {
+      "back": "Retour",
+      "notices": "L'appel vidéo demande votre attention",
+      "restore": "Retour à l'appel vidéo dans {name}",
+      "restoreNotices": "Retour à l'appel vidéo dans {name}, il demande votre attention"
+    },
     "enableAudio": "Activer le son",
     "enterFullscreen": "Plein écran",
     "errorBackToPrejoin": "Modifier les paramètres",
@@ -2145,6 +2160,12 @@
       "muteForMe": "Couper le son pour moi",
       "muteMicrophone": "Couper le micro",
       "muteName": "Couper le micro de {name}",
+      "muteSkip": {
+        "floor": "Qui a la parole n’est pas coupé",
+        "micOff": "Micro déjà coupé",
+        "moderator": "Les modérateurs ne sont pas coupés",
+        "self": "Cela ne coupe pas ton micro"
+      },
       "muteWhom": "Qui mettre en sourdine ?",
       "open": "Afficher les participants",
       "openProfile": "Ouvrir le profil",

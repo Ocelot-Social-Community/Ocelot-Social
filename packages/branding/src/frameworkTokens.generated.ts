@@ -50,6 +50,7 @@ export const FRAMEWORK_TOKENS: Record<string, string> = {
     '0 6px 8px -6px light-dark(rgba(0, 0, 0, 0.3), rgb(0, 0, 0)), 0 10px 16px -8px light-dark(rgba(0, 0, 0, 0.2), rgb(0, 0, 0))',
   'box-shadow-x-large':
     '0 15px 30px 0 light-dark(rgba(0, 0, 0, 0.11), rgba(0, 0, 0, 0.5)), 0 5px 15px 0 light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.4))',
+  'call-dock-height': '0px',
   'chat-accent': 'light-dark(#1976d2, rgb(100, 170, 240))',
   'chat-accent-contrast': 'light-dark(var(--color-neutral-100), var(--color-neutral-0))',
   'chat-audio-color': 'light-dark(#455247, var(--color-neutral-60))',
@@ -265,6 +266,7 @@ export const FRAMEWORK_TOKENS: Record<string, string> = {
   'shadow-ink': 'var(--color-neutral-0)',
   'size-avatar-base': '44px',
   'size-avatar-large': '114px',
+  'size-avatar-medium': '64px',
   'size-avatar-small': '34px',
   'size-height-connections': '315px',
   'size-icon-large': '60px',
@@ -275,6 +277,7 @@ export const FRAMEWORK_TOKENS: Record<string, string> = {
   'size-max-width-filter-menu': '1026px',
   'size-ribbon': '6px',
   'size-width-filter-sidebar': '85px',
+  'size-width-form-sidebar': '200px',
   'size-width-paginate': '200px',
   'space-base': '24px',
   'space-large': '32px',

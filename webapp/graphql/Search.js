@@ -31,6 +31,9 @@ export const searchQuery = gql`
       }
       ... on Group {
         ...group
+        avatar {
+          ...imageUrls
+        }
       }
     }
   }

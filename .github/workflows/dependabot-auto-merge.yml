@@ -30,7 +30,19 @@ jobs:
     # `pull_request.user.login`, not `github.actor`: the actor changes when a human re-runs the
     # workflow, the author of the pull request does not. Without this guard the job would arm
     # auto-merge on every contributor's pull request.
-    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    #
+    # Bumps of graphql-guard are left to a human. It is the permission layer, it is young and has a
+    # single maintainer, so an update is reviewed rather than merged once the checks pass. The test
+    # looks at the branch, the title and the body, so a grouped bump that carries it is caught too;
+    # a false match only means a human merges, which is the safe direction to fail in.
+    # Remove this exception with #11385 once the library has proven itself.
+    if: >-
+      ${{
+        github.event.pull_request.user.login == 'dependabot[bot]'
+        && !contains(github.event.pull_request.head.ref, 'graphql-guard')
+        && !contains(github.event.pull_request.title, 'graphql-guard')
+        && !contains(github.event.pull_request.body, 'graphql-guard')
+      }}
     runs-on: ubuntu-latest
 
     steps:

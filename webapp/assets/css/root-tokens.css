@@ -228,6 +228,10 @@
      header. Consumers now reference the token bare. */
   --header-height: 66px;
   --footer-height: 0px;
+  /* The bar a minimized video call shrinks to on a phone, right below the page header: 0 without
+     it, its height while it shows (layouts/default.vue, layout-default--call-docked). What stands or
+     sticks below the header adds it to --header-height. */
+  --call-dock-height: 0px;
   /**
  * @tokens Size Width
  * @presenter Spacing
@@ -235,6 +239,9 @@
 
   --size-width-filter-sidebar: 85px;
   --size-width-paginate: 200px;
+  /* The post form's side columns: the page's left one and the image actions' right one share
+     this width, but sit in different containers, so it must be a length, never a percentage. */
+  --size-width-form-sidebar: 200px;
   --size-max-width-filter-menu: 1026px;
   /**
  * @tokens Size Avatar
@@ -243,6 +250,7 @@
 
   --size-avatar-small: 34px;
   --size-avatar-base: 44px;
+  --size-avatar-medium: 64px;
   --size-avatar-large: 114px;
   /**
  * @tokens Size Buttons

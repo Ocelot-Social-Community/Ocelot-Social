@@ -456,6 +456,16 @@ export default {
                     userId,
                   },
                 )
+                if (node === 'Post') {
+                  // The content is gone, so the posts must not be found by their hashtags anymore.
+                  await transaction.run(
+                    `
+                    MATCH (:User {id: $userId})-[:WROTE]->(:Post)-[tagged:TAGGED]->(:Tag)
+                    DELETE tagged
+                  `,
+                    { userId },
+                  )
+                }
                 return Promise.all(
                   txResult.records
                     .map((record) => record.get('resource'))
@@ -831,7 +841,7 @@ export default {
     },
     ...underscoreIdResolver,
     // Verbatim from User.gql. Who may READ this field is enforced separately by the
-    // graphql-shield rule on User.email; this resolver only fetches it.
+    // graphql-guard rule on User.email; this resolver only fetches it.
     ...cypherFields('User', {
       // A user without a primary email is a supported state — see the
       // `userWithoutEmailAddress` factory. The field is non-null, so the fallback keeps such

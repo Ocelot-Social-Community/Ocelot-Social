@@ -9,6 +9,7 @@
 //
 // The editing paths at the bottom arrive with the mutations that call them — a repository
 // function nobody calls is as dead as a permission nobody enforces.
+import { roleHoldsPermission } from '@graphql/resolvers/helpers/groupAccessCypher'
 import { sanitizeGroupPermissions } from '@src/groupPermission'
 
 import { defaultTemplateFor } from './defaults'
@@ -216,6 +217,34 @@ export const withinTransaction = (transaction: RoleSeedTransaction): DbContext =
   write: async ({ query, variables }) => transaction.run(query, variables),
 })
 
+/** As much of the driver as opening one write transaction takes. */
+export interface TransactionDriver {
+  session: () => {
+    writeTransaction: <T>(work: (transaction: RoleSeedTransaction) => Promise<T>) => Promise<T>
+    close: () => Promise<void>
+  }
+}
+
+/**
+ * Run `work` in one write transaction when the context has a driver to open one with (the
+ * server's database context), and on the context itself otherwise (a fake in a unit test).
+ */
+const inOneTransaction = async (
+  db: DbContext & { driver?: TransactionDriver },
+  work: (db: DbContext) => Promise<void>,
+): Promise<void> => {
+  if (!db.driver) {
+    await work(db)
+    return
+  }
+  const session = db.driver.session()
+  try {
+    await session.writeTransaction(async (transaction) => work(withinTransaction(transaction)))
+  } finally {
+    await session.close()
+  }
+}
+
 /** A db context, as the runner the seeding path already speaks. */
 const runnerFor = (db: DbContext): RoleSeedTransaction => ({
   run: async (query, variables) => db.write({ query, variables }),
@@ -249,6 +278,67 @@ export async function syncNonMemberAccess(
   // column for it would be a third copy of the same two bits — one a direct write or a restore
   // could leave disagreeing with the rights it claims to describe.
   await run.run(WRITE_NON_MEMBER_ACCESS_CYPHER, { groupId, ...access })
+}
+
+// Who is in a group's chat room: every membership whose role holds `group.chat.read` — or
+// `group.chat.write`, which implies it, should a list ever have been stored without the
+// implication. The non-member role never takes part: it has no MEMBER_OF edge to match, and the
+// chat rights are moot on it (MEMBER_ONLY_RIGHTS).
+//
+// Restricted to one user when `$userId` is given (a membership changed), the whole group
+// otherwise (a role changed). Edges are removed first and added second, so one statement
+// leaves the room exactly as the rights say, whichever way they moved.
+//
+// It starts by taking the group's write lock (a property written and removed at once), held
+// until the transaction ends. Both callers — a membership change and a role edit — write first
+// and sync second; each sync then reads what the other has COMMITTED, as the other one's lock
+// makes it wait for that. Without it, the two could each read the other's old state and leave
+// an edge a revoked read right should have taken away.
+const SYNC_GROUP_CHAT_ROOM_CYPHER = `
+  MATCH (lock:Group {id: $groupId})
+  SET lock.chatSyncLock = true
+  REMOVE lock.chatSyncLock
+  WITH lock
+  MATCH (room:Room)-[:ROOM_FOR]->(g:Group {id: $groupId})
+  OPTIONAL MATCH (participant:User)-[chatsIn:CHATS_IN]->(room)
+  WHERE ($userId IS NULL OR participant.id = $userId)
+    AND NOT EXISTS {
+      MATCH (participant)-[membership:MEMBER_OF]->(g),
+            (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)
+      WHERE role.name = membership.role
+        AND (${roleHoldsPermission('role', 'group.chat.read')}
+          OR ${roleHoldsPermission('role', 'group.chat.write')})
+    }
+  DELETE chatsIn
+  WITH DISTINCT room, g
+  MATCH (reader:User)-[membership:MEMBER_OF]->(g),
+        (g)-[:HAS_GROUP_ROLE]->(role:GroupRole)
+  WHERE ($userId IS NULL OR reader.id = $userId)
+    AND role.name = membership.role
+    AND (${roleHoldsPermission('role', 'group.chat.read')}
+      OR ${roleHoldsPermission('role', 'group.chat.write')})
+  MERGE (reader)-[:CHATS_IN]->(room)
+`
+
+/**
+ * Make a group's chat room follow the right to read it.
+ *
+ * The CHATS_IN edge is what every chat path reads by — the room list, the messages, the unread
+ * count, the live updates and the notification e-mails — so it is the edge, not each of those
+ * paths, that has to agree with `group.chat.read`. It used to follow the role NAME (every role
+ * but `pending`), which made the right a write right only: a member without it still read
+ * everything.
+ *
+ * A group without a room yet has nothing to sync; CreateGroupRoom calls this once it exists.
+ * Takes the runner, like syncNonMemberAccess, so a membership change can do it in its own
+ * transaction.
+ */
+export async function syncGroupChatRoom(
+  run: RoleSeedTransaction,
+  groupId: string,
+  userId: string | null = null,
+): Promise<void> {
+  await run.run(SYNC_GROUP_CHAT_ROOM_CYPHER, { groupId, userId })
 }
 
 /**
@@ -341,6 +431,7 @@ export async function writeGroupRole(
   if (role.name === NONE_ROLE) {
     await syncNonMemberAccess(runnerFor(db), groupId)
   }
+  await syncGroupChatRoom(runnerFor(db), groupId)
 }
 
 /**
@@ -391,6 +482,8 @@ export async function deleteGroupRole(
             DETACH DELETE r`,
     variables: { groupId, name, reassignTo, now },
   })
+  // Its members now hold the role they were moved to, which may read the chat or not.
+  await syncGroupChatRoom(runnerFor(db), groupId)
 }
 
 /**
@@ -586,7 +679,7 @@ const GROUPS_WITHOUT_ROLES_CYPHER = `
  * Idempotent, and bounded by the number of groups in that state — normally zero, so one scan.
  */
 export async function seedRolesForGroupsWithoutRoles(
-  db: DbContext,
+  db: DbContext & { driver?: TransactionDriver },
   now: string,
 ): Promise<{ seeded: string[]; skipped: string[] }> {
   const result = await db.query({ query: GROUPS_WITHOUT_ROLES_CYPHER, variables: {} })
@@ -601,10 +694,17 @@ export async function seedRolesForGroupsWithoutRoles(
       skipped.push(groupId)
       continue
     }
-    await seedRolesForNewGroup(runnerFor(db), groupId, template, now)
-    if (record.get('showMembers') === true) {
-      await keepMemberListOpen(db, groupId, now)
-    }
+    // One commit per group: its roles, its member list, and its chat room (a group that had a
+    // room before it had roles — a restored dump — now follows the roles it was just given).
+    // Committed one by one, a crash after the roles would leave the room unsynced, and the
+    // next boot, finding roles, would not come back to it.
+    await inOneTransaction(db, async (group) => {
+      await seedRolesForNewGroup(runnerFor(group), groupId, template, now)
+      if (record.get('showMembers') === true) {
+        await keepMemberListOpen(group, groupId, now)
+      }
+      await syncGroupChatRoom(runnerFor(group), groupId)
+    })
     seeded.push(groupId)
   }
   return { seeded, skipped }

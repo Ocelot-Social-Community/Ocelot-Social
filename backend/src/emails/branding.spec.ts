@@ -29,6 +29,9 @@ const data = {
 
 const render = async (): Promise<string> => {
   const message = await sendResetPasswordMail(data)
+  if (!message) {
+    throw new Error('the mail was not rendered')
+  }
   return message.html
 }
 

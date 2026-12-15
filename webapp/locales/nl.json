@@ -590,6 +590,10 @@
     "messagesEmpty": "Geen berichten",
     "newMessages": "Nieuwe berichten",
     "notSent": "Het bericht is niet verzonden. Met het uitroepteken ernaast kun je het opnieuw verzenden.",
+    "readOnly": {
+      "callOver": "Het videogesprek is beëindigd – in deze chat kan niet meer worden geschreven.",
+      "noWriteRight": "Je hebt geen toestemming om in deze chat te schrijven."
+    },
     "roomEmpty": "Geen ruimte geselecteerd",
     "roomsEmpty": "Geen ruimtes",
     "search": "Chatruimtes filteren",
@@ -813,7 +817,8 @@
     "postInPersonalProfile": "Persoonlijk profiel",
     "success": "Opgeslagen!",
     "teaserImage": {
-      "cropImage": "Afbeelding bijsnijden",
+      "actions": "Afbeelding",
+      "cropImage": "Bijsnijden",
       "cropperConfirm": "Bevestigen",
       "errors": {
         "aspect-ratio-too-small": "Deze afbeelding is te hoog.",
@@ -1120,6 +1125,7 @@
       "labelField": "Weergavenaam",
       "mandatory": "Altijd toegekend: een lidmaatschap dat je niet kunt beëindigen is geen instelling.",
       "members": "{count} leden",
+      "mootChat": "De groepschat is alleen voor leden: wie geen lid is, komt er niet in.",
       "mootJoin": "Wie al lid is, wordt niet nog een keer lid.",
       "mootLeave": "Wie geen lid is, heeft geen lidmaatschap om te beëindigen.",
       "noRight": "Je kunt geen recht geven dat je zelf niet hebt.",
@@ -1127,7 +1133,8 @@
       "pendingBlocked": "Niemand heeft deze rol op dit moment: niemand kan lidmaatschap aanvragen.",
       "pendingUnreachable": "Niemand kan op dit moment lidmaatschap aanvragen, dus niemand heeft deze rol. De toelating bepaalt dat.",
       "perm": {
-        "group_chat_participate": "Lezen en schrijven in de groepschat.",
+        "group_chat_read": "De groepschat lezen.",
+        "group_chat_write": "In de groepschat schrijven; omvat het lezen ervan.",
         "group_comment_create": "Reageren op berichten in de groep.",
         "group_content_read": "De berichten en reacties van de groep lezen.",
         "group_invite": "Uitnodigingslinks maken voor mensen die al een account hebben.",
@@ -1161,6 +1168,7 @@
       "simple": {
         "applicants-read": "Wachtende aanvragers mogen de berichten lezen",
         "members-chat": "Leden mogen in de groepschat schrijven",
+        "members-chat-read": "Leden mogen de groepschat lezen",
         "members-comment": "Leden mogen reageren",
         "members-invite": "Leden mogen anderen uitnodigen",
         "members-post": "Leden mogen berichten schrijven",
@@ -1975,6 +1983,7 @@
       "callTitle": "Gesprekschat",
       "group": "Groep",
       "groupHint": "Zichtbaar voor alle leden van de groep (met meldingen)",
+      "groupNoRight": "Je hebt geen toestemming om de chat van deze groep te lezen.",
       "groupTitle": "Groepschat",
       "label": "Chat kiezen",
       "participants": "Deelnemers",
@@ -2040,6 +2049,12 @@
     },
     "dialogLabel": "Groepsvideogesprek",
     "dismissNotice": "Verbergen",
+    "dock": {
+      "back": "Terug",
+      "notices": "Het videogesprek vraagt je aandacht",
+      "restore": "Terug naar het videogesprek in {name}",
+      "restoreNotices": "Terug naar het videogesprek in {name}, het vraagt je aandacht"
+    },
     "enableAudio": "Geluid inschakelen",
     "enterFullscreen": "Volledig scherm",
     "errorBackToPrejoin": "Instellingen wijzigen",
@@ -2145,6 +2160,12 @@
       "muteForMe": "Voor mij dempen",
       "muteMicrophone": "Microfoon dempen",
       "muteName": "{name} dempen",
+      "muteSkip": {
+        "floor": "Wie het woord heeft, wordt niet gedempt",
+        "micOff": "Microfoon staat al uit",
+        "moderator": "Moderatoren worden niet gedempt",
+        "self": "Jij wordt hierdoor niet gedempt"
+      },
       "muteWhom": "Wie dempen?",
       "open": "Deelnemers tonen",
       "openProfile": "Profiel openen",

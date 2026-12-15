@@ -127,6 +127,17 @@ describe('environment flags', () => {
     expect(CONFIG.SEND_MAIL).toBe(false)
   })
 
+  // Only a script switches rendering off (db:seed); no environment can, so a deployment always
+  // renders — and, outside of `test`, sends — its mails.
+  it.each(['production', 'development', 'test'])(
+    'renders mail by default under %s',
+    async (nodeEnv) => {
+      const { default: CONFIG } = await loadConfig({ NODE_ENV: nodeEnv, RENDER_MAIL: 'false' })
+
+      expect(CONFIG.RENDER_MAIL).toBe(true)
+    },
+  )
+
   // The switch exists for the e2e stack only: whatever it is set to, production keeps sending.
   it('sends mail in production whatever SEND_MAIL_IN_TEST says', async () => {
     const { default: CONFIG } = await loadConfig({

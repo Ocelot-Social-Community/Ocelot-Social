@@ -281,12 +281,19 @@ jobs:
   #
   # stage is part of this project's own pipeline; no other instance is. They pull a version
   # themselves, and this workflow knows nothing of them.
+  #
+  # Not for Dependabot's pushes: a run Dependabot triggers gets the Dependabot secrets only, so
+  # RELEASE_APP_PRIVATE_KEY is empty there and the token step fails. Handing the key to Dependabot
+  # as well would expose it to every run that builds an untested dependency update — and stage
+  # has no use for a dependency bump's branch anyway. A person pushing to such a branch is the
+  # actor then, and the job runs as for any other branch.
   dispatch-stage:
     name: Dispatch stage.ocelot.social
     needs: [images, build-and-push-images]
     if: >-
       github.event_name == 'push'
       && startsWith(github.ref, 'refs/heads/')
+      && github.actor != 'dependabot[bot]'
       && needs.images.outputs.superseded != 'true'
     runs-on: ubuntu-latest
     steps:

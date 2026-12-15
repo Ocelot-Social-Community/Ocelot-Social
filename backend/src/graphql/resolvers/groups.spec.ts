@@ -9,10 +9,11 @@
 import { setImmediate as scheduleMacrotask } from 'node:timers/promises'
 
 import { PubSub } from 'graphql-subscriptions'
-import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect } from 'vitest'
+import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect, vi } from 'vitest'
 
 import {
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
+  GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
 } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
@@ -50,7 +51,10 @@ let ownerMemberUser
 let secondOwnerMemberUser
 
 let authenticatedUser: Context['user']
-const context = () => ({ authenticatedUser, policy })
+// Its own, so that what the mutations announce can be looked at.
+const pubsub = new PubSub()
+const published = vi.spyOn(pubsub, 'publish')
+const context = () => ({ authenticatedUser, policy, pubsub })
 let mutate: ApolloTestSetup['mutate']
 let query: ApolloTestSetup['query']
 let database: ApolloTestSetup['database']
@@ -275,7 +279,6 @@ describe('in mode', () => {
       await seedBasicsAndClearAuthentication()
     })
 
-    // TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
     afterEach(async () => {
       await cleanDatabase()
     })
@@ -1192,8 +1195,9 @@ describe('in mode', () => {
 
         describe('public group', () => {
           describe('joined by "owner-of-closed-group"', () => {
-            it('has "usual" as membership role', async () => {
+            it('has "usual" as membership role, and tells the group the rights changed', async () => {
               authenticatedUser = await ownerOfClosedGroupUser.toJson()
+              published.mockClear()
 
               await expect(
                 mutate({
@@ -1216,11 +1220,29 @@ describe('in mode', () => {
                 },
                 errors: undefined,
               })
+              expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                groupPermissionsChanged: { groupId: 'public-group' },
+              })
             })
           })
 
           describe('joined by its owner', () => {
             describe('does not create additional "MEMBER_OF" relation and therefore', () => {
+              it('tells nobody of changed rights, as nothing changed', async () => {
+                authenticatedUser = await user.toJson()
+                published.mockClear()
+
+                await mutate({
+                  mutation: JoinGroup,
+                  variables: { groupId: 'public-group', userId: 'current-user' },
+                })
+
+                expect(published).not.toHaveBeenCalledWith(
+                  GROUP_PERMISSIONS_CHANGED,
+                  expect.anything(),
+                )
+              })
+
               it('has still "owner" as membership role', async () => {
                 authenticatedUser = await user.toJson()
 
@@ -2407,6 +2429,16 @@ describe('in mode', () => {
                         },
                       },
                       errors: undefined,
+                    })
+                  })
+
+                  it("tells whoever has the group open that the member's rights changed", async () => {
+                    published.mockClear()
+
+                    await mutate({ mutation: ChangeGroupMemberRole, variables })
+
+                    expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                      groupPermissionsChanged: { groupId: 'closed-group' },
                     })
                   })
 

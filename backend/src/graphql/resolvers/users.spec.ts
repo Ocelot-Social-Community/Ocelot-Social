@@ -69,7 +69,6 @@ beforeEach(async () => {
   authenticatedUser = null
 })
 
-// TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
 afterEach(async () => {
   await cleanDatabase()
 })
@@ -688,6 +687,42 @@ describe('Delete a User as admin', () => {
             variables = { ...variables, resource: ['Comment', 'Post'] }
           })
 
+          it("takes the tags off the user's posts and keeps the tags of other posts", async () => {
+            await Factory.build('tag', { id: 'Democracy' })
+            await Factory.build('tag', { id: 'Liberty' })
+            await Factory.build(
+              'post',
+              { id: 'p140' },
+              { author: user, categoryIds, tagIds: ['Democracy', 'Liberty'] },
+            )
+            await Factory.build('post', { id: 'p141' }, { categoryIds, tagIds: ['Liberty'] })
+
+            await mutate({ mutation: DeleteUser, variables })
+
+            const session = database.driver.session()
+            try {
+              const result = await session.readTransaction((txc) =>
+                txc.run(`
+                  MATCH (tag:Tag)
+                  OPTIONAL MATCH (tag)<-[:TAGGED]-(post:Post)
+                  RETURN tag.id AS id, collect(post.id) AS posts ORDER BY id
+                `),
+              )
+
+              expect(
+                result.records.map((record) => [
+                  record.get('id') as string,
+                  record.get('posts') as string[],
+                ]),
+              ).toEqual([
+                ['Democracy', []],
+                ['Liberty', ['p141']],
+              ])
+            } finally {
+              await session.close()
+            }
+          })
+
           it('marks posts and comments as deleted', async () => {
             const expectedResponse = {
               data: {
@@ -725,6 +760,43 @@ describe('Delete a User as admin', () => {
             await expect(mutate({ mutation: DeleteUser, variables })).resolves.toMatchObject(
               expectedResponse,
             )
+          })
+        })
+
+        describe('deletion of only comments requested', () => {
+          beforeEach(() => {
+            variables = { ...variables, resource: ['Comment'] }
+          })
+
+          it("keeps the tags of the user's posts", async () => {
+            await Factory.build('tag', { id: 'Democracy' })
+            await Factory.build(
+              'post',
+              { id: 'p140' },
+              { author: user, categoryIds, tagIds: ['Democracy'] },
+            )
+
+            await mutate({ mutation: DeleteUser, variables })
+
+            const session = database.driver.session()
+            try {
+              const result = await session.readTransaction((txc) =>
+                txc.run(`
+                  MATCH (tag:Tag)
+                  OPTIONAL MATCH (tag)<-[:TAGGED]-(post:Post)
+                  RETURN tag.id AS id, collect(post.id) AS posts ORDER BY id
+                `),
+              )
+
+              expect(
+                result.records.map((record) => [
+                  record.get('id') as string,
+                  record.get('posts') as string[],
+                ]),
+              ).toEqual([['Democracy', ['p140']]])
+            } finally {
+              await session.close()
+            }
           })
         })
       })

@@ -549,11 +549,26 @@ export default {
   color: var(--video-on-media-color);
   text-align: center;
   pointer-events: none;
-  animation: video-tile-starting 150ms ease both;
+  animation: video-tile-starting 150ms ease backwards;
 }
 
 .video-tile__starting-text {
   font-size: var(--font-size-small);
+}
+
+/*  What lies at the lower edge — the name with its status, and this — gives way to a */
+/*  bar that lies over it, see-through, by fading out (VideoCall sets the opacity). */
+.video-tile__label,
+.video-tile__mic-starting {
+  opacity: var(--video-tile-bottom-opacity, 1);
+  transition: opacity 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-tile__label,
+  .video-tile__mic-starting {
+    transition: none;
+  }
 }
 
 /*  Bottom right: the name sits bottom left, the pin badge top right. */
@@ -572,16 +587,15 @@ export default {
   font-size: var(--font-size-small);
   white-space: nowrap;
   pointer-events: none;
-  animation: video-tile-starting 150ms ease both;
+  animation: video-tile-starting 150ms ease backwards;
 }
 
+/*  Into the opacity the element has of its own, not into a fixed 1: the overlays at the */
+/*  lower edge are faded out at times (--video-tile-bottom-opacity). Filled backwards only, */
+/*  so that the animation, once run, holds nothing against that. */
 @keyframes video-tile-starting {
   from {
     opacity: 0;
-  }
-
-  to {
-    opacity: 1;
   }
 }
 

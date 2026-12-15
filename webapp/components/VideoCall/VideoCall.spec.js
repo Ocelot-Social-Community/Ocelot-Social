@@ -128,6 +128,15 @@ jest.mock('./audioWatchdog', () => ({
   })),
 }))
 
+// So has the playout guard; here only whether it hears of the switches.
+jest.mock('./audioPlayoutGuard', () => ({
+  createAudioPlayoutGuard: jest.fn((opts) => ({
+    opts,
+    onMuteChanged: jest.fn(),
+    stop: jest.fn(),
+  })),
+}))
+
 const localVue = createLocalVue()
 localVue.use(Vuex)
 localVue.use(VTooltip)
@@ -168,7 +177,11 @@ const stubs = {
 }
 
 const buildStore = (state = {}) => {
-  const setMinimized = jest.fn()
+  // Kept in the store's own state too: minimizing and restoring change what the getter says.
+  const setMinimized = jest.fn((vuexState, minimized) => {
+    vuexState.minimized = minimized
+    state.minimized = minimized
+  })
   const close = jest.fn()
   const setStorePhase = jest.fn()
   const showChat = jest.fn()
@@ -183,10 +196,13 @@ const buildStore = (state = {}) => {
   const setPageBars = jest.fn()
   return {
     store: new Vuex.Store({
-      state: { participantsOpen: state.participantsOpen ?? false },
+      state: {
+        participantsOpen: state.participantsOpen ?? false,
+        minimized: state.minimized ?? false,
+      },
       getters: {
         'videoCall/showVideoCall': () => state.show ?? false,
-        'videoCall/minimized': () => state.minimized ?? false,
+        'videoCall/minimized': (vuexState) => vuexState.minimized,
         'videoCall/groupId': () => state.groupId ?? null,
         'videoCall/groupName': () => state.groupName ?? null,
         'videoCall/groupSlug': () => state.groupSlug ?? null,
@@ -194,6 +210,7 @@ const buildStore = (state = {}) => {
         'videoCall/chatRoomId': () => state.chatRoomId ?? null,
         'videoCall/conferenceUnread': () => state.conferenceUnread ?? 0,
         'videoCall/groupChatUnread': () => state.groupChatUnread ?? 0,
+        'videoCall/groupChatReadable': () => state.groupChatReadable ?? true,
         'videoCall/lastChatTab': () => state.lastChatTab ?? 'call',
         'videoCall/participantsOpen': (vuexState) => vuexState.participantsOpen,
         'reload/pending': () => state.reloadPending ?? false,
@@ -208,6 +225,7 @@ const buildStore = (state = {}) => {
         'videoCall/SET_CHAT_ROOM_ID': setChatRoomId,
         'videoCall/SET_CONFERENCE_UNREAD': setConferenceUnread,
         'videoCall/SET_GROUP_CHAT_UNREAD': jest.fn(),
+        'videoCall/SET_GROUP_CHAT_READABLE': jest.fn(),
         'videoCall/SET_LAST_CHAT_TAB': setLastChatTab,
         'videoCall/SET_PARTICIPANTS_OPEN': setParticipantsOpen,
         'videoCall/SET_PARTICIPANTS_VIEW': jest.fn(),
@@ -1318,6 +1336,292 @@ describe('VideoCall', () => {
     })
   })
 
+  describe('the minimized call on a phone', () => {
+    const { computed } = VideoCall
+    const PHONE = 400
+    const onPhone = async (state = {}) => {
+      const built = factory({
+        show: true,
+        groupId: 'g1',
+        groupName: 'Yoga',
+        groupSlug: 'yoga',
+        routeName: 'groups-id-slug',
+        routeParams: { id: 'g2', slug: 'other' },
+        ...state,
+      })
+      await built.wrapper.setData({ phase: 'in-call', windowWidth: PHONE })
+      return built
+    }
+    const dock = (wrapper) => wrapper.find('[data-test="video-call-dock"]')
+    const audioTile = (key) => ({
+      key,
+      identity: key,
+      userId: key,
+      isLocal: false,
+      isScreen: false,
+      videoTrack: null,
+      audioTrack: {},
+    })
+
+    it('offers to minimize the maximized call', async () => {
+      const { wrapper, setMinimized } = await onPhone()
+      expect(wrapper.vm.isMaximized).toBe(true)
+      expect(dock(wrapper).exists()).toBe(false)
+      await wrapper.find('[data-test="video-call-minimize"]').trigger('click')
+      expect(setMinimized).toHaveBeenCalledWith(expect.anything(), true)
+    })
+
+    it('shrinks to a bar below the page header, which leaves the page usable', async () => {
+      const { wrapper, setPageBars } = await onPhone({ minimized: true })
+      expect(wrapper.vm.docked).toBe(true)
+      expect(wrapper.vm.parked).toBe(false)
+      expect(wrapper.vm.isMaximized).toBe(false)
+      const call = wrapper.find('.video-call').classes()
+      expect(call).toContain('video-call--docked')
+      expect(call).not.toContain('video-call--maximized')
+      expect(call).not.toContain('video-call--minimized')
+      expect(dock(wrapper).text()).toContain('Yoga')
+      // Neither on the call nor away: the page's header and footer are as on any page, and
+      // the page makes room for the bar.
+      expect(wrapper.vm.pageBars).toBe('docked')
+      expect(setPageBars).toHaveBeenLastCalledWith(expect.anything(), 'docked')
+    })
+
+    it('keeps every tile mounted, so the call stays audible', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
+      expect(wrapper.findAllComponents({ name: 'VideoTile' })).toHaveLength(2)
+    })
+
+    it('keeps the very same tiles through minimizing and restoring, and with them their audio', async () => {
+      const { wrapper } = await onPhone()
+      await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
+      const before = wrapper.findAllComponents({ name: 'VideoTile' }).wrappers.map((t) => t.vm)
+      expect(before).toHaveLength(2)
+      const same = () => {
+        const now = wrapper.findAllComponents({ name: 'VideoTile' }).wrappers.map((t) => t.vm)
+        expect(now).toHaveLength(2)
+        now.forEach((tile, i) => expect(tile).toBe(before[i]))
+      }
+      await wrapper.find('[data-test="video-call-minimize"]').trigger('click')
+      expect(wrapper.vm.docked).toBe(true)
+      same()
+      await wrapper.find('[data-test="video-call-dock-back"]').trigger('click')
+      expect(wrapper.vm.docked).toBe(false)
+      expect(wrapper.vm.isMaximized).toBe(true)
+      same()
+    })
+
+    it('shows how many take part, once anybody does', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      expect(wrapper.find('.video-call__dock-count').exists()).toBe(false)
+      await wrapper.setData({ tiles: [audioTile('bob'), audioTile('anna')] })
+      expect(wrapper.find('.video-call__dock-count').text()).toBe('2')
+    })
+
+    it.each([['video-call-dock-info'], ['video-call-dock-back']])(
+      'comes back maximized with one tap on %s',
+      async (target) => {
+        const { wrapper, setMinimized } = await onPhone({ minimized: true })
+        await wrapper.find(`[data-test="${target}"]`).trigger('click')
+        expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+        // Over the page it was minimized on, which stays as it is.
+        expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
+      },
+    )
+
+    it("comes back on the call's own URL from its group's page", async () => {
+      const { wrapper } = await onPhone({
+        minimized: true,
+        routeParams: { id: 'g1', slug: 'yoga' },
+      })
+      await wrapper.find('[data-test="video-call-dock-back"]').trigger('click')
+      expect(wrapper.vm.$router.push).toHaveBeenCalledWith(
+        { name: 'call-id-slug', params: { id: 'g1', slug: 'yoga' } },
+        expect.any(Function),
+        expect.any(Function),
+      )
+    })
+
+    it('names the call it brings back', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      expect(wrapper.vm.dockRestoreLabel).toBe('videoCall.dock.restore:{"name":"Yoga"}')
+      const { wrapper: unnamed } = await onPhone({ minimized: true, groupName: null })
+      expect(unnamed.vm.dockRestoreLabel).toBe('videoCall.dock.restore:{"name":"videoCall.title"}')
+    })
+
+    it('switches the microphone from the bar', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      const room = {
+        localParticipant: {
+          isMicrophoneEnabled: true,
+          setMicrophoneEnabled: jest.fn().mockResolvedValue(),
+        },
+      }
+      wrapper.vm.refreshTiles = jest.fn()
+      await wrapper.setData({ room, micEnabled: true })
+      await wrapper.find('[data-test="video-call-dock-mic"]').trigger('click')
+      await flushPromises()
+      expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenCalledWith(false)
+      expect(wrapper.vm.micEnabled).toBe(false)
+    })
+
+    it('flags notices waiting in the call', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      expect(wrapper.find('[data-test="video-call-dock-notices"]').exists()).toBe(false)
+      await wrapper.setData({ audioBlocked: true })
+      expect(wrapper.find('[data-test="video-call-dock-notices"]').exists()).toBe(true)
+    })
+
+    it('tells a screen reader of a notice that comes on top of another', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      const status = wrapper.find('[data-test="video-call-dock-status"]')
+      await wrapper.setData({ audioOnly: true })
+      const before = status.text()
+      expect(before).toContain('videoCall.audioOnly')
+      await wrapper.setData({ micProblem: true })
+      // The same region, with something new in it: that is what gets said.
+      expect(wrapper.find('[data-test="video-call-dock-status"]').element).toBe(status.element)
+      expect(status.text()).not.toBe(before)
+      expect(status.text()).toContain('videoCall.micNoSignal')
+      expect(status.text()).toContain('videoCall.audioOnly')
+    })
+
+    it('says the notices in the order the call shows them', () => {
+      const vm = {
+        $t: (key) => key,
+        audioBlocked: true,
+        micProblem: true,
+        reloadPending: true,
+        reconnecting: true,
+        audioOnly: true,
+        cpuConstrained: false,
+        cpuStrained: true,
+      }
+      expect(computed.dockNotices.call(vm)).toEqual([
+        'videoCall.audioBlocked',
+        'videoCall.micNoSignal',
+        'videoCall.reloadPending',
+        'videoCall.reconnecting',
+        'videoCall.audioOnly',
+        'videoCall.cpuStrained',
+      ])
+      // Relief already taken: that, not the strain behind it.
+      expect(computed.dockNotices.call({ ...vm, cpuConstrained: true }).pop()).toBe(
+        'videoCall.cpuRelief',
+      )
+      expect(computed.dockNotices.call({ $t: (key) => key })).toEqual([])
+    })
+
+    it('tells a screen reader that a notice waits, the notices themselves being out of sight', async () => {
+      const { wrapper } = await onPhone({ minimized: true })
+      const status = wrapper.find('[data-test="video-call-dock-status"]')
+      // There with the bar before anything is said in it: a live region announces changes only.
+      expect(status.attributes('role')).toBe('status')
+      expect(status.text()).toBe('')
+      const back = wrapper.find('[data-test="video-call-dock-back"]')
+      expect(back.attributes('aria-label')).toContain('videoCall.dock.restore:')
+      await wrapper.setData({ audioBlocked: true })
+      expect(status.text()).toContain('videoCall.dock.notices')
+      expect(status.text()).toContain('videoCall.audioBlocked')
+      // The way back says it too, for whoever comes to the bar later.
+      expect(back.attributes('aria-label')).toContain('videoCall.dock.restoreNotices:')
+      expect(wrapper.find('[data-test="video-call-dock-info"]').attributes('aria-label')).toContain(
+        'videoCall.dock.restoreNotices:',
+      )
+    })
+
+    it('shrinks to the bar, not ending the call, when the system back leaves its URL', async () => {
+      const { wrapper, setMinimized, close } = await onPhone({
+        routeName: 'call-id-slug',
+        routeParams: { id: 'g1', slug: 'yoga' },
+      })
+      await wrapper.vm.$options.watch.$route.call(wrapper.vm, { name: 'groups-id-slug' })
+      expect(setMinimized).toHaveBeenCalledWith(expect.anything(), true)
+      expect(close).not.toHaveBeenCalled()
+      expect(wrapper.vm.phase).toBe('in-call')
+    })
+
+    it('keeps the chat open beneath, for when the call comes back', () => {
+      const docked = { phase: 'in-call', chatOpenForThisCall: true, parked: false }
+      expect(computed.showChatSidebar.call(docked)).toBe(true)
+      expect(computed.mobileChatOpen.call({ isMobile: true, showChatSidebar: true })).toBe(true)
+    })
+
+    describe("when the group's chat is opened", () => {
+      // Reactive, so that opening a chat reaches the store's getter, as SET_OPEN_CHAT does.
+      const chatState = (open = false) =>
+        Vue.observable({
+          showChat: open,
+          chatUserId: null,
+          groupId: open ? 'g1' : null,
+          roomId: null,
+          openings: open ? 1 : 0,
+        })
+      const open = (chat, groupId) => {
+        Object.assign(chat, { showChat: true, groupId, openings: chat.openings + 1 })
+      }
+
+      it('comes back to show it, over the page it was opened on', async () => {
+        const chat = chatState()
+        const { wrapper, setMinimized } = await onPhone({ minimized: true, chat })
+        open(chat, 'g1')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+        expect(wrapper.vm.docked).toBe(false)
+        expect(wrapper.vm.mobileChatOpen).toBe(true)
+        expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
+      })
+
+      it('keeps a chat that was open as it was docked out of sight, until it is opened again', async () => {
+        const chat = chatState(true)
+        const { wrapper, setMinimized } = await onPhone({ minimized: true, chat })
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.docked).toBe(true)
+        expect(setMinimized).not.toHaveBeenCalled()
+        open(chat, 'g1')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+      })
+
+      it("stays the bar for another group's chat, which opens on its own page", async () => {
+        const chat = chatState()
+        const { wrapper, setMinimized } = await onPhone({ minimized: true, chat })
+        open(chat, 'g2')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).not.toHaveBeenCalled()
+        expect(wrapper.vm.docked).toBe(true)
+      })
+
+      it('leaves a maximized call as it is', async () => {
+        const chat = chatState()
+        const { wrapper, setMinimized } = await onPhone({ chat })
+        open(chat, 'g1')
+        await wrapper.vm.$nextTick()
+        expect(setMinimized).not.toHaveBeenCalled()
+        expect(wrapper.vm.isMaximized).toBe(true)
+      })
+    })
+
+    it('comes back for the list of participants', async () => {
+      const { wrapper, setMinimized } = await onPhone({ minimized: true })
+      wrapper.vm.openParticipants()
+      expect(setMinimized).toHaveBeenCalledWith(expect.anything(), false)
+    })
+
+    it('is no bar before the call is on, nor on a desktop', () => {
+      expect(computed.docked.call({ phase: 'connecting', minimized: true, isMobile: true })).toBe(
+        false,
+      )
+      expect(computed.docked.call({ phase: 'in-call', minimized: true, isMobile: false })).toBe(
+        false,
+      )
+      expect(computed.docked.call({ phase: 'in-call', minimized: false, isMobile: true })).toBe(
+        false,
+      )
+    })
+  })
+
   describe('leave', () => {
     it('navigates away from the call route, cleans up and closes', async () => {
       const { wrapper, close } = factory({
@@ -2029,6 +2333,76 @@ describe('VideoCall', () => {
         expect(first.stop).toHaveBeenCalled()
         expect(wrapper.vm.audioWatchdog).not.toBe(first)
         expect(wrapper.vm.audioWatchdog.opts.room).toBe(wrapper.vm.room)
+      })
+    })
+
+    describe('somebody else switching their microphone (#11083)', () => {
+      it('is told to the playout guard of the call, muted and unmuted', async () => {
+        const { wrapper, room } = await connected()
+        const guard = wrapper.vm.audioPlayoutGuard
+        expect(guard.opts.room).toBe(room)
+        const { Track } = jest.requireMock('livekit-client')
+        const mic = { source: Track.Source.Microphone }
+        const bob = { identity: 'bob#1' }
+        room.handlers.TrackMuted(mic, bob)
+        expect(guard.onMuteChanged).toHaveBeenCalledWith(mic, bob, true)
+        room.handlers.TrackUnmuted(mic, bob)
+        expect(guard.onMuteChanged).toHaveBeenCalledWith(mic, bob, false)
+      })
+
+      it('offers to unblock the sound when the browser refuses its replay', async () => {
+        const { wrapper, room } = await connected()
+        const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
+        expect(wrapper.vm.audioBlocked).toBe(false)
+        onPlaybackBlocked(true)
+        expect(wrapper.vm.audioBlocked).toBe(true)
+        // The gesture plays every element again, and the notice goes.
+        room.startAudio = jest.fn(() => Promise.resolve())
+        await wrapper.vm.enableAudio()
+        expect(room.startAudio).toHaveBeenCalled()
+        expect(wrapper.vm.audioBlocked).toBe(false)
+      })
+
+      it('offers nothing for a refusal from a call that is over', async () => {
+        const { wrapper } = await connected()
+        const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
+        await wrapper.vm.cleanup()
+        onPlaybackBlocked(true)
+        expect(wrapper.vm.audioBlocked).toBe(false)
+      })
+
+      it('takes the notice back when a later replay plays, unless LiveKit still blocks', async () => {
+        const { wrapper, room } = await connected()
+        const { onPlaybackBlocked } = wrapper.vm.audioPlayoutGuard.opts
+        onPlaybackBlocked(true)
+        onPlaybackBlocked(false)
+        expect(wrapper.vm.audioBlocked).toBe(false)
+        onPlaybackBlocked(true)
+        room.canPlaybackAudio = false
+        onPlaybackBlocked(false)
+        expect(wrapper.vm.audioBlocked).toBe(true)
+      })
+
+      it('is not looked at while reconnecting', async () => {
+        const { wrapper, room } = await connected()
+        const { isPaused } = wrapper.vm.audioPlayoutGuard.opts
+        expect(isPaused()).toBe(false)
+        room.handlers.Reconnecting()
+        expect(isPaused()).toBe(true)
+      })
+
+      it('goes unheeded before the call runs and once it is over', async () => {
+        const { wrapper, room } = await connected()
+        const guard = wrapper.vm.audioPlayoutGuard
+        await wrapper.vm.cleanup()
+        expect(guard.stop).toHaveBeenCalled()
+        expect(wrapper.vm.audioPlayoutGuard).toBeNull()
+        const { Track } = jest.requireMock('livekit-client')
+        expect(() => {
+          room.handlers.TrackMuted({ source: Track.Source.Microphone }, { identity: 'bob#1' })
+          room.handlers.TrackUnmuted({ source: Track.Source.Microphone }, { identity: 'bob#1' })
+        }).not.toThrow()
+        expect(guard.onMuteChanged).not.toHaveBeenCalled()
       })
     })
 
@@ -6282,12 +6656,10 @@ describe('VideoCall', () => {
     })
 
     it('ends when the call is parked', async () => {
-      // Reactive, so that parking the call reaches the store's getter.
-      const state = Vue.observable({ show: true, minimized: false })
-      const { wrapper } = factory(state)
+      const { wrapper } = factory({ show: true })
       await wrapper.setData({ phase: 'in-call' })
       await wrapper.vm.toggleFullscreen()
-      state.minimized = true
+      wrapper.vm.$store.commit('videoCall/SET_MINIMIZED', true)
       await wrapper.vm.$nextTick()
       expect(wrapper.vm.isMaximized).toBe(false)
       expect(document.exitFullscreen).toHaveBeenCalled()
@@ -6869,6 +7241,51 @@ describe('VideoCall', () => {
       expect(ctx.callChatsSub).toBeNull()
     })
 
+    describe("the group's rights while the call runs", () => {
+      const context = ($apollo, overrides = {}) => ({
+        groupRightsSub: null,
+        groupId: 'g1',
+        loadModerationPermission: jest.fn(),
+        loadGroupChatUnread: jest.fn(),
+        $apollo,
+        ...overrides,
+      })
+
+      it('asks for them anew whenever they change, and stops when told to', () => {
+        const { handlers, unsubscribe, $apollo } = subscription()
+        const ctx = context($apollo)
+        VideoCall.methods.watchGroupRights.call(ctx, true)
+        expect($apollo.subscribe).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: { groupId: 'g1' } }),
+        )
+
+        handlers.next({ data: { groupPermissionsChanged: { groupId: 'g1' } } })
+        expect(ctx.loadModerationPermission).toHaveBeenCalled()
+        expect(ctx.loadGroupChatUnread).toHaveBeenCalled()
+
+        VideoCall.methods.watchGroupRights.call(ctx, false)
+        expect(unsubscribe).toHaveBeenCalled()
+        expect(ctx.groupRightsSub).toBeNull()
+      })
+
+      it('listens to nothing without a group', () => {
+        const { $apollo } = subscription()
+        const ctx = context($apollo, { groupId: null })
+        VideoCall.methods.watchGroupRights.call(ctx, true)
+        expect($apollo.subscribe).not.toHaveBeenCalled()
+      })
+
+      it('leaves the call alone when listening cannot be set up', () => {
+        const ctx = context({
+          subscribe: () => {
+            throw new Error('no socket')
+          },
+        })
+        expect(() => VideoCall.methods.watchGroupRights.call(ctx, true)).not.toThrow()
+        expect(ctx.groupRightsSub).toBeNull()
+      })
+    })
+
     describe('unread counts of the two chats', () => {
       const context = (overrides = {}) => ({
         chatRoomId: 'room-1',
@@ -6924,9 +7341,32 @@ describe('VideoCall', () => {
         groupChatUnreadPushes: 0,
         $apollo: { query },
         setGroupChatUnread: jest.fn(),
+        readGroupChatUnread(groupId) {
+          return VideoCall.methods.readGroupChatUnread.call(this, groupId)
+        },
         ...overrides,
       })
       const load = (ctx) => VideoCall.methods.loadGroupChatUnread.call(ctx)
+
+      it('reads one after the other, so a read after a rights change is not handed an older one', async () => {
+        let answerFirst
+        const query = jest
+          .fn()
+          .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+          .mockResolvedValueOnce({ data: { Room: [{ id: 'group-room', unreadCount: 2 }] } })
+        const ctx = context(query)
+
+        const first = load(ctx)
+        const second = load(ctx)
+        await Promise.resolve()
+        expect(query).toHaveBeenCalledTimes(1)
+
+        answerFirst({ data: { Room: [] } })
+        await Promise.all([first, second])
+
+        expect(query).toHaveBeenCalledTimes(2)
+        expect(ctx.setGroupChatUnread.mock.calls.map(([count]) => count)).toEqual([0, 2])
+      })
 
       it('takes the room and what is unread in it', async () => {
         const ctx = context(
@@ -7094,6 +7534,20 @@ describe('VideoCall', () => {
         showChat: true,
         chatUserId: null,
         groupId: 'g1',
+      })
+    })
+
+    it('selectChatTab opens the chat of the call instead where the group chat may not be read', () => {
+      const setShowChat = jest.fn()
+      VideoCall.methods.selectChatTab.call(
+        { groupId: 'g1', chatRoomId: 'room-1', setShowChat, groupChatReadable: false },
+        'group',
+      )
+      expect(setShowChat).toHaveBeenCalledWith({
+        showChat: true,
+        chatUserId: null,
+        groupId: null,
+        roomId: 'room-1',
       })
     })
 
@@ -7288,6 +7742,84 @@ describe('VideoCall — the people in the call and their moderation', () => {
       }
       await wrapper.vm.loadModerationPermission()
       expect(wrapper.vm.mayTakeOverModeration).toBe(false)
+    })
+
+    it('learns whether the chat of the group may be read, and leaves it when not', async () => {
+      const { wrapper, showChat } = factory({
+        show: true,
+        groupId: 'g1',
+        chatRoomId: 'room-1',
+        chat: { showChat: true, chatUserId: null, groupId: 'g1' },
+      })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      wrapper.vm.$apollo = {
+        query: jest
+          .fn()
+          .mockResolvedValue({ data: { Group: [{ myGroupPermissions: ['group.read'] }] } }),
+      }
+      await wrapper.vm.loadModerationPermission()
+      expect(setReadable).toHaveBeenCalledWith(false)
+      expect(showChat).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ roomId: 'room-1', groupId: null }),
+      )
+    })
+
+    it('reads the rights one after the other, so the newest answer is the one kept', async () => {
+      const { wrapper } = factory({ show: true, groupId: 'g1' })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      let answerFirst
+      const answer = (permissions) => ({ data: { Group: [{ myGroupPermissions: permissions }] } })
+      const query = jest
+        .fn()
+        .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+        .mockResolvedValueOnce(answer(['group.chat.read']))
+      wrapper.vm.$apollo = { query }
+
+      const first = wrapper.vm.loadModerationPermission()
+      const second = wrapper.vm.loadModerationPermission()
+      await Promise.resolve()
+      // The second waits for the first, rather than being handed its answer.
+      expect(query).toHaveBeenCalledTimes(1)
+
+      answerFirst(answer(['group.read']))
+      await Promise.all([first, second])
+
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(setReadable.mock.calls.map(([readable]) => readable)).toEqual([false, true])
+    })
+
+    it("moves an open group chat the viewer may not read to the call's, once there is one", () => {
+      const { wrapper, showChat } = factory({
+        show: true,
+        groupId: 'g1',
+        chatRoomId: 'room-1',
+        groupChatReadable: false,
+        chat: { showChat: true, chatUserId: null, groupId: 'g1' },
+      })
+      showChat.mockClear()
+
+      wrapper.vm.$options.watch.chatRoomId.call(wrapper.vm, 'room-1', null)
+
+      expect(showChat).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ roomId: 'room-1', groupId: null }),
+      )
+    })
+
+    it('takes the chat of the group as readable with either chat right', async () => {
+      const { wrapper } = factory({ show: true, groupId: 'g1' })
+      wrapper.vm.room = { name: 'first' }
+      const setReadable = jest.spyOn(wrapper.vm, 'setGroupChatReadable')
+      wrapper.vm.$apollo = {
+        query: jest
+          .fn()
+          .mockResolvedValue({ data: { Group: [{ myGroupPermissions: ['group.chat.read'] }] } }),
+      }
+      await wrapper.vm.loadModerationPermission()
+      expect(setReadable).toHaveBeenCalledWith(true)
     })
 
     it('offers no take-over when the group cannot be asked, or there is none', async () => {

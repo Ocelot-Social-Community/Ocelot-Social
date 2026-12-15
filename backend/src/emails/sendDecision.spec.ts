@@ -26,6 +26,7 @@ const data = {
 
 describe('whether a mail is sent', () => {
   const configured = CONFIG.SEND_MAIL
+  const rendered = CONFIG.RENDER_MAIL
 
   beforeEach(() => {
     sendMail.mockClear()
@@ -33,6 +34,7 @@ describe('whether a mail is sent', () => {
 
   afterAll(() => {
     CONFIG.SEND_MAIL = configured
+    CONFIG.RENDER_MAIL = rendered
   })
 
   // Set AFTER the module was imported, as db:seed does: the setting has to reach the mails even
@@ -56,5 +58,32 @@ describe('whether a mail is sent', () => {
       to: { address: 'peter@example.org', name: 'Peter Lustig' },
     })
     expect(sendMail).not.toHaveBeenCalled()
+  })
+
+  // db:seed switches it off after its imports, like SEND_MAIL
+  describe('with CONFIG.RENDER_MAIL off', () => {
+    beforeEach(() => {
+      CONFIG.RENDER_MAIL = false
+    })
+
+    afterAll(() => {
+      CONFIG.RENDER_MAIL = rendered
+    })
+
+    it('neither renders nor sends the mail, even with SEND_MAIL on', async () => {
+      CONFIG.SEND_MAIL = true
+
+      await expect(sendRegistrationMail(data)).resolves.toBeUndefined()
+      expect(sendMail).not.toHaveBeenCalled()
+    })
+
+    it('renders again once it is back on', async () => {
+      CONFIG.SEND_MAIL = false
+      CONFIG.RENDER_MAIL = true
+
+      await expect(sendRegistrationMail(data)).resolves.toMatchObject({
+        to: { address: 'peter@example.org' },
+      })
+    })
   })
 })

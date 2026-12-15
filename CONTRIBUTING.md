@@ -40,7 +40,7 @@ Releases are cut by [release-please](https://github.com/googleapis/release-pleas
 version number by hand and nobody runs a script; the pull request title **is** the release input.
 
 * **Pull request titles are the changelog.** Every pull request is squash merged, so its title
-  becomes the commit message release-please parses. `test.lint_pr.yml` already enforces the
+  becomes the commit message release-please parses. `test.lint.pr.yml` already enforces the
   Conventional Commits shape and the allowed scopes; what it cannot enforce is that the subject
   describes the change well enough to stand on its own in the release notes.
 * **The type decides the version.** `feat` bumps the minor, everything else (`fix`, `refactor`,

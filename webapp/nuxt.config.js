@@ -355,13 +355,6 @@ export default {
     },
     // includeNodeModules: true, // optional, default: false (this includes graphql-tag for node_modules folder)
 
-    // Watch loading state for all queries
-    // See 'Smart Query > options > watchLoading' for detail
-    // TODO: find a way to get this working
-    // watchLoading(isLoading) {
-    //   console.log('Global loading', countModifier)
-    //   this.$nuxt.$loading.start()
-    // },
     // required
     clientConfigs: {
       default: '~/plugins/apollo-config.js',

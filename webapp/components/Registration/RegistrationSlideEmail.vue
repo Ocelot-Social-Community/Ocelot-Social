@@ -62,9 +62,6 @@ export default {
           message: this.$t('common.validations.email'),
         },
       },
-      // TODO: Our styleguide does not support checkmarks.
-      // Integrate termsAndConditionsConfirmed into `this.formData` once we
-      // have checkmarks available.
       sendEmailAgain: false,
     }
   },

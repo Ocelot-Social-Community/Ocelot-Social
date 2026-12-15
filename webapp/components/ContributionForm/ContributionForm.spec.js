@@ -8,6 +8,7 @@ import PostMutations from '~/graphql/PostMutations.js'
 
 import Vuex from 'vuex'
 
+import ImageActions from '~/components/Uploader/ImageActions'
 import ImageUploader from '~/components/Uploader/ImageUploader'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
@@ -857,6 +858,93 @@ describe('ContributionForm.vue', () => {
           }),
         )
         spy.mockRestore()
+      })
+    })
+
+    describe('image actions beside the card', () => {
+      const imageActions = () => wrapper.findComponent(ImageActions)
+
+      it('are not shown without an image', () => {
+        expect(imageActions().exists()).toBe(false)
+      })
+
+      describe('with an image', () => {
+        let uploader
+
+        beforeEach(() => {
+          propsData.contribution = { image: { url: '/uploads/someimage.jpg' } }
+          wrapper = Wrapper()
+          uploader = wrapper.findComponent(ImageUploader)
+        })
+
+        it('are shown outside the card', () => {
+          expect(imageActions().exists()).toBe(true)
+          expect(wrapper.find('.os-card').findComponent(ImageActions).exists()).toBe(false)
+        })
+
+        it('offer what the uploader reports', async () => {
+          uploader.vm.$emit('actionsChange', { canCrop: true, cropping: true })
+          await wrapper.vm.$nextTick()
+          expect(imageActions().props()).toEqual({ canCrop: true, cropping: true })
+        })
+
+        it.each([
+          ['crop', 'initCropper'],
+          ['confirm', 'cropImage'],
+          ['cancel', 'closeCropper'],
+          ['delete', 'deleteImage'],
+        ])('hand %s to the uploader', (event, method) => {
+          const spy = jest.spyOn(uploader.vm, method).mockImplementation(() => {})
+          imageActions().vm.$emit(event)
+          expect(spy).toHaveBeenCalled()
+        })
+
+        it('open the FAQ on the blur setting in a new tab, so the form is not left', () => {
+          const link = wrapper.find('.blur-toggle .link')
+          expect(link.attributes('target')).toBe('_blank')
+          expect(link.attributes('rel')).toBe('noopener noreferrer')
+        })
+
+        it('hold the blur setting of the image', async () => {
+          await wrapper.find('#blur-img').setChecked(true)
+          expect(wrapper.vm.formData.imageBlurred).toBe(true)
+          expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+        })
+      })
+    })
+
+    describe('group hint', () => {
+      beforeEach(() => {
+        // Mirrors the real translation, which carries markup around the interpolated name
+        mocks.$t = jest.fn((key, params) =>
+          key === 'contribution.visibleOnlyForMembersOfGroup'
+            ? `Only visible to members of the “<b>${params.name}</b>” group.`
+            : key,
+        )
+      })
+
+      it('is not shown for a public group', () => {
+        propsData = { group: { id: 'g1', name: 'Public group', visibility: 'public' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('[data-test="group-hint"]').exists()).toBe(false)
+      })
+
+      it('shows the name of a closed group in bold', () => {
+        propsData = { group: { id: 'g1', name: 'Garden friends', visibility: 'closed' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('[data-test="group-hint"] b').text()).toBe('Garden friends')
+      })
+
+      it('escapes a group name with markup, so it is never interpreted as HTML', () => {
+        const name = '<i class="injected">Tom</i> & Jerry'
+        propsData = { group: { id: 'g1', name, visibility: 'hidden' } }
+        wrapper = Wrapper()
+        expect(mocks.$t).toHaveBeenCalledWith('contribution.visibleOnlyForMembersOfGroup', {
+          name: '&lt;i class=&quot;injected&quot;&gt;Tom&lt;/i&gt; &amp; Jerry',
+        })
+        const hint = wrapper.find('[data-test="group-hint"]')
+        expect(hint.find('.injected').exists()).toBe(false)
+        expect(hint.find('b').text()).toBe(name)
       })
     })
 

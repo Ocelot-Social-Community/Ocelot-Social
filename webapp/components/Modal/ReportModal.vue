@@ -10,8 +10,12 @@
     <!-- eslint-disable-next-line vue/no-v-html -->
     <p v-html="message" />
     <div class="ds-mb-small"></div>
-    <fieldset class="report-radio-group" data-test="report-radio-group" role="radiogroup">
-      <legend>{{ $t('report.reason.category.label') }}</legend>
+    <os-fieldset
+      class="report-radio-group"
+      data-test="report-radio-group"
+      role="radiogroup"
+      :legend="$t('report.reason.category.label')"
+    >
       <div
         v-for="(option, index) in form.reasonCategoryOptions"
         :key="option.value"
@@ -29,7 +33,7 @@
         <span class="report-radio-option-mark" />
         <span class="report-radio-option-label">{{ option.label }}</span>
       </div>
-    </fieldset>
+    </os-fieldset>
     <ocelot-input
       class="reason-description"
       v-model="form.reasonDescription"
@@ -68,10 +72,11 @@
 </template>
 
 <script>
-import { OsButton, OsIcon, OsModal } from '@ocelot-social/ui'
+import { OsButton, OsFieldset, OsIcon, OsModal } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { reportMutation } from '~/graphql/Moderation.js'
 import { valuesReasonCategoryOptions } from '~/constants/modals.js'
+import { escape } from 'lodash'
 import validReport from '~/components/utils/ReportModal'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 
@@ -79,6 +84,7 @@ export default {
   name: 'ReportModal',
   components: {
     OsButton,
+    OsFieldset,
     OsIcon,
     OsModal,
     OcelotInput,
@@ -104,7 +110,10 @@ export default {
       return this.$t(`report.${this.type}.title`)
     },
     message() {
-      const name = this.$filters.truncate(this.name, 30)
+      // The name (user name or post title) is user content and lands in v-html: escape it, so
+      // only the translation's own markup is rendered. Truncate first, so no entity is cut, and
+      // as plain text: `truncate` parses its input as HTML and would rewrite the name.
+      const name = escape(this.$filters.truncateStr(this.name, 30))
       return this.$t(`report.${this.type}.message`, { name })
     },
     formSchema() {
@@ -183,15 +192,6 @@ export default {
 </script>
 
 <style>
-.report-modal .report-radio-group {
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-.report-modal .report-radio-group legend {
-  font-weight: bold;
-  margin-bottom: var(--space-xx-small);
-}
 .report-modal .report-radio-option {
   display: flex;
   align-items: center;

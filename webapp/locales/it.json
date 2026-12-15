@@ -590,6 +590,10 @@
     "messagesEmpty": "Nessun messaggio",
     "newMessages": "Nuovi messaggi",
     "notSent": "Il messaggio non è stato inviato. Con il punto esclamativo accanto puoi inviarlo di nuovo.",
+    "readOnly": {
+      "callOver": "La videochiamata è terminata: in questa chat non si può più scrivere.",
+      "noWriteRight": "Non hai il permesso di scrivere in questa chat."
+    },
     "roomEmpty": "Nessuna stanza selezionata",
     "roomsEmpty": "Nessuna stanza",
     "search": "Filtra stanze chat",
@@ -813,7 +817,8 @@
     "postInPersonalProfile": "Profilo personale",
     "success": "Salvato!",
     "teaserImage": {
-      "cropImage": "Ritaglia immagine",
+      "actions": "Immagine",
+      "cropImage": "Ritaglia",
       "cropperConfirm": "Confermare",
       "errors": {
         "aspect-ratio-too-small": "Questa immagine è troppo alta.",
@@ -1120,6 +1125,7 @@
       "labelField": "Nome visualizzato",
       "mandatory": "Sempre concesso: un'iscrizione che non si può terminare non è un'impostazione.",
       "members": "{count} membri",
+      "mootChat": "La chat del gruppo è riservata agli iscritti: chi non è iscritto non vi ha accesso.",
       "mootJoin": "Chi ha già un’iscrizione non si unisce una seconda volta.",
       "mootLeave": "Chi non è iscritto non ha nessuna iscrizione da lasciare.",
       "noRight": "Non puoi concedere un permesso che tu stesso non hai.",
@@ -1127,7 +1133,8 @@
       "pendingBlocked": "Al momento nessuno ha questo ruolo: nessuno può chiedere di unirsi.",
       "pendingUnreachable": "Al momento nessuno può chiedere di unirsi, quindi nessuno ha questo ruolo. Lo decide l’ammissione.",
       "perm": {
-        "group_chat_participate": "Leggere e scrivere nella chat del gruppo.",
+        "group_chat_read": "Leggere la chat del gruppo.",
+        "group_chat_write": "Scrivere nella chat del gruppo; include la lettura.",
         "group_comment_create": "Commentare i post nel gruppo.",
         "group_content_read": "Leggere i post e i commenti del gruppo.",
         "group_invite": "Creare link di invito per persone che hanno già un account.",
@@ -1161,6 +1168,7 @@
       "simple": {
         "applicants-read": "I richiedenti in attesa possono leggere le pubblicazioni",
         "members-chat": "I membri possono scrivere nella chat del gruppo",
+        "members-chat-read": "I membri possono leggere la chat del gruppo",
         "members-comment": "I membri possono commentare",
         "members-invite": "I membri possono invitare altre persone",
         "members-post": "I membri possono scrivere pubblicazioni",
@@ -1975,6 +1983,7 @@
       "callTitle": "Chat della chiamata",
       "group": "Gruppo",
       "groupHint": "Visibile a tutti i membri del gruppo (con notifiche)",
+      "groupNoRight": "Non hai il permesso di leggere la chat di questo gruppo.",
       "groupTitle": "Chat del gruppo",
       "label": "Scegli la chat",
       "participants": "Partecipanti",
@@ -2040,6 +2049,12 @@
     },
     "dialogLabel": "Videochiamata di gruppo",
     "dismissNotice": "Nascondi",
+    "dock": {
+      "back": "Torna",
+      "notices": "La videochiamata richiede la tua attenzione",
+      "restore": "Torna alla videochiamata in {name}",
+      "restoreNotices": "Torna alla videochiamata in {name}, richiede la tua attenzione"
+    },
     "enableAudio": "Attiva audio",
     "enterFullscreen": "Schermo intero",
     "errorBackToPrejoin": "Modifica impostazioni",
@@ -2145,6 +2160,12 @@
       "muteForMe": "Silenzia per me",
       "muteMicrophone": "Silenzia microfono",
       "muteName": "Silenzia {name}",
+      "muteSkip": {
+        "floor": "Chi ha la parola non viene silenziato",
+        "micOff": "Microfono già spento",
+        "moderator": "I moderatori non vengono silenziati",
+        "self": "Questo non silenzia te"
+      },
       "muteWhom": "Chi silenziare?",
       "open": "Mostra i partecipanti",
       "openProfile": "Apri profilo",

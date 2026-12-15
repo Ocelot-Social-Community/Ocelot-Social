@@ -17,6 +17,8 @@ import generatePersonalInviteCode from '@graphql/queries/invites/generatePersona
 import invalidateInviteCode from '@graphql/queries/invites/invalidateInviteCode.gql'
 import redeemInviteCode from '@graphql/queries/invites/redeemInviteCode.gql'
 import unauthenticatedValidateInviteCode from '@graphql/queries/invites/unauthenticatedValidateInviteCode.gql'
+import validateInviteCodeIssuerCounts from '@graphql/queries/invites/validateInviteCodeIssuerCounts.gql'
+import validateInviteCodeIssuerFields from '@graphql/queries/invites/validateInviteCodeIssuerFields.gql'
 import { createApolloTestSetup } from '@root/test/helpers'
 
 import type { ApolloTestSetup } from '@root/test/helpers'
@@ -322,6 +324,177 @@ describe('validateInviteCode', () => {
         },
         errors: undefined,
       })
+    })
+  })
+})
+
+describe("an invite code's issuer fields", () => {
+  // validateInviteCode answers anybody holding a code. What the issuer keeps on it — the note,
+  // the dates, who redeemed it — stays the issuer's, whoever else holds the code.
+  let issuer, redeemer, groupOwner, admin
+  let personalCode: string, groupCode: string
+
+  beforeEach(async () => {
+    await cleanDatabase()
+    issuer = await Factory.build('user', { id: 'issuer', role: 'user', name: 'Issuer' })
+    redeemer = await Factory.build('user', { id: 'redeemer', role: 'user', name: 'Redeemer' })
+    groupOwner = await Factory.build('user', { id: 'group-owner', role: 'user' })
+    admin = await Factory.build('user', { id: 'admin', role: 'admin' })
+
+    authenticatedUser = await groupOwner.toJson()
+    await mutate({
+      mutation: CreateGroup,
+      variables: {
+        id: 'public-group',
+        name: 'Public Group',
+        about: 'We are public',
+        description: 'anything',
+        template: 'public',
+        actionRadius: 'interplanetary',
+        categoryIds: ['cat4', 'cat5', 'cat17'],
+      },
+    })
+    await mutate({ mutation: JoinGroup, variables: { groupId: 'public-group', userId: 'issuer' } })
+
+    authenticatedUser = await issuer.toJson()
+    const personal = await mutate({
+      mutation: generatePersonalInviteCode,
+      variables: { comment: 'for my neighbour' },
+    })
+    personalCode = personal.data.generatePersonalInviteCode.code
+    const group = await mutate({
+      mutation: generateGroupInviteCode,
+      variables: { groupId: 'public-group', comment: 'for the choir' },
+    })
+    groupCode = group.data.generateGroupInviteCode.code
+    await database.write({
+      query: `
+        MATCH (user:User {id: 'redeemer'}), (code:InviteCode)
+        WHERE code.code IN [$personalCode, $groupCode]
+        MERGE (user)-[:REDEEMED {createdAt: toString(datetime())}]->(code)
+      `,
+      variables: { personalCode, groupCode },
+    })
+  })
+
+  const fieldsOf = async (code: string) =>
+    query({ query: validateInviteCodeIssuerFields, variables: { code } })
+
+  const deniedPaths = (errors?: readonly { message: string; path?: readonly unknown[] }[]) =>
+    (errors ?? [])
+      .map(({ message, path }) => ({ message, path: (path ?? []).join('.') }))
+      .sort((a, b) => a.path.localeCompare(b.path))
+
+  describe('as the issuer', () => {
+    beforeEach(async () => {
+      authenticatedUser = await issuer.toJson()
+    })
+
+    it('reads the note, the expiry and who redeemed a personal code', async () => {
+      await expect(fieldsOf(personalCode)).resolves.toMatchObject({
+        data: {
+          validateInviteCode: {
+            code: personalCode,
+            comment: 'for my neighbour',
+            expiresAt: null,
+            redeemedBy: [{ id: 'redeemer' }],
+          },
+        },
+        errors: undefined,
+      })
+    })
+
+    it('reads when the code was made and how often it was redeemed', async () => {
+      await expect(
+        query({ query: validateInviteCodeIssuerCounts, variables: { code: personalCode } }),
+      ).resolves.toMatchObject({
+        data: {
+          validateInviteCode: {
+            code: personalCode,
+            createdAt: expect.any(String),
+            redeemedByCount: 1,
+          },
+        },
+        errors: undefined,
+      })
+    })
+
+    it('reads the same on a group code it issued', async () => {
+      await expect(fieldsOf(groupCode)).resolves.toMatchObject({
+        data: {
+          validateInviteCode: {
+            code: groupCode,
+            comment: 'for the choir',
+            redeemedBy: [{ id: 'redeemer' }],
+          },
+        },
+        errors: undefined,
+      })
+    })
+  })
+
+  describe.each([
+    ['an unauthenticated visitor', null],
+    ['a user who redeemed the code', 'redeemer'],
+    // Holds every network right; the issuer's notes are still not theirs to read.
+    ['a network administrator', 'admin'],
+  ] as const)('as %s', (_who, viewer) => {
+    beforeEach(async () => {
+      if (!viewer) {
+        authenticatedUser = null
+      } else {
+        authenticatedUser = await (viewer === 'admin' ? admin : redeemer).toJson()
+      }
+    })
+
+    it('still sees the code, but not what its issuer keeps on it', async () => {
+      const result = await fieldsOf(personalCode)
+
+      expect(result.data).toEqual({
+        validateInviteCode: {
+          code: personalCode,
+          comment: null,
+          expiresAt: null,
+          redeemedBy: null,
+        },
+      })
+      expect(deniedPaths(result.errors)).toEqual([
+        { message: 'Not Authorized!', path: 'validateInviteCode.comment' },
+        { message: 'Not Authorized!', path: 'validateInviteCode.expiresAt' },
+        { message: 'Not Authorized!', path: 'validateInviteCode.redeemedBy' },
+      ])
+    })
+
+    it('is refused the creation date and the redemption count', async () => {
+      // Both are non-null in the schema, so the refusal nulls the code they hang on.
+      const result = await query({
+        query: validateInviteCodeIssuerCounts,
+        variables: { code: personalCode },
+      })
+
+      expect(result.data).toEqual({ validateInviteCode: null })
+      expect(result.errors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ message: 'Not Authorized!' })]),
+      )
+    })
+  })
+
+  describe("as the owner of the group a member's code invites to", () => {
+    beforeEach(async () => {
+      authenticatedUser = await groupOwner.toJson()
+    })
+
+    it("is refused the member's note and redeemers", async () => {
+      const result = await fieldsOf(groupCode)
+
+      expect(result.data).toEqual({
+        validateInviteCode: { code: groupCode, comment: null, expiresAt: null, redeemedBy: null },
+      })
+      expect(deniedPaths(result.errors)).toEqual([
+        { message: 'Not Authorized!', path: 'validateInviteCode.comment' },
+        { message: 'Not Authorized!', path: 'validateInviteCode.expiresAt' },
+        { message: 'Not Authorized!', path: 'validateInviteCode.redeemedBy' },
+      ])
     })
   })
 })

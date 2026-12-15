@@ -383,8 +383,52 @@ export default {
       if (from < range.from || from > range.to) return false
       return !view.state.doc.resolve(range.from).parent.isInline
     },
+    // The plugin reads whatever is no text — a mention or hashtag node, a line break — as one more
+    // character of the word it stands next to, as long as it is no space and no "#" (measured: a
+    // typed "#Guten" right in front of a hashtag node gets a range that takes the node along).
+    // A pick from the list replaces that range, and the hashtag that followed was gone. A word ends
+    // where the text does.
+    wordOf({ range, query, view }) {
+      if (!view || !view.state.doc) return { range, query }
+      let end = range.to
+      view.state.doc.nodesBetween(range.from, range.to, (node, pos) => {
+        if (!node.isText && node.isInline && pos >= range.from) end = Math.min(end, pos)
+        return !node.isInline
+      })
+      if (end === range.to) return { range, query }
+      return { range: { from: range.from, to: end }, query: query.slice(0, end - range.from - 1) }
+    },
+    // Moving the cursor from one "@…"/"#…" straight into another (a click into the next word of
+    // pasted hashtags) is a "moved" for the plugin, and it hands over the match it just LEFT:
+    // the range and the query of the previous word, with the cursor far outside of it (measured).
+    // Nothing was ever opened for such a click. The plugin's own state already holds the word the
+    // cursor is in, so that is read from there.
+    currentMatch(props, suggestionType) {
+      const { view, range } = props
+      if (!view || !view.state.doc) return props
+      const { from } = view.state.selection
+      if (from >= range.from && from <= range.to) return props
+      const char = suggestionType === HASHTAG ? '#' : '@'
+      for (const plugin of view.state.plugins) {
+        if (!/^suggestions\$/.test(plugin.key || '')) continue
+        const state = plugin.getState(view.state)
+        if (
+          state &&
+          state.active &&
+          state.text &&
+          state.text.startsWith(char) &&
+          from >= state.range.from &&
+          from <= state.range.to
+        ) {
+          return { ...props, range: state.range, query: state.query, text: state.text }
+        }
+      }
+      return props
+    },
     openSuggestionList(props, suggestionType) {
-      const { query, range, command, view } = props
+      props = this.currentMatch(props, suggestionType)
+      const { command, view } = props
+      const { query, range } = this.wordOf(props)
       if (!this.isBeingTyped({ range, view })) return
       this._activeSuggestion = { props, suggestionType }
       // Every list starts from scratch — nothing of a previous one, of whichever kind, carries
@@ -403,7 +447,9 @@ export default {
       this.insertMentionOrHashtag = command || this.insertMentionOrHashtag
     },
     updateSuggestionList(props, suggestionType) {
-      const { query, range, view } = props
+      props = this.currentMatch(props, suggestionType)
+      const { view } = props
+      const { query, range } = this.wordOf(props)
       if (this.isBeingTyped({ range, view })) {
         this._activeSuggestion = { props, suggestionType }
       }
@@ -564,7 +610,20 @@ export default {
         range: this.suggestionRange,
         attrs: typeAttrs[this.suggestionType],
       })
+      this.dropDoubledSpace()
       this.editor.focus()
+    },
+    // The plugin puts a space behind every mention or hashtag it inserts. Where one stood there
+    // already — a word finished in the middle of pasted hashtags — that made two.
+    dropDoubledSpace() {
+      const { view } = this.editor
+      if (!view || !view.state.doc) return
+      const { from, empty } = view.state.selection
+      if (!empty) return
+      const { doc } = view.state
+      if (from < 2 || from + 1 > doc.content.size) return
+      const around = doc.textBetween(from - 1, from + 1, null, '\0')
+      if (around === '  ') view.dispatch(view.state.tr.delete(from, from + 1))
     },
     onUpdate(e) {
       const content = e.getHTML()
