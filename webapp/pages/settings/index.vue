@@ -189,6 +189,9 @@ export default {
     this.ignoreNextLocationInput = !!this.currentUser.locationName
     this.revealSlugOutOfBounds()
     window.addEventListener('beforeunload', this.onBeforeUnload)
+    this.$nextTick(() => {
+    this.$refs.username.$el.querySelector('input').focus()
+  })
   },
   beforeDestroy() {
     window.removeEventListener('beforeunload', this.onBeforeUnload)
@@ -283,12 +286,6 @@ export default {
       return ''
     },
   },
-
-mounted() {
-  this.$nextTick(() => {
-    this.$refs.username.$el.querySelector('input').focus()
-  })
-},
 
   methods: {
     ...mapMutations({

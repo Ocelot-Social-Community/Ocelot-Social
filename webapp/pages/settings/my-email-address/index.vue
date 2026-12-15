@@ -70,6 +70,9 @@ export default {
   },
   mounted() {
     this.formData.email = this.currentUser.email || ''
+      this.$nextTick(() => {
+    this.$refs.email.$el.querySelector('input').focus()
+  })
   },
   computed: {
     submitMessage() {
@@ -98,12 +101,6 @@ export default {
       }
     },
   },
-
-mounted() {
-  this.$nextTick(() => {
-    this.$refs.email.$el.querySelector('input').focus()
-  })
-},
 
   methods: {
     onSubmit() {

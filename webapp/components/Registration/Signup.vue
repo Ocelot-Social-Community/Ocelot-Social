@@ -99,12 +99,6 @@ export default {
       data: null,
       error: null,
     }
-  },
-  computed: {
-    submitMessage() {
-      const { email } = this.data.Signup
-      return this.$t('components.registration.signup.form.success', { email })
-    },
 
 mounted() {
   this.$nextTick(() => {
@@ -112,6 +106,12 @@ mounted() {
   })
 },
 
+  },
+  computed: {
+    submitMessage() {
+      const { email } = this.data.Signup
+      return this.$t('components.registration.signup.form.success', { email })
+    },
   },
   methods: {
     handleInput() {

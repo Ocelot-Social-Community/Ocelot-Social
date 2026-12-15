@@ -21,6 +21,14 @@ export default {
   components: {
     AreaMenu,
   },
+
+mounted() {
+  this.$nextTick(() => {
+    const form = this.$refs.form
+    const input = form && form.$el && form.$el.querySelector('#oldPassword')
+  })
+},
+
   computed: {
     routes() {
       const routes = [

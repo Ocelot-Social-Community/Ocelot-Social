@@ -51,6 +51,7 @@ export default {
     SweetalertIcon,
     OcelotInput,
   },
+
   data() {
     return {
       formData: {
@@ -67,18 +68,18 @@ export default {
       submitted: false,
     }
   },
-  computed: {
-    submitMessage() {
-      const email = this.formData.email
-      return this.$t('components.password-reset.request.form.submitted', { email })
-    },
 
-mounted() {
+  mounted() {
   this.$nextTick(() => {
     this.$refs.email.$el.querySelector('input').focus()
   })
 },
 
+  computed: {
+    submitMessage() {
+      const email = this.formData.email
+      return this.$t('components.password-reset.request.form.submitted', { email })
+    },
   },
   methods: {
     handleInput() {
