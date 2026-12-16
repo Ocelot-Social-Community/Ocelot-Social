@@ -1,5 +1,5 @@
 <template>
-  <div class="image-uploader">
+  <div :class="['image-uploader', showCropper && '--cropping']">
     <vue-dropzone
       v-show="!showCropper && !hasImage"
       id="postdropzone"
@@ -13,7 +13,7 @@
         {{ $t('contribution.teaserImage.supportedFormats') }}
       </div>
     </vue-dropzone>
-    <div v-show="showCropper" class="crop-overlay">
+    <div v-show="showCropper" class="crop-overlay" :style="{ aspectRatio: imageAspectRatio }">
       <img id="cropping-image" />
     </div>
   </div>
@@ -57,6 +57,8 @@ export default {
       imageCanBeCropped: false,
       isLoadingImage: false,
       pendingCrop: null,
+      // Of the image as it is now: the cropper takes the height it has at the full width.
+      imageAspectRatio: null,
     }
   },
   computed: {
@@ -157,6 +159,7 @@ export default {
       this.$toast.error(this.$t('contribution.teaserImage.errors.aspect-ratio-too-small'))
     },
     saveImage(aspectRatio = 1.0, file, fileType) {
+      this.imageAspectRatio = aspectRatio
       this.$emit('addImageAspectRatio', aspectRatio)
       this.$emit('addHeroImage', file)
       this.$emit('addImageType', fileType)
@@ -165,6 +168,7 @@ export default {
       this.cancelPendingCrop()
       this.file = null
       this.imageCanBeCropped = false
+      this.imageAspectRatio = null
       this.$emit('addHeroImage', null)
       this.$emit('addImageAspectRatio', null)
       this.$emit('addImageType', null)
@@ -185,6 +189,13 @@ export default {
     left: 0;
   }
 
+  /* While cropping, the cropper sets the height, not the image it lies on (#11411): on a phone a
+     landscape image is only about 200px high, and the cropper of at least 400px was cut off by
+     the card. The image is hidden meanwhile (ContributionForm); the cropper shows it itself. */
+  .image + &.--cropping {
+    position: relative;
+  }
+
   &:only-child {
     background-color: var(--background-color-softest);
   }
@@ -193,11 +204,13 @@ export default {
     pointer-events: none;
   }
 
+  /* Its height is the image's at the full width (aspect-ratio, set from the image), within these
+     bounds; Cropper.js fits the image into it (viewMode 1). Never taller than most of the screen,
+     so a portrait image and its crop box fit on a phone too. */
   > .crop-overlay {
     width: 100%;
-    height: 100%;
-    min-height: var(--size-image-cropper-min-height);
-    max-height: var(--size-image-cropper-max-height);
+    min-height: min(var(--size-image-cropper-min-height), 75vh);
+    max-height: min(var(--size-image-cropper-max-height), 75vh);
     font-size: var(--font-size-base);
 
     > .img {

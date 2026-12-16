@@ -147,6 +147,26 @@ describe('ImageUploader.vue', () => {
           expect(actions()).toEqual({ canCrop: true, cropping: true })
         })
 
+        // #11411: the cropper takes the height of the image at the full width, not the height of
+        // the image it lies on, which a phone renders too low for it.
+        it('takes the height itself while cropping, at the aspect ratio of the image', () => {
+          expect(wrapper.classes()).toContain('--cropping')
+          expect(wrapper.find('.crop-overlay').element.style.aspectRatio).toBe('2')
+        })
+
+        it('follows the aspect ratio of a cropped image the next time', async () => {
+          await wrapper.vm.cropImage()
+          await wrapper.vm.$nextTick()
+          expect(wrapper.classes()).not.toContain('--cropping')
+          expect(wrapper.find('.crop-overlay').element.style.aspectRatio).toBe('3')
+        })
+
+        it('forgets the aspect ratio of a deleted image', async () => {
+          wrapper.vm.deleteImage()
+          await wrapper.vm.$nextTick()
+          expect(wrapper.find('.crop-overlay').element.style.aspectRatio).toBe('')
+        })
+
         it('emits the cropped JPEG with its aspect ratio and closes the cropper', async () => {
           await wrapper.vm.cropImage()
           expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg')
