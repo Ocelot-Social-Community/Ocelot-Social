@@ -6069,6 +6069,43 @@ describe('VideoCall', () => {
       })
       expect(wrapper.vm.primaryTile.key).toBe('screen')
     })
+
+    // #10678: the parked window ignored a pin and picked a tile of its own.
+    describe('with a tile pinned', () => {
+      const tiles = [
+        { key: 'screen', isLocal: false, isScreen: true, videoTrack: {} },
+        { key: 'rcam', isLocal: false, isScreen: false, videoTrack: {} },
+        { key: 'local', isLocal: true, isScreen: false, videoTrack: {} },
+      ]
+
+      it('shows the pinned tile, before a screen share', async () => {
+        const { wrapper } = factory({ show: false })
+        await wrapper.setData({ tiles, spotlightKey: 'local' })
+        expect(wrapper.vm.primaryTile.key).toBe('local')
+      })
+
+      it('keeps it when the call is parked, and goes back to the order once unpinned', async () => {
+        const { wrapper, store } = factory({ show: true })
+        await wrapper.setData({ phase: 'in-call', tiles })
+        wrapper.vm.onTileSelect(tiles[1])
+        store.commit('videoCall/SET_MINIMIZED', true)
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.isMaximized).toBe(false)
+        expect(wrapper.vm.primaryTile.key).toBe('rcam')
+        // Maximized again, the same click takes the pin off.
+        store.commit('videoCall/SET_MINIMIZED', false)
+        wrapper.vm.onTileSelect(tiles[1])
+        store.commit('videoCall/SET_MINIMIZED', true)
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.primaryTile.key).toBe('screen')
+      })
+
+      it('falls back to the order when the pinned tile is gone', async () => {
+        const { wrapper } = factory({ show: false })
+        await wrapper.setData({ tiles, spotlightKey: 'gone' })
+        expect(wrapper.vm.primaryTile.key).toBe('screen')
+      })
+    })
   })
 
   describe('watchers', () => {
