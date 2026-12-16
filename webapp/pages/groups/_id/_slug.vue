@@ -352,6 +352,7 @@ import {
   updateGroupMutation,
   groupQuery,
   groupShowMembersChangedSubscription,
+  groupUpdatedSubscription,
 } from '~/graphql/groups'
 import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
@@ -569,16 +570,19 @@ export default {
     this._videoCallCountSub = null
     this._groupShowMembersSub = null
     this._groupPermissionsSub = null
+    this._groupUpdatedSub = null
     if (this.canParticipateInChat) this.setupRoomUpdatedSubscription()
     if (this.canShowVideoCallButton) this.setupVideoCallCountSubscription()
     if (this.group?.myGroupRole) this.setupGroupShowMembersSubscription()
     this.setupGroupPermissionsSubscription()
+    this.setupGroupUpdatedSubscription()
   },
   beforeDestroy() {
     this._roomUpdatedSub?.unsubscribe()
     this._videoCallCountSub?.unsubscribe()
     this._groupShowMembersSub?.unsubscribe()
     this._groupPermissionsSub?.unsubscribe()
+    this._groupUpdatedSub?.unsubscribe()
   },
   watch: {
     // What the viewer may do in this group comes with the group, already capped by their
@@ -676,6 +680,30 @@ export default {
         error: (err) => {
           // eslint-disable-next-line no-console
           console.error('groupPermissionsChanged subscription error:', err)
+        },
+      })
+    },
+    /**
+     * Somebody edited the group — a new picture, name, description, location (#10681): the page
+     * reads it again, instead of showing what it looked like when it was opened. The server
+     * tells only viewers who may see the group.
+     */
+    setupGroupUpdatedSubscription() {
+      if (this._groupUpdatedSub) return
+      const groupId = this.$route.params.id
+      if (!groupId) return
+      const observer = this.$apollo.subscribe({
+        query: groupUpdatedSubscription(),
+        variables: { groupId },
+        fetchPolicy: 'no-cache',
+      })
+      this._groupUpdatedSub = observer.subscribe({
+        next: () => {
+          this.reloadGroup()
+        },
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('groupUpdated subscription error:', err)
         },
       })
     },

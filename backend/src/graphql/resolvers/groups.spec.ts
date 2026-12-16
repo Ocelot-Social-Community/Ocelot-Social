@@ -15,6 +15,7 @@ import {
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
   GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
+  GROUP_UPDATED,
 } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
 import ChangeGroupMemberRole from '@graphql/queries/groups/ChangeGroupMemberRole.gql'
@@ -4079,6 +4080,21 @@ describe('in mode', () => {
               })
             })
 
+            // #10681: a new picture, name or description reaches whoever has the group open.
+            it('tells whoever has the group open that it changed', async () => {
+              published.mockClear()
+
+              const { errors } = await mutate({
+                mutation: UpdateGroup,
+                variables: { id: 'my-group', name: 'Renamed for the others' },
+              })
+
+              expect(errors).toBeUndefined()
+              expect(published).toHaveBeenCalledWith(GROUP_UPDATED, {
+                groupUpdated: { groupId: 'my-group' },
+              })
+            })
+
             describe('showMembers', () => {
               it('publishes groupShowMembersChanged event when showMembers is updated', async () => {
                 await expect(
@@ -5431,6 +5447,74 @@ describe('Subscription.groupShowMembersChanged filter', () => {
     await pubsub.publish(GROUP_SHOW_MEMBERS_CHANGED, {
       groupShowMembersChanged: { groupId: 'g1' },
     })
+
+    expect(await deliveredWithin(next)).toBe('pending')
+
+    await iterator.return?.()
+  })
+})
+
+// #10681: whoever has a group open hears that it was edited, and only who may see it.
+describe('Subscription.groupUpdated filter', () => {
+  const subscribe = ({
+    user = { id: 'u1' },
+    groupsEnabled = true,
+    rights = ['group.read'],
+    authorization = { has: (key: string) => rights.includes(key) },
+  }: {
+    user?: { id: string } | null
+    groupsEnabled?: boolean
+    rights?: string[]
+    authorization?: unknown
+  } = {}) => {
+    const pubsub = new PubSub()
+    const forGroup = vi.fn().mockResolvedValue(authorization)
+    const context = {
+      pubsub,
+      policy: createInMemoryPolicyService({ groupsEnabled }),
+      user,
+      groupAuthorization: { forGroup },
+    } as unknown as Context
+    const iterator = groupsResolver.Subscription.groupUpdated.subscribe(
+      null,
+      { groupId: 'g1' },
+      context,
+      null,
+    )
+    const next = iterator.next()
+    const publish = async (groupId: string) =>
+      pubsub.publish(GROUP_UPDATED, { groupUpdated: { groupId } })
+    return { iterator, next, publish, forGroup }
+  }
+
+  it('passes the event to a viewer who may see the group', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g1')
+
+    expect((await next).value).toEqual({ groupUpdated: { groupId: 'g1' } })
+    expect(forGroup).toHaveBeenCalledWith('g1')
+
+    await iterator.return?.()
+  })
+
+  it('drops events of another group, without asking for any rights', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g2')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+    expect(forGroup).not.toHaveBeenCalled()
+
+    await iterator.return?.()
+  })
+
+  it.each([
+    ['without group.read', { rights: [] }],
+    ['without any standing in the group', { authorization: null }],
+    ['while groupsEnabled is off', { groupsEnabled: false }],
+    ['for an unauthenticated subscriber', { user: null }],
+  ])('drops the event %s', async (_case, options) => {
+    const { iterator, next, publish } = subscribe(options)
+    await publish('g1')
 
     expect(await deliveredWithin(next)).toBe('pending')
 

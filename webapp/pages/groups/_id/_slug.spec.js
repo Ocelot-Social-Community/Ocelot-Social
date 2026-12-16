@@ -5,7 +5,7 @@ import Vue from 'vue'
 import Vuex from 'vuex'
 import { groupRights, groupRightsWithout } from '~/test/groupRightsFixture'
 import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
-import { groupShowMembersChangedSubscription } from '~/graphql/groups'
+import { groupShowMembersChangedSubscription, groupUpdatedSubscription } from '~/graphql/groups'
 import { roomUpdated } from '~/graphql/Rooms'
 
 const localVue = global.localVue
@@ -881,12 +881,12 @@ describe('GroupProfileSlug', () => {
 
     it('does not double-subscribe if membership signal fires multiple times', async () => {
       const wrapper = mountWithGroup({ ...yogaPractice, ...groupRights('usual') })
-      // roomUpdated + groupShowMembers + groupPermissions are set up on mount for members
-      expect(subscribeMock).toHaveBeenCalledTimes(3)
+      // roomUpdated + groupShowMembers + groupPermissions + groupUpdated are set up on mount
+      expect(subscribeMock).toHaveBeenCalledTimes(4)
       wrapper.setData({ group: { ...yogaPractice, ...groupRights('admin') } })
       await wrapper.vm.$nextTick()
       // no subscription is set up again after a role change
-      expect(subscribeMock).toHaveBeenCalledTimes(3)
+      expect(subscribeMock).toHaveBeenCalledTimes(4)
     })
 
     // The rights behind every button on this page can change under the viewer: an owner edits a
@@ -942,6 +942,48 @@ describe('GroupProfileSlug', () => {
       entry.callbacks.next({})
 
       expect(refetch).toHaveBeenCalled()
+    })
+
+    // #10681: a new picture, name or description, made by somebody else, reaches the page.
+    it('reads the group again when it was edited elsewhere, membership or not', () => {
+      const captured = []
+      subscribeMock = jest.fn().mockImplementation(({ query, variables, fetchPolicy }) => ({
+        subscribe: jest.fn().mockImplementation((callbacks) => {
+          captured.push({ query, variables, fetchPolicy, callbacks })
+          return { unsubscribe: jest.fn() }
+        }),
+      }))
+      const refetch = jest.fn()
+      currentUserMock.mockReturnValue(peterLustig)
+      const wrapper = mount(GroupProfileSlug, {
+        localVue,
+        store,
+        stubs: {
+          ...stubs,
+          'infinite-loading': true,
+          'masonry-grid': true,
+          'masonry-grid-item': true,
+          'post-teaser': true,
+          'content-viewer': true,
+        },
+        mocks: {
+          ...mocks,
+          $apollo: {
+            loading: false,
+            mutate: jest.fn().mockResolvedValue(),
+            subscribe: subscribeMock,
+            queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+          },
+        },
+        data: () => ({ group: { ...yogaPractice, ...groupRights(null) } }),
+      })
+
+      const entry = captured.find(({ query }) => query === groupUpdatedSubscription())
+      expect(entry).toMatchObject({ variables: { groupId: 'g1' }, fetchPolicy: 'no-cache' })
+      entry.callbacks.next({})
+
+      expect(refetch).toHaveBeenCalledTimes(1)
+      wrapper.destroy()
     })
 
     // What the viewer may do in the group is capped by their NETWORK rights. A change to those
