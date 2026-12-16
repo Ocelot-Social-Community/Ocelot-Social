@@ -60,3 +60,29 @@ defineStep('the delete button for role {string} is disabled', (roleName) => {
 defineStep('I do not see the element with test id {string}', (testId) => {
   cy.get(`[data-test="${testId}"]`).should('not.exist')
 })
+
+// --- unsaved changes on a role no longer shown (#11140) ---
+
+defineStep('the tab of the role {string} says it has unsaved changes', (roleName) => {
+  cy.get(`[data-test="role-tab-drafted-${roleName}"]`)
+    .should('be.visible')
+    .and('have.attr', 'aria-label')
+})
+
+defineStep('the tab of the role {string} does not say it has unsaved changes', (roleName) => {
+  cy.get(`[data-test="role-tab-${roleName}"]`).should('exist')
+  cy.get(`[data-test="role-tab-drafted-${roleName}"]`).should('not.exist')
+})
+
+defineStep('I follow the admin menu link to {string}', (path) => {
+  cy.get(`a[href="${path}"]`).first().click()
+})
+
+defineStep('the leave dialog names the role {string}', (label) => {
+  cy.get('[data-test="confirm-modal"]').find('.os-modal').should('be.visible')
+  cy.get('[data-test="confirm-modal"]').find('b').should('have.text', label)
+})
+
+defineStep('I choose to stay', () => {
+  cy.get('[data-test="confirm-modal"]').find('[data-testid="os-confirm-dialog-cancel"]').click()
+})

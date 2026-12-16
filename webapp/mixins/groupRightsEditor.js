@@ -303,6 +303,15 @@ export default {
     isRoleDrafted(role) {
       return this.changes.some((change) => change.name === role.name)
     },
+    // Asked by confirmLeaveIfUnsavedChanges: the roles the leave dialog names.
+    unsavedChangesIn() {
+      return this.changes.map((change) => this.roleLabel(change))
+    },
+    // "Stay" in the leave dialog: show a role with unsaved changes, unless one is shown already.
+    revealUnsavedChanges() {
+      if (!this.changes.length || this.isRoleDrafted({ name: this.activeRoleName })) return
+      this.activeRoleName = this.changes[0].name
+    },
     /**
      * Why a role tab cannot be opened — today only the applicant role, when nothing lets
      * anybody ask to join. Blocked rather than left to open onto an explanation: a role nobody

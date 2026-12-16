@@ -13,6 +13,7 @@
     "unsavedChanges": {
       "discard": "Descartar",
       "message": "Você fez alterações que ainda não foram salvas. Se continuar agora, elas serão perdidas.",
+      "messageIn": "Fizeste alterações que ainda não foram guardadas, em: <b>{places}</b>. Se continuares agora, serão perdidas.",
       "reloadPending": "A plataforma tem um novo design. Ele será aplicado assim que você não tiver mais alterações não salvas.",
       "stay": "Ficar",
       "title": "Alterações não salvas"

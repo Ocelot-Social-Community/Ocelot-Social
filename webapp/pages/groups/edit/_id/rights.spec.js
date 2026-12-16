@@ -554,6 +554,50 @@ describe('rights.vue', () => {
       expect(at(wrapper, 'perm-group.comment.create').element.checked).toBe(true)
     })
 
+    // #11140: leaving names the roles with a change, and staying goes back to one of them.
+    describe('leaving with an edit on a role no longer shown', () => {
+      const leaveWithEditElsewhere = async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+        await at(wrapper, 'role-tab-none').trigger('click')
+        const next = jest.fn()
+        ;[]
+          .concat(wrapper.vm.$options.beforeRouteLeave)
+          .forEach((hook) => hook.call(wrapper.vm, {}, {}, next))
+        return { wrapper, next }
+      }
+
+      it('names the role in the dialog', async () => {
+        const { wrapper, next } = await leaveWithEditElsewhere()
+
+        expect(next).not.toHaveBeenCalled()
+        expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+          messageIdent: 'actions.unsavedChanges.messageIn',
+          messageParams: { places: wrapper.vm.roleLabel({ name: 'usual' }) },
+        })
+      })
+
+      it('shows that role again when the user stays', async () => {
+        const { wrapper, next } = await leaveWithEditElsewhere()
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(next).toHaveBeenCalledWith(false)
+        expect(wrapper.vm.activeRoleName).toBe('usual')
+      })
+
+      it('keeps the role shown when it holds a change itself', async () => {
+        const { wrapper } = await leaveWithEditElsewhere()
+        await at(wrapper, 'perm-group.read').setChecked(true)
+        expect(wrapper.vm.isRoleDrafted({ name: 'none' })).toBe(true)
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(wrapper.vm.activeRoleName).toBe('none')
+      })
+    })
+
     it('drops a role from the draft once its edit is undone by hand', async () => {
       const wrapper = await Wrapper()
       await at(wrapper, 'switch-members-comment').setChecked(true)

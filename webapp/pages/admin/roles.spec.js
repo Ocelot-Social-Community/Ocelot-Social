@@ -1190,5 +1190,90 @@ describe('admin/roles.vue', () => {
       expect(unload(wrapper).defaultPrevented).toBe(true)
       wrapper.destroy()
     })
+
+    // #11140: a tab switch keeps the draft, so the change can sit on a role nobody looks at.
+    describe('with an unsaved change on a role no longer shown', () => {
+      const editAndMoveOn = async () => {
+        const wrapper = await Wrapper()
+        wrapper.vm.setActive('user')
+        wrapper.vm.forms.user.permissions['badge.manage'] = true
+        wrapper.vm.setActive('owner')
+        await wrapper.vm.$nextTick()
+        return wrapper
+      }
+      const drafted = (wrapper, name) =>
+        wrapper.find(`[data-test="role-tab-drafted-${name}"]`).exists()
+
+      it('marks the tab of that role, and only of that one', async () => {
+        const wrapper = await editAndMoveOn()
+
+        expect(drafted(wrapper, 'user')).toBe(true)
+        expect(drafted(wrapper, 'badge-setter')).toBe(false)
+        expect(drafted(wrapper, 'owner')).toBe(false)
+        expect(wrapper.find('[data-test="role-tab-drafted-user"]').attributes('aria-label')).toBe(
+          'actions.unsavedChanges.title',
+        )
+        wrapper.destroy()
+      })
+
+      it('removes the mark once the change is discarded', async () => {
+        const wrapper = await editAndMoveOn()
+
+        wrapper.vm.discardChanges({ name: 'user' })
+        await wrapper.vm.$nextTick()
+
+        expect(drafted(wrapper, 'user')).toBe(false)
+        wrapper.destroy()
+      })
+
+      it('names every role with an unsaved change in the leave dialog, in tab order', async () => {
+        const wrapper = await editAndMoveOn()
+        wrapper.vm.forms['badge-setter'].permissions['badge.manage'] = false
+
+        leave(wrapper)
+
+        expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+          messageIdent: 'actions.unsavedChanges.messageIn',
+          messageParams: { places: 'networkRoles.user, badge-setter' },
+        })
+        wrapper.destroy()
+      })
+
+      it('shows that role when the user chooses to stay', async () => {
+        const wrapper = await editAndMoveOn()
+        const next = leave(wrapper)
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(next).toHaveBeenCalledWith(false)
+        expect(wrapper.vm.activeRoleName).toBe('user')
+        wrapper.destroy()
+      })
+
+      it('stays on the role shown when that one has an unsaved change too', async () => {
+        const wrapper = await editAndMoveOn()
+        wrapper.vm.setActive('badge-setter')
+        wrapper.vm.forms['badge-setter'].permissions['badge.manage'] = false
+        leave(wrapper)
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(wrapper.vm.activeRoleName).toBe('badge-setter')
+        wrapper.destroy()
+      })
+    })
+
+    it('keeps the general message, and the role, for a name typed but not created', async () => {
+      const wrapper = await Wrapper()
+      wrapper.vm.startCreate()
+      wrapper.vm.newRole.name = 'editor'
+      leave(wrapper)
+
+      expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe('actions.unsavedChanges.message')
+      wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+      expect(wrapper.vm.activeRoleName).toBe('user')
+      expect(wrapper.vm.newRole.name).toBe('editor')
+      wrapper.destroy()
+    })
   })
 })

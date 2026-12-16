@@ -13,6 +13,8 @@
       :label-for="(role) => networkRoleLabel(role.name)"
       :badge-for="isFixedRole"
       :badge-title="$t('admin.roles.protected')"
+      :drafted-for="isDirty"
+      :drafted-title="$t('actions.unsavedChanges.title')"
       :label="$t('admin.roles.title')"
       @select="setActive"
       @hover="hoveredRoleName = $event"
@@ -350,6 +352,10 @@ export default {
     orderedRoles() {
       return [...this.roles].reverse()
     },
+    // The roles whose draft differs from the server, in tab order.
+    dirtyRoles() {
+      return this.orderedRoles.filter((role) => this.isDirty(role))
+    },
     // The role object currently selected in the switcher.
     activeRole() {
       return this.roles.find((role) => role.name === this.activeRoleName) || null
@@ -405,6 +411,15 @@ export default {
       const renamingRole =
         this.renaming && !!this.activeRole && this.renameValue.trim() !== this.activeRole.name
       return namingNewRole || renamingRole || this.roles.some((role) => this.isDirty(role))
+    },
+    // Asked by confirmLeaveIfUnsavedChanges: the roles the leave dialog names, in tab order.
+    unsavedChangesIn() {
+      return this.dirtyRoles.map((role) => this.networkRoleLabel(role.name))
+    },
+    // "Stay" in the leave dialog: show a role with unsaved changes, unless one is shown already.
+    revealUnsavedChanges() {
+      if (!this.dirtyRoles.length || (this.activeRole && this.isDirty(this.activeRole))) return
+      this.setActive(this.dirtyRoles[0].name)
     },
     // A permissionsChanged signal arrived: a role's permission set, a user's role
     // assignment, a permission-gating policy toggle, OR a rename (here or elsewhere).

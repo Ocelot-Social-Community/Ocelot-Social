@@ -77,4 +77,50 @@ describe('confirmLeaveIfUnsavedChanges', () => {
       expect(wrapper.vm.pendingNavigation).toBeNull()
     })
   })
+
+  // A page can say where its changes are: places the user may no longer look at.
+  describe('with unsavedChangesIn', () => {
+    const PlacesWrapper = (places, revealUnsavedChanges = jest.fn()) =>
+      mount(
+        {
+          mixins: [confirmLeaveIfUnsavedChanges],
+          methods: {
+            hasUnsavedChanges: () => true,
+            unsavedChangesIn: () => places,
+            revealUnsavedChanges,
+          },
+          render: (h) => h('div'),
+        },
+        { localVue },
+      )
+
+    it('names the places in the message', () => {
+      const wrapper = PlacesWrapper(['Moderator', 'User'])
+
+      expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+        messageIdent: 'actions.unsavedChanges.messageIn',
+        messageParams: { places: 'Moderator, User' },
+      })
+    })
+
+    it('keeps the general message when there is no place to name', () => {
+      const wrapper = PlacesWrapper([])
+
+      expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe('actions.unsavedChanges.message')
+      expect(wrapper.vm.leaveConfirmModalData.messageParams).toBeUndefined()
+    })
+
+    it('shows the changes when the user chooses to stay, and only then', () => {
+      const reveal = jest.fn()
+      const wrapper = PlacesWrapper(['User'], reveal)
+      const next = jest.fn()
+      wrapper.vm.$options.beforeRouteLeave.call(wrapper.vm, {}, {}, next)
+
+      wrapper.vm.leaveConfirmModalData.buttons.confirm.callback()
+      expect(reveal).not.toHaveBeenCalled()
+
+      wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+      expect(reveal).toHaveBeenCalledTimes(1)
+    })
+  })
 })
