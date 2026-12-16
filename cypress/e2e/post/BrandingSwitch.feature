@@ -17,7 +17,7 @@ Feature: A branding switch does not throw away a post being written
 
   Scenario: The new branding is applied once the post is saved
     When an admin sets the branding composition to "{\"theme\":\"@default\"}"
-    Then I see a toaster with "The new look will be applied as soon as you have no unsaved changes left."
+    Then I see a toaster with "The platform has a new design. It will be applied as soon as you have no unsaved changes left."
     And the reload is held back
     And the title input still contains "Written before the switch"
     When I choose the following text as content:
