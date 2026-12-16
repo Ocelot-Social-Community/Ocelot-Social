@@ -1563,6 +1563,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "Impossibile caricare altri contributi.",
+    "retry": "Riprova"
+  },
   "profile": {
     "avatar": {
       "submitted": "Caricamento riuscito!"
