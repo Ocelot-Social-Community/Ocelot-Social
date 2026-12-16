@@ -1540,6 +1540,52 @@ describe('redeemInviteCode', () => {
         errors: undefined,
       })
     })
+
+    // An expired or invalidated code is not redeemed. The expiry used to sit after the OPTIONAL
+    // MATCH of the group, where it only filtered the group: an expired group code came back as a
+    // personal one (#10887).
+    describe('with a code that is no longer valid', () => {
+      const expire = async (code: string) =>
+        database.write({
+          query: `MATCH (inviteCode:InviteCode { code: $code })
+                  SET inviteCode.expiresAt = toString(datetime() - duration('P1D'))`,
+          variables: { code },
+        })
+
+      const redeemedBy = async (userId: string) =>
+        (
+          await database.query({
+            query: `MATCH (user:User { id: $userId })
+                    RETURN exists((user)-[:REDEEMED]->(:InviteCode)) AS redeemed,
+                           exists((user)-[:MEMBER_OF]->(:Group)) AS member`,
+            variables: { userId },
+          })
+        ).records[0].toObject()
+
+      it.each([
+        ['a personal', 'CODE33'],
+        ['a public group', 'GRPPBL'],
+        ['a hidden group', 'GRPHDN'],
+      ])('returns false for %s code that has expired', async (_kind, code) => {
+        await expire(code)
+
+        await expect(
+          mutate({ mutation: redeemInviteCode, variables: { code } }),
+        ).resolves.toMatchObject({ data: { redeemInviteCode: false }, errors: undefined })
+        expect(await redeemedBy('other-user')).toEqual({ redeemed: false, member: false })
+      })
+
+      it('returns false for a group code its host has invalidated', async () => {
+        authenticatedUser = await invitingUser.toJson()
+        await mutate({ mutation: invalidateInviteCode, variables: { code: 'GRPPBL' } })
+        authenticatedUser = await otherUser.toJson()
+
+        await expect(
+          mutate({ mutation: redeemInviteCode, variables: { code: 'GRPPBL' } }),
+        ).resolves.toMatchObject({ data: { redeemInviteCode: false }, errors: undefined })
+        expect(await redeemedBy('other-user')).toEqual({ redeemed: false, member: false })
+      })
+    })
   })
 
   describe('as authenticated self', () => {

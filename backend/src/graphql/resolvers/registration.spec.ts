@@ -502,6 +502,76 @@ describe('SignupVerification', () => {
             })
           })
 
+          // Signing up with a code takes two steps, and the code was accepted in the first
+          // (Signup). That acceptance holds when the e-mail address is verified: a code that
+          // expired, or was invalidated, in between is still redeemed for this registration.
+          // Only existing accounts get no expired code (#10887, inviteCodes.spec.ts).
+          describe('with a code that expired after it was accepted at Signup', () => {
+            const expiredCode = async (code: string, groupId?: string) => {
+              await Factory.build('user', { id: 'invite-host', name: 'Invite Host' })
+              if (groupId) {
+                await Factory.build(
+                  'group',
+                  {
+                    id: groupId,
+                    template: 'public',
+                    description:
+                      'A description for the invite-code group that is comfortably longer than the hundred characters the Group model asks for.',
+                  },
+                  { ownerId: 'invite-host' },
+                )
+              }
+              await database.write({
+                query: `MATCH (host:User { id: 'invite-host' })
+                        MERGE (host)-[:GENERATED]->(code:InviteCode { code: $code })
+                        SET code.expiresAt = toString(datetime() - duration('P1D'))
+                        WITH code
+                        OPTIONAL MATCH (group:Group { id: $groupId })
+                        FOREACH (_ IN CASE WHEN group IS NULL THEN [] ELSE [1] END |
+                          MERGE (code)-[:INVITES_TO]->(group))`,
+                variables: { code, groupId: groupId ?? null },
+              })
+            }
+
+            const signUpWith = async (code: string) => {
+              const { data, errors } = await mutate({
+                mutation: SignupVerificationWithExtras,
+                variables: { ...variables, inviteCode: code },
+              })
+
+              expect(errors).toBeUndefined()
+
+              const { records } = await database.query({
+                query: `MATCH (host:User { id: 'invite-host' }), (user:User { id: $id })
+                        RETURN exists((user)-[:REDEEMED]->(:InviteCode { code: $code })) AS redeemed,
+                               exists((host)-[:INVITED]->(user)) AS invited,
+                               exists((user)-[:MEMBER_OF]->(:Group)) AS member`,
+                variables: { id: data.SignupVerification.id as string, code },
+              })
+              return records[0].toObject()
+            }
+
+            it('still redeems a personal code', async () => {
+              await expiredCode('EXPPRS')
+
+              expect(await signUpWith('EXPPRS')).toEqual({
+                redeemed: true,
+                invited: true,
+                member: false,
+              })
+            })
+
+            it('still redeems a group code, into the group', async () => {
+              await expiredCode('EXPGRP', 'expired-invite-group')
+
+              expect(await signUpWith('EXPGRP')).toEqual({
+                redeemed: true,
+                invited: true,
+                member: true,
+              })
+            })
+          })
+
           it('fails hard and persists no user when the baseline "user" role is missing', async () => {
             // Simulate a misconfigured DB where role seeding never ran. The single-
             // role model needs exactly one HAS_ROLE edge, so signup must roll back
