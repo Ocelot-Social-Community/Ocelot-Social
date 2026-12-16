@@ -11,7 +11,7 @@
       name="email"
     />
     <slot></slot>
-    <p class="ds-text" v-if="sliderData.collectedInputData.emailSend">
+    <p class="ds-text" v-if="sliderData.collectedInputData.emailSend && !emailChanged">
       <input
         id="sendEmailAgain"
         type="checkbox"
@@ -63,12 +63,16 @@ export default {
         },
       },
       sendEmailAgain: false,
+      // The address the mail went to when it was sent before this slide was shown: from the link
+      // in the mail, which skips sending (see sentTo).
+      sentBefore: null,
     }
   },
   mounted: function () {
     this.formData.email = this.sliderData.collectedInputData.email
       ? this.sliderData.collectedInputData.email
       : ''
+    if (this.sliderData.collectedInputData.emailSend) this.sentBefore = this.formData.email
     this.sendValidation()
 
     this.sliderData.setSliderValuesCallback(this.validInput, {
@@ -82,6 +86,9 @@ export default {
     sendEmailAgain() {
       this.setButtonValues()
     },
+    emailChanged() {
+      this.setButtonValues()
+    },
   },
   computed: {
     sliderIndex() {
@@ -89,6 +96,20 @@ export default {
     },
     validInput() {
       return isEmail(this.formData.email)
+    },
+    // The address the verification mail went to last.
+    sentTo() {
+      const { request } = this.sliderData.sliders[this.sliderIndex].data
+      return request?.variables?.email ?? this.sentBefore
+    },
+    // A mail was sent, but to another address than the one entered now (#10888): its code is no
+    // good for this one, so the next click sends one to it — "send again" or not.
+    emailChanged() {
+      return (
+        !!this.sliderData.collectedInputData.emailSend &&
+        !!this.sentTo &&
+        this.sentTo !== this.formData.email
+      )
     },
   },
   methods: {
@@ -106,11 +127,12 @@ export default {
     buttonValues() {
       return {
         sliderSettings: {
-          buttonTitleIdent: this.sliderData.collectedInputData.emailSend
-            ? this.sendEmailAgain
-              ? 'components.registration.email.buttonTitle.resend'
-              : 'components.registration.email.buttonTitle.skipResend'
-            : 'components.registration.email.buttonTitle.send',
+          buttonTitleIdent:
+            this.sliderData.collectedInputData.emailSend && !this.emailChanged
+              ? this.sendEmailAgain
+                ? 'components.registration.email.buttonTitle.resend'
+                : 'components.registration.email.buttonTitle.skipResend'
+              : 'components.registration.email.buttonTitle.send',
           buttonIcon: null,
         },
       }
@@ -118,63 +140,55 @@ export default {
     setButtonValues() {
       this.sliderData.setSliderValuesCallback(this.validInput, this.buttonValues())
     },
-    isVariablesRequested(variables) {
-      return (
-        this.sliderData.sliders[this.sliderIndex].data.request &&
-        this.sliderData.sliders[this.sliderIndex].data.request.variables &&
-        this.sliderData.sliders[this.sliderIndex].data.request.variables.email === variables.email
-      )
-    },
     async onNextClick() {
       const { email } = this.formData
       const { inviteCode = null } = this.sliderData.collectedInputData
       const variables = { email, inviteCode, locale: this.$i18n.locale() }
 
-      if (this.sliderData.collectedInputData.emailSend && !this.sendEmailAgain) {
+      // Sent already, to this very address, and not asked to send again: on to the code.
+      if (
+        this.sliderData.collectedInputData.emailSend &&
+        !this.sendEmailAgain &&
+        !this.emailChanged
+      ) {
         return true
       }
 
-      if (
-        !this.sliderData.collectedInputData.emailSend ||
-        this.sendEmailAgain ||
-        !this.isVariablesRequested(variables)
-      ) {
-        try {
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderSettings: { buttonLoading: true },
-          })
-          const response = await this.$apollo.mutate({ mutation: SignupMutation, variables }) // e-mail is send in loginMiddleware of backend
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderData: { request: { variables }, response: response.data },
-          })
+      try {
+        this.sliderData.setSliderValuesCallback(null, {
+          sliderSettings: { buttonLoading: true },
+        })
+        const response = await this.$apollo.mutate({ mutation: SignupMutation, variables }) // e-mail is send in loginMiddleware of backend
+        this.sliderData.setSliderValuesCallback(null, {
+          sliderData: { request: { variables }, response: response.data },
+        })
 
-          if (this.sliderData.sliders[this.sliderIndex].data.response) {
-            this.sliderData.setSliderValuesCallback(this.validInput, {
-              collectedInputData: { emailSend: true },
-            })
-            this.setButtonValues()
-
-            const { email: responseEmail } =
-              this.sliderData.sliders[this.sliderIndex].data.response.Signup
-            this.$toast.success(
-              this.$t('components.registration.email.form.success', { email: responseEmail }),
-            )
-          }
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderSettings: { buttonLoading: false },
-          })
-          return true
-        } catch (err) {
+        if (this.sliderData.sliders[this.sliderIndex].data.response) {
           this.sliderData.setSliderValuesCallback(this.validInput, {
-            sliderData: { request: null, response: null },
-            collectedInputData: { emailSend: false },
-            sliderSettings: { buttonLoading: false },
+            collectedInputData: { emailSend: true },
           })
           this.setButtonValues()
 
-          this.$toastBackendError(err)
-          return false
+          const { email: responseEmail } =
+            this.sliderData.sliders[this.sliderIndex].data.response.Signup
+          this.$toast.success(
+            this.$t('components.registration.email.form.success', { email: responseEmail }),
+          )
         }
+        this.sliderData.setSliderValuesCallback(null, {
+          sliderSettings: { buttonLoading: false },
+        })
+        return true
+      } catch (err) {
+        this.sliderData.setSliderValuesCallback(this.validInput, {
+          sliderData: { request: null, response: null },
+          collectedInputData: { emailSend: false },
+          sliderSettings: { buttonLoading: false },
+        })
+        this.setButtonValues()
+
+        this.$toastBackendError(err)
+        return false
       }
     },
   },
