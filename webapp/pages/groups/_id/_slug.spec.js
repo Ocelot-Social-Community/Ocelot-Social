@@ -1147,10 +1147,24 @@ describe('GroupProfileSlug', () => {
 
       const entry = captured.find(({ query }) => query === groupUpdatedSubscription())
       expect(entry).toMatchObject({ variables: { groupId: 'g1' }, fetchPolicy: 'no-cache' })
-      entry.callbacks.next({})
+      jest.useFakeTimers()
+      try {
+        // Several saves in a row: one read, a little later.
+        entry.callbacks.next({})
+        entry.callbacks.next({})
+        expect(refetch).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(2000)
 
-      expect(refetch).toHaveBeenCalledTimes(1)
-      wrapper.destroy()
+        expect(refetch).toHaveBeenCalledTimes(1)
+
+        // Left while a read waits: nothing is read any more.
+        entry.callbacks.next({})
+        wrapper.destroy()
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+      } finally {
+        jest.useRealTimers()
+      }
     })
 
     it('logs errors from the groupPermissionsChanged subscription', () => {

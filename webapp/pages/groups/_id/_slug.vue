@@ -590,6 +590,7 @@ export default {
     this._groupMembersSub?.unsubscribe()
     this._membersRefresh?.cancel()
     this._groupUpdatedSub?.unsubscribe()
+    this._groupRefresh?.cancel()
   },
   watch: {
     // What the viewer may do in this group comes with the group, already capped by their
@@ -731,9 +732,11 @@ export default {
         variables: { groupId },
         fetchPolicy: 'no-cache',
       })
+      // Bundled: several saves in a row are one read of the group (coalescedRefresh).
+      this._groupRefresh = coalescedRefresh(() => this.reloadGroup())
       this._groupUpdatedSub = observer.subscribe({
         next: () => {
-          this.reloadGroup()
+          this._groupRefresh.request()
         },
         error: (err) => {
           // eslint-disable-next-line no-console
