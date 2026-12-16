@@ -312,6 +312,22 @@ describe('GroupPageMemberList.vue', () => {
     })
   })
 
+  // An answer for a list no longer shown (the filter changed meanwhile) is not put in its place.
+  it('drops the answer of a load for an earlier filter', async () => {
+    const wrapper = await Wrapper()
+    let answerFirst
+    mockApollo.query.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+    wrapper.vm.onFilterChange('Ann')
+    mockApollo.query.mockResolvedValueOnce(makeQueryResult([{ id: 'pete', role: 'usual' }]))
+    wrapper.vm.onFilterChange('Pet')
+    await flushPromises()
+
+    answerFirst(makeQueryResult([{ id: 'anna', role: 'usual' }]))
+    await flushPromises()
+
+    expect(wrapper.vm.members.map((m) => m.id)).toEqual(['pete'])
+  })
+
   // #10483: the members changed while the page is open.
   describe('refresh', () => {
     const member = (id, role = 'usual') => ({ id, role })
@@ -382,6 +398,43 @@ describe('GroupPageMemberList.vue', () => {
 
       expect(mockApollo.query).toHaveBeenCalledTimes(2)
       expect(wrapper.vm.members.map((m) => m.id)).toEqual(['late'])
+    })
+
+    it('drops its answer when a filter was typed meanwhile', async () => {
+      const wrapper = await Wrapper()
+      let answerRefresh
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerRefresh = resolve)),
+      )
+      const refreshing = wrapper.vm.refresh()
+      mockApollo.query.mockResolvedValueOnce(makeQueryResult([member('pete')]))
+      wrapper.vm.onFilterChange('Pet')
+      await flushPromises()
+
+      answerRefresh(makeQueryResult([member('anna'), member('pete')]))
+      await refreshing
+
+      expect(wrapper.vm.members.map((m) => m.id)).toEqual(['pete'])
+    })
+
+    it('adds no page while it is under way, and takes pages again after', async () => {
+      const wrapper = await Wrapper()
+      wrapper.setData({ offset: 25, allLoaded: false })
+      let answerRefresh
+      mockApollo.query.mockClear()
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerRefresh = resolve)),
+      )
+      const refreshing = wrapper.vm.refresh()
+
+      wrapper.vm.onLoadMore()
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
+
+      answerRefresh(makeQueryResult(Array.from({ length: 25 }, (_, i) => member(`m${i}`))))
+      await refreshing
+      mockApollo.query.mockResolvedValue(makeQueryResult([]))
+      wrapper.vm.onLoadMore()
+      expect(mockApollo.query).toHaveBeenCalledTimes(2)
     })
 
     it('keeps the list shown when reading fails', async () => {

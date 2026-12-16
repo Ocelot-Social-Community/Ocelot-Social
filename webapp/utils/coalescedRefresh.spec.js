@@ -127,9 +127,108 @@ describe('coalescedRefresh', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it('reads nothing for an event after the page was left', () => {
+    const coalesced = create()
+    coalesced.cancel()
+
+    coalesced.request()
+    jest.advanceTimersByTime(5000)
+
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it("goes by the page's own document unless given another", () => {
+    coalescedRefresh(refresh, { random: () => 0 }).request()
+    jest.advanceTimersByTime(COALESCE_WAIT_MS)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('reads without a document, as on the server', () => {
     coalescedRefresh(refresh, { random: () => 0, document: null }).request()
     jest.advanceTimersByTime(COALESCE_WAIT_MS)
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  // An edit saved while a read is on its way may not be in what that read brings back.
+  describe('an event during a read', () => {
+    let finish
+    const slowRefresh = () =>
+      jest.fn(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          }),
+      )
+
+    it('reads once more after it, and only once', async () => {
+      refresh = slowRefresh()
+      const coalesced = create()
+      coalesced.request()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(1)
+
+      coalesced.request()
+      coalesced.request()
+      jest.advanceTimersByTime(5000)
+      expect(refresh).toHaveBeenCalledTimes(1)
+
+      finish()
+      await Promise.resolve()
+      await Promise.resolve()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(2)
+    })
+
+    it('reads nothing more when no event came during it', async () => {
+      refresh = slowRefresh()
+      const coalesced = create()
+      coalesced.request()
+      jest.advanceTimersByTime(1500)
+
+      finish()
+      await Promise.resolve()
+      await Promise.resolve()
+      jest.advanceTimersByTime(5000)
+
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('reads nothing more once the page is left', async () => {
+      refresh = slowRefresh()
+      const coalesced = create()
+      coalesced.request()
+      jest.advanceTimersByTime(1500)
+      coalesced.request()
+
+      coalesced.cancel()
+      finish()
+      await Promise.resolve()
+      await Promise.resolve()
+      jest.advanceTimersByTime(5000)
+
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('goes on after a failed read', async () => {
+      let fail
+      refresh = jest.fn(
+        () =>
+          new Promise((resolve, reject) => {
+            fail = reject
+          }),
+      )
+      const coalesced = create()
+      coalesced.request()
+      jest.advanceTimersByTime(1500)
+      coalesced.request()
+
+      fail(new Error('offline'))
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+      jest.advanceTimersByTime(1500)
+
+      expect(refresh).toHaveBeenCalledTimes(2)
+    })
   })
 })

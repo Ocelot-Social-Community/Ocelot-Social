@@ -144,8 +144,9 @@ export default {
   methods: {
     loadGroupMembers() {
       // Skipped while the viewer may not read the list: there is nothing to read again.
-      if (this.$apollo.queries.GroupMembers.skip) return
-      this.$apollo.queries.GroupMembers.refetch()
+      if (this.$apollo.queries.GroupMembers.skip) return undefined
+      // Handed back, so a bundled read knows when it is done (coalescedRefresh).
+      return this.$apollo.queries.GroupMembers.refetch()
     },
   },
 }

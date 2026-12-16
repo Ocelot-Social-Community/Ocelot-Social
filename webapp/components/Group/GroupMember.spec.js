@@ -1,3 +1,4 @@
+import flushPromises from 'flush-promises'
 import { mount } from '@vue/test-utils'
 import GroupMember from './GroupMember.vue'
 import { removeUserFromGroupMutation } from '~/graphql/groups.js'
@@ -309,6 +310,55 @@ describe('GroupMember', () => {
         await wrapper.setProps({ groupMembers: [propsData.groupMembers[0]] })
 
         expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+
+      // Picked twice before the first change is through: the later pick owns what is shown.
+      describe('picked again while the first change is under way', () => {
+        let resolvers, rejecters
+
+        beforeEach(async () => {
+          resolvers = []
+          rejecters = []
+          mocks.$apollo.mutate = jest.fn(
+            () =>
+              new Promise((resolve, reject) => {
+                resolvers.push(resolve)
+                rejecters.push(reject)
+              }),
+          )
+          wrapper = mount(GroupMember, { propsData, mocks, localVue, stubs })
+          await picker().findAll('option').at(2).setSelected() // admin
+          await picker().findAll('option').at(0).setSelected() // pending
+          jest.clearAllMocks()
+        })
+
+        it('reports a first change that went through as such, though the second was refused', async () => {
+          rejecters[1]({ message: 'refused' })
+          await flushPromises()
+          resolvers[0]({})
+          await flushPromises()
+
+          expect(toastSuccessMock).toHaveBeenCalledWith('group.changeMemberRole')
+          expect(wrapper.emitted('loadGroupMembers')).toBeTruthy()
+        })
+
+        it('keeps showing the later pick when the earlier change is refused', async () => {
+          rejecters[0]({ message: 'refused' })
+          await flushPromises()
+
+          expect(picker().element.value).toBe('pending')
+          expect(wrapper.vm.pendingRoles.user.role).toBe('pending')
+        })
+
+        it('lets the later change settle what is shown', async () => {
+          resolvers[0]({})
+          resolvers[1]({})
+          await flushPromises()
+          await listWithUserAs('pending')
+
+          expect(picker().element.value).toBe('pending')
+          expect(wrapper.vm.pendingRoles).toEqual({})
+        })
       })
 
       it('goes back to the role the member holds when the change is refused', async () => {

@@ -88,6 +88,11 @@ export default {
       loadingCooldown: false,
       // A refresh asked for while a load was under way, to run once it is done.
       refreshAfterLoad: false,
+      // A refresh under way: no page is added to the list until it is in.
+      refreshing: false,
+      // Counted up whenever the list starts anew (a filter typed, the right regained): an answer
+      // for an earlier list is not put in the place of the current one.
+      listGeneration: 0,
     }
   },
   computed: {
@@ -171,12 +176,14 @@ export default {
   methods: {
     async loadMembers(reset) {
       if (reset) {
+        this.listGeneration += 1
         this.offset = 0
         this.allLoaded = false
         this.loadingInitial = true
       } else {
         this.loadingMore = true
       }
+      const generation = this.listGeneration
       try {
         const { data } = await this.$apollo.query({
           query: groupMembersQuery(),
@@ -188,6 +195,7 @@ export default {
           },
           fetchPolicy: 'network-only',
         })
+        if (generation !== this.listGeneration) return
         const newMembers = (data?.GroupMembers || []).map((d) => ({
           ...d.user,
           membershipRole: d.membership.role,
@@ -219,6 +227,8 @@ export default {
         return
       }
       const first = Math.max(this.members.length, PAGE_SIZE)
+      const generation = this.listGeneration
+      this.refreshing = true
       try {
         const { data } = await this.$apollo.query({
           query: groupMembersQuery(),
@@ -230,6 +240,8 @@ export default {
           },
           fetchPolicy: 'network-only',
         })
+        // A filter typed meanwhile: this answer is for a list no longer shown.
+        if (generation !== this.listGeneration) return
         this.members = (data?.GroupMembers || []).map((d) => ({
           ...d.user,
           membershipRole: d.membership.role,
@@ -238,10 +250,22 @@ export default {
         this.allLoaded = this.members.length < first
       } catch {
         // Quiet like the rest of it: the list shown stays, the next change asks again.
+      } finally {
+        this.refreshing = false
       }
     },
     onLoadMore() {
-      if (!this.allowedToSee || this.loadingMore || this.loadingInitial || this.allLoaded) return
+      // Not while a refresh is under way: it replaces the list, and a page added meanwhile at
+      // the old offset would be lost or doubled. The list asks again as it is scrolled.
+      if (
+        !this.allowedToSee ||
+        this.loadingMore ||
+        this.loadingInitial ||
+        this.refreshing ||
+        this.allLoaded
+      ) {
+        return
+      }
       if (this.offset >= PAGE_SIZE) this.showFilter = true
       this.loadMembers(false)
     },

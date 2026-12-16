@@ -213,6 +213,12 @@ const announce = (context: Context, groupId: string): void => {
   })
 }
 
+// The roles members hold changed — one member's, or all of a role's at once (renamed, deleted,
+// replaced by a template): whoever has the member list open reads it again.
+const announceMembers = (context: Context, groupId: string): void => {
+  void context.pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+}
+
 /**
  * Run a role edit and all that follows from it in one transaction: the role, the non-member
  * columns mirrored from it, and the group's chat room (syncGroupChatRoom). Committed one by
@@ -517,6 +523,7 @@ export default {
       const now = new Date().toISOString()
       await renameGroupRole(context.database, groupId, name, newName, actorId(context), now)
       await touched(context, groupId, now)
+      announceMembers(context, groupId)
       const [withCount] = await withMemberCounts(context, groupId, [{ ...existing, name: newName }])
       return withCount
     },
@@ -550,6 +557,7 @@ export default {
       const now = new Date().toISOString()
       await atomically(context, async (db) => deleteGroupRole(db, groupId, name, reassignTo, now))
       await touched(context, groupId, now)
+      announceMembers(context, groupId)
       return name
     },
     /**
@@ -626,6 +634,7 @@ export default {
       // ...and runs on it unedited, so a later change to that template reaches it again.
       await markGroupRolesUncustomized(context.database, groupId)
       announce(context, groupId)
+      announceMembers(context, groupId)
       return groupRoles(context, groupId)
     },
     setGroupMemberRole: async (
@@ -673,8 +682,7 @@ export default {
         throw new AppError(Errors.GROUP_MEMBERSHIP_USER_OR_GROUP_NOT_FOUND)
       }
       announce(context, groupId)
-      // ...and the member list changed: whoever has it open reads it again.
-      void context.pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+      announceMembers(context, groupId)
       // The driver hands these back untyped; the GraphQL layer validates the shape against
       // GroupMember on the way out.
       return {
@@ -819,6 +827,7 @@ export default {
         // rolesCustomizedAt stays null: the group still runs on the template, it did not
         // choose anything.
         announce(context, groupId)
+        announceMembers(context, groupId)
         changed += 1
       }
       return changed

@@ -297,11 +297,11 @@ export default {
     async changeMemberRole(member, event) {
       const id = member.user.id
       const newRole = event.target.value
-      this.$set(this.pendingRoles, id, {
-        role: newRole,
-        before: member.membership.role,
-        settled: false,
-      })
+      // Picked again before the first change was through, the later pick owns the entry: an
+      // earlier change, done or refused, leaves it alone.
+      const pending = { role: newRole, before: member.membership.role, settled: false }
+      this.$set(this.pendingRoles, id, pending)
+      const ownsEntry = () => this.pendingRoles[id] === pending
       try {
         // setGroupMemberRole, not the deprecated ChangeGroupMemberRole: that one takes the
         // GroupMemberRole ENUM, so every role a group invented for itself failed validation
@@ -313,15 +313,18 @@ export default {
         // The list is the server's again: the picker is bound one way, so until the members are
         // read anew the row still carries the old role, and the next re-render (the rights
         // refetch this very change announces) would put the picker back on it.
-        this.pendingRoles[id].settled = true
+        if (ownsEntry()) pending.settled = true
         this.$emit('loadGroupMembers')
         this.$toast.success(
           this.$t('group.changeMemberRole', { role: this.roleLabel(this.roleByName(newRole)) }),
         )
       } catch (error) {
-        // Refused: the picker shows what the member still holds, not what was asked for.
-        this.$delete(this.pendingRoles, id)
-        event.target.value = member.membership.role
+        // Refused: the picker shows what the member still holds, not what was asked for —
+        // unless a later pick is under way, which it then keeps showing.
+        if (ownsEntry()) {
+          this.$delete(this.pendingRoles, id)
+          event.target.value = member.membership.role
+        }
         this.$toastBackendError(error)
       }
     },
