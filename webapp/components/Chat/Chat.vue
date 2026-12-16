@@ -996,6 +996,19 @@ export default {
       style.textContent = `
         /* The library colours the links in a message #0d579c, unreadable on a dark ground. */
         .vac-card-window a { color: var(--chat-tag-color); }
+        /* The emoji picker of the message field hangs at its button, 300px wide to its left, and a
+           narrow chat cut its left part off (the floating window, #10838). Hung at the field's
+           whole width instead, right above it, and never wider than it. What the library sets
+           itself for small windows (a top of 100px, a right of half the window) is let go of:
+           here it would put the picker off the chat. */
+        .vac-box-footer .vac-emoji-wrapper { position: static; }
+        .vac-box-footer .vac-emoji-picker:not(.vac-picker-reaction) {
+          top: auto !important;
+          bottom: 100%;
+          right: var(--space-xx-small) !important;
+          max-width: calc(100% - 2 * var(--space-xx-small));
+          max-height: 320px;
+        }
         .vac-player-bar { min-width: 0; }
         .vac-player-progress { width: auto; flex: 1 1 auto; min-width: 0; }
         .vac-room-header .vac-info-wrapper { flex: 1 1 0; min-width: 0; width: auto; }
