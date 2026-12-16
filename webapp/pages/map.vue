@@ -2,7 +2,11 @@
 <template>
   <div class="map-page">
     <client-only v-if="!isEmpty($env.MAPBOX_TOKEN) && !mapboxBlocked">
+      <!-- No WebGL, no map: a word instead. mapbox-gl's own "Failed to initialize WebGL" was an
+           unhandled rejection that ended the rendering of the page. -->
+      <empty v-if="!mapDrawable" icon="alert" :message="$t('map.unavailable')" />
       <mgl-map
+        v-else
         :mapbox-gl="mapboxgl"
         :access-token="mapOptions.accessToken"
         :map-style.sync="mapOptions.style"
@@ -186,6 +190,9 @@ export default {
     // current user's own id.
     const initialUserId = typeof query.userId === 'string' ? query.userId : null
     return {
+      // Whether this browser can draw the map at all (WebGL). Asked on the client only — the
+      // server draws no map — and once: a browser does not gain or lose WebGL while on the page.
+      mapDrawable: typeof window === 'undefined' || mapboxgl.supported(),
       isEmpty,
       mapboxgl,
       legendOpen: false,

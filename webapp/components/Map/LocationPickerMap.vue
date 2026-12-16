@@ -17,6 +17,7 @@
         :view-on-map-label="$t('post.viewEvent.viewOnMainMap')"
         :styles="styles"
         :style-switcher-label="$t('map.styles.title')"
+        :unavailable-label="$t('map.unavailable')"
         @pin-change="onPinChange"
         @view-on-map="onViewOnMap"
       />

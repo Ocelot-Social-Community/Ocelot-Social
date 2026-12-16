@@ -56,6 +56,7 @@ jest.mock('mapbox-gl', () => {
     })),
     NavigationControl: jest.fn(),
     Popup: jest.fn(() => popupInstance),
+    supported: jest.fn(() => true),
     __popupInstance: popupInstance,
   }
 })
@@ -250,9 +251,28 @@ describe('map', () => {
     })
   })
 
+  // A browser without WebGL: mapbox-gl's "Failed to initialize WebGL" ended the rendering of
+  // the page (an unhandled rejection from the map's mount).
+  describe('in a browser that cannot draw the map', () => {
+    beforeEach(() => {
+      mapboxgl.supported.mockReturnValueOnce(false)
+      wrapper = createWrapper()
+    })
+
+    it('says so instead of the map', () => {
+      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
+    })
+  })
+
   describe('with MAPBOX_TOKEN', () => {
     beforeEach(() => {
       wrapper = createWrapper()
+    })
+
+    it('draws the map in a browser that can, and no word against it', () => {
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(true)
+      expect(wrapper.find('empty-stub').exists()).toBe(false)
     })
 
     it('renders map page', () => {

@@ -3,6 +3,7 @@
 // ('click', 'dragend', ...), never by anything attacker-controlled.
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, onErrorCaptured } from 'vue'
 
 import OsLocationMap from './OsLocationMap.vue'
 
@@ -163,6 +164,110 @@ describe('osLocationMap', () => {
 
     expect(ctx.mapboxGl.Map).toHaveBeenCalledTimes(1)
     expect(ctx.mapboxGl.accessToken).toBe('test-token')
+  })
+
+  // A browser without WebGL: mapbox-gl's constructor throws "Failed to initialize WebGL". Thrown
+  // on from mounted, it ended the rendering of the page around the map (an error page instead of
+  // the form it sat in).
+  describe('when the browser cannot draw a map', () => {
+    const failing = () => {
+      ctx.mapboxGl.Map.mockImplementation(function () {
+        throw new Error('Failed to initialize WebGL.')
+      })
+    }
+
+    it('says so in place of the map, and throws nothing on', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          unavailableLabel: 'No map here',
+          lat: 52.5,
+          lng: 13.4,
+        },
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.os-location-map__unavailable').text()).toBe('No map here')
+      expect(wrapper.find('.os-location-map__unavailable').attributes('role')).toBe('status')
+      expect(ctx.mapboxGl.NavigationControl).not.toHaveBeenCalled()
+      expect(ctx.mapboxGl.Marker).not.toHaveBeenCalled()
+    })
+
+    it('tells the host why', () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+
+      const [[error]] = wrapper.emitted('unavailable') as [[Error]]
+
+      expect(error.message).toBe('Failed to initialize WebGL.')
+    })
+
+    it('has a word of its own when the host gives none', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.os-location-map__unavailable').text()).toBe(
+        'The map cannot be shown in this browser.',
+      )
+    })
+
+    it('takes a later pin, theme or unmount without a map in its stride', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', mapStyle: 'light' },
+      })
+
+      await wrapper.setProps({ lat: 1, lng: 2, mapStyle: 'dark' })
+      wrapper.unmount()
+
+      expect(ctx.mapInstance.setStyle).not.toHaveBeenCalled()
+      expect(ctx.mapInstance.remove).not.toHaveBeenCalled()
+    })
+  })
+
+  it.each([
+    ['an error not about WebGL', new Error('Container not found.')],
+    ['something that is no error at all', undefined],
+  ])('still throws %s, a mistake to hear about', (_case, thrown) => {
+    ctx.mapboxGl.Map.mockImplementation(function () {
+      // A library may throw anything; that is the case under test.
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      throw thrown
+    })
+
+    // Caught by a parent, as a host app's error boundary would: a mount that throws on would
+    // leave Vue's scheduler in a state that breaks every later test in this file.
+    const captured: unknown[] = []
+    const mapboxGl = ctx.mapboxGl
+    mount(
+      defineComponent({
+        setup() {
+          onErrorCaptured((caught) => {
+            captured.push(caught)
+            return false
+          })
+          return () => h(OsLocationMap, { mapboxGl, accessToken: 'test-token' })
+        },
+      }),
+    )
+
+    expect(captured).toStrictEqual([thrown])
+  })
+
+  it('shows no such word while the map is there', () => {
+    const wrapper = mount(OsLocationMap, {
+      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+    })
+
+    expect(wrapper.find('.os-location-map__unavailable').exists()).toBe(false)
+    expect(wrapper.emitted('unavailable')).toBeUndefined()
   })
 
   it('adds the standard controls', () => {

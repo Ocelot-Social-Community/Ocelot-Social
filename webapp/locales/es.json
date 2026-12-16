@@ -1359,7 +1359,8 @@
       "satellite": "Satélite",
       "streets": "Calles",
       "title": "Estilo de mapa"
-    }
+    },
+    "unavailable": "El mapa no se puede mostrar en este navegador."
   },
   "modals": {
     "deleteUser": {

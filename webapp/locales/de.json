@@ -1359,7 +1359,8 @@
       "satellite": "Satellit",
       "streets": "Straßen",
       "title": "Kartenstil"
-    }
+    },
+    "unavailable": "Die Karte kann in diesem Browser nicht angezeigt werden."
   },
   "modals": {
     "deleteUser": {
