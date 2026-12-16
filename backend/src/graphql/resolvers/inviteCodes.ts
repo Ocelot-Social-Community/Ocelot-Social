@@ -96,19 +96,27 @@ export const inviteCodeAllowsRegistration = async (
   inviteCode: string,
 ): Promise<boolean> => (await inviteCodeState(context, inviteCode)).allowsRegistration
 
+// `newUser`: redeemed by the account that was just created with it (SignupVerification). Signing
+// up with a code takes two steps, Signup and the verification of the e-mail address, and the code
+// was accepted in the first. That acceptance holds for the second: a code that expired, or was
+// invalidated, in between is still redeemed for this registration. Everybody else, an existing
+// account redeeming a link, only gets a code that is valid now (#10887).
 export const redeemInviteCode = async (context: Context, code, newUser = false) => {
   if (!context.user) {
     throw new Error('Missing authenticated user.')
   }
   const result = (
     await context.database.query({
+      // The expiry belongs to the code's own MATCH: after the OPTIONAL MATCH it would only filter
+      // the group, and an expired code would come back as a personal one.
       query: `
       MATCH (inviteCode:InviteCode {code: toUpper($code)})<-[:GENERATED]-(host:User)
-      OPTIONAL MATCH (inviteCode)-[:INVITES_TO]->(group:Group)
-      WHERE inviteCode.expiresAt IS NULL
+      WHERE $newUser
+        OR inviteCode.expiresAt IS NULL
         OR datetime(inviteCode.expiresAt) >= datetime()
+      OPTIONAL MATCH (inviteCode)-[:INVITES_TO]->(group:Group)
       RETURN inviteCode {.*}, group {.*}, host {.*}`,
-      variables: { code },
+      variables: { code, newUser },
     })
   ).records
 
