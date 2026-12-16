@@ -29,7 +29,7 @@ export const markThePage = (win) => {
   win.__notReloadedSince = Date.now()
 }
 
-defineStep('the page has not been reloaded', () => {
+defineStep('the reload is held back', () => {
   cy.window().its('__notReloadedSince').should('be.a', 'number')
   cy.window().its('$nuxt.$store.getters').its('reload/pending').should('equal', true)
 })
