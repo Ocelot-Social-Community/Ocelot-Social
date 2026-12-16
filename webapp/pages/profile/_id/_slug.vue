@@ -227,7 +227,7 @@
               <post-teaser
                 :post="post"
                 :width="{ base: '100%', md: '100%', xl: '50%' }"
-                @removePostFromList="posts = removePostFromList(post, posts)"
+                @removePostFromList="postRemoved(post)"
                 @pinPost="pinPost(post, refetchPostList)"
                 @unpinPost="unpinPost(post, refetchPostList)"
                 @pinGroupPost="pinGroupPost(post, refetchPostList)"
@@ -504,6 +504,9 @@ export default {
     // is deleted or the last shout taken back); with nothing anywhere the posts and their empty
     // state. Until the user has loaded, no tab knows its count: the posts, as before.
     tabActive() {
+      // The tabs read the user's counts; before the user has loaded (`User` is still `[]`) there
+      // is nobody to read them from.
+      if (!this.user) return 'post'
       const chosen = this.tabOptions.find(({ type }) => type === this.tabChosen)
       if (chosen && !chosen.disabled) return chosen.type
       const withContent = this.tabOptions.find(({ count }) => count > 0)
@@ -562,6 +565,12 @@ export default {
       this.offset = 0
       this.posts = null
       this.hasMore = true
+    },
+    // A post deleted here: off the list, and the counts behind the tabs read again — the last
+    // post gone, the posts tab is empty and the profile moves on to one with content (#11420).
+    postRemoved(post) {
+      this.posts = this.removePostFromList(post, this.posts)
+      this.$apollo.queries.User.refetch()
     },
     refetchPostList() {
       this.resetPostList()

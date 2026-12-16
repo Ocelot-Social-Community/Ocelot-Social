@@ -484,6 +484,35 @@ describe('ProfileSlug', () => {
           wrapper = Wrapper(true, user)
           expect(activeTab().dataset.test).toBe('post-tab')
         })
+
+        // The page starts out with `User: []`; reading the tabs then threw, and the watcher that
+        // failed on it never ran again once the user had loaded.
+        it('follows the user once loaded, after starting without one', async () => {
+          const errorHandler = jest.fn()
+          localVue.config.errorHandler = errorHandler
+          try {
+            const mounted = mount(ProfileSlug, {
+              localVue,
+              stubs: { ...stubs, 'infinite-loading': true },
+              data: () => ({ User: [] }),
+              mocks: { ...mocks, $policy: { get: () => true } },
+            })
+            const resetPostList = jest.spyOn(mounted.vm, 'resetPostList')
+            expect(mounted.vm.tabActive).toBe('post')
+
+            await mounted.setData({
+              User: [
+                { ...user.User[0], contributionsCount: 0, commentedCount: 2, shoutedCount: 1 },
+              ],
+            })
+
+            expect(mounted.vm.tabActive).toBe('comment')
+            expect(resetPostList).toHaveBeenCalled()
+            expect(errorHandler).not.toHaveBeenCalled()
+          } finally {
+            localVue.config.errorHandler = undefined
+          }
+        })
       })
 
       describe('group member list gating (groupsEnabled)', () => {

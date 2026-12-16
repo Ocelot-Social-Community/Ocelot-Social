@@ -75,7 +75,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         { type: 'shout', count: shout },
       ].map((tab) => ({ ...tab, disabled: tab.count === 0 }))
     const tabActive = (tabOptions, tabChosen = null) =>
-      computed.tabActive.call({ tabOptions, tabChosen })
+      computed.tabActive.call({ user: {}, tabOptions, tabChosen })
 
     it('opens on the posts when there are any', () => {
       expect(tabActive(tabs(3, 2, 1))).toBe('post')
@@ -94,6 +94,17 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       expect(tabActive(tabs(undefined, undefined, undefined))).toBe('post')
     })
 
+    it('reads no tab at all before there is a user to read the counts from', () => {
+      const ctx = {
+        user: undefined,
+        tabChosen: null,
+        get tabOptions() {
+          throw new TypeError("Cannot read properties of undefined (reading 'contributionsCount')")
+        },
+      }
+      expect(computed.tabActive.call(ctx)).toBe('post')
+    })
+
     it('shows the tab chosen', () => {
       expect(tabActive(tabs(3, 2, 1), 'comment')).toBe('comment')
     })
@@ -107,6 +118,20 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
     it('moves on from a tab that is no longer there', () => {
       // The shouts, once their owner hides them.
       expect(tabActive(tabs(0, 2, 1).slice(0, 2), 'shout')).toBe('comment')
+    })
+  })
+
+  describe('postRemoved', () => {
+    it('takes the post off the list and reads the counts behind the tabs again', () => {
+      const refetch = jest.fn()
+      const ctx = {
+        posts: [{ id: 'p1' }, { id: 'p2' }],
+        removePostFromList: (post, posts) => posts.filter(({ id }) => id !== post.id),
+        $apollo: { queries: { User: { refetch } } },
+      }
+      methods.postRemoved.call(ctx, { id: 'p1' })
+      expect(ctx.posts).toEqual([{ id: 'p2' }])
+      expect(refetch).toHaveBeenCalled()
     })
   })
 
