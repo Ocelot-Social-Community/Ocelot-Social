@@ -111,11 +111,13 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('showMoreContributions', () => {
-    it('returns early when the profilePagePosts query is undefined', () => {
-      const ctx = { $apollo: { queries: {} }, offset: 0, pageSize: 6, filter: {} }
-      // Should not throw on missing query (e.g. subpage scenario).
-      expect(() => methods.showMoreContributions.call(ctx, {})).not.toThrow()
-      expect(ctx.offset).toBe(0)
+    it('ends the list when the profilePagePosts query is undefined', () => {
+      const ctx = { $apollo: { queries: {} }, offset: 0, pageSize: 6, filter: {}, hasMore: true }
+      const $state = { complete: jest.fn() }
+      // Should not throw on missing query (e.g. subpage scenario), and stop the spinner (#11418).
+      expect(() => methods.showMoreContributions.call(ctx, $state)).not.toThrow()
+      expect($state.complete).toHaveBeenCalled()
+      expect(ctx.hasMore).toBe(false)
     })
 
     it('advances offset and triggers fetchMore on the profilePagePosts query', () => {
@@ -647,5 +649,18 @@ describe('pages/profile/_id/_slug.vue — apollo', () => {
       apollo.profilePagePosts.error.call(ctx, new Error('network'))
       expect(ctx.posts).toEqual([{ id: 'p1' }])
     })
+  })
+})
+
+// #11418: the first page ends a list shorter than a page, so its infinite loader goes away instead
+// of waiting for a second page.
+describe('the posts query', () => {
+  it('ends the list after a first page shorter than a page', () => {
+    const ctx = { hasMore: true, pageSize: 6 }
+    ProfileSlug.apollo.profilePagePosts.result.call(ctx, {
+      data: { profilePagePosts: [] },
+      loading: false,
+    })
+    expect(ctx.hasMore).toBe(false)
   })
 })

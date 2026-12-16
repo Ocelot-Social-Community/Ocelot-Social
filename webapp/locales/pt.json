@@ -1563,6 +1563,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "Não foi possível carregar mais contribuições.",
+    "retry": "Tentar novamente"
+  },
   "profile": {
     "avatar": {
       "submitted": "Carregado com sucesso!"

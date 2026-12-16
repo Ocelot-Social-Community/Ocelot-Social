@@ -171,15 +171,17 @@
 
     <!-- infinite loading -->
     <client-only>
-      <infinite-loading v-if="hasMore" @infinite="showMoreContributions">
-        <os-spinner slot="spinner" size="lg" class="ds-mt-large" />
-      </infinite-loading>
+      <post-list-more
+        v-if="hasMore"
+        spinner-class="ds-mt-large"
+        @infinite="showMoreContributions"
+      />
     </client-only>
   </div>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsButton, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import postListActions from '~/mixins/postListActions'
 import mobile from '~/mixins/mobile'
@@ -195,17 +197,18 @@ import LayoutToggle from '~/components/LayoutToggle/LayoutToggle'
 import { mapGetters, mapMutations } from 'vuex'
 import { DonationsQuery } from '~/graphql/Donations'
 import { filterPosts } from '~/graphql/PostQuery.js'
-import { fetchMorePage } from '~/components/utils/UpdateQuery'
+import { fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
+import PostListMore from '~/components/PostList/PostListMore'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 
 export default {
   components: {
     DonationInfo,
+    PostListMore,
     HashtagsFilter,
     OsButton,
     OsIcon,
-    OsSpinner,
     PostTeaser,
     PostTeaserSkeleton,
     HcEmpty,
@@ -345,8 +348,6 @@ export default {
     },
     showMoreContributions($state) {
       const { Post: PostQuery } = this.$apollo.queries
-      if (!PostQuery) return // seems this can be undefined on subpages
-
       this.offset += this.pageSize
       fetchMorePage(this, PostQuery, {
         variables: {
@@ -398,6 +399,9 @@ export default {
         // Keep `posts` an array even on a null/partial Apollo response — the
         // template reads `posts.length` unguarded (skeleton + grid class).
         this.posts = Post || []
+      },
+      result(result) {
+        noteFirstPage(this, result, 'Post')
       },
       fetchPolicy: 'cache-and-network',
     },

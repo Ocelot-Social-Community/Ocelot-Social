@@ -326,9 +326,7 @@
           </template>
         </masonry-grid>
         <client-only>
-          <infinite-loading v-if="hasMore" @infinite="showMoreContributions">
-            <os-spinner slot="spinner" size="lg" />
-          </infinite-loading>
+          <post-list-more v-if="hasMore" @infinite="showMoreContributions" />
         </client-only>
       </div>
     </div>
@@ -360,7 +358,8 @@ import {
   videoCallParticipantCountChangedSubscription,
 } from '~/graphql/VideoCalls'
 import { muteGroup, unmuteGroup } from '~/graphql/settings/MutedGroups'
-import { fetchMorePage } from '~/components/utils/UpdateQuery'
+import { fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
+import PostListMore from '~/components/PostList/PostListMore'
 import postListActions from '~/mixins/postListActions'
 import AvatarUploader from '~/components/Uploader/AvatarUploader'
 import Category from '~/components/Category'
@@ -394,6 +393,7 @@ import groupRights from '~/mixins/groupRights'
 export default {
   components: {
     OsBadge,
+    PostListMore,
     OsCard,
     OsButton,
     OsCounterIcon,
@@ -817,7 +817,6 @@ export default {
     },
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
-      if (!PostQuery) return // seems this can be undefined on subpages
       this.offset += this.pageSize
 
       fetchMorePage(this, PostQuery, {
@@ -928,6 +927,9 @@ export default {
       },
       update({ profilePagePosts }) {
         this.posts = profilePagePosts
+      },
+      result(result) {
+        noteFirstPage(this, result, 'profilePagePosts')
       },
       // A failed load — the first one or a refetch, from wherever it was started — calls no
       // update(): without this the list would wait for posts that never come, spinning forever.

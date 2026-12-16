@@ -1563,6 +1563,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "Nuk u ngarkuan dot më shumë kontribute.",
+    "retry": "Provo përsëri"
+  },
   "profile": {
     "avatar": {
       "submitted": "Ngarkimi u krye me sukses!"

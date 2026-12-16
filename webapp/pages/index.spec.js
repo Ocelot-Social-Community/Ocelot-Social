@@ -207,3 +207,13 @@ describe('PostIndex', () => {
     })
   })
 })
+
+// #11418: the first page ends a list shorter than a page, so its infinite loader goes away instead
+// of waiting for a second page.
+describe('the posts query', () => {
+  it('ends the list after a first page shorter than a page', () => {
+    const ctx = { hasMore: true, pageSize: 6 }
+    PostIndex.apollo.Post.result.call(ctx, { data: { Post: [] }, loading: false })
+    expect(ctx.hasMore).toBe(false)
+  })
+})
