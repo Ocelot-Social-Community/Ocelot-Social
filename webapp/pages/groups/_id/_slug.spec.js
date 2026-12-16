@@ -8,6 +8,7 @@ import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import {
   groupMembersChangedSubscription,
   groupShowMembersChangedSubscription,
+  groupUpdatedSubscription,
 } from '~/graphql/groups'
 import { roomUpdated } from '~/graphql/Rooms'
 
@@ -884,12 +885,13 @@ describe('GroupProfileSlug', () => {
 
     it('does not double-subscribe if membership signal fires multiple times', async () => {
       const wrapper = mountWithGroup({ ...yogaPractice, ...groupRights('usual') })
-      // roomUpdated + groupShowMembers + groupPermissions + groupMembers are set up on mount
-      expect(subscribeMock).toHaveBeenCalledTimes(4)
+      // roomUpdated + groupShowMembers + groupPermissions + groupMembers + groupUpdated are set up
+      // on mount
+      expect(subscribeMock).toHaveBeenCalledTimes(5)
       wrapper.setData({ group: { ...yogaPractice, ...groupRights('admin') } })
       await wrapper.vm.$nextTick()
       // no subscription is set up again after a role change
-      expect(subscribeMock).toHaveBeenCalledTimes(4)
+      expect(subscribeMock).toHaveBeenCalledTimes(5)
     })
 
     // The rights behind every button on this page can change under the viewer: an owner edits a
@@ -1107,6 +1109,48 @@ describe('GroupProfileSlug', () => {
       it('are no rights at all before the store has any', () => {
         expect(keys(undefined)).toBe('')
       })
+    })
+
+    // #10681: a new picture, name or description, made by somebody else, reaches the page.
+    it('reads the group again when it was edited elsewhere, membership or not', () => {
+      const captured = []
+      subscribeMock = jest.fn().mockImplementation(({ query, variables, fetchPolicy }) => ({
+        subscribe: jest.fn().mockImplementation((callbacks) => {
+          captured.push({ query, variables, fetchPolicy, callbacks })
+          return { unsubscribe: jest.fn() }
+        }),
+      }))
+      const refetch = jest.fn()
+      currentUserMock.mockReturnValue(peterLustig)
+      const wrapper = mount(GroupProfileSlug, {
+        localVue,
+        store,
+        stubs: {
+          ...stubs,
+          'infinite-loading': true,
+          'masonry-grid': true,
+          'masonry-grid-item': true,
+          'post-teaser': true,
+          'content-viewer': true,
+        },
+        mocks: {
+          ...mocks,
+          $apollo: {
+            loading: false,
+            mutate: jest.fn().mockResolvedValue(),
+            subscribe: subscribeMock,
+            queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+          },
+        },
+        data: () => ({ group: { ...yogaPractice, ...groupRights(null) } }),
+      })
+
+      const entry = captured.find(({ query }) => query === groupUpdatedSubscription())
+      expect(entry).toMatchObject({ variables: { groupId: 'g1' }, fetchPolicy: 'no-cache' })
+      entry.callbacks.next({})
+
+      expect(refetch).toHaveBeenCalledTimes(1)
+      wrapper.destroy()
     })
 
     it('logs errors from the groupPermissionsChanged subscription', () => {

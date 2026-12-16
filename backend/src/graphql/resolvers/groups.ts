@@ -15,6 +15,7 @@ import {
   GROUP_MEMBERS_CHANGED,
   GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
+  GROUP_UPDATED,
 } from '@constants/subscriptions'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError, UserInputError } from '@graphql/errors'
@@ -637,6 +638,8 @@ export default {
           query: `MATCH (group:Group {id: $groupId}) RETURN group {.*} AS group`,
           variables: { groupId },
         })
+        // Whoever has the group open sees it as it is now: its picture, name, description (#10681).
+        void context.pubsub.publish(GROUP_UPDATED, { groupUpdated: { groupId } })
         return records[0].get('group')
       } catch (error) {
         if (error.code === 'Neo.ClientError.Schema.ConstraintValidationFailed') {
@@ -1191,6 +1194,27 @@ export default {
           // GroupMembers query asks for.
           const authorization = await context.groupAuthorization.forGroup(args.groupId)
           return !!authorization?.has('group.read') && authorization.has('group.members.read')
+        },
+      ),
+    },
+    groupUpdated: {
+      subscribe: withFilter(
+        (_parent, _args, context: Context) => context.pubsub.asyncIterator(GROUP_UPDATED),
+        async (
+          payload: { groupUpdated: { groupId: string } },
+          args: { groupId: string },
+          context: Context,
+        ) => {
+          if (payload.groupUpdated.groupId !== args.groupId) {
+            return false
+          }
+          // See groupShowMembersChanged: the shield does not cover Subscriptions.
+          if (!context.user || !context.policy.getEffective('groupsEnabled')) {
+            return false
+          }
+          // Who may hear that the group changed is who may see it.
+          const authorization = await context.groupAuthorization.forGroup(args.groupId)
+          return !!authorization?.has('group.read')
         },
       ),
     },
