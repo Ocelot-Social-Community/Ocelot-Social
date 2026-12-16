@@ -3346,6 +3346,18 @@ describe('Chat.vue', () => {
           expect(sent()[1]).not.toHaveProperty('keepDraftFiles')
         })
 
+        // A send queued under a direct conversation's first id, which a message sent before it
+        // turned into a real room meanwhile — the failed message moved there with it.
+        it('keeps them for a send that still names the conversation by its first id', () => {
+          const [entry] = Object.values(wrapper.vm._unsent)
+          entry.roomId = 'room-real'
+          wrapper.vm._realRoomOf['virtual-1'] = 'room-real'
+
+          expect(wrapper.vm.unsentDraftFilesIn('virtual-1')).toEqual(['https://s3/kept.txt'])
+          expect(wrapper.vm.unsentDraftFilesIn('room-real')).toEqual(['https://s3/kept.txt'])
+          expect(wrapper.vm.unsentDraftFilesIn('virtual-2')).toEqual([])
+        })
+
         it('keeps none once it was sent again', async () => {
           const failed = wrapper.vm.messages[wrapper.vm.messages.length - 1]
           await wrapper.vm.sendAgain({ message: failed })
