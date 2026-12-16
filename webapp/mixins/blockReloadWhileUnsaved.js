@@ -1,4 +1,8 @@
+import VueRouter from 'vue-router'
+
 import { registerReloadBlocker } from '~/utils/reloadGuard'
+
+const { isNavigationFailure, NavigationFailureType } = VueRouter
 
 // A form with unsaved changes is state a reload would lose (#10354). While it has some, this mixin
 // keeps a reload the app asks for (a branding switch) waiting, and has the browser ask before the
@@ -41,5 +45,20 @@ export default {
     holdReloadUntilGone() {
       this.reloadHeldUntilGone = true
     },
+    // The navigation after saving failed: the form stays, with nothing unsaved, and must not go on
+    // holding a reload back (nor have the browser ask before one).
+    releaseReloadHold() {
+      this.reloadHeldUntilGone = false
+    },
   },
 }
+
+/**
+ * Calls `onFailure` when the navigation after a save (`$router.push(...)`) fails or is aborted, so
+ * the form can release its hold (releaseReloadHold). Not for a redirect: the form goes all the
+ * same. The navigation's rejection is handled here — it is no error of the save.
+ */
+export const whenNavigationFails = (navigation, onFailure) =>
+  Promise.resolve(navigation).catch((error) => {
+    if (!isNavigationFailure(error, NavigationFailureType.redirected)) onFailure()
+  })

@@ -305,7 +305,7 @@ import DatePicker from 'vue2-datepicker'
 import 'vue2-datepicker/index.css'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 import formValidation from '~/mixins/formValidation'
-import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import blockReloadWhileUnsaved, { whenNavigationFails } from '~/mixins/blockReloadWhileUnsaved'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
@@ -887,10 +887,13 @@ export default {
           // on its own immediate post-save navigation.
           this.$emit('has-unsaved-changes-change', this.hasUnsavedChanges)
 
-          this.$router.push({
-            name: 'post-id-slug',
-            params: { id: result.id, slug: result.slug },
-          })
+          whenNavigationFails(
+            this.$router.push({
+              name: 'post-id-slug',
+              params: { id: result.id, slug: result.slug },
+            }),
+            () => this.releaseReloadHold(),
+          )
         })
         .catch((err) => {
           this.$toastBackendError(err)

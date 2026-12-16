@@ -2,6 +2,7 @@ import '@testing-library/jest-dom'
 import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
 import { reloadBlockers } from '~/utils/reloadGuard'
 import { mount } from '@vue/test-utils'
+import flushPromises from 'flush-promises'
 import { defineBranding, setBranding } from '@ocelot-social/branding'
 import ContributionForm from './ContributionForm.vue'
 import Editor from '~/components/Editor/Editor'
@@ -1289,6 +1290,18 @@ describe('ContributionForm.vue', () => {
 
         expect(wrapper.vm.hasUnsavedChanges).toBe(false)
         expect(reloadBlockers(wrapper.vm.$store)).toEqual([UNSAVED_CHANGES])
+      })
+
+      it('lets go after saving when the navigation to the post fails', async () => {
+        mocks.$router.push.mockReturnValueOnce(Promise.reject(new Error('navigation failed')))
+        wrapper = Wrapper()
+        wrapper.find('.ds-input').setValue(postTitle)
+        await wrapper.vm.updateEditorContent(postContent)
+        await wrapper.find('form').trigger('submit')
+        await mocks.$apollo.mutate
+        await flushPromises()
+
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([])
       })
 
       it('stops blocking when the form goes', () => {

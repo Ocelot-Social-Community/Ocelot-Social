@@ -5,7 +5,12 @@ import * as reload from '~/store/reload'
 import { reloadPage } from '~/utils/reloadPage'
 import { reloadBlockers, requestReload, warnIfBlocked } from '~/utils/reloadGuard'
 
-import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from './blockReloadWhileUnsaved'
+import VueRouter from 'vue-router'
+
+import blockReloadWhileUnsaved, {
+  UNSAVED_CHANGES,
+  whenNavigationFails,
+} from './blockReloadWhileUnsaved'
 
 // See utils/reloadPage.js: the reload is asserted through its module seam.
 jest.mock('~/utils/reloadPage', () => ({ reloadPage: jest.fn() }))
@@ -132,6 +137,59 @@ describe('blockReloadWhileUnsaved', () => {
     await localVue.nextTick()
 
     expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('releases the hold when the navigation after saving failed, so a waiting reload happens', async () => {
+    const store = buildStore()
+    const wrapper = Form(store)
+    wrapper.setData({ dirty: true })
+    requestReload(store)
+    wrapper.vm.holdReloadUntilGone()
+    wrapper.setData({ dirty: false })
+    await localVue.nextTick()
+    expect(reloadPage).not.toHaveBeenCalled()
+
+    wrapper.vm.releaseReloadHold()
+    await localVue.nextTick()
+
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    wrapper.destroy()
+  })
+
+  describe('whenNavigationFails', () => {
+    const failure = (type) =>
+      Object.assign(new Error('navigation failure'), { _isRouter: true, type })
+
+    it('calls back when the navigation is aborted', async () => {
+      const onFailure = jest.fn()
+      await whenNavigationFails(
+        Promise.reject(failure(VueRouter.NavigationFailureType.aborted)),
+        onFailure,
+      )
+      expect(onFailure).toHaveBeenCalledTimes(1)
+    })
+
+    it('calls back when the navigation fails with an error', async () => {
+      const onFailure = jest.fn()
+      await whenNavigationFails(Promise.reject(new Error('chunk failed')), onFailure)
+      expect(onFailure).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not call back for a redirect: the form goes all the same', async () => {
+      const onFailure = jest.fn()
+      await whenNavigationFails(
+        Promise.reject(failure(VueRouter.NavigationFailureType.redirected)),
+        onFailure,
+      )
+      expect(onFailure).not.toHaveBeenCalled()
+    })
+
+    it('does not call back when the navigation succeeds', async () => {
+      const onFailure = jest.fn()
+      await whenNavigationFails(Promise.resolve(), onFailure)
+      await whenNavigationFails(undefined, onFailure)
+      expect(onFailure).not.toHaveBeenCalled()
+    })
   })
 
   it('does not fail without a store', () => {
