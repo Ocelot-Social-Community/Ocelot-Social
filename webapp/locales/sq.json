@@ -77,7 +77,7 @@
       "verificationBadges": "Verifikimet"
     },
     "branding": {
-      "appliedAfterCall": "U ruajt – dizajni i ri do të zbatohet sapo të largoheni nga thirrja.",
+      "appliedAfterCall": "U ruajt – dizajni i ri do të zbatohet sapo të largohesh nga thirrja.",
       "available": {
         "active": "Baza aktive",
         "default": "Rezervë",
@@ -200,7 +200,7 @@
       "apply": "Zbato në grupet e paprekura",
       "confirmApply": "Të zbatohet modeli „{template}” në {count} grupet që e përdorin dhe nuk i kanë ndryshuar kurrë rolet e tyre? Grupet e ndryshuara dhe grupet e modeleve të tjera mbeten të paprekura.",
       "description": "Këtu redakton modelet nga të cilat krijohen grupet e reja — asnjë grup ekzistues nuk ndryshon prej kësaj. Vetëm butoni më poshtë e zbaton një ndryshim te grupet, dhe vetëm te ato që nuk i kanë ndryshuar kurrë të drejtat e veta.",
-      "editingTemplate": "Po redaktoni shabllonin „{template}“",
+      "editingTemplate": "Po redakton shabllonin „{template}“",
       "labelField": "Emri",
       "name": "Modelet e grupeve",
       "ownerHoldsEverything": "Roli i pronarit ka gjithmonë të gjitha lejet dhe nuk mund të redaktohet.",
@@ -239,7 +239,7 @@
       "tagCountUnique": "Përdorues"
     },
     "invites": {
-      "description": "Ftesat janë një mënyrë e mrekullueshme për të pasur miqtë tuaj në rrjetin tënd …",
+      "description": "Ftesat janë një mënyrë e mrekullueshme për të pasur miqtë e tu në rrjetin tënd …",
       "name": "Fto përdorues",
       "title": "Fto njerëz"
     },
@@ -318,7 +318,7 @@
     "roles": {
       "allPermissions": "Ka të gjitha lejet (i mbrojtur).",
       "cannotDelete": "Ky rol nuk mund të fshihet.",
-      "cannotDeleteHasMembers": "Ky rol ka ende anëtarë — caktojuni një rol tjetër para se ta fshini.",
+      "cannotDeleteHasMembers": "Ky rol ka ende anëtarë — caktoju një rol tjetër para se ta fshish.",
       "conflict": {
         "keep": "Vazhdo redaktimin",
         "load": "Ngarko versionin e ri",
@@ -332,7 +332,7 @@
       "discard": "Hidhi",
       "grantRoleManage": {
         "confirm": "Jepe gjithsesi",
-        "message": "<strong>{role}</strong> merr „menaxho rolet“: kush e ka rolin mund të formësojë lirisht çdo rol përveç owner, t’u heqë të drejta edhe roleve më të larta, dhe pastaj t’u ndryshojë rolin, t’i bllokojë ose t’i fshijë mbajtësit e tyre. Llogaritë dhe përmbajtjet e fshira nuk i rikthen dot as një owner. Jepjani rolin vetëm personave të cilëve do t’u besonit kompetenca administratori.",
+        "message": "<strong>{role}</strong> merr „menaxho rolet“: kush e ka rolin mund të formësojë lirisht çdo rol përveç owner, t’u heqë të drejta edhe roleve më të larta, dhe pastaj t’u ndryshojë rolin, t’i bllokojë ose t’i fshijë mbajtësit e tyre. Llogaritë dhe përmbajtjet e fshira nuk i rikthen dot as një owner. Jepe rolin vetëm personave të cilëve do t’u besoje kompetenca administratori.",
         "title": "Të jepet „menaxho rolet“?"
       },
       "members": "{count} anëtarë",
@@ -384,8 +384,8 @@
       "saveSuccess": "Roli u ruajt.",
       "selfLockout": {
         "confirm": "Hiqe gjithsesi",
-        "message": "Po hiqni lejen „menaxho rolet“ nga <strong>{role}</strong> — roli juaj. Pas kësaj nuk do të mund të menaxhoni më rolet; vetëm një pronar mund ta rivendosë. Të vazhdohet?",
-        "title": "Të hiqet menaxhimi i rolit tuaj?"
+        "message": "Po heq lejen „menaxho rolet“ nga <strong>{role}</strong> — roli yt. Pas kësaj nuk do të mund të menaxhosh më rolet; vetëm një pronar mund ta rivendosë. Të vazhdohet?",
+        "title": "Të hiqet menaxhimi i rolit tënd?"
       },
       "title": "Rolet dhe të drejtat"
     },
@@ -395,7 +395,7 @@
     "users": {
       "delete": {
         "error": "Përdoruesi nuk u fshi dot: {message}",
-        "message": "Doni vërtet ta fshini përgjithmonë <strong>{name}</strong>? Ky veprim nuk mund të zhbëhet.",
+        "message": "Do vërtet ta fshish përgjithmonë <strong>{name}</strong>? Ky veprim nuk mund të zhbëhet.",
         "submit": "Fshi përdoruesin",
         "success": "Përdoruesi u fshi.",
         "title": "Të fshihet përdoruesi?"
@@ -441,7 +441,7 @@
     "CHAT_DIRECT_ROOM_BLOCKED": "Një bllokim mes teje dhe këtij personi i jep fund bisedës suaj të drejtpërdrejtë. Ajo që është shkruar mbetet e lexueshme.",
     "CHAT_GROUP_ROOM_NOT_CREATED": "Biseda e grupit nuk mund të krijohej.",
     "CHAT_MESSAGE_CONTENT_MISSING": "Mesazhi ka nevojë për një tekst ose një skedar.",
-    "CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND": "Një skedar i draftit që duhej dërguar nuk ekziston më. Ju lutemi bashkëngjiteni përsëri.",
+    "CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND": "Një skedar i draftit që duhej dërguar nuk ekziston më. Të lutem bashkëngjite përsëri.",
     "CHAT_ROOM_PARTNER_IS_SELF": "Nuk mund të nisësh një bisedë me veten.",
     "CHAT_ROOM_TARGET_MISSING": "Trego një bisedë ose personin me të cilin do të bisedosh.",
     "COMMENT_SAVE_BLOCKED": "Një bllokim mes teje dhe autorit të këtij postimi nuk lejon më komente këtu.",
@@ -513,7 +513,7 @@
     "POST_EVENT_LOCATION_COORDINATES_INCOMPLETE": "Mungon një koordinatë për vendndodhjen e eventit.",
     "POST_EVENT_LOCATION_LATITUDE_OUT_OF_RANGE": "Gjerësia gjeografike e vendndodhjes së eventit është e pavlefshme.",
     "POST_EVENT_LOCATION_LONGITUDE_OUT_OF_RANGE": "Gjatësia gjeografike e vendndodhjes së eventit është e pavlefshme.",
-    "POST_EVENT_LOCATION_NOT_PICKED": "Zgjidhni vendin nga rezultatet e kërkimit ose vendoseni në hartë.",
+    "POST_EVENT_LOCATION_NOT_PICKED": "Zgjidh vendin nga rezultatet e kërkimit ose vendose në hartë.",
     "POST_EVENT_START_DATE_INVALID": "Data e fillimit nuk është një datë e vlefshme.",
     "POST_EVENT_START_DATE_NOT_ISO_FORMAT": "Data e fillimit duhet të jetë në formatin ISO.",
     "POST_EVENT_VENUE_LENGTH_INVALID": "Përshkrimi i vendit duhet të ketë midis {min} dhe {max} karaktere.",
@@ -588,7 +588,7 @@
     "messageDeleted": "Ky mesazh u fshi",
     "messagesEmpty": "Nuk ka mesazhe",
     "newMessages": "Mesazhe të reja",
-    "notSent": "Mesazhi nuk u dërgua. Me pikëçuditjen pranë tij mund ta dërgoni përsëri.",
+    "notSent": "Mesazhi nuk u dërgua. Me pikëçuditjen pranë tij mund ta dërgosh përsëri.",
     "readOnly": {
       "callOver": "Telefonata me video ka përfunduar – në këtë bisedë nuk mund të shkruhet më.",
       "noWriteRight": "Nuk ke leje të shkruash në këtë bisedë."
@@ -631,20 +631,20 @@
     "previousLocation": "Vendndodhja e mëparshme: {location}",
     "scrollToLocationMap": "Rrëshqit te harta",
     "validations": {
-      "categories": "Ju lutem zgjidhni midis {min} dhe {max} temave.",
-      "contentNotEmpty": "Ju lutem shkruani përmbajtje.",
-      "email": "Ju lutem shkruani një adresë e-mail të vlefshme.",
+      "categories": "Të lutem zgjidh midis {min} dhe {max} temave.",
+      "contentNotEmpty": "Të lutem shkruaj përmbajtje.",
+      "email": "Të lutem shkruaj një adresë e-mail të vlefshme.",
       "eventLocationNameLength": "Adresa duhet të ketë midis {min} dhe {max} karaktere.",
-      "eventLocationNameNotEmpty": "Ju lutem shkruani një adresë.",
-      "eventLocationNotPicked": "Zgjidhni vendin nga rezultatet e kërkimit ose vendoseni në hartë.",
+      "eventLocationNameNotEmpty": "Të lutem shkruaj një adresë.",
+      "eventLocationNotPicked": "Zgjidh vendin nga rezultatet e kërkimit ose vendose në hartë.",
       "eventVenueLength": "Përshkrimi i vendit duhet të ketë midis {min} dhe {max} karaktere.",
-      "eventVenueNotEmpty": "Ju lutem shkruani një përshkrim të vendit.",
+      "eventVenueNotEmpty": "Të lutem shkruaj një përshkrim të vendit.",
       "followableUrl": "duhet të jetë një adresë uebi ose e-mail e vlefshme",
-      "formHasErrors": "Ju lutem plotësoni të gjitha fushat e detyrueshme.",
+      "formHasErrors": "Të lutem plotëso të gjitha fushat e detyrueshme.",
       "locationNotPicked": "Zgjidhe vendin nga sugjerimet.",
       "nameLength": "Emri duhet të ketë midis {min} dhe {max} karaktere.",
       "titleLength": "Titulli duhet të ketë midis {min} dhe {max} karaktere.",
-      "titleNotEmpty": "Ju lutem shkruani një titull."
+      "titleNotEmpty": "Të lutem shkruaj një titull."
     }
   },
   "component-slider": {
@@ -811,7 +811,7 @@
     "filterMyGroups": "Grupet e mia",
     "inappropriatePicture": "Kjo imazh mund të jetë e papërshtatshme për disa njerëz.",
     "newPost": "Krijo një postim të ri",
-    "postIn": "Postoni në",
+    "postIn": "Posto në",
     "postInGroupOption": "Grupi: {name}",
     "postInPersonalProfile": "Profili personal",
     "success": "U ruajt!",
@@ -821,7 +821,7 @@
       "cropperConfirm": "Konfirmo",
       "errors": {
         "aspect-ratio-too-small": "Ky imazh është shumë i lartë.",
-        "unSupported-file-format": "Ju lutem ngarkoni një imazh në formatin: JPG, JPEG, PNG ose GIF!"
+        "unSupported-file-format": "Të lutem ngarko një imazh në formatin: JPG, JPEG, PNG ose GIF!"
       },
       "supportedFormats": "Fut një foto në formatin JPG, PNG ose GIF"
     },
@@ -880,7 +880,7 @@
   "editor": {
     "embed": {
       "always_allow": "Lejo gjithmonë përmbajtjen e ngulitur nga ofrues të palëve të treta (ky cilësim mund të ndryshohet në çdo kohë)",
-      "data_privacy_info": "Të dhënat tuaja nuk janë ndarë ende me asnjë ofrues të palëve të treta. Nëse vazhdon të luash këtë përmbajtje, ofruesi i mëposhtëm ka gjasa të mbledhë të dhëna përdoruesi:",
+      "data_privacy_info": "Të dhënat e tua nuk janë ndarë ende me asnjë ofrues të palëve të treta. Nëse vazhdon të luash këtë përmbajtje, ofruesi i mëposhtëm ka gjasa të mbledhë të dhëna përdoruesi:",
       "data_privacy_warning": "Paralajmërim për privatësinë e të dhënave!",
       "play_now": "Vazhdo"
     },
@@ -917,7 +917,7 @@
         "participant": "Të përfshirë në postim"
       }
     },
-    "placeholder": "Lër mendimet tuaja frymëzuese …",
+    "placeholder": "Lër mendimet e tua frymëzuese …",
     "unfinished": {
       "hashtag": "Nuk është zgjedhur asnjë hashtag: kështu hashtagu nuk lidhet. Zgjidhe nga lista.",
       "mention": "Nuk është zgjedhur asnjë përdorues: kështu askush nuk njoftohet. Zgjidh emrin nga lista."
@@ -983,7 +983,7 @@
     "startDate": "Data e fillimit"
   },
   "followButton": {
-    "error": "Veprimi dështoi. Ju lutemi provoni përsëri.",
+    "error": "Veprimi dështoi. Të lutem provo përsëri.",
     "follow": "Ndiq",
     "following": "Duke ndjekur",
     "unfollow": "Mos ndiq"
@@ -1117,7 +1117,7 @@
       "confirmApplyTemplateDiscards": "Të zbatohet modeli „{template}“ për këtë grup? Të gjitha rolet zëvendësohen me ato të modelit — dhe ndryshimet e paruajtura humbasin.",
       "confirmDelete": "Të fshihet roli „{role}“? Anëtarët e tij do të bëhen „{target}“.",
       "deleteRole": "Fshi rolin",
-      "description": "Vendosni kush çfarë mund të bëjë në këtë grup — nga të jashtmit deri te administratorët.",
+      "description": "Vendos kush çfarë mund të bëjë në këtë grup — nga të jashtmit deri te administratorët.",
       "discardDraft": "Ndryshimet e paruajtura do të humbasin. Të vazhdohet gjithsesi?",
       "drafted": "Ndryshime të paruajtura",
       "hideAdvanced": "Fshih pamjen e detajuar",
@@ -1156,10 +1156,10 @@
       },
       "resultingType": "Me këto leje grupi është:",
       "roleManageWarning": {
-        "both": "<strong>{roles}</strong> do të mund t’i redaktojë rolet e grupit: kush e ka këtë rol mund të formësojë çdo rol përveç atij të pronarit, t’u heqë të drejta roleve të tjera dhe të ndryshojë atë që shohin jo-anëtarët. Jepjani rolin vetëm anëtarëve të cilëve do t’u besonit menaxhimin e grupit. <strong>{own}</strong>, roli juaj, nuk do të mund t’i redaktojë më rolet e grupit. Këtë mund ta zhbëjë vetëm një pronar.",
+        "both": "<strong>{roles}</strong> do të mund t’i redaktojë rolet e grupit: kush e ka këtë rol mund të formësojë çdo rol përveç atij të pronarit, t’u heqë të drejta roleve të tjera dhe të ndryshojë atë që shohin jo-anëtarët. Jepe rolin vetëm anëtarëve të cilëve do t’u besoje menaxhimin e grupit. <strong>{own}</strong>, roli yt, nuk do të mund t’i redaktojë më rolet e grupit. Këtë mund ta zhbëjë vetëm një pronar.",
         "confirm": "Ruaje gjithsesi",
-        "grant": "<strong>{roles}</strong> do të mund t’i redaktojë rolet e grupit: kush e ka këtë rol mund të formësojë çdo rol përveç atij të pronarit, t’u heqë të drejta roleve të tjera dhe të ndryshojë atë që shohin jo-anëtarët. Jepjani rolin vetëm anëtarëve të cilëve do t’u besonit menaxhimin e grupit.",
-        "lockout": "<strong>{own}</strong>, roli juaj, nuk do të mund t’i redaktojë më rolet e grupit. Këtë mund ta zhbëjë vetëm një pronar.",
+        "grant": "<strong>{roles}</strong> do të mund t’i redaktojë rolet e grupit: kush e ka këtë rol mund të formësojë çdo rol përveç atij të pronarit, t’u heqë të drejta roleve të tjera dhe të ndryshojë atë që shohin jo-anëtarët. Jepe rolin vetëm anëtarëve të cilëve do t’u besoje menaxhimin e grupit.",
+        "lockout": "<strong>{own}</strong>, roli yt, nuk do të mund t’i redaktojë më rolet e grupit. Këtë mund ta zhbëjë vetëm një pronar.",
         "title": "Të ndryshohet kush i menaxhon rolet?"
       },
       "saved": "Lejet u ruajtën",
@@ -1230,14 +1230,14 @@
     "update": "Ruaj ndryshimin",
     "updatedGroup": "Të dhënat e grupit u ndryshuan.",
     "validations": {
-      "actionRadiusRequired": "Ju lutem zgjidhni një rreze veprimi.",
+      "actionRadiusRequired": "Të lutem zgjidh një rreze veprimi.",
       "descriptionLength": "Përshkrimi duhet të ketë të paktën {min} karaktere.",
-      "descriptionNotEmpty": "Ju lutem shkruani një përshkrim.",
-      "nameNotEmpty": "Ju lutem shkruani një emër grupi.",
+      "descriptionNotEmpty": "Të lutem shkruaj një përshkrim.",
+      "nameNotEmpty": "Të lutem shkruaj një emër grupi.",
       "slugInvalidCharacters": "Lejohen vetëm shkronja të vogla, shifra, viza dhe nënvija.",
-      "slugNotEmpty": "Ju lutem shkruani një emër unik grupi.",
-      "typeNotAllowed": "Nuk mund ta krijoni këtë lloj grupi.",
-      "typeRequired": "Ju lutem zgjidhni një lloj grupi."
+      "slugNotEmpty": "Të lutem shkruaj një emër unik grupi.",
+      "typeNotAllowed": "Nuk mund ta krijosh këtë lloj grupi.",
+      "typeRequired": "Të lutem zgjidh një lloj grupi."
     }
   },
   "hashtags-filter": {
@@ -1551,7 +1551,7 @@
       "eventLocationRequired": "Nëse ngjarja nuk është online, duhet të futet një vendndodhje.",
       "eventStart": "Fillimi",
       "eventStartInPast": "Data e fillimit është në të kaluarën.",
-      "eventStartNotEmpty": "Ju lutem shkruani një datë fillimi.",
+      "eventStartNotEmpty": "Të lutem shkruaj një datë fillimi.",
       "eventVenue": "p.sh. Kafe Chrysander, pranë Kalasë së Bergedorfit",
       "eventVenueLabel": "Përshkrimi i vendndodhjes",
       "pickLocationOnMap": "Zgjidh vendndodhjen në hartë",
@@ -1639,7 +1639,7 @@
     },
     "reason": {
       "category": {
-        "invalid": "Ju lutem zgjidhni një temë të vlefshme",
+        "invalid": "Të lutem zgjidh një temë të vlefshme",
         "label": "Zgjidh një temë:",
         "options": {
           "advert_products_services_commercial": "Reklamim i produkteve dhe shërbimeve me qëllim komercial.",
@@ -1653,7 +1653,7 @@
         }
       },
       "description": {
-        "label": "Ju lutem shpjegoni: Pse dëshironi ta raportoni këtë?",
+        "label": "Të lutem shpjego: Pse dëshiron ta raportosh këtë?",
         "placeholder": "Informacion shtesë …"
       }
     },
@@ -1734,14 +1734,14 @@
       "description": "Këtu mund të zgjedhësh si të shfaqësh emblemat e fituara në profilin tënd.",
       "drag-instruction": "Tërhiq dhe lësho emblemat për t'i rirenditur.",
       "drop-to-remove": "Lësho këtu për të hequr emblemën.",
-      "error-update": "Ndodhi një gabim gjatë përditësimit të emblemave tuaja.",
+      "error-update": "Ndodhi një gabim gjatë përditësimit të emblemave të tua.",
       "name": "Emblemat",
       "no-badges-available": "Aktualisht nuk ke asnjë emblemë të disponueshme për të shtuar.",
       "remove": "Hiq emblemën",
       "reserve-title": "Emblema të disponueshme",
-      "success-update": "Emblemat tuaja u përditësuan me sukses.",
-      "swap-partial-error": "Shkëmbimi i emblemave nuk mund të përfundohej. Ju lutem provoni përsëri.",
-      "verification": "Kjo është emblema juaj e verifikimit dhe nuk mund të ndryshohet."
+      "success-update": "Emblemat e tua u përditësuan me sukses.",
+      "swap-partial-error": "Shkëmbimi i emblemave nuk mund të përfundohej. Të lutem provo përsëri.",
+      "verification": "Kjo është emblema jote e verifikimit dhe nuk mund të ndryshohet."
     },
     "blocked-users": {
       "block": "Blloko përdoruesin",
@@ -1756,7 +1756,7 @@
         "commenting-disabled": "Nuk mund të komentosh në këtë postim për momentin.",
         "intro": "Nëse një përdorues tjetër është bllokuar nga ti, ja çfarë ndodh:",
         "notifications": "Përdoruesit e bllokuar nuk do të marrin më njoftimet nëse e përmendin njëri-tjetrin.",
-        "their-perspective": "Anasjelltas: Personi i bllokuar nuk do të mund të ndërveprojë më me kontributet tuaja.",
+        "their-perspective": "Anasjelltas: Personi i bllokuar nuk do të mund të ndërveprojë më me kontributet e tua.",
         "your-perspective": "Ti nuk do të mundesh më të ndërveprosh me kontributet e tyre."
       },
       "how-to": "Mund të bllokosh përdorues të tjerë në faqen e tyre të profilit përmes menusë së përmbajtjes.",
@@ -1772,15 +1772,15 @@
       "labelCity": "Qyteti ose rajoni yt",
       "labelName": "Emri yt",
       "labelSlug": "Emri yt unik i përdoruesit",
-      "name": "Të dhënat tuaja",
+      "name": "Të dhënat e tua",
       "namePlaceholder": "Femanon Funny",
-      "realNamePlease": "Ju lutem fut emrin tënd të vërtetë",
-      "success": "Të dhënat tuaja u përditësuan me sukses!",
+      "realNamePlease": "Të lutem fut emrin tënd të vërtetë",
+      "success": "Të dhënat e tua u përditësuan me sukses!",
       "surName": "Mbiemri yt",
       "surNamePlaceholder": "Funny"
     },
     "deleteUserAccount": {
-      "accountDescription": "Ki parasysh se postimet dhe komentet tuaja janë të rëndësishme për komunitetin tonë. Nëse vendos ende t'i fshish, duhet t'i shënosh më poshtë.",
+      "accountDescription": "Ki parasysh se postimet dhe komentet e tua janë të rëndësishme për komunitetin tonë. Nëse vendos ende t'i fshish, duhet t'i shënosh më poshtë.",
       "accountWarning": "NUK MUND TA MENAXHOSH dhe NUK MUND TA RIKTHESH llogarinë, postimet ose komentet pasi të fshish llogarinë tënde!",
       "accountWarningIsAdmin": "Kujdes! Je duke fshirë një llogari përdoruesi!",
       "commentsCount": "Fshi {count} komentin tim ::: Fshi {count} komentet e mia",
@@ -1791,7 +1791,7 @@
       "success": "Llogaria u fshi me sukses!"
     },
     "download": {
-      "description": "Kliko butonin më sipër për të shkarkuar përmbajtjen e postimeve dhe komenteve tuaja. Për të shkarkuar imazhet e postimeve tuaja, kliko lidhjen përkatëse më poshtë.",
+      "description": "Kliko butonin më sipër për të shkarkuar përmbajtjen e postimeve dhe komenteve të tua. Për të shkarkuar imazhet e postimeve të tua, kliko lidhjen përkatëse më poshtë.",
       "json": "si JSON",
       "name": "Shkarko të dhënat"
     },
@@ -1801,7 +1801,7 @@
       "labelNewEmail": "Adresa e re e e-mailit",
       "labelNonce": "Fut kodin tënd",
       "name": "E-maili yt",
-      "submitted": "Një e-mail për verifikimin e adresës suaj u dërgua në <b>{email}</b>.",
+      "submitted": "Një e-mail për verifikimin e adresës sate u dërgua në <b>{email}</b>.",
       "success": "Një adresë e re e-maili u regjistrua.",
       "validation": {
         "same-email": "Kjo është adresa jote aktuale e e-mailit"
@@ -1813,7 +1813,7 @@
           "invalid-nonce": "A është kodi i konfirmimit i pavlefshëm?",
           "no-email-request": "A je i sigurt që ke kërkuar ndryshimin e adresës tënde të e-mailit?"
         },
-        "support": "Nëse problemi vazhdon, na kontaktoni me e-mail në"
+        "support": "Nëse problemi vazhdon, na kontakto me e-mail në"
       }
     },
     "embeds": {
@@ -1836,7 +1836,7 @@
       "expired-codes": "{count} kode të çaktivizuara",
       "invited-users": "Përdoruesit e ftuar",
       "name": "Ftesat",
-      "nobody-invited": "Ende nuk keni ftuar askënd."
+      "nobody-invited": "Ende nuk ke ftuar askënd."
     },
     "languages": {
       "name": "Gjuhët"
@@ -1888,7 +1888,7 @@
       "make-shouts-public": "Ndaj artikujt që kam rekomanduar në profilin tim publik",
       "name": "Privatësia",
       "show-closed-groups-on-profile": "Shfaq grupet e mbyllura në profilin tim",
-      "show-groups-on-profile-hint": "Dukshmëria e çdo grupi individual mund të caktohet gjithashtu nëpërmjet menysë me tre pika të grupit ose drejtpërdrejt në listën e grupeve në profilin tuaj.",
+      "show-groups-on-profile-hint": "Dukshmëria e çdo grupi individual mund të caktohet gjithashtu nëpërmjet menysë me tre pika të grupit ose drejtpërdrejt në listën e grupeve në profilin tënd.",
       "show-groups-on-profile-section": "Shfaq grupet në profil",
       "show-hidden-groups-on-profile": "Shfaq grupet sekrete në profilin tim",
       "show-public-groups-on-profile": "Shfaq grupet publike në profilin tim",
@@ -1931,7 +1931,7 @@
       "successDelete": "Rrjeti social u fshi. Profili i përdoruesit u përditësua!"
     },
     "validation": {
-      "nameNotEmpty": "Ju lutem fut emrin tënd.",
+      "nameNotEmpty": "Të lutem fut emrin tënd.",
       "slug": {
         "alreadyTaken": "Ky emër përdoruesi është tashmë i zënë.",
         "length": "Emri i përdoruesit duhet të ketë midis {min} dhe {max} karaktere.",
@@ -1959,7 +1959,7 @@
   "termsAndConditions": {
     "newTermsAndConditions": "Kushte dhe rregulla të reja",
     "termsAndConditionsNewConfirm": "Kam lexuar dhe pranoj kushtet dhe rregullat e reja.",
-    "termsAndConditionsNewConfirmText": "Ju lutem lexoni tani kushtet e reja të përdorimit!"
+    "termsAndConditionsNewConfirmText": "Të lutem lexo tani kushtet e reja të përdorimit!"
   },
   "themeSwitch": {
     "dark": "Tema: e errët",
@@ -1974,8 +1974,8 @@
   },
   "videoCall": {
     "activeSpeakers": "Folësit aktivë",
-    "audioBlocked": "Shfletuesi juaj po bllokon zërin e kësaj thirrjeje.",
-    "audioOnly": "Lidhje e dobët — videot janë ndalur që të vazhdoni t'i dëgjoni të gjithë.",
+    "audioBlocked": "Shfletuesi yt po bllokon zërin e kësaj thirrjeje.",
+    "audioOnly": "Lidhje e dobët — videot janë ndalur që të vazhdosh t'i dëgjosh të gjithë.",
     "chatTabs": {
       "call": "Telefonata",
       "callHint": "E dukshme vetëm për pjesëmarrësit e kësaj telefonate me video (pa njoftime)",
@@ -2009,8 +2009,8 @@
       "turnOff": "{device}: fik",
       "turnOn": "{device}: ndiz"
     },
-    "cpuRelief": "Pajisja juaj është e mbingarkuar — kamerat punojnë me cilësi më të ulët që zëri të mbetet i qartë.",
-    "cpuStrained": "Pajisja juaj nuk po i përballon videot. Një cilësi më e ulët e mban zërin të qartë.",
+    "cpuRelief": "Pajisja jote është e mbingarkuar — kamerat punojnë me cilësi më të ulët që zëri të mbetet i qartë.",
+    "cpuStrained": "Pajisja jote nuk po i përballon videot. Një cilësi më e ulët e mban zërin të qartë.",
     "deviceIssue": {
       "busy": {
         "hint": "Një aplikacion tjetër po e përdor pajisjen.",
@@ -2050,9 +2050,9 @@
     "dismissNotice": "Fshih",
     "dock": {
       "back": "Kthehu",
-      "notices": "Telefonata me video kërkon vëmendjen tuaj",
+      "notices": "Telefonata me video kërkon vëmendjen tënde",
       "restore": "Kthehu te telefonata me video në {name}",
-      "restoreNotices": "Kthehu te telefonata me video në {name}, ajo kërkon vëmendjen tuaj"
+      "restoreNotices": "Kthehu te telefonata me video në {name}, ajo kërkon vëmendjen tënde"
     },
     "enableAudio": "Aktivizo zërin",
     "enterFullscreen": "Ekran i plotë",
@@ -2095,7 +2095,7 @@
     "lowerQuality": "Ul cilësinë",
     "maximize": "Maksimizo",
     "micMuted": "Mikrofoni fikur",
-    "micNoSignal": "Mikrofoni juaj nuk po jep zë — të tjerët nuk ju dëgjojnë.",
+    "micNoSignal": "Mikrofoni yt nuk po jep zë — të tjerët nuk të dëgjojnë.",
     "micUnmuted": "Mikrofoni ndezur",
     "minimize": "Minimizo",
     "moderation": {
@@ -2229,7 +2229,7 @@
       "remoteHiddenChoice": "Kamera e {name} është e fshehur, siç e zgjodhe te cilësimet e pajisjeve."
     },
     "reconnecting": "Lidhja u humb — po rilidhet…",
-    "reloadPending": "Platforma ka një dizajn të ri. Do të zbatohet sapo të largoheni nga thirrja.",
+    "reloadPending": "Platforma ka një dizajn të ri. Do të zbatohet sapo të largohesh nga thirrja.",
     "resizeSidebar": "Ndrysho madhësinë e shiritit anësor",
     "restartMic": "Rinis mikrofonin",
     "restoreQuality": "Rikthe cilësinë",
