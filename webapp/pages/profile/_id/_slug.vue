@@ -258,7 +258,7 @@
           </template>
         </masonry-grid>
         <client-only>
-          <post-list-more v-if="hasMore" @infinite="showMoreContributions" />
+          <post-list-more :key="listGeneration" v-if="hasMore" @infinite="showMoreContributions" />
         </client-only>
       </div>
     </div>
@@ -419,6 +419,8 @@ export default {
       posts: null,
       hasMore: true,
       offset: 0,
+      // Counted up whenever the list starts anew: its loader and its pages belong to one list.
+      listGeneration: 0,
       pageSize: 6,
       tabActive: 'post',
       filter,
@@ -544,6 +546,7 @@ export default {
       })
     },
     resetPostList() {
+      this.listGeneration += 1
       this.offset = 0
       this.posts = null
       this.hasMore = true

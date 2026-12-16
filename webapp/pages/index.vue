@@ -172,6 +172,7 @@
     <!-- infinite loading -->
     <client-only>
       <post-list-more
+        :key="listGeneration"
         v-if="hasMore"
         spinner-class="ds-mt-large"
         @infinite="showMoreContributions"
@@ -233,6 +234,8 @@ export default {
       hasMore: true,
       // initialize your apollo data
       offset: 0,
+      // Counted up whenever the list starts anew: its loader and its pages belong to one list.
+      listGeneration: 0,
       pageSize: 12,
       hashtag,
       singleColumn: false,
@@ -361,6 +364,7 @@ export default {
       })
     },
     resetPostList() {
+      this.listGeneration += 1
       this.offset = 0
       this.posts = []
       this.hasMore = true
