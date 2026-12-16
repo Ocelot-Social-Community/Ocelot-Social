@@ -73,6 +73,7 @@ import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters, mapMutations } from 'vuex'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import { backendErrorCode } from '~/plugins/backend-error'
+import { isNoCookieError } from '~/utils/loginError'
 
 export default {
   components: {
@@ -131,7 +132,7 @@ export default {
         this.$toast.success(this.$t('login.success'))
         this.$emit('success')
       } catch (err) {
-        if (err.message === 'Error: no-cookie') {
+        if (isNoCookieError(err)) {
           this.$toast.error(this.$t('login.no-cookie'))
         } else if (backendErrorCode(err) === 'LOGIN_ACCOUNT_DISABLED') {
           this.$toastBackendError(err)

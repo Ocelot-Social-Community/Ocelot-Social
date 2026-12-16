@@ -6,6 +6,13 @@
     <p class="ds-text ds-text-center ds-text-bold ds-text-success">
       {{ $t('components.registration.create-user-account.success') }}
     </p>
+    <!-- The account exists, only logging in failed (#11416): the way to log in by hand. -->
+    <div v-if="loginFailed" class="ds-mb-large ds-space-centered" data-test="login-failed">
+      <p class="ds-text ds-text-center">
+        {{ $t('components.registration.create-user-account.login-failed') }}
+      </p>
+      <nuxt-link to="/login">{{ $t('site.back-to-login') }}</nuxt-link>
+    </div>
     <div class="ds-my-xxx-small"></div>
   </div>
   <div v-else-if="response === 'error'">
@@ -161,6 +168,7 @@ import { OsValidationHint } from '@ocelot-social/ui'
 import links from '~/constants/links'
 import { SignupVerificationMutation } from '~/graphql/Registration.js'
 import { locationName, locationPayload } from '~/utils/locationPayload'
+import { isNoCookieError } from '~/utils/loginError'
 import { SweetalertIcon } from 'vue-sweetalert-icons'
 import PasswordStrength from '~/components/Password/Strength'
 import EmailDisplayAndVerify from './EmailDisplayAndVerify'
@@ -226,6 +234,7 @@ export default {
         ...passwordForm.formSchema,
       },
       response: null,
+      loginFailed: false,
       // TODO: Our styleguide does not support checkmarks.
       // Integrate termsAndConditionsConfirmed into `this.formData` once we
       // have checkmarks available.
@@ -379,30 +388,47 @@ export default {
             ...locationPayload(this.locationName),
           },
         })
-        this.response = 'success'
-        setTimeout(async () => {
-          await this.$store.dispatch('auth/login', { email, password })
-          this.$toast.success(this.$t('login.success'))
-          const { validateInviteCode } = this.sliderData.sliders[0].data.response
-          if (
-            validateInviteCode &&
-            validateInviteCode.invitedTo &&
-            validateInviteCode.invitedTo.visibility === 'public'
-          ) {
-            const { invitedTo } = validateInviteCode
-            this.$router.push(`/groups/${invitedTo.slug}`)
-          } else {
-            this.$router.push('/')
-          }
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderSettings: { buttonLoading: false },
-          })
-        }, 3000)
       } catch (err) {
         this.sliderData.setSliderValuesCallback(null, {
           sliderSettings: { buttonLoading: false },
         })
         this.response = 'error'
+        return
+      }
+      this.response = 'success'
+      // The success is shown for a moment before the user is logged in and taken on.
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+      await this.logIn({ email, password })
+      this.sliderData.setSliderValuesCallback(null, {
+        sliderSettings: { buttonLoading: false },
+      })
+    },
+    // Logs the new account in and takes it on. The account exists whatever happens here, so a
+    // failure is not a failed signup (#11416): it says why, and offers to log in by hand — it was
+    // an unhandled rejection before, the button spinning for good.
+    async logIn({ email, password }) {
+      try {
+        await this.$store.dispatch('auth/login', { email, password })
+      } catch (err) {
+        this.loginFailed = true
+        if (isNoCookieError(err)) {
+          this.$toast.error(this.$t('login.no-cookie'))
+        } else {
+          this.$toastBackendError(err)
+        }
+        return
+      }
+      this.$toast.success(this.$t('login.success'))
+      const { validateInviteCode } = this.sliderData.sliders[0].data.response
+      if (
+        validateInviteCode &&
+        validateInviteCode.invitedTo &&
+        validateInviteCode.invitedTo.visibility === 'public'
+      ) {
+        const { invitedTo } = validateInviteCode
+        this.$router.push(`/groups/${invitedTo.slug}`)
+      } else {
+        this.$router.push('/')
       }
     },
     onNextClick() {

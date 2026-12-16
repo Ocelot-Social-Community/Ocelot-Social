@@ -673,6 +673,7 @@
         "buttonTitle": "Krijo",
         "error": "Nuk mund të krijohej llogaria e përdoruesit!",
         "help": " Ndoshta konfirmimi ishte i pavlefshëm? Në rast problemesh, mos ngurro të kërkosh ndihmë duke na dërguar një e-mail në:",
+        "login-failed": "Nuk u identifikove dot automatikisht. Hyr me adresën tënde të emailit dhe fjalëkalimin.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Gjithashtu pranoj të marr e-maile dhe forma të tjera komunikimi (p.sh. njoftimet push).",
         "success": "Llogaria jote u krijua!",
         "termsAndCondsEtcConfirmed": "Kam lexuar, kuptuar dhe pranoj sa vijon:",

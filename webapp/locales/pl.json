@@ -673,6 +673,7 @@
         "buttonTitle": "Utwórz",
         "error": "Nie można utworzyć konta użytkownika!",
         "help": " Być może potwierdzenie było nieprawidłowe? W razie problemów napisz do nas na adres:",
+        "login-failed": "Nie udało się zalogować automatycznie. Zaloguj się, podając adres e-mail i hasło.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Zgadzam się również na otrzymywanie e-maili i innych form komunikacji (np. powiadomień push).",
         "success": "Twoje konto zostało utworzone!",
         "termsAndCondsEtcConfirmed": "Przeczytałem/am, rozumiem i zgadzam się z następującymi:",

@@ -35,7 +35,8 @@ describe('RegistrationSlideCreate', () => {
       $i18n: { locale: () => 'en' },
       $apollo: { mutate: jest.fn().mockResolvedValue({}) },
       $store: { dispatch: jest.fn().mockResolvedValue() },
-      $toast: { success: jest.fn() },
+      $toast: { success: jest.fn(), error: jest.fn() },
+      $toastBackendError: jest.fn(),
       $router: { push: jest.fn() },
     }
     propsData = {
@@ -432,6 +433,68 @@ describe('RegistrationSlideCreate', () => {
       await wrapper.vm.submit()
       await flushPromises()
       expect(mocks.$router.push).toHaveBeenCalledWith('/groups/my-group')
+    })
+
+    it('on success: stops loading after it was taken on', async () => {
+      const wrapper = Wrapper()
+      await wrapper.vm.submit()
+      await flushPromises()
+      expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(null, {
+        sliderSettings: { buttonLoading: false },
+      })
+    })
+
+    // #11416: the account exists at this point, only logging it in failed. That was an unhandled
+    // rejection in a timeout: the button spun for good, without a word.
+    describe('when logging the new account in fails', () => {
+      const loginFails = (error) => mocks.$store.dispatch.mockRejectedValueOnce(error)
+
+      const submitted = async () => {
+        const wrapper = Wrapper()
+        await wrapper.vm.submit()
+        await flushPromises()
+        return wrapper
+      }
+
+      it('says that cookies are blocked, when they are', async () => {
+        // As the auth store throws it.
+        loginFails(new Error(String(new Error('no-cookie'))))
+        await submitted()
+        expect(mocks.$toast.error).toHaveBeenCalledWith('login.no-cookie')
+        expect(mocks.$toastBackendError).not.toHaveBeenCalled()
+      })
+
+      it('says what went wrong otherwise', async () => {
+        const error = new Error('Network error')
+        loginFails(error)
+        await submitted()
+        expect(mocks.$toastBackendError).toHaveBeenCalledWith(error)
+        expect(mocks.$toast.error).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        ['blocked cookies', new Error('Error: no-cookie')],
+        ['another error', new Error('Network error')],
+      ])('with %s: keeps the success, stops loading, and offers to log in', async (_c, error) => {
+        loginFails(error)
+        const wrapper = await submitted()
+        expect(wrapper.vm.response).toBe('success')
+        expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(null, {
+          sliderSettings: { buttonLoading: false },
+        })
+        expect(mocks.$router.push).not.toHaveBeenCalled()
+        expect(mocks.$toast.success).not.toHaveBeenCalled()
+        const hint = wrapper.find('[data-test="login-failed"]')
+        expect(hint.text()).toContain('components.registration.create-user-account.login-failed')
+        expect(hint.find('nuxt-link-stub').attributes('to')).toBe('/login')
+      })
+    })
+
+    it('shows no way to log in by hand when logging in worked', async () => {
+      const wrapper = Wrapper()
+      await wrapper.vm.submit()
+      await flushPromises()
+      expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(false)
     })
 
     it('on failure: sets the error response and stops loading', async () => {
