@@ -14,6 +14,7 @@ import { Errors } from '@graphql/errorRegistry'
 import { AppError } from '@graphql/errors'
 import { isActiveMembership, visibilityOf } from '@graphql/resolvers/helpers/groupAccessCypher'
 import { joinCallSession } from '@src/livekit/callSession'
+import { hidingFailures } from '@src/livekit/hideFailures'
 import { readModeration } from '@src/livekit/moderation'
 import { settleAndPublishModeration } from '@src/livekit/moderationService'
 import {
@@ -409,7 +410,8 @@ export default {
       ),
     },
   },
-  Query: {
+  // A failure of the media server is the server log's, not the client's (hideFailures.ts).
+  Query: hidingFailures({
     videoCallConfig: (_root, _args, context) => ({
       enabled: context.policy.getEffective('videoConference'),
     }),
@@ -434,7 +436,17 @@ export default {
       if (!context.policy.getEffective('videoConference') || !config) {
         return []
       }
-      const groupIds = await listCallGroupIds(config)
+      let groupIds: string[]
+      try {
+        groupIds = await listCallGroupIds(config)
+        // eslint-disable-next-line no-catch-all/no-catch-all
+      } catch (err: unknown) {
+        // The dock is an extra on every page: a media server that cannot be reached, or that
+        // refuses the backend (a misconfigured key), leaves it empty for everybody. The reason
+        // is for whoever runs the network, in the server log (#11417).
+        logger.error('Listing the running video calls failed:', err)
+        return []
+      }
       const running = await Promise.all(
         groupIds.map(async (groupId) => {
           const authorization = await context.groupAuthorization.forGroup(groupId)
@@ -478,8 +490,8 @@ export default {
         return group ? [{ groupId, participantCount, group, users: usersFor(userIds, users) }] : []
       })
     },
-  },
-  Mutation: {
+  }),
+  Mutation: hidingFailures({
     // The conference chat is for those IN the call, and that is asked of the media server
     // rather than taken from the join token: a token is handed out as soon as the device
     // setup opens, to people who may never go in, and it says nothing about which of a
@@ -570,5 +582,5 @@ export default {
         roomName,
       }
     },
-  },
+  }),
 }

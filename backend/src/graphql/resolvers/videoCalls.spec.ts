@@ -285,11 +285,11 @@ describe('videoCallParticipantCount', () => {
     })
 
     // The error must originate from our LiveKit listParticipants call, not
-    // from an unrelated path (auth/feature-flag/visibility). Assert on the
-    // underlying TwirpError message + an empty data payload so we never
-    // accept a different error class as a passing test.
+    // from an unrelated path (auth/feature-flag/visibility): its own code, and
+    // the call below. What LiveKit said stays in the server log (#11417).
     expect(errors).toHaveLength(1)
-    expect(errors?.[0].message).toMatch(/upstream boom/i)
+    expect(errors?.[0].extensions?.errorCode).toBe('VIDEO_CALL_UNAVAILABLE')
+    expect(JSON.stringify(errors)).not.toContain('upstream boom')
     // No participant count was returned — the field failed instead of
     // silently degrading to 0.
     expect(data?.videoCallParticipantCount).toBeFalsy()
@@ -314,6 +314,28 @@ describe('joinGroupVideoCall', () => {
     // so with the feature off the right is not effective and the request never reaches the
     // resolver's own "disabled" message.
     expect(errors?.[0].message).toMatch(/disabled|not authorized/i)
+  })
+
+  it('keeps what LiveKit says when it refuses the backend off the client (#11417)', async () => {
+    livekitConfig = ENABLED_LIVEKIT
+    authenticatedUser = memberJson
+    await Factory.build(
+      'group',
+      { id: 'pub-1', template: 'public', ...DESCRIPTION_OVERRIDE },
+      { ownerId: 'member-1' },
+    )
+    listParticipantsMock.mockRejectedValueOnce(
+      new TwirpError('unauthenticated', 'invalid API key: APIkey', 401),
+    )
+
+    const { data, errors } = await mutate({
+      mutation: JoinGroupVideoCall,
+      variables: { groupId: 'pub-1' },
+    })
+
+    expect(data?.joinGroupVideoCall).toBeFalsy()
+    expect(errors?.[0].extensions?.errorCode).toBe('VIDEO_CALL_UNAVAILABLE')
+    expect(JSON.stringify(errors)).not.toContain('APIkey')
   })
 
   it('throws for non-members', async () => {
@@ -740,6 +762,20 @@ describe('joinGroupVideoCallChat', () => {
     await expect(chatParticipants(data.joinGroupVideoCallChat as string)).resolves.toEqual([
       'member-1',
     ])
+  })
+
+  it('keeps what LiveKit says when it refuses the backend off the client (#11417)', async () => {
+    listRoomsMock.mockRejectedValue(
+      new TwirpError('unauthenticated', 'invalid API key: APIkey', 401),
+    )
+
+    const { errors } = await mutate({
+      mutation: JoinGroupVideoCallChat,
+      variables: { groupId: 'chat-1' },
+    })
+
+    expect(errors?.[0].extensions?.errorCode).toBe('VIDEO_CALL_UNAVAILABLE')
+    expect(JSON.stringify(errors)).not.toContain('APIkey')
   })
 
   it('returns the same room when asked again for the same call', async () => {

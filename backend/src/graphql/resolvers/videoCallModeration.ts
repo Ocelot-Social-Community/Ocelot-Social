@@ -15,6 +15,7 @@ import { Errors } from '@graphql/errorRegistry'
 import { AppError } from '@graphql/errors'
 import { dominatesInGroup } from '@src/groupRole/authority'
 import { OWNER_ROLE } from '@src/groupRole/types'
+import { hidingFailures } from '@src/livekit/hideFailures'
 import {
   SOURCES,
   identitiesOf,
@@ -181,7 +182,8 @@ const mayRevoke = (state: ModerationState, targetId: string, { outranks }: Stand
   state.moderatorIds.includes(targetId) && outranks
 
 export default {
-  Query: {
+  // A failure of the media server is the server log's, not the client's (hideFailures.ts).
+  Query: hidingFailures({
     videoCallModerationRights: async (
       _root,
       { groupId, userId }: { groupId: string; userId: string },
@@ -212,8 +214,8 @@ export default {
       const eligible = others.filter((userId) => !state.revokedIds.includes(userId))
       return successorOf(context.driver, groupId, eligible.length > 0 ? eligible : others)
     },
-  },
-  Mutation: {
+  }),
+  Mutation: hidingFailures({
     moderateVideoCallParticipant: async (
       _root,
       { groupId, userId, action }: { groupId: string; userId: string; action: Action },
@@ -461,5 +463,5 @@ export default {
       await settleAndPublishModeration(context, groupId)
       return true
     },
-  },
+  }),
 }

@@ -562,7 +562,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "Właściciela grupy nie można usunąć z jej rozmowy wideo.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Tej osoby nie ma w rozmowie wideo.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Zostałeś usunięty z tej rozmowy wideo. Do następnej możesz dołączyć.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Nie możesz rozpocząć rozmowy wideo w tej grupie."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Nie możesz rozpocząć rozmowy wideo w tej grupie.",
+    "VIDEO_CALL_UNAVAILABLE": "Rozmowy wideo są w tej chwili niedostępne. Spróbuj ponownie później."
   },
   "chat": {
     "addRoomHeadline": "Szukaj użytkownika do nowego czatu",
