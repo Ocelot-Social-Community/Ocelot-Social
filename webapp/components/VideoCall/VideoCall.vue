@@ -1692,6 +1692,14 @@ export default {
         else document.removeEventListener('click', this.onPageLinkClick, true)
       },
     },
+    // The own tile copies the user's profile when the tiles are built, which happens on events
+    // of the room only: a new profile picture uploaded during the call stayed old there until
+    // some unrelated event (#10679). Built anew when it changes. The other participants still
+    // see the picture the user joined with, which the server put into their join token; it
+    // changes with the next join.
+    'currentUser.avatar'() {
+      this.refreshTiles()
+    },
     // A device that runs has nothing left to say about not starting.
     cameraEnabled(on) {
       if (on) this.deviceIssues.camera = null
