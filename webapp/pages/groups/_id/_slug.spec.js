@@ -986,10 +986,25 @@ describe('GroupProfileSlug', () => {
         ({ query }) => query === groupMembersChangedSubscription(),
       )
       expect(entry).toMatchObject({ variables: { groupId: 'g1' }, fetchPolicy: 'no-cache' })
-      entry.callbacks.next({})
+      jest.useFakeTimers()
+      try {
+        // A wave of joins: one read, a little later.
+        entry.callbacks.next({})
+        entry.callbacks.next({})
+        entry.callbacks.next({})
+        expect(refresh).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(2000)
 
-      expect(refresh).toHaveBeenCalledTimes(1)
-      wrapper.destroy()
+        expect(refresh).toHaveBeenCalledTimes(1)
+
+        // Left while a read waits: nothing is read any more.
+        entry.callbacks.next({})
+        wrapper.destroy()
+        jest.advanceTimersByTime(2000)
+        expect(refresh).toHaveBeenCalledTimes(1)
+      } finally {
+        jest.useRealTimers()
+      }
     })
 
     // What the viewer may do in the group is capped by their NETWORK rights. A change to those

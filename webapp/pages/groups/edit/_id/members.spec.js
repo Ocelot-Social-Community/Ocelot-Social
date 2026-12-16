@@ -122,21 +122,40 @@ describe('pages/groups/edit/_id/members.vue', () => {
       })
     })
 
-    it('reads the list again', () => {
-      const { refetch, membersChanged } = factory()
+    describe('reading it again', () => {
+      beforeEach(() => jest.useFakeTimers())
+      afterEach(() => jest.useRealTimers())
 
-      membersChanged.callbacks.next({ data: { groupMembersChanged: { groupId: 'g1' } } })
+      it('reads the list again, once for a wave of changes, a little later', () => {
+        const { refetch, membersChanged } = factory()
 
-      expect(refetch).toHaveBeenCalledTimes(1)
-    })
+        membersChanged.callbacks.next({ data: { groupMembersChanged: { groupId: 'g1' } } })
+        membersChanged.callbacks.next({ data: { groupMembersChanged: { groupId: 'g1' } } })
+        expect(refetch).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(2000)
 
-    it('reads nothing while the viewer may not read the list', () => {
-      const { wrapper, refetch, membersChanged } = factory()
-      wrapper.vm.$apollo.queries.GroupMembers.skip = true
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
 
-      membersChanged.callbacks.next({})
+      it('reads nothing while the viewer may not read the list', () => {
+        const { wrapper, refetch, membersChanged } = factory()
+        wrapper.vm.$apollo.queries.GroupMembers.skip = true
 
-      expect(refetch).not.toHaveBeenCalled()
+        membersChanged.callbacks.next({})
+        jest.advanceTimersByTime(2000)
+
+        expect(refetch).not.toHaveBeenCalled()
+      })
+
+      it('reads nothing once the page is left', () => {
+        const { wrapper, refetch, membersChanged } = factory()
+
+        membersChanged.callbacks.next({})
+        wrapper.destroy()
+        jest.advanceTimersByTime(2000)
+
+        expect(refetch).not.toHaveBeenCalled()
+      })
     })
 
     it('stops listening when the page is left', () => {

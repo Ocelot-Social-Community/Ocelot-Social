@@ -28,6 +28,7 @@ import { groupMembersChangedSubscription, groupMembersQuery } from '~/graphql/gr
 import { groupRightsQuery } from '~/graphql/groupRoles.js'
 import groupRights from '~/mixins/groupRights'
 import { NONE_GROUP_ROLE } from '~/constants/groups'
+import { coalescedRefresh } from '~/utils/coalescedRefresh'
 
 export default {
   mixins: [groupRights],
@@ -120,6 +121,8 @@ export default {
   // a join, a leave, a removal (#10483). The server tells only viewers who may read the list.
   mounted() {
     if (!this.group.id) return
+    // Bundled: a wave of joins is one read of the list, not one per join (coalescedRefresh).
+    this._membersRefresh = coalescedRefresh(() => this.loadGroupMembers())
     this._groupMembersSub = this.$apollo
       .subscribe({
         query: groupMembersChangedSubscription(),
@@ -127,7 +130,7 @@ export default {
         fetchPolicy: 'no-cache',
       })
       .subscribe({
-        next: () => this.loadGroupMembers(),
+        next: () => this._membersRefresh.request(),
         error: (err) => {
           // eslint-disable-next-line no-console
           console.error('groupMembersChanged subscription error:', err)
@@ -136,6 +139,7 @@ export default {
   },
   beforeDestroy() {
     this._groupMembersSub?.unsubscribe()
+    this._membersRefresh?.cancel()
   },
   methods: {
     loadGroupMembers() {
