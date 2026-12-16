@@ -830,6 +830,38 @@ describe('resolvers/searches — typed entry points', () => {
   })
 
   describe('searchHashtags', () => {
+    // #5606: hashtags of up to four letters were said not to be found, longer ones only from the
+    // fourth letter on. Short ids are found whole and from their beginning, with or without "#".
+    // Their own token ("wom…"), so the quokka counts of this block stay as they are.
+    describe('short hashtags', () => {
+      const searchedIds = async (searched: string) => {
+        const { data, errors } = await query({
+          query: searchHashtagsQuery,
+          variables: { query: searched, firstHashtags: 10, hashtagsOffset: 0 },
+        })
+
+        expect(errors).toBeUndefined()
+
+        return (data.searchHashtags.hashtags as { id: string }[]).map(({ id }) => id).sort()
+      }
+
+      beforeAll(async () => {
+        for (const id of ['wom', 'womb', 'wombatland']) {
+          await Factory.build('tag', { id })
+        }
+      })
+
+      it.each([
+        ['wom', ['wom', 'womb', 'wombatland']],
+        ['womb', ['womb', 'wombatland']],
+        ['#womb', ['womb', 'wombatland']],
+      ])('finds the hashtags %s begins, a short one in full', async (searched, ids) => {
+        authenticatedUser = null
+
+        expect(await searchedIds(searched)).toEqual(ids)
+      })
+    })
+
     it('reports the total match count independently of the requested page', async () => {
       authenticatedUser = null
       const variables = { query: 'quokka', firstHashtags: 1, hashtagsOffset: 0 }
