@@ -186,6 +186,9 @@ export default {
       // only an explicit false keeps from it.
       const draftFiles: string[] = params.draftFiles ?? []
       const endsDraft = params.endsDraft !== false
+      // Files of the draft that stay when it ends: they belong to messages the client still holds
+      // to send again after failing, which name them by their address (#11068).
+      const keepDraftFiles: string[] = params.keepDraftFiles ?? []
       const {
         user: { id: currentUserId },
       } = context
@@ -363,11 +366,12 @@ export default {
                 `
                   MATCH (:Message { id: $messageId })-[:INSIDE]->(room:Room)
                   MATCH (:User { id: $currentUserId })-[:DRAFT_FILE]->(file:File)-[:DRAFT_FILE_IN]->(room)
+                  WHERE NOT file.url IN $keepDraftFiles
                   WITH file, file.url AS url
                   DETACH DELETE file
                   RETURN url
                 `,
-                { messageId: message.id, currentUserId },
+                { messageId: message.id, currentUserId, keepDraftFiles },
               )
             : { records: [] }
           if (!endsDraft && moved.records.length) {

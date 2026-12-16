@@ -542,6 +542,68 @@ describe('SaveRoomDraft', () => {
         await expect(draftFilesIn(directRoomId)).resolves.toEqual(['since.txt'])
       })
 
+      // #11068: a message that failed and waits to be sent again holds only the address of its
+      // draft file. Another message sent meanwhile ends the draft — but keeps what it names.
+      describe('while a failed message waits to be sent again', () => {
+        it('keeps the draft files named, and drops the rest of the draft', async () => {
+          as(anna)
+          const waiting = await attach({ roomId: directRoomId }, 'waiting.txt')
+          await attach({ roomId: directRoomId }, 'dropped.txt')
+          const waitingUrl = waiting.data.AddRoomDraftFile.url as string
+
+          const between = await setup.mutate({
+            mutation: CreateMessage,
+            variables: {
+              roomId: directRoomId,
+              content: 'Sent in between',
+              keepDraftFiles: [waitingUrl],
+            },
+          })
+
+          expect(between.errors).toBeUndefined()
+          await expect(draftFilesIn(directRoomId)).resolves.toEqual(['waiting.txt'])
+          await expect(stored(waitingUrl)).resolves.toBe(true)
+
+          const again = await setup.mutate({
+            mutation: CreateMessage,
+            variables: {
+              roomId: directRoomId,
+              content: 'Sent again',
+              draftFiles: [waitingUrl],
+              endsDraft: false,
+            },
+          })
+
+          expect(again.errors).toBeUndefined()
+          expect(again.data.CreateMessage.files).toEqual([
+            expect.objectContaining({ name: 'waiting.txt' }),
+          ])
+          await expect(draftFilesIn(directRoomId)).resolves.toEqual([])
+        })
+
+        it("keeps none of anybody else's by naming it", async () => {
+          as(ben)
+          const bens = await attach({ roomId: directRoomId }, 'bens.txt')
+          as(anna)
+          await attach({ roomId: directRoomId }, 'annas.txt')
+
+          await setup.mutate({
+            mutation: CreateMessage,
+            variables: {
+              roomId: directRoomId,
+              content: 'Sent',
+              keepDraftFiles: [bens.data.AddRoomDraftFile.url],
+            },
+          })
+
+          await expect(draftFilesIn(directRoomId)).resolves.toEqual([])
+
+          as(ben)
+
+          await expect(draftFilesIn(directRoomId)).resolves.toEqual(['bens.txt'])
+        })
+      })
+
       it("takes over none of anybody else's", async () => {
         as(ben)
         const bens = await attach({ roomId: directRoomId }, 'bens.txt')
