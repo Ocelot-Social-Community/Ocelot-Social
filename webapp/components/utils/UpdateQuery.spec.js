@@ -245,6 +245,23 @@ describe('fetchMorePage', () => {
         expect(component.offset).toBe(0)
         expect($state.error).toHaveBeenCalled()
       })
+
+      // Started anew and grown back to the same offset: another list all the same.
+      it('neither rewinds nor troubles a list started anew at the same offset', async () => {
+        component.listGeneration = 1
+        let fail
+        const pending = fetchMorePage(
+          component,
+          { fetchMore: () => new Promise((resolve, reject) => (fail = reject)) },
+          { variables: { offset: 12 }, $state, pageKey: 'Post' },
+        )
+        component.listGeneration = 2
+        fail(new Error('offline'))
+        await pending
+
+        expect(component.offset).toBe(12)
+        expect($state.error).not.toHaveBeenCalled()
+      })
     })
   })
 })

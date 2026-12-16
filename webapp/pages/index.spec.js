@@ -140,6 +140,29 @@ describe('PostIndex', () => {
       wrapper = Wrapper()
     })
 
+    // A list started anew (a filter changed, say) gets a loader of its own: the old one may
+    // still show that loading its next page failed.
+    it('starts a new list with a new loader', async () => {
+      wrapper = mount(PostIndex, {
+        store,
+        mocks,
+        localVue,
+        stubs: {
+          ...stubs,
+          'client-only': { template: '<div><slot /></div>' },
+          'post-list-more': { name: 'PostListMore', template: '<div class="loader" />' },
+        },
+      })
+      const loader = () => wrapper.findComponent({ name: 'PostListMore' }).vm
+      const before = loader()
+
+      wrapper.vm.resetPostList()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.listGeneration).toBe(1)
+      expect(loader()).not.toBe(before)
+    })
+
     describe('donation-info', () => {
       it('hides donation-info on default', () => {
         wrapper = Wrapper()

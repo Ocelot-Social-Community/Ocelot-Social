@@ -32,7 +32,11 @@ const endOfList = (component, $state) => {
 //   (#10799) — leaving right after muting a user, whose reset list asks for a page at once, did
 //   that. The answer has nowhere to go then and is dropped.
 // - Any other failure (the network, the server) offers to try again, from the page that failed.
+//
+// A list started anew meanwhile (`listGeneration`, counted up by the page's reset) is another
+// list, even at the same offset: an old failure neither rewinds it nor reaches its loader.
 export function fetchMorePage(component, query, { variables, $state, pageKey }) {
+  const generation = component.listGeneration
   const request =
     query &&
     query.fetchMore({ variables, updateQuery: UpdateQuery(component, { $state, pageKey }) })
@@ -41,8 +45,8 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
     return Promise.resolve()
   }
   return request.catch((error) => {
-    if (component._isDestroyed) return
-    // Unless the list was started anew meanwhile, the next try asks for this page again.
+    if (component._isDestroyed || component.listGeneration !== generation) return
+    // The next try asks for this page again.
     if (component.offset === variables.offset) component.offset -= component.pageSize
     // eslint-disable-next-line no-console
     console.warn('Loading the next page failed:', error)
