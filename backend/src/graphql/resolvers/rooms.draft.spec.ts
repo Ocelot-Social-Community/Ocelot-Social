@@ -581,6 +581,64 @@ describe('SaveRoomDraft', () => {
           await expect(draftFilesIn(directRoomId)).resolves.toEqual([])
         })
 
+        it('stays a draft of the room, with the files it kept', async () => {
+          as(anna)
+          await save({ roomId: directRoomId, text: 'Ended by the message' })
+          const waiting = await attach({ roomId: directRoomId }, 'waiting.txt')
+
+          await setup.mutate({
+            mutation: CreateMessage,
+            variables: {
+              roomId: directRoomId,
+              content: 'Sent in between',
+              keepDraftFiles: [waiting.data.AddRoomDraftFile.url],
+            },
+          })
+
+          const { data } = await setup.query({ query: userData, variables: { id: 'anna' } })
+
+          expect(data.userData.chatDrafts).toEqual([
+            expect.objectContaining({
+              roomId: directRoomId,
+              text: null,
+              files: [{ name: 'waiting.txt' }],
+            }),
+          ])
+        })
+
+        it('is no draft any more when it kept nothing', async () => {
+          as(anna)
+          await attach({ roomId: directRoomId }, 'dropped.txt')
+
+          await setup.mutate({
+            mutation: CreateMessage,
+            variables: { roomId: directRoomId, content: 'Sent', keepDraftFiles: ['/elsewhere'] },
+          })
+
+          const { data } = await setup.query({ query: userData, variables: { id: 'anna' } })
+
+          expect(data.userData.chatDrafts).toEqual([])
+        })
+
+        // A null in the list names no file; left in, it made the filter keep all of them.
+        it('drops the rest of the draft when the list holds a null', async () => {
+          as(anna)
+          const waiting = await attach({ roomId: directRoomId }, 'waiting.txt')
+          await attach({ roomId: directRoomId }, 'dropped.txt')
+
+          const sent = await setup.mutate({
+            mutation: CreateMessage,
+            variables: {
+              roomId: directRoomId,
+              content: 'Sent',
+              keepDraftFiles: [null, waiting.data.AddRoomDraftFile.url],
+            },
+          })
+
+          expect(sent.errors).toBeUndefined()
+          await expect(draftFilesIn(directRoomId)).resolves.toEqual(['waiting.txt'])
+        })
+
         it("keeps none of anybody else's by naming it", async () => {
           as(ben)
           const bens = await attach({ roomId: directRoomId }, 'bens.txt')

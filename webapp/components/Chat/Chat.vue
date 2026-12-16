@@ -1766,9 +1766,12 @@ export default {
     },
 
     // The draft files that messages waiting in the room to be sent again hold, by address.
+    // Asked under the id of a direct conversation begun here, it answers for the room that
+    // conversation has become: a send queued before that happened still names it so.
     unsentDraftFilesIn(roomId) {
+      const realRoomId = (id) => this._realRoomOf[id] || id
       return Object.values(this._unsent)
-        .filter((entry) => entry.roomId === roomId)
+        .filter((entry) => realRoomId(entry.roomId) === realRoomId(roomId))
         .flatMap((entry) => (entry.details.files || []).map((file) => file.draftUrl))
         .filter(Boolean)
     },
