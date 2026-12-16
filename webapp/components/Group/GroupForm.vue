@@ -203,6 +203,7 @@
             model="description"
             :value="formData.description"
             @input="updateEditorDescription"
+            @input-pending="editorInputPending = $event"
             @blur.native.capture="dirtyFields.description && touchField('description')"
           />
         </div>
@@ -397,6 +398,8 @@ export default {
       // string and show the hint immediately, even though nothing was
       // actually picked yet.
       locationChangedByUser: false,
+      // The description editor has text on its way that it reports only after its throttle.
+      editorInputPending: false,
       // The auto-resolve above only ever fires once, and only when there
       // was already a saved locationName to resolve — with nothing saved,
       // every location-select input from the very start is a genuine pick.
@@ -663,7 +666,11 @@ export default {
     // it already excludes LocationSelect's own mount-time auto-resolve of
     // an already-saved value, which dirtyFields has no equivalent for).
     hasUnsavedChanges() {
-      return Object.keys(this.dirtyFields).length > 0 || this.locationChangedByUser
+      return (
+        Object.keys(this.dirtyFields).length > 0 ||
+        this.editorInputPending ||
+        this.locationChangedByUser
+      )
     },
     // Same grey-but-still-clickable treatment the submit button already
     // uses for a missing permission (see canCreateSelectedGroup) — not an

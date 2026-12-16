@@ -91,6 +91,7 @@
               :hashtag-suggestions="hashtagSuggestions"
               :aria-labelledby="`content-label-${_uid}`"
               @input="updateEditorContent"
+              @input-pending="editorInputPending = $event"
               @blur.native.capture="dirtyFields.content && touchField('content')"
             />
           </div>
@@ -377,6 +378,8 @@ export default {
       // LocationSelect holds typed text no place was picked for (its 'unpicked' event).
       locationUnpicked: false,
       imageChangedByUser: false,
+      // The editor has text on its way that it reports only after its throttle.
+      editorInputPending: false,
       // The type as of the last successful save — starts as the
       // contribution's own saved value, refreshed after each further save
       // (see submit()'s success handler), since the contribution prop
@@ -633,6 +636,7 @@ export default {
     hasUnsavedChanges() {
       return (
         Object.keys(this.dirtyFields).length > 0 ||
+        this.editorInputPending ||
         this.locationChangedByUser ||
         this.imageChangedByUser ||
         this.postTypeChanged

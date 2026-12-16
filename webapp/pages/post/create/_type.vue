@@ -76,7 +76,8 @@ import { myGroupsForPostCreation } from '~/graphql/groups'
 import ContributionForm from '~/components/ContributionForm/ContributionForm'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { registerReloadBlocker } from '~/utils/reloadGuard'
 
 const buildEmptyDraft = () => ({
   title: '',
@@ -122,9 +123,22 @@ let sharedDraft = null
 // pages/post/edit/_id.vue's identical switch): nothing is saved yet here,
 // so the type alone doesn't carry that same weight, only what's actually
 // typed does. Reset alongside sharedDraft itself below and in
-// __resetSharedDraftForTests. Observable, as blockReloadWhileUnsaved watches
-// it: a reload held back for the draft happens once it is saved or undone.
+// __resetSharedDraftForTests. Observable, as the reload guard watches it: a
+// reload held back for the draft happens once it is saved or undone.
 const sharedDraftState = Vue.observable({ isDirty: false })
+
+// The draft holds back a reload through a blocker of its own, registered once
+// per store and never removed: a blocker of the page instance (or of
+// ContributionForm) is gone between the old and the new page of a type switch
+// — the page transition is out-in — and a reload waiting for the draft would
+// happen right in that gap. Blocking only while sharedDraftState.isDirty, it
+// is free again once the draft is saved or discarded.
+const storesBlockedForDraft = new WeakSet()
+const blockReloadForDraft = (store) => {
+  if (!store || storesBlockedForDraft.has(store)) return
+  storesBlockedForDraft.add(store)
+  registerReloadBlocker(store, UNSAVED_CHANGES, { isBlocking: () => sharedDraftState.isDirty })
+}
 
 const acquireDraft = () => {
   if (process.server) return buildEmptyDraft()
@@ -151,7 +165,7 @@ export const __resetCancelReturnPathForTests = () => {
 }
 
 export default {
-  mixins: [confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
+  mixins: [confirmLeaveIfUnsavedChanges],
   components: {
     ContributionForm,
     ConfirmModal,
@@ -205,6 +219,7 @@ export default {
     }
   },
   mounted() {
+    blockReloadForDraft(this.$store)
     // Arriving via the main map's "place a new event here" pin tool: bring
     // the (already-filled-in) location section into view so its resolved
     // address/pin is immediately visible to confirm or correct, without

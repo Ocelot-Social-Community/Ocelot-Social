@@ -247,6 +247,12 @@ describe('CommentForm.vue', () => {
       store = {}
     })
 
+    // Into the real editor, which reports the text only after its throttle.
+    const type = (text) => {
+      const { view } = wrapper.vm.$refs.editor.editor
+      view.dispatch(view.state.tr.insertText(text))
+    }
+
     describe('a new comment', () => {
       beforeEach(() => {
         wrapper = Wrapper({ post: { id: 'p001' } })
@@ -270,6 +276,20 @@ describe('CommentForm.vue', () => {
         wrapper.vm.updateEditorContent('<p>Hello</p>')
         expect(wrapper.vm.hasUnsavedChanges).toBe(true)
         expect(reloadBlockers(store)).toEqual([COMMENT_BLOCKER])
+      })
+
+      it('has some while the editor still holds back what is being typed', () => {
+        type('Hel')
+        expect(wrapper.vm.form.content).toBe('')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+        expect(reloadBlockers(store)).toEqual([COMMENT_BLOCKER])
+      })
+
+      it('has none any more at once after Cancel', () => {
+        type('Hello')
+        wrapper.vm.handleCancel()
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        expect(reloadBlockers(store)).toEqual([])
       })
 
       it('has none any more once the comment is sent', async () => {
@@ -304,6 +324,12 @@ describe('CommentForm.vue', () => {
         wrapper.vm.updateEditorContent('<p>Saved, then changed</p>')
         expect(wrapper.vm.hasUnsavedChanges).toBe(true)
         expect(reloadBlockers(store)).toEqual([COMMENT_BLOCKER])
+      })
+
+      it('has some while the editor still holds back a change being typed', () => {
+        type(' more')
+        expect(wrapper.vm.form.content).toBe('<p>Saved</p>')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
       })
 
       it('has none any more once it is changed back', () => {

@@ -4,6 +4,7 @@ import { reloadBlockers } from '~/utils/reloadGuard'
 import { mount } from '@vue/test-utils'
 import { defineBranding, setBranding } from '@ocelot-social/branding'
 import ContributionForm from './ContributionForm.vue'
+import Editor from '~/components/Editor/Editor'
 import PostMutations from '~/graphql/PostMutations.js'
 
 import Vuex from 'vuex'
@@ -992,6 +993,15 @@ describe('ContributionForm.vue', () => {
       it('is false right after mount', () => {
         wrapper = Wrapper()
         expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+      })
+
+      // The editor reports its content only after a throttle; text being typed counts at once.
+      it('becomes true while the editor still holds back what is being typed', () => {
+        wrapper = Wrapper()
+        const { view } = wrapper.findComponent(Editor).vm.editor
+        view.dispatch(view.state.tr.insertText('Hel'))
+        expect(wrapper.vm.dirtyFields.content).toBeUndefined()
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
       })
 
       it('becomes true once a field goes through updateFormField (e.g. the title)', () => {

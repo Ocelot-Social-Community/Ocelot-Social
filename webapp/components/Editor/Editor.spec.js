@@ -1534,4 +1534,57 @@ describe('Editor.vue', () => {
       expect(wrapper.vm.editor.getHTML()).toBe('<p><strong>Example text</strong></p>')
     })
   })
+
+  // The content is reported 300 ms after the last keystroke; that something is on its way is told
+  // at once, so a form does not take text still being typed for no change (reload guard, #10354).
+  describe('input-pending', () => {
+    const type = (text) => {
+      const { view } = wrapper.vm.editor
+      view.dispatch(view.state.tr.insertText(text))
+    }
+    const pending = () => (wrapper.emitted('input-pending') || []).map(([value]) => value)
+
+    beforeEach(() => {
+      jest.useFakeTimers()
+      wrapper = Wrapper()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('is told at the first keystroke, before the content', () => {
+      type('a')
+      expect(pending()).toEqual([true])
+      expect(wrapper.emitted('input')).toBeUndefined()
+    })
+
+    it('is told once while typing goes on', () => {
+      type('a')
+      jest.advanceTimersByTime(200)
+      type('b')
+      expect(pending()).toEqual([true])
+    })
+
+    it('ends after the content is reported', () => {
+      type('a')
+      jest.advanceTimersByTime(300)
+      expect(wrapper.emitted('input')).toHaveLength(1)
+      expect(pending()).toEqual([true, false])
+    })
+
+    it('ends at once when the editor is cleared, with the empty content reported', () => {
+      type('a')
+      wrapper.vm.clear()
+      expect(wrapper.emitted('input').slice(-1)[0][0]).toBe('<p></p>')
+      expect(pending()).toEqual([true, false])
+    })
+
+    it('ends with the content reported when the editor is destroyed meanwhile', () => {
+      type('a')
+      wrapper.destroy()
+      expect(wrapper.emitted('input')).toHaveLength(1)
+      expect(pending()).toEqual([true, false])
+    })
+  })
 })

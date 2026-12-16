@@ -422,8 +422,9 @@ describe('create.vue', () => {
       expect(second.vm.hasUnsavedChanges()).toBe(true)
     })
 
-    // The page blocks a reload for the draft itself (blockReloadWhileUnsaved): the fresh
-    // ContributionForm after a type switch knows nothing of what was typed before it.
+    // The draft blocks a reload itself: the fresh ContributionForm after a type switch knows
+    // nothing of what was typed before it, and between the old page and the new one (an out-in
+    // page transition) no page or form is mounted at all.
     it('holds back a reload for the draft across that remount, until it is clean again', () => {
       // A store of its own: the pages the other tests leave mounted block on the shared one.
       const ownStore = new Vuex.Store({ getters: { 'auth/user': () => currentUser } })
@@ -431,6 +432,8 @@ describe('create.vue', () => {
       const first = mountOwn()
       first.findComponent({ name: 'ContributionForm' }).vm.$emit('has-unsaved-changes-change', true)
       first.destroy()
+      // The gap of the transition: nothing of the page is mounted.
+      expect(reloadBlockers(ownStore)).toEqual([UNSAVED_CHANGES])
 
       const second = mountOwn()
       expect(reloadBlockers(ownStore)).toEqual([UNSAVED_CHANGES])

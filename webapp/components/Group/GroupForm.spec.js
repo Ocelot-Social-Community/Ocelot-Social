@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
 import { reloadBlockers } from '~/utils/reloadGuard'
 import GroupForm from './GroupForm.vue'
+import Editor from '~/components/Editor/Editor'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import LocationSelect from '~/components/Select/LocationSelect'
 import Vuex from 'vuex'
@@ -249,6 +250,15 @@ describe('GroupForm', () => {
     it('is false right after mount', () => {
       const wrapper = mountWith({ update: true, group })
       expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+    })
+
+    // The editor reports its content only after a throttle; text being typed counts at once.
+    it('becomes true while the editor still holds back what is being typed', () => {
+      const wrapper = mountWith({ update: true, group })
+      const { view } = wrapper.findComponent(Editor).vm.editor
+      view.dispatch(view.state.tr.insertText('Hel'))
+      expect(wrapper.vm.dirtyFields.description).toBeUndefined()
+      expect(wrapper.vm.hasUnsavedChanges).toBe(true)
     })
 
     it('becomes true once a field goes through updateFormField (e.g. the name)', () => {

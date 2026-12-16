@@ -6,6 +6,7 @@
         :mention-suggestions="mentionSuggestions"
         :value="form.content"
         @input="updateEditorContent"
+        @input-pending="editorInputPending = $event"
       />
       <div class="buttons">
         <os-button
@@ -78,8 +79,10 @@ export default {
     },
     // Typed and not sent (#11146): a new comment with any text, an edited one that differs from
     // what is saved. Holds back a reload and has the browser ask before the tab is left
-    // (blockReloadWhileUnsaved); the post page asks before an in-app navigation.
+    // (blockReloadWhileUnsaved); the post page asks before an in-app navigation. Text the editor
+    // has not reported yet (its throttle) counts as well.
     hasUnsavedChanges() {
+      if (this.editorInputPending) return true
       if (this.update) return this.form.content !== (this.comment.content || '')
       return this.$filters.removeHtml(this.form.content, false).trim().length > 0
     },
@@ -88,6 +91,7 @@ export default {
     return {
       disabled: true,
       loading: false,
+      editorInputPending: false,
       form: {
         content: !this.update || !this.comment.content ? '' : this.comment.content,
       },
@@ -113,8 +117,11 @@ export default {
       }
       this.form.content = value
     },
+    // Also empties the form's own copy at once, for Cancel as for a sent comment: the editor's
+    // report of the emptied text must not be what ends the unsaved state.
     clear() {
       this.$refs.editor.clear()
+      this.form.content = ''
     },
     closeEditWindow() {
       this.$emit('finishEditing')
@@ -159,9 +166,6 @@ export default {
           } = res
           this.$emit('createComment', CreateComment)
           this.clear()
-          // At once: the editor reports the cleared text only after its throttle, and until then
-          // the sent comment would still count as unsaved.
-          this.form.content = ''
           this.$toast.success(this.$t('post.comment.submitted'))
         } else {
           const {
