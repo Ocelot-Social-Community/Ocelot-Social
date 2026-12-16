@@ -354,6 +354,7 @@ import {
   groupShowMembersChangedSubscription,
   groupUpdatedSubscription,
 } from '~/graphql/groups'
+import { coalescedRefresh } from '~/utils/coalescedRefresh'
 import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
 import {
@@ -583,6 +584,7 @@ export default {
     this._groupShowMembersSub?.unsubscribe()
     this._groupPermissionsSub?.unsubscribe()
     this._groupUpdatedSub?.unsubscribe()
+    this._groupRefresh?.cancel()
   },
   watch: {
     // What the viewer may do in this group comes with the group, already capped by their
@@ -697,9 +699,11 @@ export default {
         variables: { groupId },
         fetchPolicy: 'no-cache',
       })
+      // Bundled: several saves in a row are one read of the group (coalescedRefresh).
+      this._groupRefresh = coalescedRefresh(() => this.reloadGroup())
       this._groupUpdatedSub = observer.subscribe({
         next: () => {
-          this.reloadGroup()
+          this._groupRefresh.request()
         },
         error: (err) => {
           // eslint-disable-next-line no-console
