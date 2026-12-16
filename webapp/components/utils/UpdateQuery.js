@@ -54,6 +54,20 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
   })
 }
 
+// A list started anew reads its first page again, and its loader — new with the list — asks for
+// the next page as soon as it is in view, which with an emptied list is at once. Asked before the
+// first page is there, the second page can arrive first and the first then replaces it, with the
+// offset already past it: those posts are skipped. So the loader's ask waits for the first page
+// (noteFirstPage takes it up again), and only for the list it was made for.
+export function deferUntilFirstPage(component, query, retry) {
+  if (!query || !query.loading) return false
+  const generation = component.listGeneration
+  component._afterFirstPage = () => {
+    if (component.listGeneration === generation) retry()
+  }
+  return true
+}
+
 // The answer to a list's first page tells whether there is a second: fewer than a page, and the
 // list has ended. Without this, ending it was left to the second page, asked for by the infinite
 // loader — whose spinner stayed when that request never settled. Only answers from the network
@@ -61,4 +75,10 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
 export function noteFirstPage(component, { data, loading }, pageKey) {
   const page = data && data[pageKey]
   if (!loading && page && page.length < component.pageSize) component.hasMore = false
+  // The first page is there: a next page asked for meanwhile can be read now, if there is one.
+  if (!loading && component._afterFirstPage) {
+    const resume = component._afterFirstPage
+    component._afterFirstPage = null
+    if (component.hasMore) resume()
+  }
 }

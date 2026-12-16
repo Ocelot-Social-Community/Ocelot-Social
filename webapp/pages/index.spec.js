@@ -163,6 +163,36 @@ describe('PostIndex', () => {
       expect(loader()).not.toBe(before)
     })
 
+    // The new loader of a list started anew asks at once; the next page waits for the first.
+    it('asks for the next page only once the first page of the list is there', () => {
+      const fetchMore = jest.fn().mockResolvedValue()
+      const ctx = {
+        offset: 0,
+        pageSize: 12,
+        listGeneration: 1,
+        hasMore: true,
+        finalFilters: {},
+        orderBy: 'createdAt_desc',
+        $apollo: { queries: { Post: { loading: true, fetchMore } } },
+      }
+      ctx.showMoreContributions = (state) =>
+        PostIndex.methods.showMoreContributions.call(ctx, state)
+
+      ctx.showMoreContributions({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+      expect(fetchMore).not.toHaveBeenCalled()
+      expect(ctx.offset).toBe(0)
+
+      ctx.$apollo.queries.Post.loading = false
+      PostIndex.apollo.Post.result.call(ctx, {
+        data: { Post: Array(12).fill({ id: 'p' }) },
+        loading: false,
+      })
+
+      expect(fetchMore).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: expect.objectContaining({ offset: 12 }) }),
+      )
+    })
+
     describe('donation-info', () => {
       it('hides donation-info on default', () => {
         wrapper = Wrapper()

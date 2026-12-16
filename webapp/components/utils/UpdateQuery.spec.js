@@ -3,7 +3,7 @@ import { ApolloClient } from 'apollo-client'
 import { InMemoryCache } from 'apollo-cache-inmemory'
 import { ApolloLink, Observable } from 'apollo-link'
 import gql from 'graphql-tag'
-import UpdateQuery, { fetchMorePage, noteFirstPage } from './UpdateQuery'
+import UpdateQuery, { deferUntilFirstPage, fetchMorePage, noteFirstPage } from './UpdateQuery'
 
 let $state
 let component
@@ -295,5 +295,53 @@ describe('noteFirstPage', () => {
     noteFirstPage(component, { data: undefined, loading: false }, 'Post')
     noteFirstPage(component, { data: {}, loading: false }, 'Post')
     expect(component.hasMore).toBe(true)
+  })
+})
+
+// A list started anew: its new loader asks for the next page while the first is still on its way.
+// Read then, the second page could arrive first, the first replace it, and its posts be skipped.
+describe('deferUntilFirstPage', () => {
+  let component, retry
+
+  beforeEach(() => {
+    component = { pageSize: 6, hasMore: true, listGeneration: 1 }
+    retry = jest.fn()
+  })
+
+  it('lets the ask through while no first page is loading', () => {
+    expect(deferUntilFirstPage(component, { loading: false }, retry)).toBe(false)
+    expect(deferUntilFirstPage(component, undefined, retry)).toBe(false)
+    expect(retry).not.toHaveBeenCalled()
+  })
+
+  it('holds the ask until the first page is there, then asks again', () => {
+    expect(deferUntilFirstPage(component, { loading: true }, retry)).toBe(true)
+
+    noteFirstPage(component, { data: { Post: [] }, loading: true }, 'Post')
+    expect(retry).not.toHaveBeenCalled()
+
+    noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
+    expect(retry).toHaveBeenCalledTimes(1)
+
+    noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the ask when the first page ends the list', () => {
+    deferUntilFirstPage(component, { loading: true }, retry)
+
+    noteFirstPage(component, { data: { Post: [{}] }, loading: false }, 'Post')
+
+    expect(component.hasMore).toBe(false)
+    expect(retry).not.toHaveBeenCalled()
+  })
+
+  it('drops the ask of a list started anew meanwhile', () => {
+    deferUntilFirstPage(component, { loading: true }, retry)
+    component.listGeneration = 2
+
+    noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
+
+    expect(retry).not.toHaveBeenCalled()
   })
 })

@@ -339,7 +339,7 @@ import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
 import { profileUserQuery, updateUserMutation } from '~/graphql/User'
 import { muteUser, unmuteUser } from '~/graphql/settings/MutedUsers'
 import { blockUser, unblockUser } from '~/graphql/settings/BlockedUsers'
-import { fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
+import { deferUntilFirstPage, fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import SocialMedia from '~/components/SocialMedia/SocialMedia'
 import DateTime from '~/components/DateTime'
@@ -532,6 +532,7 @@ export default {
     },
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
+      if (deferUntilFirstPage(this, PostQuery, () => this.showMoreContributions($state))) return
       this.offset += this.pageSize
 
       fetchMorePage(this, PostQuery, {

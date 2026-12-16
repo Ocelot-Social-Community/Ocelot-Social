@@ -358,7 +358,7 @@ import {
   videoCallParticipantCountChangedSubscription,
 } from '~/graphql/VideoCalls'
 import { muteGroup, unmuteGroup } from '~/graphql/settings/MutedGroups'
-import { fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
+import { deferUntilFirstPage, fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import postListActions from '~/mixins/postListActions'
 import AvatarUploader from '~/components/Uploader/AvatarUploader'
@@ -819,6 +819,7 @@ export default {
     },
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
+      if (deferUntilFirstPage(this, PostQuery, () => this.showMoreContributions($state))) return
       this.offset += this.pageSize
 
       fetchMorePage(this, PostQuery, {

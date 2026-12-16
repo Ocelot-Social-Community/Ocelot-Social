@@ -198,7 +198,7 @@ import LayoutToggle from '~/components/LayoutToggle/LayoutToggle'
 import { mapGetters, mapMutations } from 'vuex'
 import { DonationsQuery } from '~/graphql/Donations'
 import { filterPosts } from '~/graphql/PostQuery.js'
-import { fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
+import { deferUntilFirstPage, fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
@@ -351,6 +351,7 @@ export default {
     },
     showMoreContributions($state) {
       const { Post: PostQuery } = this.$apollo.queries
+      if (deferUntilFirstPage(this, PostQuery, () => this.showMoreContributions($state))) return
       this.offset += this.pageSize
       fetchMorePage(this, PostQuery, {
         variables: {
