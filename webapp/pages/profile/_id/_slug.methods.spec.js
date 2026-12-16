@@ -59,40 +59,74 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('handleTab', () => {
-    it('does nothing when the tab is unchanged', () => {
-      const ctx = {
-        tabActive: 'post',
-        filter: { existing: true },
-        $route: { params: { id: 'u1' } },
-        resetPostList: jest.fn(),
-      }
-      methods.handleTab.call(ctx, 'post')
-      expect(ctx.resetPostList).not.toHaveBeenCalled()
-      expect(ctx.filter).toEqual({ existing: true })
-    })
-
-    it('switches the active tab and rebuilds the filter from the route id', () => {
-      const ctx = {
-        tabActive: 'post',
-        filter: {},
-        $route: { params: { id: 'u1' } },
-        resetPostList: jest.fn(),
-      }
+    it('notes the tab chosen; which tab is shown is up to tabActive', () => {
+      const ctx = { tabChosen: null }
       methods.handleTab.call(ctx, 'comment')
-      expect(ctx.tabActive).toBe('comment')
-      expect(ctx.filter).toEqual({ comments_some: { author: { id: 'u1' } } })
-      expect(ctx.resetPostList).toHaveBeenCalled()
+      expect(ctx.tabChosen).toBe('comment')
+    })
+  })
+
+  // #11420: a tab with nothing in it is disabled, and a disabled tab is never the one shown.
+  describe('tabActive', () => {
+    const tabs = (post, comment, shout) =>
+      [
+        { type: 'post', count: post },
+        { type: 'comment', count: comment },
+        { type: 'shout', count: shout },
+      ].map((tab) => ({ ...tab, disabled: tab.count === 0 }))
+    const tabActive = (tabOptions, tabChosen = null) =>
+      computed.tabActive.call({ tabOptions, tabChosen })
+
+    it('opens on the posts when there are any', () => {
+      expect(tabActive(tabs(3, 2, 1))).toBe('post')
     })
 
-    it('also handles the shout tab', () => {
-      const ctx = {
-        tabActive: 'post',
-        filter: {},
-        $route: { params: { id: 'u1' } },
-        resetPostList: jest.fn(),
-      }
-      methods.handleTab.call(ctx, 'shout')
-      expect(ctx.filter).toEqual({ shoutedBy_some: { id: 'u1' } })
+    it('opens on the first tab with content when there are no posts', () => {
+      expect(tabActive(tabs(0, 0, 1))).toBe('shout')
+      expect(tabActive(tabs(0, 2, 1))).toBe('comment')
+    })
+
+    it('stays on the posts and their empty state when no tab has content', () => {
+      expect(tabActive(tabs(0, 0, 0))).toBe('post')
+    })
+
+    it('shows the posts while the user has not loaded, as no tab knows its count yet', () => {
+      expect(tabActive(tabs(undefined, undefined, undefined))).toBe('post')
+    })
+
+    it('shows the tab chosen', () => {
+      expect(tabActive(tabs(3, 2, 1), 'comment')).toBe('comment')
+    })
+
+    it('moves on from the tab chosen once it has run empty', () => {
+      // The last shout taken back on one's own profile.
+      expect(tabActive(tabs(3, 2, 0), 'shout')).toBe('post')
+      expect(tabActive(tabs(0, 0, 0), 'shout')).toBe('post')
+    })
+
+    it('moves on from a tab that is no longer there', () => {
+      // The shouts, once their owner hides them.
+      expect(tabActive(tabs(0, 2, 1).slice(0, 2), 'shout')).toBe('comment')
+    })
+  })
+
+  describe('filter', () => {
+    it.each([
+      ['post', { author: { id: 'u1' } }],
+      ['comment', { comments_some: { author: { id: 'u1' } } }],
+      ['shout', { shoutedBy_some: { id: 'u1' } }],
+    ])('asks for the posts of the %s tab', (tab, expected) => {
+      expect(computed.filter.call({ tabActive: tab, $route: { params: { id: 'u1' } } })).toEqual(
+        expected,
+      )
+    })
+  })
+
+  describe('watch: tabActive', () => {
+    it('starts the list anew for the tab now shown', () => {
+      const ctx = { resetPostList: jest.fn() }
+      ProfileSlug.watch.tabActive.call(ctx)
+      expect(ctx.resetPostList).toHaveBeenCalled()
     })
   })
 

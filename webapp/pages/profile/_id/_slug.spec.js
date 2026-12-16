@@ -467,6 +467,25 @@ describe('ProfileSlug', () => {
         })
       })
 
+      // #11420: without posts, the profile opened on the disabled posts tab, which could not be
+      // chosen again once left.
+      describe('the tab it opens on', () => {
+        const activeTab = () => wrapper.container.querySelector('.Tabs__tab.--active')
+
+        it('is the first one with content when there are no posts', () => {
+          wrapper = Wrapper(true, {
+            User: [{ ...user.User[0], contributionsCount: 0, commentedCount: 0, shoutedCount: 1 }],
+          })
+          expect(activeTab().dataset.test).toBe('shout-tab')
+          expect(activeTab().classList).not.toContain('--disabled')
+        })
+
+        it('is the posts when there are any', () => {
+          wrapper = Wrapper(true, user)
+          expect(activeTab().dataset.test).toBe('post-tab')
+        })
+      })
+
       describe('group member list gating (groupsEnabled)', () => {
         const groupList = () => wrapper.container.querySelector('.group-member-list')
 

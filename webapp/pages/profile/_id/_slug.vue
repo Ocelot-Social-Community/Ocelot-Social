@@ -412,7 +412,6 @@ export default {
     }
   },
   data() {
-    const filter = tabToFilterMapping({ tab: 'post', id: this.$route.params.id })
     return {
       User: [],
       // null until the first result: a spinner then, "no posts" only for an empty result.
@@ -420,8 +419,8 @@ export default {
       hasMore: true,
       offset: 0,
       pageSize: 6,
-      tabActive: 'post',
-      filter,
+      // The tab clicked last; which tab is shown is tabActive's call.
+      tabChosen: null,
       updateUserMutation,
       showDeleteModal: false,
       deleteUserData: null,
@@ -499,6 +498,25 @@ export default {
           : []),
       ]
     },
+    // A tab with nothing in it is disabled, so it is never the one shown either: once left, it
+    // could not be chosen again (#11420). The tab chosen last, as long as it has something in it;
+    // otherwise the first tab that has (the profile opens there, and moves on when the last post
+    // is deleted or the last shout taken back); with nothing anywhere the posts and their empty
+    // state. Until the user has loaded, no tab knows its count: the posts, as before.
+    tabActive() {
+      const chosen = this.tabOptions.find(({ type }) => type === this.tabChosen)
+      if (chosen && !chosen.disabled) return chosen.type
+      const withContent = this.tabOptions.find(({ count }) => count > 0)
+      return withContent ? withContent.type : 'post'
+    },
+    filter() {
+      return tabToFilterMapping({ tab: this.tabActive, id: this.$route.params.id })
+    },
+  },
+  watch: {
+    tabActive() {
+      this.resetPostList()
+    },
   },
   methods: {
     ...mapMutations({
@@ -519,11 +537,7 @@ export default {
       }
     },
     handleTab(tab) {
-      if (this.tabActive !== tab) {
-        this.tabActive = tab
-        this.filter = tabToFilterMapping({ tab, id: this.$route.params.id })
-        this.resetPostList()
-      }
+      this.tabChosen = tab
     },
     uniq(items, field = 'id') {
       return uniqBy(items, field)
