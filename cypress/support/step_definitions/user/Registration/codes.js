@@ -35,6 +35,38 @@ defineStep('{string} has the invite code {string}', (slug, code) => {
   cy.factory().build('inviteCode', { code }, { generatedById: slug })
 })
 
+defineStep('{string} has the invite code {string} to the group {string}', (slug, code, groupId) => {
+  cy.factory().build('inviteCode', { code }, { generatedById: slug, groupId })
+})
+
+// The link in the mail of a registration with an invite code, as the server builds it: it opens
+// the slider at the code, past the invite slide (#10889). The code is checked on the spot.
+defineStep(
+  'I open the link in the registration mail to {string} with the invite code {string}',
+  (email, inviteCode) => {
+    registrationCode(email).then((nonce) => {
+      const query = new URLSearchParams({ method: 'invite-code', email, nonce, inviteCode })
+      cy.visit(`/registration?${query}`)
+    })
+    cy.get('input#nonce', { timeout: 15000 }).should('not.exist')
+  },
+)
+
+defineStep('{string} is a member of the group {string}', (email, groupId) => {
+  cy.fixtures().then((fixtures) =>
+    fixtures
+      .cypher(
+        `MATCH (:EmailAddress {email: $email})<-[:PRIMARY_EMAIL]-(user:User)
+         MATCH (user)-[membership:MEMBER_OF]->(:Group {id: $groupId})
+         RETURN membership.role AS role`,
+        { email, groupId },
+      )
+      .then((result) => {
+        expect(result.records.map((record) => record.get('role'))).to.deep.equal(['usual'])
+      }),
+  )
+})
+
 defineStep('I enter the invite code {string}', (code) => {
   cy.get('input#inviteCode', { timeout: 15000 }).type(code)
   next()
