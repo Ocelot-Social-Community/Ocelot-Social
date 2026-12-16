@@ -1,7 +1,7 @@
 <!-- Example Reference: https://codesandbox.io/s/v-mapbox-with-nuxt-lbrt6?file=/pages/index.vue -->
 <template>
   <div class="map-page">
-    <client-only v-if="!isEmpty($env.MAPBOX_TOKEN)">
+    <client-only v-if="!isEmpty($env.MAPBOX_TOKEN) && !mapboxBlocked">
       <mgl-map
         :mapbox-gl="mapboxgl"
         :access-token="mapOptions.accessToken"
@@ -78,6 +78,12 @@
         </div>
       </mgl-map>
     </client-only>
+    <empty
+      v-else-if="mapboxBlocked"
+      class="map-blocked-notice"
+      icon="alert"
+      :message="mapboxBlockedMessage"
+    />
     <empty v-else icon="alert" :message="$t('map.alertMessage')" />
   </div>
 </template>
@@ -98,6 +104,7 @@ import { MAP_STYLES, defaultMapStyleUrl, mapStyleLabel } from '~/constants/mapSt
 import { profileUserQuery } from '~/graphql/User'
 import { mapQuery } from '~/graphql/MapQuery'
 import { queryLocations } from '~/graphql/location'
+import mapboxBlocked from '~/mixins/mapboxBlocked'
 import mobile from '~/mixins/mobile'
 import Empty from '~/components/Empty/Empty'
 import UserAvatarPopover from '~/components/UserAvatar/UserAvatarPopover'
@@ -143,7 +150,7 @@ const POPUP_SCROLL_FADE_SIZE = '56px'
 
 export default {
   name: 'Map',
-  mixins: [mobile(maxMobileWidth)],
+  mixins: [mapboxBlocked, mobile(maxMobileWidth)],
   components: {
     Empty,
     OsIcon,
@@ -383,6 +390,24 @@ export default {
     dark() {
       this.followThemeStyle()
     },
+    // The notice replaces the map (template) — late, when the check of the Mapbox host fails only after
+    // the map and the markers are up. v-mapbox then removes the Mapbox map with its component, so the
+    // page must let go of it: a later apollo result would otherwise ask the removed map for its source.
+    mapboxBlocked(blocked) {
+      if (!blocked) return
+      clearTimeout(this.hoverPopupTimer)
+      clearTimeout(this.popupScrollTimer)
+      this.markers.popup?.remove()
+      this.destroyPopupComponents()
+      if (this.geocoderCollapseHandler) {
+        window.removeEventListener('resize', this.geocoderCollapseHandler)
+        this.geocoderCollapseHandler = null
+      }
+      this.map = null
+      this.markers.isSourceAndLayerAdded = false
+      this.markers.isImagesLoaded = false
+      this.markers.isGeoJSON = false
+    },
     isPreparedForMarkers(newValue) {
       if (newValue) {
         this.addMarkersOnCheckPrepared()
@@ -533,7 +558,8 @@ export default {
       } catch (error) {
         this.$toastBackendError(error)
       } finally {
-        this.map.getCanvas().style.cursor = ''
+        // The map can be gone by now (the Mapbox notice replaced it while the lookup ran).
+        if (this.map) this.map.getCanvas().style.cursor = ''
         if (this.eventPinToolToggle) {
           const label = this.$t('map.createEvent.pickLocation')
           this.eventPinToolToggle.title = label
@@ -724,9 +750,11 @@ export default {
 
           return container
         },
-        onRemove: () => {
+        // The map Mapbox hands in, not this.map: the page lets go of that one when the Mapbox notice
+        // replaces the map, i.e. before v-mapbox removes it and this runs.
+        onRemove: (map) => {
           if (closePopoverHandler) {
-            this.map.getContainer().removeEventListener('click', closePopoverHandler)
+            map.getContainer().removeEventListener('click', closePopoverHandler)
             closePopoverHandler = null
           }
         },
@@ -1060,6 +1088,8 @@ export default {
                 'img/mapbox/marker-icons/' + marker.icon.mapName,
                 (error, image) => {
                   if (error) throw error
+                  // The map is gone (the Mapbox notice replaced it while the images loaded).
+                  if (!this.map) return resolve()
                   // Two runs can overlap (the first load and the one after a style change in the
                   // meantime); the second finds the image there and leaves it.
                   if (!this.map.hasImage(marker.icon.id)) this.map.addImage(marker.icon.id, image)
@@ -1069,6 +1099,7 @@ export default {
             }),
         ),
       ).then(() => {
+        if (!this.map) return
         this.markers.isImagesLoaded = true
         this.language(this.map)
         this.addMarkersOnCheckPrepared()
@@ -1441,6 +1472,8 @@ export default {
         // still get drawn (they wait for all three lists).
         this.groups = Group ?? []
         this.posts = Post
+        // No map to draw on: the notice stands in for it.
+        if (this.mapboxBlocked) return
         if (this.markers.isSourceAndLayerAdded) {
           this.refreshMarkersData()
         } else {
@@ -1459,6 +1492,20 @@ export default {
 /*    code example: https: //codesandbox.io/embed/v-mapbox-map-demo-k1l1n?autoresize=1&fontsize=14&hidenavigation=1&theme=dark */
 @import 'mapbox-gl/dist/mapbox-gl.css';
 @import 'v-mapbox/dist/v-mapbox.css';
+
+/* The notice that stands in for the map when the browser blocks Mapbox: centred on the page, with a
+   line length that stays readable on a wide screen. */
+.map-blocked-notice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-blocked-notice .hc-empty-message {
+  display: inline-block;
+  max-width: 28em;
+}
 
 .map-page {
   position: fixed;
