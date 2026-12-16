@@ -28,6 +28,39 @@ test.describe('VideoCall visual regression', () => {
     await expect(call).toHaveScreenshot('parked-bars-held.png')
   })
 
+  // On a phone the bars lie on the videos, see-through: the name at the lower tile's edge lay
+  // under the control bar, light on light (#11152). It moves up above the bar while the bars
+  // are there, and back to the edge once they are gone.
+  test('on a phone the names stay clear of the bars lying on the videos', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await gotoStory(page, 'videocall--maximized-on-a-phone')
+    const controls = page.locator('.video-call__controls')
+    await expect(controls).toBeVisible()
+    const lower = page.locator('[data-tile-key="u3/main"] .video-tile__label')
+    // Moved, and done moving (0.3s).
+    await expect
+      .poll(async () => (await lower.boundingBox()).y + (await lower.boundingBox()).height)
+      .toBeLessThanOrEqual((await controls.boundingBox()).y)
+    await page.waitForTimeout(400)
+    await expect(page).toHaveScreenshot('phone-bars.png')
+  })
+
+  test('on a phone the names sit at the edge once the bars are away', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await gotoStory(page, 'videocall--maximized-on-a-phone-bars-away')
+    await expect(page.locator('.video-call--bars-hidden')).toBeVisible()
+    const tile = page.locator('[data-tile-key="u3/main"]')
+    const lower = tile.locator('.video-tile__label')
+    await expect
+      .poll(async () => {
+        const [label, box] = [await lower.boundingBox(), await tile.boundingBox()]
+        return box.y + box.height - (label.y + label.height)
+      })
+      .toBeLessThan(10)
+    await page.waitForTimeout(400)
+    await expect(page).toHaveScreenshot('phone-bars-away.png')
+  })
+
   for (const { story, name } of STORIES) {
     test(`the minimized call is a bar below the page header, ${name}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 })
