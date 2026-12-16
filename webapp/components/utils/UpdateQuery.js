@@ -16,16 +16,45 @@ export default function UpdateQuery(component, { $state, pageKey }) {
   }
 }
 
-// Loads the next page of a list into its query. Its answer can arrive after the page was left:
-// vue-apollo has then stopped the query, and apollo-client 2 rejects with "ObservableQuery with
-// this id doesn't exist" while applying it (#10799) — leaving right after muting a user, whose
-// reset list asks for a page at once, did that. The answer has nowhere to go then and is dropped;
-// any other failure is the caller's as before.
+// The list has ended: no more pages, and no spinner waiting for one.
+const endOfList = (component, $state) => {
+  component.hasMore = false
+  $state.complete()
+}
+
+// Loads the next page of a list into its query, and always settles `$state`: a page asked for that
+// never settles leaves the list's spinner turning for good (#11418).
+//
+// - No query to page through (not there, or not running: vue-apollo's fetchMore then answers
+//   nothing at all) is the end of the list.
+// - Its answer can arrive after the page was left: vue-apollo has then stopped the query, and
+//   apollo-client 2 rejects with "ObservableQuery with this id doesn't exist" while applying it
+//   (#10799) — leaving right after muting a user, whose reset list asks for a page at once, did
+//   that. The answer has nowhere to go then and is dropped.
+// - Any other failure (the network, the server) offers to try again, from the page that failed.
 export function fetchMorePage(component, query, { variables, $state, pageKey }) {
-  return query
-    .fetchMore({ variables, updateQuery: UpdateQuery(component, { $state, pageKey }) })
-    .catch((error) => {
-      if (component._isDestroyed) return undefined
-      throw error
-    })
+  const request =
+    query &&
+    query.fetchMore({ variables, updateQuery: UpdateQuery(component, { $state, pageKey }) })
+  if (!request) {
+    endOfList(component, $state)
+    return Promise.resolve()
+  }
+  return request.catch((error) => {
+    if (component._isDestroyed) return
+    // Unless the list was started anew meanwhile, the next try asks for this page again.
+    if (component.offset === variables.offset) component.offset -= component.pageSize
+    // eslint-disable-next-line no-console
+    console.warn('Loading the next page failed:', error)
+    $state.error()
+  })
+}
+
+// The answer to a list's first page tells whether there is a second: fewer than a page, and the
+// list has ended. Without this, ending it was left to the second page, asked for by the infinite
+// loader — whose spinner stayed when that request never settled. Only answers from the network
+// count: one from the cache can be an older, shorter list.
+export function noteFirstPage(component, { data, loading }, pageKey) {
+  const page = data && data[pageKey]
+  if (!loading && page && page.length < component.pageSize) component.hasMore = false
 }

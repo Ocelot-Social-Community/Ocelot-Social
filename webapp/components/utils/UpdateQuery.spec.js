@@ -3,7 +3,7 @@ import { ApolloClient } from 'apollo-client'
 import { InMemoryCache } from 'apollo-cache-inmemory'
 import { ApolloLink, Observable } from 'apollo-link'
 import gql from 'graphql-tag'
-import UpdateQuery, { fetchMorePage } from './UpdateQuery'
+import UpdateQuery, { fetchMorePage, noteFirstPage } from './UpdateQuery'
 
 let $state
 let component
@@ -94,7 +94,7 @@ describe('fetchMorePage', () => {
   let query
 
   beforeEach(() => {
-    $state = { complete: jest.fn(), loaded: jest.fn() }
+    $state = { complete: jest.fn(), loaded: jest.fn(), error: jest.fn() }
   })
 
   it('asks for the page and merges it into the list under the page key', async () => {
@@ -173,12 +173,110 @@ describe('fetchMorePage', () => {
       await expect(loading).resolves.toBeUndefined()
     })
 
-    it('still fails while the page is shown', async () => {
-      const loading = nextPage(new Vue())
+    // The list is still there and waits for this page: it must hear that it failed, or its
+    // spinner turns for good (#11418).
+    it('tells the list it failed while the page is shown', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const page = new Vue()
+      page.offset = 1
+      page.pageSize = 1
+      const loading = nextPage(page)
       observable.stop()
       answer()
 
-      await expect(loading).rejects.toThrow("ObservableQuery with this id doesn't exist")
+      await expect(loading).resolves.toBeUndefined()
+      expect($state.error).toHaveBeenCalled()
+      // eslint-disable-next-line no-console
+      console.warn.mockRestore()
     })
+  })
+
+  // #11418: whatever happens, the infinite loader is told, so its spinner stops.
+  describe('settles the list in every case', () => {
+    let warn
+
+    beforeEach(() => {
+      component = { hasMore: true, pageSize: 6, offset: 12 }
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    })
+
+    afterEach(() => warn.mockRestore())
+
+    it.each([
+      ['there is no query', undefined],
+      ['the query is not running, and fetchMore answers nothing', { fetchMore: () => undefined }],
+    ])('ends the list when %s', async (_case, missing) => {
+      await fetchMorePage(component, missing, {
+        variables: { offset: 12 },
+        $state,
+        pageKey: 'Post',
+      })
+
+      expect($state.complete).toHaveBeenCalled()
+      expect(component.hasMore).toBe(false)
+    })
+
+    describe('when the page fails to load', () => {
+      const failing = () => ({ fetchMore: jest.fn().mockRejectedValue(new Error('offline')) })
+
+      it('offers to try again, for the same page', async () => {
+        await fetchMorePage(component, failing(), {
+          variables: { offset: 12 },
+          $state,
+          pageKey: 'Post',
+        })
+
+        expect($state.error).toHaveBeenCalled()
+        expect($state.complete).not.toHaveBeenCalled()
+        expect(component.hasMore).toBe(true)
+        // The next try asks for offset 12 again, not for the page after it.
+        expect(component.offset).toBe(6)
+        expect(warn).toHaveBeenCalledWith('Loading the next page failed:', expect.any(Error))
+      })
+
+      it('leaves the offset of a list started anew meanwhile alone', async () => {
+        component.offset = 0
+        await fetchMorePage(component, failing(), {
+          variables: { offset: 12 },
+          $state,
+          pageKey: 'Post',
+        })
+
+        expect(component.offset).toBe(0)
+        expect($state.error).toHaveBeenCalled()
+      })
+    })
+  })
+})
+
+describe('noteFirstPage', () => {
+  beforeEach(() => {
+    component = { hasMore: true, pageSize: 3 }
+  })
+
+  it('ends the list when the first page is shorter than a page', () => {
+    noteFirstPage(component, { data: { Post: [{ id: 1 }] }, loading: false }, 'Post')
+    expect(component.hasMore).toBe(false)
+  })
+
+  it('ends an empty list', () => {
+    noteFirstPage(component, { data: { Post: [] }, loading: false }, 'Post')
+    expect(component.hasMore).toBe(false)
+  })
+
+  it('keeps the list going after a full page', () => {
+    noteFirstPage(component, { data: { Post: [{ id: 1 }, { id: 2 }, { id: 3 }] } }, 'Post')
+    expect(component.hasMore).toBe(true)
+  })
+
+  it('does not go by an answer from the cache, which can be an older, shorter list', () => {
+    noteFirstPage(component, { data: { Post: [{ id: 1 }] }, loading: true }, 'Post')
+    expect(component.hasMore).toBe(true)
+  })
+
+  it('does not go by an answer without the list', () => {
+    noteFirstPage(component, { data: undefined, loading: false }, 'Post')
+    noteFirstPage(component, { data: {}, loading: false }, 'Post')
+    expect(component.hasMore).toBe(true)
   })
 })
