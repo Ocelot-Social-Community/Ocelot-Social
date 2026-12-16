@@ -9,6 +9,7 @@ export const createMessageMutation = () => {
       $files: [FileInput]
       $draftFiles: [ID]
       $endsDraft: Boolean
+      $keepDraftFiles: [ID]
     ) {
       CreateMessage(
         roomId: $roomId
@@ -17,6 +18,7 @@ export const createMessageMutation = () => {
         files: $files
         draftFiles: $draftFiles
         endsDraft: $endsDraft
+        keepDraftFiles: $keepDraftFiles
       ) {
         #_id
         id

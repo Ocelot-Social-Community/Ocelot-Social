@@ -1682,6 +1682,10 @@ export default {
             mutationVariables.draftFiles = fromDraft.map((file) => file.draftUrl)
           }
           if (again) mutationVariables.endsDraft = false
+          // Ending the draft takes its files along — also those of messages here that failed
+          // and wait to be sent again, which hold no more than their address: they stay (#11068).
+          const waiting = again ? [] : this.unsentDraftFilesIn(roomId)
+          if (waiting.length) mutationVariables.keepDraftFiles = waiting
 
           const { data } = await this.$apollo.mutate({
             mutation: createMessageMutation(),
@@ -1746,6 +1750,14 @@ export default {
       this._unsent[localMessage._id] = { roomId, message, details }
       this.messages = this.messages.map((m) => (m._id === localMessage._id ? message : m))
       this.applyAvatarsOnList(this.messages)
+    },
+
+    // The draft files that messages waiting in the room to be sent again hold, by address.
+    unsentDraftFilesIn(roomId) {
+      return Object.values(this._unsent)
+        .filter((entry) => entry.roomId === roomId)
+        .flatMap((entry) => (entry.details.files || []).map((file) => file.draftUrl))
+        .filter(Boolean)
     },
 
     sendAgain({ message } = {}) {
