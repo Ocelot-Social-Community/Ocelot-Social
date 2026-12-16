@@ -42,4 +42,62 @@ describe('OcelotSelect', () => {
       expect(wrapper.find('.ds-select-value').text()).toBe('Berlin')
     })
   })
+
+  describe('click outside', () => {
+    let wrapper, outside
+
+    beforeEach(() => {
+      outside = document.createElement('div')
+      document.body.appendChild(outside)
+      wrapper = mount(OcelotSelect, {
+        localVue,
+        attachTo: document.body,
+        propsData: { options: ['Berlin'], value: '' },
+      })
+      wrapper.vm.openAndFocus()
+    })
+
+    afterEach(() => {
+      wrapper.destroy()
+      outside.remove()
+    })
+
+    const press = (target) => target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    const click = (target) => target.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+    it('closes the select when pressed and released outside', () => {
+      press(outside)
+      click(outside)
+
+      expect(wrapper.vm.isOpen).toBe(false)
+      expect(wrapper.vm.focus).toBe(false)
+    })
+
+    it('keeps the select open when a text selection is released outside', () => {
+      // A drag from the input to outside: the click lands on a common ancestor.
+      press(wrapper.find('input').element)
+      click(document.body)
+
+      expect(wrapper.vm.isOpen).toBe(true)
+      expect(wrapper.vm.focus).toBe(true)
+    })
+
+    it('closes on the next real outside click after such a selection', () => {
+      press(wrapper.find('input').element)
+      click(document.body)
+      press(outside)
+      click(outside)
+
+      expect(wrapper.vm.isOpen).toBe(false)
+    })
+
+    it('stops listening once destroyed', () => {
+      const closeAndBlur = jest.spyOn(wrapper.vm, 'closeAndBlur')
+      wrapper.destroy()
+      press(outside)
+      click(outside)
+
+      expect(closeAndBlur).not.toHaveBeenCalled()
+    })
+  })
 })

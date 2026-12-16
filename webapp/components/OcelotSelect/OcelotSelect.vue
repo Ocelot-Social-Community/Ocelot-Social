@@ -297,14 +297,25 @@ export default {
     },
   },
   mounted() {
+    // A click counts as outside only if the press began outside too. Selecting the search text
+    // with the mouse and releasing beyond the field fires the click on a common ancestor outside
+    // this select; closing then would blur the input and drop the selection (#11198).
+    this._pressStartedInside = false
+    this._pressHandler = (e) => {
+      this._pressStartedInside = this.$el.contains(e.target)
+    }
     this._clickOutsideHandler = (e) => {
-      if (!this.$el.contains(e.target)) {
+      const pressStartedInside = this._pressStartedInside
+      this._pressStartedInside = false
+      if (!pressStartedInside && !this.$el.contains(e.target)) {
         this.closeAndBlur()
       }
     }
+    document.addEventListener('mousedown', this._pressHandler, true)
     document.addEventListener('click', this._clickOutsideHandler, true)
   },
   beforeDestroy() {
+    document.removeEventListener('mousedown', this._pressHandler, true)
     document.removeEventListener('click', this._clickOutsideHandler, true)
     clearTimeout(this.hadKeyboardInput)
   },
