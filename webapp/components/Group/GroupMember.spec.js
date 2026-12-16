@@ -251,6 +251,77 @@ describe('GroupMember', () => {
       })
     })
 
+    // #10483: the list is read again whenever the members change, here or elsewhere. An answer
+    // from before this admin's change must not put the picker back on the old role.
+    describe('a refetch around a role change', () => {
+      let resolveChange, rejectChange
+      const picker = () => wrapper.find('tbody').findAll('tr').at(1).find('select')
+      const listWithUserAs = (role) =>
+        wrapper.setProps({
+          groupMembers: [
+            propsData.groupMembers[0],
+            { user: { slug: 'user', id: 'user' }, membership: { role } },
+          ],
+        })
+
+      beforeEach(async () => {
+        mocks.$apollo.mutate = jest.fn(
+          () =>
+            new Promise((resolve, reject) => {
+              resolveChange = resolve
+              rejectChange = reject
+            }),
+        )
+        wrapper = mount(GroupMember, { propsData, mocks, localVue, stubs })
+        await picker().findAll('option').at(2).setSelected()
+      })
+
+      it('keeps the picked role while the change is under way', async () => {
+        await listWithUserAs('usual')
+
+        expect(picker().element.value).toBe('admin')
+      })
+
+      it('keeps it after the change, until the list has caught up', async () => {
+        resolveChange({})
+        await wrapper.vm.$nextTick()
+        await listWithUserAs('usual')
+        expect(picker().element.value).toBe('admin')
+
+        await listWithUserAs('admin')
+        expect(picker().element.value).toBe('admin')
+        expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+
+      it('shows what somebody else made of the member meanwhile', async () => {
+        resolveChange({})
+        await wrapper.vm.$nextTick()
+
+        await listWithUserAs('pending')
+
+        expect(picker().element.value).toBe('pending')
+      })
+
+      it('lets go of a member who is no longer in the list', async () => {
+        resolveChange({})
+        await wrapper.vm.$nextTick()
+
+        await wrapper.setProps({ groupMembers: [propsData.groupMembers[0]] })
+
+        expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+
+      it('goes back to the role the member holds when the change is refused', async () => {
+        rejectChange({ message: 'refused' })
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        await listWithUserAs('usual')
+
+        expect(picker().element.value).toBe('usual')
+        expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+    })
+
     describe('click remove user', () => {
       beforeAll(() => {
         apolloMock.mockRejectedValueOnce({ message: 'Oh no!!' }).mockResolvedValue({

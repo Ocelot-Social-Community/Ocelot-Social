@@ -1343,7 +1343,24 @@ describe('Mutation.setGroupMemberRole', () => {
       ),
     ).toEqual({ user: { id: 'u1' }, membership: { role: 'usual' } })
     expect(queries[0].variables).toMatchObject({ groupId: 'g1', userId: 'u1', roleName: 'usual' })
-    expect(published).toHaveLength(1)
+    // The member's rights changed, and so did the member list (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
+  })
+
+  it('announces nothing when the write found nobody', async () => {
+    mocked.readGroupRoles.mockResolvedValue([role('usual')])
+    const { context, published } = contextFor({ writeRecords: [] })
+
+    await expect(
+      Mutation.setGroupMemberRole({}, { groupId: 'g1', userId: 'u1', roleName: 'usual' }, context),
+    ).rejects.toThrow()
+    expect(published).toHaveLength(0)
   })
 })
 

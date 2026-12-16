@@ -24,7 +24,7 @@
 import { OsCard } from '@ocelot-social/ui'
 import GroupMember from '~/components/Group/GroupMember'
 import AddGroupMember from '~/components/Group/AddGroupMember'
-import { groupMembersQuery } from '~/graphql/groups.js'
+import { groupMembersChangedSubscription, groupMembersQuery } from '~/graphql/groups.js'
 import { groupRightsQuery } from '~/graphql/groupRoles.js'
 import groupRights from '~/mixins/groupRights'
 import { NONE_GROUP_ROLE } from '~/constants/groups'
@@ -116,8 +116,31 @@ export default {
       fetchPolicy: 'cache-and-network',
     },
   },
+  // Another admin, or the member themselves, can change the list while it is open here: a role,
+  // a join, a leave, a removal (#10483). The server tells only viewers who may read the list.
+  mounted() {
+    if (!this.group.id) return
+    this._groupMembersSub = this.$apollo
+      .subscribe({
+        query: groupMembersChangedSubscription(),
+        variables: { groupId: this.group.id },
+        fetchPolicy: 'no-cache',
+      })
+      .subscribe({
+        next: () => this.loadGroupMembers(),
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('groupMembersChanged subscription error:', err)
+        },
+      })
+  },
+  beforeDestroy() {
+    this._groupMembersSub?.unsubscribe()
+  },
   methods: {
     loadGroupMembers() {
+      // Skipped while the viewer may not read the list: there is nothing to read again.
+      if (this.$apollo.queries.GroupMembers.skip) return
       this.$apollo.queries.GroupMembers.refetch()
     },
   },

@@ -346,6 +346,17 @@ export const groupShowMembersChangedSubscription = () => {
   `
 }
 
+// Somebody joined, left, was removed or changed role: the member list is to be read again.
+export const groupMembersChangedSubscription = () => {
+  return gql`
+    subscription GroupMembersChanged($groupId: ID!) {
+      groupMembersChanged(groupId: $groupId) {
+        groupId
+      }
+    }
+  `
+}
+
 export const groupCountQuery = () => {
   return gql`
     query ($isMember: Boolean) {

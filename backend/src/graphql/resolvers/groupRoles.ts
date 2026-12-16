@@ -1,6 +1,6 @@
 import { withFilter } from 'graphql-subscriptions'
 
-import { GROUP_PERMISSIONS_CHANGED } from '@constants/subscriptions'
+import { GROUP_MEMBERS_CHANGED, GROUP_PERMISSIONS_CHANGED } from '@constants/subscriptions'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError, UserInputError } from '@graphql/errors'
 import { visibilityOf } from '@graphql/resolvers/helpers/groupAccessCypher'
@@ -673,6 +673,8 @@ export default {
         throw new AppError(Errors.GROUP_MEMBERSHIP_USER_OR_GROUP_NOT_FOUND)
       }
       announce(context, groupId)
+      // ...and the member list changed: whoever has it open reads it again.
+      void context.pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
       // The driver hands these back untyped; the GraphQL layer validates the shape against
       // GroupMember on the way out.
       return {

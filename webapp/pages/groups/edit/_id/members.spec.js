@@ -25,6 +25,18 @@ const factory = ({
 } = {}) => {
   const refetch = jest.fn()
   const $toast = { success: jest.fn(), error: jest.fn() }
+  // The live signal of a changed member list: captured, so a test can fire it.
+  const membersChanged = {}
+  const unsubscribe = jest.fn()
+  const subscribe = jest.fn((options) => {
+    membersChanged.options = options
+    return {
+      subscribe: (callbacks) => {
+        membersChanged.callbacks = callbacks
+        return { unsubscribe }
+      },
+    }
+  })
   const wrapper = mount(Members, {
     localVue,
     propsData: { group: { id: 'g1', myGroupPermissions } },
@@ -37,12 +49,13 @@ const factory = ({
       $t: (k) => k,
       $toast,
       $apollo: {
-        queries: { GroupMembers: { refetch } },
+        queries: { GroupMembers: { refetch, skip: false } },
+        subscribe,
         ...apolloOverrides,
       },
     },
   })
-  return { wrapper, refetch, $toast }
+  return { wrapper, refetch, $toast, subscribe, membersChanged, unsubscribe }
 }
 
 describe('pages/groups/edit/_id/members.vue', () => {
@@ -95,6 +108,71 @@ describe('pages/groups/edit/_id/members.vue', () => {
       wrapper.findComponent({ name: 'GroupMember' }).vm.$emit('loadGroupMembers')
       await wrapper.vm.$nextTick()
       expect(refetch).toHaveBeenCalled()
+    })
+  })
+
+  // #10483: another admin, or the member themselves, changes the list while it is open here.
+  describe('when the members change elsewhere', () => {
+    it('listens for the group from the start', () => {
+      const { membersChanged } = factory()
+
+      expect(membersChanged.options).toMatchObject({
+        variables: { groupId: 'g1' },
+        fetchPolicy: 'no-cache',
+      })
+    })
+
+    it('reads the list again', () => {
+      const { refetch, membersChanged } = factory()
+
+      membersChanged.callbacks.next({ data: { groupMembersChanged: { groupId: 'g1' } } })
+
+      expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('reads nothing while the viewer may not read the list', () => {
+      const { wrapper, refetch, membersChanged } = factory()
+      wrapper.vm.$apollo.queries.GroupMembers.skip = true
+
+      membersChanged.callbacks.next({})
+
+      expect(refetch).not.toHaveBeenCalled()
+    })
+
+    it('stops listening when the page is left', () => {
+      const { wrapper, unsubscribe } = factory()
+
+      wrapper.destroy()
+
+      expect(unsubscribe).toHaveBeenCalled()
+    })
+
+    it('does not listen without a group', () => {
+      const subscribe = jest.fn()
+      mount(Members, {
+        localVue,
+        propsData: { group: { myGroupPermissions: [] } },
+        stubs,
+        mocks: {
+          $t: (k) => k,
+          $apollo: { queries: { GroupMembers: { refetch: jest.fn() } }, subscribe },
+        },
+      })
+
+      expect(subscribe).not.toHaveBeenCalled()
+    })
+
+    it('logs a failing subscription instead of breaking the page', () => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+      const { membersChanged } = factory()
+
+      membersChanged.callbacks.error(new Error('socket'))
+
+      expect(error).toHaveBeenCalledWith(
+        'groupMembersChanged subscription error:',
+        expect.any(Error),
+      )
+      error.mockRestore()
     })
   })
 

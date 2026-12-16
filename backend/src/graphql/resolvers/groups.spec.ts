@@ -12,6 +12,7 @@ import { PubSub } from 'graphql-subscriptions'
 import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect, vi } from 'vitest'
 
 import {
+  GROUP_MEMBERS_CHANGED,
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
   GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
@@ -1241,6 +1242,9 @@ describe('in mode', () => {
               expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
                 groupPermissionsChanged: { groupId: 'public-group' },
               })
+              expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+                groupMembersChanged: { groupId: 'public-group' },
+              })
             })
           })
 
@@ -1259,6 +1263,7 @@ describe('in mode', () => {
                   GROUP_PERMISSIONS_CHANGED,
                   expect.anything(),
                 )
+                expect(published).not.toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, expect.anything())
               })
 
               it('has still "owner" as membership role', async () => {
@@ -2458,6 +2463,9 @@ describe('in mode', () => {
                     expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
                       groupPermissionsChanged: { groupId: 'closed-group' },
                     })
+                    expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+                      groupMembersChanged: { groupId: 'closed-group' },
+                    })
                   })
 
                   it('has "updatedAt" newer than or equal to "createdAt"', async () => {
@@ -3407,6 +3415,7 @@ describe('in mode', () => {
                 expect(await memberInGroup('usual-member-user', 'closed-group')).toBe(true)
 
                 authenticatedUser = await usualMemberUser.toJson()
+                published.mockClear()
 
                 await expect(
                   mutate({
@@ -3426,6 +3435,13 @@ describe('in mode', () => {
                     },
                   },
                   errors: undefined,
+                })
+                // The list changed, and so did what the leaver may do in the group (#10483).
+                expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+                  groupMembersChanged: { groupId: 'closed-group' },
+                })
+                expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                  groupPermissionsChanged: { groupId: 'closed-group' },
                 })
 
                 authenticatedUser = await ownerMemberUser.toJson()
@@ -4298,8 +4314,9 @@ describe('in mode', () => {
 
     describe('authenticated', () => {
       describe('as usual member', () => {
-        it('throws an error', async () => {
+        it('throws an error, and announces nothing', async () => {
           authenticatedUser = await usualMemberUser.toJson()
+          published.mockClear()
 
           await expect(
             mutate({
@@ -4316,6 +4333,7 @@ describe('in mode', () => {
               }),
             ]),
           })
+          expect(published).not.toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, expect.anything())
         })
       })
 
@@ -4324,7 +4342,9 @@ describe('in mode', () => {
           authenticatedUser = await ownerMemberUser.toJson()
         })
 
-        it('removes the user from the group', async () => {
+        it('removes the user from the group, and tells whoever has it open', async () => {
+          published.mockClear()
+
           await expect(
             mutate({
               mutation: RemoveUserFromGroup,
@@ -4343,6 +4363,13 @@ describe('in mode', () => {
               }),
             },
             errors: undefined,
+          })
+          // The list changed, and so did what the removed member may do in the group (#10483).
+          expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+            groupMembersChanged: { groupId: 'hidden-group' },
+          })
+          expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+            groupPermissionsChanged: { groupId: 'hidden-group' },
           })
         })
 
@@ -5290,7 +5317,8 @@ describe('in mode', () => {
       // time the mutation runs, deleting nothing must surface as an error instead of
       // reporting a successful leave for a membership that never existed.
       it('reports that the user is not a member', async () => {
-        const context = { driver: database.driver } as unknown as Context
+        const publish = vi.fn()
+        const context = { driver: database.driver, pubsub: { publish } } as unknown as Context
 
         await expect(
           groupsResolver.Mutation.LeaveGroup(
@@ -5300,6 +5328,8 @@ describe('in mode', () => {
             null,
           ),
         ).rejects.toThrow('User is not a member of this group.')
+        // Nothing changed, so nobody is told anything did.
+        expect(publish).not.toHaveBeenCalled()
       })
     })
 
@@ -5449,6 +5479,75 @@ describe('Subscription.groupShowMembersChanged filter', () => {
     await pubsub.publish(GROUP_SHOW_MEMBERS_CHANGED, {
       groupShowMembersChanged: { groupId: 'g1' },
     })
+
+    expect(await deliveredWithin(next)).toBe('pending')
+
+    await iterator.return?.()
+  })
+})
+
+// #10483: whoever has a group's member list open hears that it changed, and only they do.
+describe('Subscription.groupMembersChanged filter', () => {
+  const subscribe = ({
+    user = { id: 'u1' },
+    groupsEnabled = true,
+    rights = ['group.read', 'group.members.read'],
+    authorization = { has: (key: string) => rights.includes(key) },
+  }: {
+    user?: { id: string } | null
+    groupsEnabled?: boolean
+    rights?: string[]
+    authorization?: unknown
+  } = {}) => {
+    const pubsub = new PubSub()
+    const forGroup = vi.fn().mockResolvedValue(authorization)
+    const context = {
+      pubsub,
+      policy: createInMemoryPolicyService({ groupsEnabled }),
+      user,
+      groupAuthorization: { forGroup },
+    } as unknown as Context
+    const iterator = groupsResolver.Subscription.groupMembersChanged.subscribe(
+      null,
+      { groupId: 'g1' },
+      context,
+      null,
+    )
+    const next = iterator.next()
+    const publish = async (groupId: string) =>
+      pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+    return { iterator, next, publish, forGroup }
+  }
+
+  it('passes the event to a viewer who may read the member list', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g1')
+
+    expect((await next).value).toEqual({ groupMembersChanged: { groupId: 'g1' } })
+    expect(forGroup).toHaveBeenCalledWith('g1')
+
+    await iterator.return?.()
+  })
+
+  it('drops events of another group, without asking for any rights', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g2')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+    expect(forGroup).not.toHaveBeenCalled()
+
+    await iterator.return?.()
+  })
+
+  it.each([
+    ['without group.members.read', { rights: ['group.read'] }],
+    ['without group.read', { rights: ['group.members.read'] }],
+    ['without any standing in the group', { authorization: null }],
+    ['while groupsEnabled is off', { groupsEnabled: false }],
+    ['for an unauthenticated subscriber', { user: null }],
+  ])('drops the event %s', async (_case, options) => {
+    const { iterator, next, publish } = subscribe(options)
+    await publish('g1')
 
     expect(await deliveredWithin(next)).toBe('pending')
 

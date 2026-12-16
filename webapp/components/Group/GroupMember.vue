@@ -68,7 +68,7 @@
               <select
                 v-if="mayAssignRoles && mayActOnRole(member)"
                 data-test="group-member-role"
-                :value="`${member.membership.role}`"
+                :value="shownRole(member)"
                 :disabled="!mayReshape(member)"
                 :title="mayReshape(member) ? null : $t('group.memberOutranked')"
                 @change="changeMemberRole(member, $event)"
@@ -194,7 +194,23 @@ export default {
       removeLoading: false,
       userId: null,
       userName: null,
+      // Role changes this admin started, by member id: `{ role, before, settled }`. The list
+      // can be read again at any moment — after a change elsewhere (#10483), or the one this
+      // change announces — and an answer from before the change would put the picker back.
+      pendingRoles: {},
     }
+  },
+  watch: {
+    // A change is over once the list shows the member on another role than before it: this one,
+    // or one somebody else gave them meanwhile. Until then the picker keeps what was picked.
+    groupMembers(members) {
+      for (const [id, pending] of Object.entries(this.pendingRoles)) {
+        if (!pending.settled) continue
+        const member = members.find((candidate) => candidate.user.id === id)
+        if (!member || member.membership.role !== pending.before)
+          this.$delete(this.pendingRoles, id)
+      }
+    },
   },
   computed: {
     ...mapGetters({
@@ -274,9 +290,18 @@ export default {
     roleByName(name) {
       return this.groupRoles.find((role) => role.name === name) ?? { name, label: null }
     },
+    /** The role the picker shows: the one just picked while that change is under way. */
+    shownRole(member) {
+      return this.pendingRoles[member.user.id]?.role ?? `${member.membership.role}`
+    },
     async changeMemberRole(member, event) {
       const id = member.user.id
       const newRole = event.target.value
+      this.$set(this.pendingRoles, id, {
+        role: newRole,
+        before: member.membership.role,
+        settled: false,
+      })
       try {
         // setGroupMemberRole, not the deprecated ChangeGroupMemberRole: that one takes the
         // GroupMemberRole ENUM, so every role a group invented for itself failed validation
@@ -288,12 +313,14 @@ export default {
         // The list is the server's again: the picker is bound one way, so until the members are
         // read anew the row still carries the old role, and the next re-render (the rights
         // refetch this very change announces) would put the picker back on it.
+        this.pendingRoles[id].settled = true
         this.$emit('loadGroupMembers')
         this.$toast.success(
           this.$t('group.changeMemberRole', { role: this.roleLabel(this.roleByName(newRole)) }),
         )
       } catch (error) {
         // Refused: the picker shows what the member still holds, not what was asked for.
+        this.$delete(this.pendingRoles, id)
         event.target.value = member.membership.role
         this.$toastBackendError(error)
       }

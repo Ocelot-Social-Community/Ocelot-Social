@@ -13,12 +13,21 @@
     @filter-change="onFilterChange"
     @scrolling-change="onScrollingChange"
   >
-    <div v-for="(section, idx) in sectionsWithMembers" :key="section.key">
+    <div
+      v-for="(section, idx) in sectionsWithMembers"
+      :key="section.key"
+      :data-test="`group-member-section-${section.key}`"
+    >
       <p class="role-label" :class="{ 'role-label--not-first': idx > 0 }">
         {{ section.label }}
       </p>
       <ul class="member-list">
-        <li v-for="member in section.members" :key="member.id" class="member-item">
+        <li
+          v-for="member in section.members"
+          :key="member.id"
+          class="member-item"
+          :data-test="`group-member-${member.slug}`"
+        >
           <user-avatar
             :user="member"
             :show-popover="popoverEnabled"
@@ -77,6 +86,8 @@ export default {
       activeFilter: '',
       isScrolling: false,
       loadingCooldown: false,
+      // A refresh asked for while a load was under way, to run once it is done.
+      refreshAfterLoad: false,
     }
   },
   computed: {
@@ -189,6 +200,44 @@ export default {
       } finally {
         this.loadingInitial = false
         this.loadingMore = false
+        if (this.refreshAfterLoad) {
+          this.refreshAfterLoad = false
+          this.refresh()
+        }
+      }
+    },
+    /**
+     * Read what is shown again, quietly: the members changed while the page is open (#10483).
+     * As many as are loaded, so the list keeps its length and nobody's scroll position jumps;
+     * no spinner, the old list stays until the new one is there. A load already under way
+     * would put back what it read, so this waits for it.
+     */
+    async refresh() {
+      if (!this.allowedToSee) return
+      if (this.loadingInitial || this.loadingMore) {
+        this.refreshAfterLoad = true
+        return
+      }
+      const first = Math.max(this.members.length, PAGE_SIZE)
+      try {
+        const { data } = await this.$apollo.query({
+          query: groupMembersQuery(),
+          variables: {
+            id: this.groupId,
+            first,
+            offset: 0,
+            nameFilter: this.activeFilter.length >= 3 ? this.activeFilter : undefined,
+          },
+          fetchPolicy: 'network-only',
+        })
+        this.members = (data?.GroupMembers || []).map((d) => ({
+          ...d.user,
+          membershipRole: d.membership.role,
+        }))
+        this.offset = this.members.length
+        this.allLoaded = this.members.length < first
+      } catch {
+        // Quiet like the rest of it: the list shown stays, the next change asks again.
       }
     },
     onLoadMore() {

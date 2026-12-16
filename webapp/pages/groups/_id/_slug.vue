@@ -245,6 +245,7 @@
         <!-- Group members list -->
         <group-page-member-list
           v-if="group.id"
+          ref="memberList"
           :group-id="group.id"
           :members-count="group.membersCount || null"
           :subtitle="membersListSubtitle"
@@ -351,6 +352,7 @@ import { profilePagePosts } from '~/graphql/PostQuery'
 import {
   updateGroupMutation,
   groupQuery,
+  groupMembersChangedSubscription,
   groupShowMembersChangedSubscription,
 } from '~/graphql/groups'
 import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
@@ -569,16 +571,19 @@ export default {
     this._videoCallCountSub = null
     this._groupShowMembersSub = null
     this._groupPermissionsSub = null
+    this._groupMembersSub = null
     if (this.canParticipateInChat) this.setupRoomUpdatedSubscription()
     if (this.canShowVideoCallButton) this.setupVideoCallCountSubscription()
     if (this.group?.myGroupRole) this.setupGroupShowMembersSubscription()
     this.setupGroupPermissionsSubscription()
+    this.setupGroupMembersSubscription()
   },
   beforeDestroy() {
     this._roomUpdatedSub?.unsubscribe()
     this._videoCallCountSub?.unsubscribe()
     this._groupShowMembersSub?.unsubscribe()
     this._groupPermissionsSub?.unsubscribe()
+    this._groupMembersSub?.unsubscribe()
   },
   watch: {
     // What the viewer may do in this group comes with the group, already capped by their
@@ -676,6 +681,31 @@ export default {
         error: (err) => {
           // eslint-disable-next-line no-console
           console.error('groupPermissionsChanged subscription error:', err)
+        },
+      })
+    },
+    /**
+     * Somebody joined, left, was removed or changed role (#10483): the member list reads itself
+     * again. The count and this viewer's own rights come with the group, which
+     * groupPermissionsChanged — sent for each of these too — already reloads. The server tells
+     * only viewers who may read the list.
+     */
+    setupGroupMembersSubscription() {
+      if (this._groupMembersSub) return
+      const groupId = this.$route.params.id
+      if (!groupId) return
+      const observer = this.$apollo.subscribe({
+        query: groupMembersChangedSubscription(),
+        variables: { groupId },
+        fetchPolicy: 'no-cache',
+      })
+      this._groupMembersSub = observer.subscribe({
+        next: () => {
+          this.$refs.memberList?.refresh()
+        },
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('groupMembersChanged subscription error:', err)
         },
       })
     },

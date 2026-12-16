@@ -311,4 +311,87 @@ describe('GroupPageMemberList.vue', () => {
       expect(wrapper.vm.members[0].membershipRole).toBe('owner')
     })
   })
+
+  // #10483: the members changed while the page is open.
+  describe('refresh', () => {
+    const member = (id, role = 'usual') => ({ id, role })
+
+    it('reads as many members as are shown again, quietly, from the start', async () => {
+      const wrapper = await Wrapper()
+      const shown = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, membershipRole: 'usual' }))
+      wrapper.setData({ members: shown, offset: 30, activeFilter: 'Pet' })
+      mockApollo.query.mockClear()
+      mockApollo.query.mockResolvedValue(makeQueryResult([member('m0', 'admin'), member('m1')]))
+
+      const refreshing = wrapper.vm.refresh()
+      expect(wrapper.vm.loadingInitial).toBe(false)
+      await refreshing
+
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: { id: 'group-1', first: 30, offset: 0, nameFilter: 'Pet' },
+          fetchPolicy: 'network-only',
+        }),
+      )
+      expect(wrapper.vm.members.map((m) => [m.id, m.membershipRole])).toEqual([
+        ['m0', 'admin'],
+        ['m1', 'usual'],
+      ])
+      expect(wrapper.vm.offset).toBe(2)
+      expect(wrapper.vm.allLoaded).toBe(true)
+    })
+
+    it('reads at least a page, and knows there may be more', async () => {
+      const wrapper = await Wrapper()
+      mockApollo.query.mockClear()
+      mockApollo.query.mockResolvedValue(
+        makeQueryResult(Array.from({ length: 25 }, (_, i) => member(`m${i}`))),
+      )
+
+      await wrapper.vm.refresh()
+
+      expect(mockApollo.query.mock.calls[0][0].variables).toMatchObject({
+        first: 25,
+        nameFilter: undefined,
+      })
+      expect(wrapper.vm.allLoaded).toBe(false)
+    })
+
+    it('reads nothing for a viewer who may not see the list', async () => {
+      const wrapper = await Wrapper({ allowedToSee: false })
+      mockApollo.query.mockClear()
+
+      await wrapper.vm.refresh()
+
+      expect(mockApollo.query).not.toHaveBeenCalled()
+    })
+
+    it('waits for a load under way, then reads again', async () => {
+      let finishLoad
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (finishLoad = () => resolve(makeQueryResult([])))),
+      )
+      const wrapper = await Wrapper()
+      mockApollo.query.mockResolvedValue(makeQueryResult([member('late')]))
+
+      await wrapper.vm.refresh()
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
+
+      finishLoad()
+      await flushPromises()
+
+      expect(mockApollo.query).toHaveBeenCalledTimes(2)
+      expect(wrapper.vm.members.map((m) => m.id)).toEqual(['late'])
+    })
+
+    it('keeps the list shown when reading fails', async () => {
+      const wrapper = await Wrapper()
+      wrapper.setData({ members: [{ id: 'kept', membershipRole: 'usual' }] })
+      mockApollo.query.mockRejectedValue(new Error('offline'))
+
+      await wrapper.vm.refresh()
+
+      expect(wrapper.vm.members.map((m) => m.id)).toEqual(['kept'])
+    })
+  })
 })
