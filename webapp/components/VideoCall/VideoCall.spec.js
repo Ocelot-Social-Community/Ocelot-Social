@@ -6041,6 +6041,101 @@ describe('VideoCall', () => {
     })
   })
 
+  // #11155: a link to the page already under the maximized call changes no route, so the route
+  // watcher never parked it.
+  describe('a link to the page under the call', () => {
+    const { onPageLinkClick } = VideoCall.methods
+    let call
+    let page
+
+    const context = (routeName = 'index', fullPath = '/') => ({
+      $el: call,
+      $route: { name: routeName, fullPath },
+      $router: { resolve: (href) => ({ route: { fullPath: href } }) },
+      setMinimized: jest.fn(),
+    })
+    const link = (href, attrs = {}, parent = page) => {
+      const a = document.createElement('a')
+      a.setAttribute('href', href)
+      Object.entries(attrs).forEach(([name, value]) => a.setAttribute(name, value))
+      const inner = document.createElement('span')
+      a.appendChild(inner)
+      parent.appendChild(a)
+      return inner
+    }
+    const click = (ctx, target, init = {}) =>
+      onPageLinkClick.call(ctx, { button: 0, target, ...init })
+
+    beforeEach(() => {
+      call = document.createElement('div')
+      page = document.createElement('div')
+    })
+
+    it('parks the call, for a plain click on a link to the page under it', () => {
+      const ctx = context()
+      click(ctx, link('/'))
+      expect(ctx.setMinimized).toHaveBeenCalledWith(true)
+    })
+
+    it('leaves a link to another page to the route watcher', () => {
+      const ctx = context()
+      click(ctx, link('/groups'))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['a middle click', { button: 1 }],
+      ['a click with Ctrl', { ctrlKey: true }],
+      ['a click with Cmd', { metaKey: true }],
+      ['a click with Shift', { shiftKey: true }],
+      ['a click with Alt', { altKey: true }],
+    ])('does not park it for %s', (_case, init) => {
+      const ctx = context()
+      click(ctx, link('/'), init)
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['opens in another tab', { target: '_blank' }],
+      ['downloads', { download: '' }],
+    ])('does not park it for a link that %s', (_case, attrs) => {
+      const ctx = context()
+      click(ctx, link('/', attrs))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('does not park it for a link of the call itself', () => {
+      const ctx = context()
+      click(ctx, link('/', {}, call))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('does not park it for a click beside any link', () => {
+      const ctx = context()
+      click(ctx, page)
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it("does nothing on the call's own page", () => {
+      const ctx = context('call-id-slug', '/call/g1/yoga')
+      click(ctx, link('/call/g1/yoga'))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('is watched for only while a session covers the page', async () => {
+      const add = jest.spyOn(document, 'addEventListener')
+      const remove = jest.spyOn(document, 'removeEventListener')
+      const { wrapper, store } = factory({ show: true })
+      await wrapper.setData({ phase: 'in-call' })
+      expect(add).toHaveBeenCalledWith('click', wrapper.vm.onPageLinkClick, true)
+      store.commit('videoCall/SET_MINIMIZED', true)
+      await wrapper.vm.$nextTick()
+      expect(remove).toHaveBeenCalledWith('click', wrapper.vm.onPageLinkClick, true)
+      add.mockRestore()
+      remove.mockRestore()
+    })
+  })
+
   describe('primaryTile', () => {
     it('prioritises screen share, then remote camera, then any remote, then the first tile', () => {
       const { wrapper } = factory({ show: false })

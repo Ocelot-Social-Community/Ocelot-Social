@@ -1399,6 +1399,12 @@ export default {
     isPreJoinModal() {
       return this.phase === 'prejoin'
     },
+    // A session that covers the page: what a link to the page under it is to park (#11155).
+    parksOnPageLinks() {
+      return (
+        !!this.show && !this.minimized && (this.phase === 'connecting' || this.phase === 'in-call')
+      )
+    },
     isMaximized() {
       // During prejoin we render as a centered modal — not maximized.
       if (this.isPreJoinModal) return false
@@ -1651,6 +1657,16 @@ export default {
       const { showChat, groupId } = this.getShowChat
       if (this.docked && showChat && groupId && groupId === this.groupId) this.toggleMinimize()
     },
+    // While the call covers the page, a link to the page under it is watched for (see
+    // onPageLinkClick).
+    parksOnPageLinks: {
+      immediate: true,
+      handler(watch) {
+        if (typeof document === 'undefined') return
+        if (watch) document.addEventListener('click', this.onPageLinkClick, true)
+        else document.removeEventListener('click', this.onPageLinkClick, true)
+      },
+    },
     // A device that runs has nothing left to say about not starting.
     cameraEnabled(on) {
       if (on) this.deviceIssues.camera = null
@@ -1883,6 +1899,7 @@ export default {
     this.releaseHandoverBackground = null
     this.exitFullscreen()
     this.watchBarActivity(false)
+    document.removeEventListener('click', this.onPageLinkClick, true)
     this.setPageBars('normal')
     this.disconnectStageObserver()
     this.closeDeviceSettings()
@@ -2845,6 +2862,26 @@ export default {
     // router), so a `.catch()` on it threw — and left Nuxt's error page in place of the page.
     navigate(location) {
       return new Promise((resolve) => this.$router.push(location, resolve, resolve))
+    },
+    // The route watcher parks the call when the user follows a link to another page. A link to
+    // the page that already is under the call — the logo on "/", the menu entry of the current
+    // page, since #11131 the page the call was brought up from — changes no route: Vue Router
+    // drops the navigation before any guard, the watcher never hears of it, and the call stayed
+    // over the page (#11155). Such a click is caught here, before the link handles it, and parks
+    // the call; the page stays as it is. Only what the user means as "go there": a plain left
+    // click, in this window, on a link of the page rather than of the call itself. On the call's
+    // own page there is nothing under it to go to.
+    onPageLinkClick(event) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return
+      }
+      const link = event.target?.closest?.('a[href]')
+      if (!link || this.$el.contains(link)) return
+      if ((link.target && link.target !== '_self') || link.hasAttribute('download')) return
+      if (this.$route.name === 'call-id-slug') return
+      const { route } = this.$router.resolve(link.getAttribute('href'))
+      if (route.fullPath !== this.$route.fullPath) return
+      this.setMinimized(true)
     },
     onGroupLinkClick() {
       // The nuxt-link navigates; the route watcher above will minimize the
