@@ -346,6 +346,17 @@ export const groupShowMembersChangedSubscription = () => {
   `
 }
 
+// The group was edited — its picture, name, description: the page reads it again.
+export const groupUpdatedSubscription = () => {
+  return gql`
+    subscription GroupUpdated($groupId: ID!) {
+      groupUpdated(groupId: $groupId) {
+        groupId
+      }
+    }
+  `
+}
+
 export const groupCountQuery = () => {
   return gql`
     query ($isMember: Boolean) {

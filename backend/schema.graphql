@@ -728,6 +728,10 @@ type GroupTemplateChoice {
   visibility: GroupVisibility!
 }
 
+type GroupUpdated {
+  groupId: ID!
+}
+
 """How findable a group is, and therefore how private."""
 enum GroupVisibility {
   """The group is findable, its content is not."""
@@ -2505,6 +2509,11 @@ type Subscription {
 
   """Fires when a closed group's showMembers setting changes."""
   groupShowMembersChanged(groupId: ID!): GroupShowMembersChanged!
+
+  """
+  Fires when the group was edited: its name, description, picture, location and the like. Only to viewers who may see the group.
+  """
+  groupUpdated(groupId: ID!): GroupUpdated!
 
   """Pushes newly created notifications for the current user in real time."""
   notificationAdded: NOTIFIED

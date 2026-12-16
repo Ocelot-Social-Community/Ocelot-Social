@@ -220,9 +220,15 @@ type GroupShowMembersChanged {
   groupId: ID!
 }
 
+type GroupUpdated {
+  groupId: ID!
+}
+
 type Subscription {
   "Fires when a user changes which group memberships are visible on their profile."
   groupMembershipVisibilityChanged(userId: ID!): GroupMembershipVisibilityChanged!
   "Fires when a closed group's showMembers setting changes."
   groupShowMembersChanged(groupId: ID!): GroupShowMembersChanged!
+  "Fires when the group was edited: its name, description, picture, location and the like. Only to viewers who may see the group."
+  groupUpdated(groupId: ID!): GroupUpdated!
 }
