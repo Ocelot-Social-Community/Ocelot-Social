@@ -71,6 +71,9 @@ export default {
     registrationType: { type: String, required: true },
     overwriteSliderData: { type: Object, default: () => {} },
     activePage: { type: String, default: null, required: false },
+    // Answers of slides that were skipped, by slide name, as the slide would have stored them:
+    // `{ 'enter-invite': { validateInviteCode } }` when the page opens past the invite slide.
+    slideResponses: { type: Object, default: () => ({}) },
   },
   data() {
     const slidersPortfolio = {
@@ -160,6 +163,11 @@ export default {
         sliders = [slidersPortfolio.enterNonce, slidersPortfolio.createUserAccount]
         break
     }
+
+    sliders.forEach((slide) => {
+      const response = this.slideResponses[slide.name]
+      if (response) slide.data = { ...slide.data, response }
+    })
 
     return {
       loginLink: {

@@ -54,6 +54,26 @@ Feature: Register and recover an account
     And I create my account as "Ivan Invited" with the password "Secret1234"
     Then I am logged in with username "Ivan Invited"
 
+  # The link in the mail of a registration with an invite code skips the invite slide; the new
+  # account still lands in the group it was invited to (#10889).
+  Scenario: Register from the mail link of a group invitation and end up in the group
+    Given the network policy "publicRegistration" is "false"
+    And the network policy "inviteRegistration" is "true"
+    And the following "users" are in the database:
+      | slug  | email             | password | id    | name  | termsAndConditionsAgreedVersion |
+      | owner | owner@example.org | 1234     | owner | Olga  | 0.0.4                           |
+    And the following "groups" are in the database:
+      | id          | name        | slug        | template | ownerId | about        | description                                                       | actionRadius |
+      | open-circle | Open Circle | open-circle | public   | owner   | Come on in   | A public group whose owner invites people by a code of the group. | regional     |
+    And "owner" has the invite code "E2EGRP" to the group "open-circle"
+    When I navigate to page "/registration"
+    And I enter the invite code "E2EGRP"
+    And I enter the e-mail address "joiner@example.org"
+    And I open the link in the registration mail to "joiner@example.org" with the invite code "E2EGRP"
+    And I create my account as "Jo Joiner" with the password "Secret1234"
+    Then I am on page "/groups/open-circle"
+    And "joiner@example.org" is a member of the group "open-circle"
+
   Scenario: No registration where the network admits nobody
     Given the network policy "publicRegistration" is "false"
     And the network policy "inviteRegistration" is "false"
