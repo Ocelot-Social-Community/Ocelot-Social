@@ -828,11 +828,19 @@ export default {
   },
   mounted() {
     this.$nextTick(() => this.updateHeaderOffset())
+    // The header's height changes after it was measured: the logo and the fonts arrive late, and
+    // the phone layout is lower than the desktop one. A stale --header-height left a gap above
+    // a maximized video call, or let the call slip under the header (#11076).
+    if (window.ResizeObserver) {
+      this.resizeObserver = new window.ResizeObserver(() => this.updateHeaderOffset())
+      this.resizeObserver.observe(this.$el)
+    }
     window.addEventListener('scroll', this.handleScroll)
     document.addEventListener('mousemove', this.throttledMouseMove)
     document.addEventListener('click', this.handleClickOutside)
   },
   beforeDestroy() {
+    this.resizeObserver?.disconnect()
     document.body.style.overflow = ''
     window.removeEventListener('scroll', this.handleScroll)
     document.removeEventListener('mousemove', this.throttledMouseMove)
