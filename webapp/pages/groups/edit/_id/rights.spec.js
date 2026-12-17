@@ -598,6 +598,45 @@ describe('rights.vue', () => {
       })
     })
 
+    describe('discarding one role', () => {
+      // Two roles drafted: `usual` gets to comment, `none` gets to see the group.
+      const twoDrafted = async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+        await at(wrapper, 'role-tab-none').trigger('click')
+        await at(wrapper, 'perm-group.read').setChecked(true)
+        return wrapper
+      }
+
+      it('throws away the edit of the role on screen and keeps the other', async () => {
+        const wrapper = await twoDrafted()
+
+        await at(wrapper, 'role-discard').trigger('click')
+
+        expect(at(wrapper, 'perm-group.read').element.checked).toBe(false)
+        expect(at(wrapper, 'role-tab-drafted-none').exists()).toBe(false)
+        expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+        expect(wrapper.vm.dirty).toBe(true)
+
+        await at(wrapper, 'save').trigger('click')
+
+        expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: expect.objectContaining({ name: 'usual' }) }),
+        )
+      })
+
+      it('is offered only while the role on screen has an edit', async () => {
+        const wrapper = await twoDrafted()
+        expect(at(wrapper, 'role-discard').element.disabled).toBe(false)
+
+        await at(wrapper, 'role-tab-owner').trigger('click')
+
+        expect(at(wrapper, 'role-discard').element.disabled).toBe(true)
+      })
+    })
+
     it('drops a role from the draft once its edit is undone by hand', async () => {
       const wrapper = await Wrapper()
       await at(wrapper, 'switch-members-comment').setChecked(true)
