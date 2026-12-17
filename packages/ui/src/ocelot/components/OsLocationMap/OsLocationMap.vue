@@ -704,6 +704,9 @@
           if (!(error instanceof Error) || !/webgl/i.test(error.message)) {
             throw error
           }
+          // mapbox-gl builds its DOM before it fails, a canvas among it that the keyboard can
+          // reach and that is named "Map": nothing of that may stay behind the word.
+          containerRef.value?.replaceChildren()
           map = null
           unavailable.value = true
           emit('unavailable', error)

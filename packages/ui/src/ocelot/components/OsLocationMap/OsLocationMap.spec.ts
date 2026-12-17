@@ -170,8 +170,14 @@ describe('osLocationMap', () => {
   // on from mounted, it ended the rendering of the page around the map (an error page instead of
   // the form it sat in).
   describe('when the browser cannot draw a map', () => {
+    // As mapbox-gl 1.13 does: it builds its DOM into the container first, and only then fails.
     const failing = () => {
-      ctx.mapboxGl.Map.mockImplementation(function () {
+      ctx.mapboxGl.Map.mockImplementation(function (...args: unknown[]) {
+        const [{ container }] = args as [{ container: HTMLElement }]
+        const canvas = document.createElement('canvas')
+        canvas.setAttribute('tabindex', '0')
+        canvas.setAttribute('aria-label', 'Map')
+        container.append(canvas)
         throw new Error('Failed to initialize WebGL.')
       })
     }
@@ -193,6 +199,17 @@ describe('osLocationMap', () => {
       expect(wrapper.find('.os-location-map__unavailable').attributes('role')).toBe('status')
       expect(ctx.mapboxGl.NavigationControl).not.toHaveBeenCalled()
       expect(ctx.mapboxGl.Marker).not.toHaveBeenCalled()
+    })
+
+    it('leaves nothing of the failed map behind for the keyboard to reach', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.os-location-map__container').element.childElementCount).toBe(0)
+      expect(wrapper.find('canvas').exists()).toBe(false)
     })
 
     it('tells the host why', () => {
