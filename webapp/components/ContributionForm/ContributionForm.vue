@@ -91,6 +91,7 @@
               :hashtag-suggestions="hashtagSuggestions"
               :aria-labelledby="`content-label-${_uid}`"
               @input="updateEditorContent"
+              @input-pending="editorInputPending = $event"
               @blur.native.capture="dirtyFields.content && touchField('content')"
             />
           </div>
@@ -304,6 +305,7 @@ import DatePicker from 'vue2-datepicker'
 import 'vue2-datepicker/index.css'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved, { whenNavigationFails } from '~/mixins/blockReloadWhileUnsaved'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
@@ -311,7 +313,7 @@ import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
 import { locationCoordinates, locationName } from '~/utils/locationPayload'
 
 export default {
-  mixins: [GetCategories, formValidation],
+  mixins: [GetCategories, formValidation, blockReloadWhileUnsaved],
   components: {
     CategoriesSelect,
     DatePicker,
@@ -376,6 +378,8 @@ export default {
       // LocationSelect holds typed text no place was picked for (its 'unpicked' event).
       locationUnpicked: false,
       imageChangedByUser: false,
+      // The editor has text on its way that it reports only after its throttle.
+      editorInputPending: false,
       // The type as of the last successful save — starts as the
       // contribution's own saved value, refreshed after each further save
       // (see submit()'s success handler), since the contribution prop
@@ -398,15 +402,11 @@ export default {
     }
   },
   async mounted() {
-    window.addEventListener('beforeunload', this.onBeforeUnload)
     try {
       await import(`vue2-datepicker/locale/${this.currentUser.locale}`)
     } catch {
       await import('vue2-datepicker/locale/en')
     }
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
   },
   computed: {
     ...mapGetters({
@@ -626,8 +626,8 @@ export default {
     postTypeChanged() {
       return !!this.contribution.id && !!this.savedPostType && this.postType !== this.savedPostType
     },
-    // Exposed (via $refs) for the page's own beforeRouteLeave guard and the
-    // native beforeunload prompt below — same pattern as GroupForm.vue.
+    // Exposed (via $refs) for the page's own beforeRouteLeave guard, and
+    // asked by blockReloadWhileUnsaved — same pattern as GroupForm.vue.
     // dirtyFields covers every field wired through updateFormField()/
     // $parentForm.update (title, content, eventVenue, eventIsOnline,
     // eventEnd, eventStart, categoryIds) — eventLocationName and the hero
@@ -636,6 +636,7 @@ export default {
     hasUnsavedChanges() {
       return (
         Object.keys(this.dirtyFields).length > 0 ||
+        this.editorInputPending ||
         this.locationChangedByUser ||
         this.imageChangedByUser ||
         this.postTypeChanged
@@ -851,6 +852,8 @@ export default {
           this.loading = false
           this.$toast.success(this.$t('contribution.success'))
           const result = data[this.contribution.id ? 'UpdatePost' : 'CreatePost']
+          // Navigates to the post below: a waiting reload happens there (blockReloadWhileUnsaved).
+          this.holdReloadUntilGone()
 
           // Clear unsaved-changes tracking before navigating away — this is
           // the very save the leave-confirmation guard (beforeRouteLeave,
@@ -884,10 +887,13 @@ export default {
           // on its own immediate post-save navigation.
           this.$emit('has-unsaved-changes-change', this.hasUnsavedChanges)
 
-          this.$router.push({
-            name: 'post-id-slug',
-            params: { id: result.id, slug: result.slug },
-          })
+          whenNavigationFails(
+            this.$router.push({
+              name: 'post-id-slug',
+              params: { id: result.id, slug: result.slug },
+            }),
+            () => this.releaseReloadHold(),
+          )
         })
         .catch((err) => {
           this.$toastBackendError(err)
@@ -927,14 +933,6 @@ export default {
       this.$set(this.dirtyFields, 'eventStart', true)
       this.$set(this.formData, 'eventStart', event)
       this.$validateForm()
-    },
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
     },
     addHeroImage(file) {
       this.imageChangedByUser = true

@@ -258,13 +258,13 @@ import {
 } from '~/graphql/admin/Roles.js'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 import networkRoleLabel from '~/mixins/networkRoleLabel'
-import warnBeforeUnload from '~/mixins/warnBeforeUnload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 
 const emptyPermissionMap = (catalog) =>
   catalog.reduce((map, permission) => ({ ...map, [permission.key]: false }), {})
 
 export default {
-  mixins: [confirmLeaveIfUnsavedChanges, networkRoleLabel, warnBeforeUnload],
+  mixins: [confirmLeaveIfUnsavedChanges, networkRoleLabel, blockReloadWhileUnsaved],
   components: {
     ConfirmModal,
     ConflictBanner,
@@ -397,7 +397,7 @@ export default {
     },
   },
   methods: {
-    // Asked by confirmLeaveIfUnsavedChanges and warnBeforeUnload: any role whose draft differs
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: any role whose draft differs
     // from the server — a tab switch keeps drafts, so not only the open one counts — and a name
     // typed for a new role or for a rename that was not confirmed yet.
     hasUnsavedChanges() {

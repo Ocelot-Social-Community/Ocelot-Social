@@ -22,7 +22,7 @@ Feature: A branding switch does not drop a running video call
     And I navigate to page "/"
     And I am in a video call
     When an admin sets the branding composition to "{\"theme\":\"@default\"}"
-    Then the page has not been reloaded
+    Then the reload is held back
     When I leave the video call
     Then the page is reloaded with the branding composition "{\"theme\":\"@default\"}"
     And the branding composition is ""

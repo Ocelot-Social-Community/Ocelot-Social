@@ -167,10 +167,10 @@ import {
 } from '~/graphql/adminGroups.js'
 import groupRightsEditor from '~/mixins/groupRightsEditor'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import warnBeforeUnload from '~/mixins/warnBeforeUnload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 
 export default {
-  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, warnBeforeUnload],
+  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
     ConfirmModal,
     GroupRightsSimple,
@@ -207,7 +207,7 @@ export default {
     },
   },
   methods: {
-    // Asked by confirmLeaveIfUnsavedChanges and warnBeforeUnload: the template being edited
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: the template being edited
     // holds a change nobody saved.
     hasUnsavedChanges() {
       return this.dirty

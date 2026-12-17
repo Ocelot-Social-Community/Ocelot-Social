@@ -68,6 +68,7 @@
 </template>
 
 <script>
+import Vue from 'vue'
 import { OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { mapGetters } from 'vuex'
 import { iconRegistry } from '~/utils/iconRegistry'
@@ -75,6 +76,8 @@ import { myGroupsForPostCreation } from '~/graphql/groups'
 import ContributionForm from '~/components/ContributionForm/ContributionForm'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
+import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { registerReloadBlocker } from '~/utils/reloadGuard'
 
 const buildEmptyDraft = () => ({
   title: '',
@@ -120,8 +123,22 @@ let sharedDraft = null
 // pages/post/edit/_id.vue's identical switch): nothing is saved yet here,
 // so the type alone doesn't carry that same weight, only what's actually
 // typed does. Reset alongside sharedDraft itself below and in
-// __resetSharedDraftForTests.
-let sharedDraftIsDirty = false
+// __resetSharedDraftForTests. Observable, as the reload guard watches it: a
+// reload held back for the draft happens once it is saved or undone.
+const sharedDraftState = Vue.observable({ isDirty: false })
+
+// The draft holds back a reload through a blocker of its own, registered once
+// per store and never removed: a blocker of the page instance (or of
+// ContributionForm) is gone between the old and the new page of a type switch
+// — the page transition is out-in — and a reload waiting for the draft would
+// happen right in that gap. Blocking only while sharedDraftState.isDirty, it
+// is free again once the draft is saved or discarded.
+const storesBlockedForDraft = new WeakSet()
+const blockReloadForDraft = (store) => {
+  if (!store || storesBlockedForDraft.has(store)) return
+  storesBlockedForDraft.add(store)
+  registerReloadBlocker(store, UNSAVED_CHANGES, { isBlocking: () => sharedDraftState.isDirty })
+}
 
 const acquireDraft = () => {
   if (process.server) return buildEmptyDraft()
@@ -131,7 +148,7 @@ const acquireDraft = () => {
 
 export const __resetSharedDraftForTests = () => {
   sharedDraft = null
-  sharedDraftIsDirty = false
+  sharedDraftState.isDirty = false
 }
 
 // Where "Cancel" should return to — captured once on genuine arrival via
@@ -202,6 +219,7 @@ export default {
     }
   },
   mounted() {
+    blockReloadForDraft(this.$store)
     // Arriving via the main map's "place a new event here" pin tool: bring
     // the (already-filled-in) location section into view so its resolved
     // address/pin is immediately visible to confirm or correct, without
@@ -242,7 +260,7 @@ export default {
   beforeRouteLeave(to, _from, next) {
     if (!to.path || !to.path.startsWith('/post/create/')) {
       sharedDraft = null
-      sharedDraftIsDirty = false
+      sharedDraftState.isDirty = false
       cancelReturnPath = null
     }
     next()
@@ -346,18 +364,18 @@ export default {
     },
   },
   methods: {
-    // sharedDraftIsDirty alone (not OR'd with the live instance below) is
+    // sharedDraftState.isDirty alone (not OR'd with the live instance below) is
     // deliberate: it's kept in sync with the current instance's own
     // hasUnsavedChanges via the has-unsaved-changes-change event (see the
-    // template and sharedDraftIsDirty's own doc comment above), including
+    // template and sharedDraftState's own doc comment above), including
     // right after mount — so it already reflects a prior instance's state
     // correctly across a type-switch remount, without needing a live ref at
     // all.
     hasUnsavedChanges() {
-      return sharedDraftIsDirty
+      return sharedDraftState.isDirty
     },
     onContributionFormUnsavedChangesChange(value) {
-      sharedDraftIsDirty = value
+      sharedDraftState.isDirty = value
     },
     selectContext(groupId) {
       this.draft.groupId = groupId

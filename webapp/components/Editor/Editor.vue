@@ -207,10 +207,15 @@ export default {
         new History(),
       ],
       onUpdate: (e) => {
+        // The content follows 300 ms after the last keystroke, but that something is on its way is
+        // told at once: a form holding back a reload or asking before it is left must not take
+        // text still being typed for no change (`input-pending`).
+        if (this._throttleTimer === undefined) this.$emit('input-pending', true)
         clearTimeout(this._throttleTimer)
         this._throttleTimer = setTimeout(() => {
           this._throttleTimer = undefined
           this.onUpdate(e)
+          this.$emit('input-pending', false)
         }, 300)
       },
       // ProseMirror takes a frame off (or the whole element) when its text stops being unfinished:
@@ -231,11 +236,7 @@ export default {
         }
         // Flush any pending throttled update immediately so formData is
         // in sync before the form validates on submit.
-        if (this._throttleTimer !== undefined) {
-          clearTimeout(this._throttleTimer)
-          this._throttleTimer = undefined
-          this.$emit('input', this.editor.getHTML())
-        }
+        this.flushUpdate()
       },
     })
     this.editor.view.dom.addEventListener('mouseover', this.showUnfinishedTooltip)
@@ -248,7 +249,9 @@ export default {
     this.editor.view.dom.removeEventListener('mouseover', this.showUnfinishedTooltip)
     this.editor.view.dom.removeEventListener('mouseout', this.hideUnfinishedTooltip)
     this.hideUnfinishedTooltip()
-    clearTimeout(this._throttleTimer)
+    // What was typed in the last 300 ms still reaches the form, and the form is not left
+    // believing an update is on its way that never comes.
+    this.flushUpdate()
     clearTimeout(this._suggestionTimer)
     this.editor.destroy()
   },
@@ -782,6 +785,17 @@ export default {
     },
     clear() {
       this.editor.clearContent(true)
+      // The emptied content is reported at once, not after the throttle: until then a cleared
+      // form would still count as unsaved.
+      this.flushUpdate()
+    },
+    // Reports a throttled update now instead of after its delay.
+    flushUpdate() {
+      if (this._throttleTimer === undefined) return
+      clearTimeout(this._throttleTimer)
+      this._throttleTimer = undefined
+      this.$emit('input', this.editor.getHTML())
+      this.$emit('input-pending', false)
     },
   },
 }

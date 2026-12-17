@@ -114,6 +114,7 @@ import { updateUserMutation } from '~/graphql/User'
 import scrollToContent from './scroll-to-content.js'
 import formValidation from '~/mixins/formValidation'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import { locationName, locationPayload } from '~/utils/locationPayload'
 
 // Same coarse precision as GroupForm.vue's own location — deliberately as
@@ -123,7 +124,7 @@ import { locationName, locationPayload } from '~/utils/locationPayload'
 const USER_LOCATION_TYPES = 'neighborhood,locality,place,region,country'
 
 export default {
-  mixins: [scrollToContent, formValidation, confirmLeaveIfUnsavedChanges],
+  mixins: [scrollToContent, formValidation, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   name: 'Settings',
   components: {
     OsButton,
@@ -187,10 +188,6 @@ export default {
     // saved locationName to resolve.
     this.ignoreNextLocationInput = !!this.currentUser.locationName
     this.revealSlugOutOfBounds()
-    window.addEventListener('beforeunload', this.onBeforeUnload)
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
   },
   computed: {
     ...mapGetters({
@@ -288,18 +285,11 @@ export default {
     }),
     // A method, not a computed — confirmLeaveIfUnsavedChanges (see its own
     // doc comment) calls this exact name as a function on the page itself.
+    // blockReloadWhileUnsaved asks it too, to hold back a reload.
     // Unlike GroupForm.vue/ContributionForm.vue, there's no separate child
     // form component to delegate to here — this page IS the form.
     hasUnsavedChanges() {
       return Object.keys(this.dirtyFields).length > 0 || this.locationChangedByUser
-    },
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges()) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
     },
     onLocationPickerMapInput(location) {
       this.locationChangedByUser = true
