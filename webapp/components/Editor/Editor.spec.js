@@ -1230,6 +1230,15 @@ describe('Editor.vue', () => {
       expect(framed()).toEqual(['@pet', '#hall'])
     })
 
+    it('takes the suggestion colour off a frame, so a word the cursor was in is not green', async () => {
+      await focus()
+      await placeCursor(8)
+      wrapper.vm.editor.view.dom.dispatchEvent(new FocusEvent('blur'))
+      await Vue.nextTick()
+      const frame = wrapper.vm.editor.view.dom.querySelector('.unfinished-suggestion')
+      expect(frame.classList.contains('suggestion-dismissed')).toBe(true)
+    })
+
     it('leaves a mention alone that comes back from the database as a link', async () => {
       propsData.value =
         '<p>Hi <a href="/profile/u1" data-mention-id="u1">@peter-lustig</a> and @pet</p>'
@@ -1266,7 +1275,7 @@ describe('Editor.vue', () => {
         expect(anchor().style.height).toBe('15px')
         // ProseMirror must find nothing changed on its frame.
         expect(mention._tooltip).toBeUndefined()
-        expect(mention.className).toBe('unfinished-suggestion')
+        expect(mention.className).toBe('unfinished-suggestion suggestion-dismissed')
 
         hover(mention, 'mouseout')
         expect(anchor()._tooltip).toBeUndefined()

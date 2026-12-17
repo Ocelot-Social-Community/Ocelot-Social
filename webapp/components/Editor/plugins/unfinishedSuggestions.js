@@ -113,7 +113,9 @@ export default class UnfinishedSuggestions extends Extension {
                 if (!beingTyped) {
                   decorations.push(
                     Decoration.inline(start, end, {
-                      class: UNFINISHED_CLASS,
+                      // Framed, so not the suggestion colour either: with the cursor in the word
+                      // and then the focus elsewhere, the plugin still marks it as a suggestion.
+                      class: `${UNFINISHED_CLASS} ${DISMISSED_CLASS}`,
                       // What the tooltip says, see Editor.vue.
                       [UNFINISHED_TYPE_ATTRIBUTE]: type,
                     }),
