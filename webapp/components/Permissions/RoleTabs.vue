@@ -31,8 +31,8 @@
           v-if="draftedFor(rolesByName[option.value])"
           class="role-tab__drafted"
           role="img"
-          :aria-label="draftedTitle"
-          :title="draftedTitle"
+          :aria-label="draftedLabel"
+          :title="draftedLabel"
           :data-test="`role-tab-drafted-${option.value}`"
         />
       </template>
@@ -88,6 +88,7 @@ export default {
     highlightFor: { type: Function, default: () => false },
     /** Which roles hold an unsaved edit. */
     draftedFor: { type: Function, default: () => false },
+    /** What the unsaved mark is called; "Unsaved changes" unless the page says otherwise. */
     draftedTitle: { type: String, default: null },
     /** What the row as a whole chooses, for assistive tech. */
     label: { type: String, default: null },
@@ -96,6 +97,9 @@ export default {
     return { icons: iconRegistry }
   },
   computed: {
+    draftedLabel() {
+      return this.draftedTitle ?? this.$t('actions.unsavedChanges.title')
+    },
     options() {
       return this.roles.map((role) => ({
         value: role.name,
