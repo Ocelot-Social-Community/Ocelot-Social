@@ -43,6 +43,21 @@ Feature: Admin roles & permissions (RBAC)
     And I select the role "user"
     Then the permission "comment.create" for role "user" should "not.be.checked"
 
+  # 3b — #11140: a tab switch keeps the draft; its tab says so, and leaving names the role.
+  Scenario: An unsaved change on a role no longer shown is marked and named on leaving
+    Given I am logged in as "admin"
+    When I navigate to page "/admin/roles"
+    And I select the role "user"
+    And I disable the permission "comment.create" for role "user"
+    And I select the role "owner"
+    Then the tab of the role "user" says it has unsaved changes
+    And the tab of the role "owner" does not say it has unsaved changes
+    When I follow the admin menu link to "/admin/users"
+    Then the leave dialog names the role "User"
+    When I choose to stay
+    Then I am on page "/admin/roles"
+    And the permission "comment.create" for role "user" should "not.be.checked"
+
   # 4 — the cross-cutting RBAC loop: revoking comment.create disables commenting for
   # that role (the effect no unit/integration test can span end to end).
   Scenario: Granting and revoking comment.create toggles the comment form for a normal user

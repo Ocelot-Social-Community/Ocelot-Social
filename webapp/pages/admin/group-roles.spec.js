@@ -664,5 +664,24 @@ describe('admin/group-roles.vue', () => {
       expect(unload(wrapper).defaultPrevented).toBe(true)
       wrapper.destroy()
     })
+
+    // #11140: the change can sit on a role another tab has moved away from.
+    it('names the role with the change, and shows it again on staying', async () => {
+      const wrapper = await Wrapper()
+      await at(wrapper, 'switch-members-post').setChecked(false)
+      await at(wrapper, 'to-advanced').trigger('click')
+      await at(wrapper, 'role-tab-none').trigger('click')
+      expect(wrapper.vm.activeRoleName).toBe('none')
+
+      leave(wrapper)
+
+      expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+        messageIdent: 'actions.unsavedChanges.messageIn',
+        messageParams: { places: wrapper.vm.roleLabel({ name: 'usual' }) },
+      })
+      wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+      expect(wrapper.vm.activeRoleName).toBe('usual')
+      wrapper.destroy()
+    })
   })
 })

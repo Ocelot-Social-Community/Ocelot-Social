@@ -13,6 +13,10 @@
 // this.$refs.groupForm.hasUnsavedChanges`) and render a
 // `<confirm-modal v-if="showLeaveConfirmModal" :modalData="leaveConfirmModalData"
 // @close="showLeaveConfirmModal = false" />` somewhere in its template.
+//
+// A page whose changes can sit where the user no longer looks (e.g. a role tab they switched
+// away from) can also implement `unsavedChangesIn()`, the names of those places, which the
+// dialog then lists, and `revealUnsavedChanges()`, which "Stay" calls to show one of them.
 export default {
   data() {
     return {
@@ -22,9 +26,13 @@ export default {
   },
   computed: {
     leaveConfirmModalData() {
+      const places = typeof this.unsavedChangesIn === 'function' ? this.unsavedChangesIn() : []
       return {
         titleIdent: 'actions.unsavedChanges.title',
-        messageIdent: 'actions.unsavedChanges.message',
+        messageIdent: places.length
+          ? 'actions.unsavedChanges.messageIn'
+          : 'actions.unsavedChanges.message',
+        messageParams: places.length ? { places: places.join(', ') } : undefined,
         buttons: {
           confirm: {
             danger: true,
@@ -33,7 +41,10 @@ export default {
           },
           cancel: {
             textIdent: 'actions.unsavedChanges.stay',
-            callback: () => this.resolvePendingNavigation(false),
+            callback: () => {
+              this.resolvePendingNavigation(false)
+              if (typeof this.revealUnsavedChanges === 'function') this.revealUnsavedChanges()
+            },
           },
         },
       }
