@@ -14,6 +14,7 @@
 
   import { IconClose } from '#src/components/OsIcon'
   import { cn } from '#src/utils'
+  import { elementData } from '#src/utils/elementData'
 
   import type { PropType } from 'vue-demi'
 
@@ -217,6 +218,17 @@
           result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
         }
         return result
+      }
+
+      // An input's live value is a DOM property: Vue 2 takes it under `domProps`, as its template
+      // compiler does for `:value` — as an attribute it would only set the default value.
+      function inputValue(value: string): Record<string, unknown> {
+        /* v8 ignore start -- Vue 2 branch */
+        if (isVue2) {
+          return { domProps: { value } }
+        }
+        /* v8 ignore stop */
+        return { value }
       }
 
       const containerRef = ref<HTMLElement | null>(null)
@@ -830,26 +842,29 @@
 
         if (props.showSearch && props.searchCollapsible && !searchExpanded.value) {
           children.unshift(
-            h('button', {
-              type: 'button',
-              class: 'os-location-map__search-toggle',
-              'aria-label': props.searchAriaLabel,
-              // Set imperatively via the DOM ref (rather than Vue's innerHTML
-              // prop passthrough) since that isn't handled identically by
-              // Vue 2's and Vue 3's h() — this is guaranteed version-safe.
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              ref: (el: any) => {
-                if (!el) {
-                  return
-                }
-                el.innerHTML =
-                  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
-                  'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
-                  '<circle cx="10" cy="10" r="7"/><line x1="20.5" y1="20.5" x2="15.5" y2="15.5"/>' +
-                  '</svg>'
-              },
-              ...eventProps({ click: () => expandSearch() }),
-            }),
+            h(
+              'button',
+              elementData({
+                type: 'button',
+                class: 'os-location-map__search-toggle',
+                'aria-label': props.searchAriaLabel,
+                // Set imperatively via the DOM ref (rather than Vue's innerHTML
+                // prop passthrough) since that isn't handled identically by
+                // Vue 2's and Vue 3's h() — this is guaranteed version-safe.
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                ref: (el: any) => {
+                  if (!el) {
+                    return
+                  }
+                  el.innerHTML =
+                    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+                    'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+                    '<circle cx="10" cy="10" r="7"/><line x1="20.5" y1="20.5" x2="15.5" y2="15.5"/>' +
+                    '</svg>'
+                },
+                ...eventProps({ click: () => expandSearch() }),
+              }),
+            ),
           )
         } else if (props.showSearch) {
           const resultItems =
@@ -862,11 +877,11 @@
                       h('li', { key: result.id }, [
                         h(
                           'button',
-                          {
+                          elementData({
                             type: 'button',
                             class: 'os-location-map__search-result',
                             ...eventProps({ click: () => selectResult(result) }),
-                          },
+                          }),
                           result.label,
                         ),
                       ]),
@@ -878,12 +893,12 @@
           const clearButton = searchQuery.value
             ? h(
                 'button',
-                {
+                elementData({
                   type: 'button',
                   class: 'os-location-map__search-clear',
                   'aria-label': props.searchClearLabel,
                   ...eventProps({ click: () => clearSearch() }),
-                },
+                }),
                 [
                   h('span', { class: 'os-location-map__search-clear-icon' }, [
                     IconClose(createElement, isVue2),
@@ -895,24 +910,26 @@
           children.unshift(
             h('div', { class: 'os-location-map__search' }, [
               h('input', {
-                type: 'text',
-                class: 'os-location-map__search-input',
-                placeholder: props.searchPlaceholder,
-                'aria-label': props.searchAriaLabel,
-                value: searchQuery.value,
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                ref: (el: any) => {
-                  searchInputRef.value = el
-                },
-                ...eventProps({
-                  input: onSearchInput as (...args: unknown[]) => void,
-                  focus: () => {
-                    if (props.searchResults.length) {
-                      showResults.value = true
-                    }
+                ...elementData({
+                  type: 'text',
+                  class: 'os-location-map__search-input',
+                  placeholder: props.searchPlaceholder,
+                  'aria-label': props.searchAriaLabel,
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  ref: (el: any) => {
+                    searchInputRef.value = el
                   },
-                  blur: onSearchInputBlur,
+                  ...eventProps({
+                    input: onSearchInput as (...args: unknown[]) => void,
+                    focus: () => {
+                      if (props.searchResults.length) {
+                        showResults.value = true
+                      }
+                    },
+                    blur: onSearchInputBlur,
+                  }),
                 }),
+                ...inputValue(searchQuery.value),
               }),
               clearButton,
               ...resultItems,

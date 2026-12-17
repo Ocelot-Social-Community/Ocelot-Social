@@ -1081,6 +1081,38 @@ describe('osLocationMap', () => {
       expect(wrapper.find('.os-location-map__search-input').exists()).toBe(false)
     })
 
+    // The Vue 2 half of this lives in webapp/test/ui/OsLocationMap.spec.js.
+    it('names its input, its clear button and its toggle, and lets no button submit a form', async () => {
+      const labels = {
+        mapboxGl: ctx.mapboxGl,
+        accessToken: 'test-token',
+        showSearch: true,
+        searchPlaceholder: 'Find a place',
+        searchAriaLabel: 'Search a place',
+        searchClearLabel: 'Clear the search',
+      }
+      const wrapper = mount(OsLocationMap, { props: labels })
+      const input = wrapper.find('.os-location-map__search-input')
+      await input.setValue('Berlin')
+
+      expect(input.attributes()).toMatchObject({
+        type: 'text',
+        placeholder: 'Find a place',
+        'aria-label': 'Search a place',
+      })
+      expect(wrapper.find('.os-location-map__search-clear').attributes()).toMatchObject({
+        type: 'button',
+        'aria-label': 'Clear the search',
+      })
+
+      const collapsed = mount(OsLocationMap, { props: { ...labels, searchCollapsible: true } })
+
+      expect(collapsed.find('.os-location-map__search-toggle').attributes()).toMatchObject({
+        type: 'button',
+        'aria-label': 'Search a place',
+      })
+    })
+
     it('does not show a results list on focus when there are no results yet', async () => {
       const wrapper = mount(OsLocationMap, {
         props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
