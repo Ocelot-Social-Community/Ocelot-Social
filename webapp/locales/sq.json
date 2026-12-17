@@ -1730,6 +1730,11 @@
         "copied": "API Key u kopjua në clipboard",
         "copy": "Kopjo",
         "copy-failed": "Kopjimi në clipboard dështoi",
+        "leave": {
+          "confirm": "Largohu gjithsesi",
+          "message": "API Key yt i ri shfaqet vetëm këtë herë. Nëse largohesh nga kjo faqe, nuk do të mundesh ta shohësh më.",
+          "title": "A e ke ruajtur API Key-n tënd?"
+        },
         "title": "API Key yt i ri (i dukshëm vetëm një herë!)",
         "warning": "Ruaje këtë key tani. Nuk do të mundesh ta shohësh përsëri pasi të mbyllësh këtë faqe."
       }

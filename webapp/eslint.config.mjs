@@ -160,6 +160,7 @@ export default [
             // the internal pages' idents, form validators. The lint sees only `$t('…')` calls.
             '/^actions\\.unsavedChanges\\./',
             '/^(admin|settings)\\.api-keys\\.revoke/',
+            '/^settings\\.api-keys\\.secret\\.leave\\./',
             '/^admin\\.groupRoles\\.saved$/',
             '/^admin\\.roles\\.selfLockout\\./',
             '/^admin\\.roles\\.grantRoleManage\\./',

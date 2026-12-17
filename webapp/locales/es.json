@@ -1730,6 +1730,11 @@
         "copied": "API Key copiada al portapapeles",
         "copy": "Copiar",
         "copy-failed": "Error al copiar al portapapeles",
+        "leave": {
+          "confirm": "Salir de todos modos",
+          "message": "Tu nueva API Key solo se muestra esta única vez. Si sales de esta página, no podrás volver a verla.",
+          "title": "¿Guardaste tu API Key?"
+        },
         "title": "Tu nueva API Key (¡visible solo una vez!)",
         "warning": "Guarda esta key ahora. No podrás verla de nuevo después de cerrar esta página."
       }

@@ -79,10 +79,11 @@ import { OsButton, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 
 export default {
   name: 'MySomethingList',
-  mixins: [formValidation],
+  mixins: [formValidation, blockReloadWhileUnsaved],
   components: { ConfirmModal, OsButton, OsIcon },
   props: {
     useFormData: { type: Object, default: () => ({}) },
@@ -115,6 +116,8 @@ export default {
       editingItem: null,
       showConfirmModal: false,
       currentModalData: null,
+      // The form as it was when adding or editing began, to tell a change from none.
+      formDataAtEditStart: null,
     }
   },
   computed: {
@@ -123,6 +126,12 @@ export default {
     },
     isCreation() {
       return this.editingItem !== null && this.editingItem.id === ''
+    },
+    // Asked by blockReloadWhileUnsaved, and by the page (through its ref) before leaving: an open
+    // add or edit whose fields differ from what they held when it began. Saving or cancelling
+    // closes it.
+    hasUnsavedChanges() {
+      return this.isEditing && JSON.stringify(this.formData) !== this.formDataAtEditStart
     },
   },
   watch: {
@@ -148,6 +157,7 @@ export default {
     handleEditItem(item) {
       this.editingItem = item
       this.callbacks.edit(this, item)
+      this.formDataAtEditStart = JSON.stringify(this.formData)
     },
     async handleSubmitItem() {
       if (!this.isEditing) {

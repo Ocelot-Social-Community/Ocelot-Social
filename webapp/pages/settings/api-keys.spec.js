@@ -1,7 +1,9 @@
 import Vue from 'vue'
 import { mount } from '@vue/test-utils'
 import flushPromises from 'flush-promises'
+import Vuex from 'vuex'
 import ApiKeys from './api-keys.vue'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 
 const localVue = global.localVue
 
@@ -359,6 +361,93 @@ describe('settings/api-keys.vue', () => {
       await submitPromise
       await flushPromises()
       expect(wrapper.vm.creating).toBe(false)
+    })
+  })
+
+  describe('unsaved changes', () => {
+    let store
+
+    const Page = () => {
+      store = new Vuex.Store({})
+      return mount(ApiKeys, {
+        mocks,
+        localVue,
+        store,
+        stubs: { 'nuxt-link': true, 'confirm-modal': true },
+        data: () => ({ myApiKeys: [] }),
+      })
+    }
+
+    const createKey = async () => {
+      mutateMock.mockResolvedValue({
+        data: { createApiKey: { apiKey: activeKey(), secret: 'oak_fullsecretkey123' } },
+      })
+      await wrapper.find('#api-key-name').setValue('My Key')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+    }
+
+    const copyButton = () =>
+      wrapper
+        .findAll('button')
+        .filter((b) => b.text() === 'settings.api-keys.secret.copy')
+        .at(0)
+
+    beforeEach(() => {
+      Object.assign(navigator, {
+        clipboard: { writeText: jest.fn().mockResolvedValue(undefined) },
+      })
+      wrapper = Page()
+    })
+
+    it('neither holds a reload nor asks before leaving on a page left as it was', () => {
+      expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('holds a reload and asks before leaving once a name for a new key is typed in', async () => {
+      await wrapper.find('#api-key-name').setValue('My Key')
+
+      expect(unsavedState(wrapper, store)).toEqual(UNSAVED)
+    })
+
+    it('holds a reload and asks before leaving while the new secret is not copied', async () => {
+      await createKey()
+
+      expect(wrapper.vm.name).toBe('')
+      expect(unsavedState(wrapper, store)).toEqual(UNSAVED)
+    })
+
+    it('asks about the secret, not about changes to discard, when only the secret is at stake', async () => {
+      await createKey()
+
+      expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+        titleIdent: 'settings.api-keys.secret.leave.title',
+        messageIdent: 'settings.api-keys.secret.leave.message',
+        buttons: { confirm: { textIdent: 'settings.api-keys.secret.leave.confirm' } },
+      })
+    })
+
+    it('asks about the changes when a name is typed in', async () => {
+      await wrapper.find('#api-key-name').setValue('My Key')
+
+      expect(wrapper.vm.leaveConfirmModalData.titleIdent).toBe('actions.unsavedChanges.title')
+    })
+
+    it('lets go once the secret is copied', async () => {
+      await createKey()
+      await copyButton().trigger('click')
+      await flushPromises()
+
+      expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('goes on holding when copying fails', async () => {
+      navigator.clipboard.writeText = jest.fn().mockRejectedValue(new Error('denied'))
+      await createKey()
+      await copyButton().trigger('click')
+      await flushPromises()
+
+      expect(unsavedState(wrapper, store)).toEqual(UNSAVED)
     })
   })
 

@@ -1730,6 +1730,11 @@
         "copied": "API key copied to clipboard",
         "copy": "Copy",
         "copy-failed": "Failed to copy to clipboard",
+        "leave": {
+          "confirm": "Leave anyway",
+          "message": "Your new API key is shown only this once. Once you leave this page, you cannot see it again.",
+          "title": "Saved your API key?"
+        },
         "title": "Your new API Key (visible only once!)",
         "warning": "Save this key now. You will not be able to see it again after closing this page."
       }

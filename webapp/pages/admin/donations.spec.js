@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import flushPromises from 'flush-promises'
+import Vuex from 'vuex'
 import Donations from './donations.vue'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 
 const localVue = global.localVue
 
@@ -46,6 +48,72 @@ describe('donations.vue', () => {
         },
       },
     }
+  })
+
+  describe('unsaved changes', () => {
+    let store
+    let page
+    const saved = { showDonations: true, goal: 15000, progress: 1200 }
+
+    beforeEach(async () => {
+      store = new Vuex.Store({})
+      page = mount(Donations, { mocks, localVue, store })
+      page.vm.$options.apollo.Donations.update.call(page.vm, { Donations: saved })
+      await page.vm.$nextTick()
+    })
+
+    it('neither holds a reload nor asks before leaving while the values are as loaded', () => {
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('neither holds nor asks before the values are loaded', () => {
+      const unloaded = mount(Donations, { mocks, localVue, store: new Vuex.Store({}) })
+
+      expect(unloaded.vm.hasUnsavedChanges()).toBe(false)
+    })
+
+    it.each([
+      ['the goal', '#donations-goal', '20000'],
+      ['the progress', '#donations-progress', '1300'],
+    ])('holds a reload and asks before leaving once %s is changed', async (_name, field, value) => {
+      await page.find(field).setValue(value)
+
+      expect(unsavedState(page, store)).toEqual(UNSAVED)
+    })
+
+    it('holds a reload and asks before leaving once the checkbox is changed', async () => {
+      await page.find('#showDonations').setChecked(false)
+
+      expect(unsavedState(page, store)).toEqual(UNSAVED)
+    })
+
+    it('lets go again once the value is back as loaded', async () => {
+      await page.find('#donations-goal').setValue('20000')
+      await page.find('#donations-goal').setValue('15000')
+
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('lets go once the changes are saved', async () => {
+      mocks.$apollo.mutate = jest.fn().mockImplementation(({ update }) => {
+        update(null, { data: { UpdateDonations: { ...saved, goal: 20000 } } })
+        return Promise.resolve()
+      })
+      await page.find('#donations-goal').setValue('20000')
+      await page.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('shows the save button inactive, with a hint, as long as nothing changed', async () => {
+      const save = () => page.find('.donations-info-button')
+      expect(save().classes()).toContain('permission-denied')
+
+      await page.find('#donations-goal').setValue('20000')
+
+      expect(save().classes()).not.toContain('permission-denied')
+    })
   })
 
   describe('mount', () => {

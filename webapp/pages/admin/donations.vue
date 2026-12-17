@@ -28,10 +28,22 @@
         :disabled="!showDonations"
         data-test="donations-progress"
       />
-      <os-button class="donations-info-button" variant="primary" appearance="filled" type="submit">
+      <os-button
+        class="donations-info-button"
+        variant="primary"
+        appearance="filled"
+        type="submit"
+        :class="{ 'permission-denied': !hasUnsavedChanges() }"
+        v-tooltip="{ content: hasUnsavedChanges() ? '' : $t('common.noChangesHint') }"
+      >
         {{ $t('actions.save') }}
       </os-button>
     </form>
+    <confirm-modal
+      v-if="showLeaveConfirmModal"
+      :modalData="leaveConfirmModalData"
+      @close="showLeaveConfirmModal = false"
+    />
   </os-card>
 </template>
 
@@ -39,11 +51,14 @@
 import { OsButton, OsCard } from '@ocelot-social/ui'
 import { DonationsQuery, UpdateDonations } from '~/graphql/Donations'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
+import ConfirmModal from '~/components/Modal/ConfirmModal'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 
 export default {
-  mixins: [formValidation],
-  components: { OsButton, OsCard, OcelotInput },
+  mixins: [formValidation, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
+  components: { ConfirmModal, OsButton, OsCard, OcelotInput },
   data() {
     return {
       formData: {
@@ -54,9 +69,30 @@ export default {
       // Integrate showDonations into `this.formData` once we
       // have checkmarks available.
       showDonations: false,
+      // The values as loaded or last saved, to tell a change from none. Null until loaded.
+      savedDonations: null,
     }
   },
   methods: {
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved.
+    hasUnsavedChanges() {
+      if (!this.savedDonations) return false
+      const { showDonations, goal, progress } = this.savedDonations
+      return (
+        this.showDonations !== showDonations ||
+        (this.formData.goal ?? '') !== goal ||
+        (this.formData.progress ?? '') !== progress
+      )
+    },
+    // Takes over what the server holds, as the form's values and as the saved ones.
+    applyDonations({ showDonations, goal, progress }) {
+      this.showDonations = showDonations
+      this.formData = {
+        goal: goal.toString(10),
+        progress: progress < goal ? progress.toString(10) : goal.toString(10),
+      }
+      this.savedDonations = { showDonations, ...this.formData }
+    },
     submit() {
       const { showDonations } = this
       let { goal, progress } = this.formData
@@ -72,12 +108,7 @@ export default {
           },
           update: (_store, { data }) => {
             if (!data || !data.UpdateDonations) return
-            const { showDonations, goal, progress } = data.UpdateDonations
-            this.showDonations = showDonations
-            this.formData = {
-              goal: goal.toString(10),
-              progress: progress < goal ? progress.toString(10) : goal.toString(10),
-            }
+            this.applyDonations(data.UpdateDonations)
           },
         })
         .then(() => {
@@ -93,12 +124,7 @@ export default {
       },
       update({ Donations }) {
         if (!Donations) return
-        const { showDonations, goal, progress } = Donations
-        this.showDonations = showDonations
-        this.formData = {
-          goal: goal.toString(10),
-          progress: progress < goal ? progress.toString(10) : goal.toString(10),
-        }
+        this.applyDonations(Donations)
       },
     },
   },

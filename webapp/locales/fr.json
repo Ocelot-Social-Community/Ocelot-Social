@@ -1730,6 +1730,11 @@
         "copied": "API Key copiée dans le presse-papiers",
         "copy": "Copier",
         "copy-failed": "Échec de la copie dans le presse-papiers",
+        "leave": {
+          "confirm": "Quitter quand même",
+          "message": "Ton nouveau API Key n'est affiché qu'une seule fois. Si tu quittes cette page, tu ne pourras plus le voir.",
+          "title": "As-tu sauvegardé ton API Key ?"
+        },
         "title": "Ton nouveau API Key (visible une seule fois !)",
         "warning": "Enregistre cette key maintenant. Tu ne pourras plus la voir après avoir fermé cette page."
       }
