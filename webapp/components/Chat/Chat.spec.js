@@ -2390,7 +2390,17 @@ describe('Chat.vue', () => {
 
     describe('input row', () => {
       it("keeps the library's space around the input in the chat page", () => {
-        expect(injectedStyles({})).not.toContain('.vac-box-footer')
+        expect(injectedStyles({})).not.toContain('.vac-box-footer { padding')
+      })
+
+      // #10838: the emoji picker hung at its button and was cut off by a narrow chat.
+      it.each([
+        ['the chat page', {}],
+        ['a chat on its own', { singleRoom: true }],
+      ])('hangs the emoji picker at the whole input row in %s', (_case, propsData) => {
+        const styles = injectedStyles(propsData)
+        expect(styles).toContain('.vac-box-footer .vac-emoji-wrapper { position: static; }')
+        expect(styles).toContain('.vac-box-footer .vac-emoji-picker:not(.vac-picker-reaction)')
       })
 
       it('has less space above and below the input in a chat on its own', () => {
