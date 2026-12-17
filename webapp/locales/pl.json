@@ -1730,6 +1730,11 @@
         "copied": "API Key skopiowany do schowka",
         "copy": "Kopiuj",
         "copy-failed": "Nie udało się skopiować do schowka",
+        "leave": {
+          "confirm": "Opuść mimo to",
+          "message": "Twój nowy API Key jest wyświetlany tylko ten jeden raz. Po opuszczeniu tej strony nie zobaczysz go już ponownie.",
+          "title": "Czy API Key jest zapisany?"
+        },
         "title": "Twój nowy API Key (widoczny tylko raz!)",
         "warning": "Zapisz ten key teraz. Nie będziesz mógł go zobaczyć ponownie po zamknięciu tej strony."
       }

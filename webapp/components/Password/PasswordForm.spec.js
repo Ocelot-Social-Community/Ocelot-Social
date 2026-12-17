@@ -16,6 +16,18 @@ describe('PasswordForm.vue', () => {
     return mount(PasswordForm, { mocks, localVue, propsData: props })
   }
 
+  describe('unsaved changes', () => {
+    it('counts typed-in passwords only when the page asks for it (guardUnsaved)', async () => {
+      const guarded = Wrapper({ guardUnsaved: true })
+      const unguarded = Wrapper()
+      await guarded.find('input#password').setValue('secret')
+      await unguarded.find('input#password').setValue('secret')
+
+      expect(guarded.vm.hasUnsavedChanges).toBe(true)
+      expect(unguarded.vm.hasUnsavedChanges).toBe(false)
+    })
+  })
+
   describe('without requireOldPassword', () => {
     let wrapper
 

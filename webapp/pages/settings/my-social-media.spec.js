@@ -4,6 +4,7 @@ import MySocialMedia from './my-social-media.vue'
 import Vuex from 'vuex'
 import Vue from 'vue'
 import MySomethingList from '~/components/_new/features/MySomethingList/MySomethingList'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 
 const localVue = global.localVue
 
@@ -31,6 +32,59 @@ describe('my-social-media.vue', () => {
         return { socialMedia: [] }
       },
     }
+  })
+
+  describe('unsaved changes', () => {
+    let store
+    let page
+
+    beforeEach(() => {
+      getters['auth/user'] = () => ({ socialMedia: [{ id: 's1', url: socialMediaUrl }] })
+      store = new Vuex.Store({ getters, mutations: { 'auth/SET_USER': jest.fn() } })
+      page = mount(MySocialMedia, { store, mocks, localVue })
+    })
+
+    it('neither holds a reload nor asks before leaving while nothing is being added or edited', () => {
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('neither holds nor asks for an add or edit opened but not changed', async () => {
+      await page.find('[data-test="edit-button"]').trigger('click')
+
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('holds a reload and asks before leaving once a link being edited is changed', async () => {
+      await page.find('[data-test="edit-button"]').trigger('click')
+      await page.find('input#editSocialMedia').setValue(newSocialMediaUrl)
+
+      expect(unsavedState(page, store)).toEqual(UNSAVED)
+    })
+
+    it('holds a reload and asks before leaving once a new link is typed in', async () => {
+      await page.find('form').trigger('submit')
+      await page.find('input#editSocialMedia').setValue(newSocialMediaUrl)
+
+      expect(unsavedState(page, store)).toEqual(UNSAVED)
+    })
+
+    it('lets go once the edit is cancelled', async () => {
+      await page.find('[data-test="edit-button"]').trigger('click')
+      await page.find('input#editSocialMedia').setValue(newSocialMediaUrl)
+      await page.find('#cancel').trigger('click')
+
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('lets go once the changed link is saved', async () => {
+      mocks.$apollo.mutate.mockResolvedValue({ data: {} })
+      await page.find('[data-test="edit-button"]').trigger('click')
+      await page.find('input#editSocialMedia').setValue(newSocialMediaUrl)
+      await page.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
   })
 
   describe('mount', () => {

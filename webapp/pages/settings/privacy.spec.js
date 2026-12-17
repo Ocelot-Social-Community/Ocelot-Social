@@ -1,6 +1,7 @@
 import Vuex from 'vuex'
 import { mount } from '@vue/test-utils'
 import Privacy from './privacy.vue'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 
 const localVue = global.localVue
 
@@ -51,6 +52,25 @@ describe('privacy.vue', () => {
 
     it('renders', () => {
       expect(wrapper.classes('os-card')).toBe(true)
+    })
+
+    describe('unsaved changes', () => {
+      it('neither holds a reload nor asks before leaving when nothing changed', () => {
+        expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+      })
+
+      it('holds a reload and asks before leaving once a setting is changed', async () => {
+        await wrapper.find('#show-hidden-groups').setChecked(false)
+
+        expect(unsavedState(wrapper, store)).toEqual(UNSAVED)
+      })
+
+      it('lets go again once the setting is back as saved', async () => {
+        await wrapper.find('#show-hidden-groups').setChecked(false)
+        await wrapper.find('#show-hidden-groups').setChecked(true)
+
+        expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+      })
     })
 
     // Public is the default users opt out of; an account that never saved the setting has none.

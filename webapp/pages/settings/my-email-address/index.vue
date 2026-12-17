@@ -26,11 +26,18 @@
         type="submit"
         variant="primary"
         appearance="filled"
+        :class="{ 'permission-denied': !hasUnsavedChanges() }"
+        v-tooltip="{ content: hasUnsavedChanges() ? '' : $t('common.noChangesHint') }"
       >
         <template #icon><os-icon :icon="icons.check" /></template>
         {{ $t('actions.save') }}
       </os-button>
     </os-card>
+    <confirm-modal
+      v-if="showLeaveConfirmModal"
+      :modalData="leaveConfirmModalData"
+      @close="showLeaveConfirmModal = false"
+    />
   </form>
 </template>
 
@@ -43,12 +50,16 @@ import { AddEmailAddressMutation } from '~/graphql/EmailAddress.js'
 import { SweetalertIcon } from 'vue-sweetalert-icons'
 import scrollToContent from '../scroll-to-content.js'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
+import ConfirmModal from '~/components/Modal/ConfirmModal'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
-  mixins: [scrollToContent, formValidation],
+  mixins: [scrollToContent, formValidation, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
+    ConfirmModal,
     OsButton,
     OsCard,
     OsIcon,
@@ -99,6 +110,12 @@ export default {
     },
   },
   methods: {
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved. Once the new address is
+    // sent (`data`), nothing is left unsaved: the page goes on to entering the code on its own.
+    hasUnsavedChanges() {
+      if (this.data) return false
+      return this.formData.email.trim() !== (this.currentUser.email || '')
+    },
     onSubmit() {
       this.formSubmit(this.submit)
     },

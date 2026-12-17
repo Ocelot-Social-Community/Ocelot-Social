@@ -1730,6 +1730,11 @@
         "copied": "API Key copiada para a área de transferência",
         "copy": "Copiar",
         "copy-failed": "Falha ao copiar para a área de transferência",
+        "leave": {
+          "confirm": "Sair mesmo assim",
+          "message": "Sua nova API Key é mostrada apenas esta única vez. Se você sair desta página, não poderá vê-la novamente.",
+          "title": "Você guardou sua API Key?"
+        },
         "title": "Sua nova API Key (visível apenas uma vez!)",
         "warning": "Guarde esta key agora. Você não poderá vê-la novamente depois de fechar esta página."
       }

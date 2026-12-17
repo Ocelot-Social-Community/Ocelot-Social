@@ -1730,6 +1730,11 @@
         "copied": "API Key copiata negli appunti",
         "copy": "Copia",
         "copy-failed": "Copia negli appunti non riuscita",
+        "leave": {
+          "confirm": "Esci comunque",
+          "message": "Il tuo nuovo API Key viene mostrato solo questa volta. Se lasci questa pagina, non potrai più vederlo.",
+          "title": "Hai salvato il tuo API Key?"
+        },
         "title": "Il tuo nuovo API Key (visibile solo una volta!)",
         "warning": "Salva questa key ora. Non potrai vederla di nuovo dopo aver chiuso questa pagina."
       }

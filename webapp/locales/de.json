@@ -1730,6 +1730,11 @@
         "copied": "API Key in die Zwischenablage kopiert",
         "copy": "Kopieren",
         "copy-failed": "Kopieren fehlgeschlagen",
+        "leave": {
+          "confirm": "Trotzdem verlassen",
+          "message": "Dein neuer API Key wird nur dieses eine Mal angezeigt. Wenn du die Seite verlässt, kannst du ihn nicht mehr einsehen.",
+          "title": "API Key gesichert?"
+        },
         "title": "Dein neuer API Key (nur einmal sichtbar!)",
         "warning": "Speichere diesen Key jetzt. Du kannst ihn nach dem Schließen dieser Seite nicht mehr einsehen."
       }

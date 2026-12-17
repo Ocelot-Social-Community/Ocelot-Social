@@ -1,5 +1,7 @@
 import Vuex from 'vuex'
+import { mount } from '@vue/test-utils'
 import { render, fireEvent, screen } from '@testing-library/vue'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 import Notifications from './notifications.vue'
 
 const localVue = global.localVue
@@ -158,6 +160,31 @@ describe('notifications.vue', () => {
       await fireEvent.click(button)
 
       expect(mocks.$toast.error).toHaveBeenCalledWith('Ouch!')
+    })
+  })
+
+  describe('unsaved changes', () => {
+    let page
+
+    beforeEach(() => {
+      page = mount(Notifications, { mocks, localVue, store })
+    })
+
+    it('neither holds a reload nor asks before leaving when nothing changed', () => {
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('holds a reload and asks before leaving once a setting is changed', async () => {
+      await page.find('#mention').setChecked(true)
+
+      expect(unsavedState(page, store)).toEqual(UNSAVED)
+    })
+
+    it('lets go again once the setting is back as saved', async () => {
+      await page.find('#mention').setChecked(true)
+      await page.find('#mention').setChecked(false)
+
+      expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
     })
   })
 })

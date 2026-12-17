@@ -1730,6 +1730,11 @@
         "copied": "API Key naar klembord gekopieerd",
         "copy": "Kopiëren",
         "copy-failed": "Kopiëren naar klembord mislukt",
+        "leave": {
+          "confirm": "Toch verlaten",
+          "message": "Je nieuwe API Key wordt maar één keer getoond. Als je deze pagina verlaat, kun je hem niet meer zien.",
+          "title": "API Key opgeslagen?"
+        },
         "title": "Je nieuwe API Key (slechts één keer zichtbaar!)",
         "warning": "Sla deze key nu op. Je kunt hem na het sluiten van deze pagina niet meer zien."
       }
