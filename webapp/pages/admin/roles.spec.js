@@ -1250,6 +1250,46 @@ describe('admin/roles.vue', () => {
         wrapper.destroy()
       })
 
+      // A typed name is no role's draft: listing only the roles would leave it out, and
+      // showing one of them would close the field it is typed into.
+      describe('and a name typed but not confirmed', () => {
+        it('keeps the general message and the typed name of a new role', async () => {
+          const wrapper = await editAndMoveOn()
+          wrapper.vm.startCreate()
+          wrapper.vm.newRole.name = 'editor'
+          const next = leave(wrapper)
+
+          expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe(
+            'actions.unsavedChanges.message',
+          )
+          wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+          expect(next).toHaveBeenCalledWith(false)
+          expect(wrapper.vm.activeRoleName).toBe('owner')
+          expect(wrapper.vm.creating).toBe(true)
+          expect(wrapper.vm.newRole.name).toBe('editor')
+          wrapper.destroy()
+        })
+
+        it('keeps the general message and the typed rename', async () => {
+          const wrapper = await editAndMoveOn()
+          wrapper.vm.setActive('badge-setter')
+          wrapper.vm.startRename()
+          wrapper.vm.renameValue = 'member'
+          leave(wrapper)
+
+          expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe(
+            'actions.unsavedChanges.message',
+          )
+          wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+          expect(wrapper.vm.activeRoleName).toBe('badge-setter')
+          expect(wrapper.vm.renaming).toBe(true)
+          expect(wrapper.vm.renameValue).toBe('member')
+          wrapper.destroy()
+        })
+      })
+
       it('stays on the role shown when that one has an unsaved change too', async () => {
         const wrapper = await editAndMoveOn()
         wrapper.vm.setActive('badge-setter')

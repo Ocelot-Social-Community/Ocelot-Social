@@ -407,17 +407,27 @@ export default {
     // from the server — a tab switch keeps drafts, so not only the open one counts — and a name
     // typed for a new role or for a rename that was not confirmed yet.
     hasUnsavedChanges() {
+      return this.pendingName() || this.roles.some((role) => this.isDirty(role))
+    },
+    // A name typed for a new role or for a rename, not confirmed yet.
+    pendingName() {
       const namingNewRole = this.creating && this.newRole.name.trim() !== ''
       const renamingRole =
         this.renaming && !!this.activeRole && this.renameValue.trim() !== this.activeRole.name
-      return namingNewRole || renamingRole || this.roles.some((role) => this.isDirty(role))
+      return namingNewRole || renamingRole
     },
     // Asked by confirmLeaveIfUnsavedChanges: the roles the leave dialog names, in tab order.
+    // None while a name is typed: that is no role's draft, and naming only the roles would
+    // leave it out — the general message covers both.
     unsavedChangesIn() {
+      if (this.pendingName()) return []
       return this.dirtyRoles.map((role) => this.networkRoleLabel(role.name))
     },
     // "Stay" in the leave dialog: show a role with unsaved changes, unless one is shown already.
+    // Not while a name is typed: switching tabs closes the create and rename fields, and "Stay"
+    // would throw away exactly what it was chosen to keep.
     revealUnsavedChanges() {
+      if (this.pendingName()) return
       if (!this.dirtyRoles.length || (this.activeRole && this.isDirty(this.activeRole))) return
       this.setActive(this.dirtyRoles[0].name)
     },
