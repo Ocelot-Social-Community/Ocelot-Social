@@ -225,13 +225,18 @@ export default {
       // the tooltip must not stay on a word that is no longer framed.
       onTransaction: () => this.closeUnfinishedTooltipIfGone(),
       onFocus: () => {
+        this._blurred = false
         // Back in the editor with the cursor still in the "@…"/"#…" it left: the list returns.
         // (A click elsewhere in the text moves the cursor out, and the plugin closes the list.)
         if (this.suggestionRange) {
-          this.$refs.contextMenu.resume()
+          // A popup that was never opened (the focus left before the list had anything to show)
+          // opens now, if the list is ready.
+          if (this.$refs.contextMenu.menu) this.$refs.contextMenu.resume()
+          else if (this._listVisible) this.showSuggestionMenu(this.editor.view)
         }
       },
       onBlur: () => {
+        this._blurred = true
         // The list belongs to what is being typed; without the focus it would hang over whatever
         // the user turned to. Suspended, not closed — see onFocus.
         if (this.suggestionRange) {
@@ -362,8 +367,11 @@ export default {
       const hasDecoration = () => !!view.dom.querySelector('[data-decoration-id]')
       // Not before the list has something to show (entries, or the spinner after a short wait):
       // the popup's arrow alone looked like a list that had not arrived yet.
+      // Nor without the focus: a list that gets its entries (or the spinner) after the user left
+      // the editor must not open over whatever they turned to; onFocus opens it then.
       const display = () =>
         this._listVisible &&
+        !this._blurred &&
         this.$refs.contextMenu.displayContextMenu(
           this.suggestionAnchor(view),
           this.$refs.suggestions.$el,

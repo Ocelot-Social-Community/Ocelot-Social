@@ -1114,6 +1114,35 @@ describe('Editor.vue', () => {
       })
     })
 
+    describe('leaving the editor before the list had anything to show', () => {
+      beforeEach(async () => {
+        propsData.mentionSuggestions = jest.fn().mockResolvedValue([peter])
+        wrapper = mount(Editor, {
+          mocks,
+          propsData,
+          localVue,
+          sync: false,
+          stubs,
+          attachTo: document.body,
+        })
+        wrapper.vm.editor.emit('blur', {})
+        const { view } = wrapper.vm.editor
+        view.dispatch(view.state.tr.insertText('@'))
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        await flushPromises()
+      })
+
+      it('opens no popup over whatever the user turned to', () => {
+        expect(wrapper.vm.$refs.contextMenu.menu).toBeFalsy()
+      })
+
+      it('opens it when the user comes back', () => {
+        wrapper.vm.editor.emit('focus', {})
+        expect(wrapper.vm.$refs.contextMenu.menu).toBeTruthy()
+      })
+    })
+
     describe('optional extensions', () => {
       it('assigns the Mention extension when it can load suggestions', () => {
         propsData.mentionSuggestions = jest.fn().mockResolvedValue([])
