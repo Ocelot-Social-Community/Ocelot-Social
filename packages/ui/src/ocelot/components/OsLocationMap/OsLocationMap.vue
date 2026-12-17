@@ -14,6 +14,7 @@
 
   import { IconClose } from '#src/components/OsIcon'
   import { cn } from '#src/utils'
+  import { elementData } from '#src/utils/elementData'
 
   import type { PropType } from 'vue-demi'
 
@@ -860,7 +861,7 @@
           children.push(
             h(
               'p',
-              { class: 'os-location-map__unavailable', role: 'status' },
+              elementData({ class: 'os-location-map__unavailable', role: 'status' }),
               props.unavailableLabel,
             ),
           )
@@ -996,7 +997,7 @@
     margin: 0;
     padding: 1rem;
     text-align: center;
-    color: var(--text-color-soft, #70677e);
+    color: var(--text-color-base, #4b4554);
   }
 
   .os-location-map {
