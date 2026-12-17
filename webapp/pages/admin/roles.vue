@@ -159,6 +159,8 @@
         <permission-matrix
           :permissions="permissionCatalog"
           :granted="grantedPermissions"
+          :drafted="draftedRights"
+          :drafted-title="$t('actions.unsavedChanges.title')"
           :diff="matrixDiff"
           :group-label="groupLabel"
           :disabled-for="(permission) => !mayToggle(activeRole, permission)"
@@ -375,6 +377,21 @@ export default {
      * What the rows mark: the hover preview takes precedence, the conflict diff stays up
      * while its banner does.
      */
+    /**
+     * The rights of the role on screen the draft changes against what is stored — what the
+     * matrix marks as unsaved. Asked through isDirty, which already knows the read-only owner.
+     */
+    draftedRights() {
+      const role = this.activeRole
+      if (!role || !this.isDirty(role)) return []
+      return Object.keys(
+        diffBetween(
+          this.permissionCatalog,
+          this.permissionSetOf(role),
+          new Set(this.grantedPermissions),
+        ),
+      )
+    },
     matrixDiff() {
       return { ...this.conflictDiff, ...this.hoverDiff }
     },

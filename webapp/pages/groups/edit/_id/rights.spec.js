@@ -598,6 +598,25 @@ describe('rights.vue', () => {
       })
     })
 
+    it('marks the right of the role on screen the draft changed, until it is saved', async () => {
+      const wrapper = await Wrapper()
+      await at(wrapper, 'to-advanced').trigger('click')
+      await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+      expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(1)
+
+      await at(wrapper, 'role-tab-none').trigger('click')
+
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+
+      await at(wrapper, 'role-tab-usual').trigger('click')
+      wrapper.vm.resetDraft()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+    })
+
     it('drops a role from the draft once its edit is undone by hand', async () => {
       const wrapper = await Wrapper()
       await at(wrapper, 'switch-members-comment').setChecked(true)

@@ -122,3 +122,23 @@ describe('the highlight', () => {
     expect(wrapper.emitted('hover').at(-1)).toEqual([null])
   })
 })
+
+describe('unsaved rights', () => {
+  const Wrapper = (propsData = {}) =>
+    mount(PermissionMatrix, {
+      localVue,
+      propsData: { permissions: PERMISSIONS, granted: ['post.create'], ...propsData },
+    })
+
+  it('marks the rights the page names as unsaved, named for a screen reader', () => {
+    const wrapper = Wrapper({ drafted: ['comment.create'], draftedTitle: 'Unsaved changes' })
+    const mark = wrapper.find('[data-test="perm-drafted-comment.create"]')
+
+    expect(mark.attributes()).toMatchObject({ role: 'img', 'aria-label': 'Unsaved changes' })
+    expect(wrapper.find('[data-test="perm-drafted-post.create"]').exists()).toBe(false)
+  })
+
+  it('marks nothing when nothing is unsaved', () => {
+    expect(Wrapper().find('.perm-row__drafted').exists()).toBe(false)
+  })
+})
