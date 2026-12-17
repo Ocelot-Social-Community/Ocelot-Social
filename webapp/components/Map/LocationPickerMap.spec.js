@@ -80,7 +80,7 @@ describe('LocationPickerMap', () => {
   it('gives the map the word to show where it cannot be drawn', () => {
     wrapper = Wrapper()
 
-    expect(wrapper.findComponent({ name: 'OsLocationMap' }).attributes('unavailable-label')).toBe(
+    expect(wrapper.findComponent({ name: 'OsLocationMap' }).props('unavailableLabel')).toBe(
       'map.unavailable',
     )
   })
