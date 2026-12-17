@@ -122,7 +122,6 @@
              Here rather than among the buttons below, which act on every role at once. -->
         <div class="role-actions">
           <os-button
-            appearance="outline"
             :disabled="!isRoleDrafted(activeRole) || saving"
             data-test="role-discard"
             @click="discardRole(activeRole.name)"
