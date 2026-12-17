@@ -1333,6 +1333,7 @@
   },
   "map": {
     "alertMessage": "Nie można uzyskać dostępu do mapy: token Mapbox nie jest ustawiony na serwerze!",
+    "blockedMessage": "Nie można załadować mapy. Prawdopodobnie przeglądarka lub blokada skryptów (np. NoScript) blokuje {domain}. Zezwól na nią i odśwież stronę. Sprawdź też połączenie z internetem.",
     "createEvent": {
       "pickLocation": "Utwórz tutaj nowe wydarzenie",
       "resolvingLocation": "Wyszukiwanie adresu…"
@@ -1359,7 +1360,8 @@
       "satellite": "Satelita",
       "streets": "Ulice",
       "title": "Styl mapy"
-    }
+    },
+    "unavailable": "Mapy nie można wyświetlić w tej przeglądarce."
   },
   "modals": {
     "deleteUser": {

@@ -1333,6 +1333,7 @@
   },
   "map": {
     "alertMessage": "Harta nuk mund të aksesohet: Tokeni i Mapbox nuk është vendosur në server!",
+    "blockedMessage": "Harta nuk mund të ngarkohet. Ka gjasa që shfletuesi yt ose një bllokues skriptesh (p.sh. NoScript) po e bllokon {domain}. Lejoje dhe ringarko faqen. Kontrollo gjithashtu lidhjen tënde me internetin.",
     "createEvent": {
       "pickLocation": "Vendos këtu një ngjarje të re",
       "resolvingLocation": "Duke kërkuar adresën…"
@@ -1359,7 +1360,8 @@
       "satellite": "Satelit",
       "streets": "Rrugë",
       "title": "Stili i hartës"
-    }
+    },
+    "unavailable": "Harta nuk mund të shfaqet në këtë shfletues."
   },
   "modals": {
     "deleteUser": {

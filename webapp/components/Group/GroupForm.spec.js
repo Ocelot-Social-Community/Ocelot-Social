@@ -267,6 +267,26 @@ describe('GroupForm', () => {
       expect(wrapper.vm.hasUnsavedChanges).toBe(true)
     })
 
+    // Typed into the field itself rather than through updateFormField(): the goal once was bound
+    // with a bare v-model, which wrote formData.about without marking it dirty — so the form saw
+    // no change, kept the save button grey and let a reload or a page change drop the text.
+    describe.each([
+      ['editing', { update: true, group }],
+      ['creating', { update: false, group: {} }],
+    ])('typing a goal while %s', (_, props) => {
+      it('counts as an unsaved change', async () => {
+        const wrapper = mountWith(props)
+        await wrapper.find('input[name="about"]').setValue('A new goal')
+        expect(wrapper.vm.formData.about).toBe('A new goal')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+      })
+    })
+
+    it('shows the saved goal in the field when editing', () => {
+      const wrapper = mountWith({ update: true, group })
+      expect(wrapper.find('input[name="about"]').element.value).toBe('About')
+    })
+
     it('becomes true once the location is genuinely changed (map)', () => {
       const wrapper = mountWith({ update: true, group })
       wrapper
@@ -429,6 +449,13 @@ describe('GroupForm', () => {
       const submitButton = wrapper.find('button[type="submit"]')
       expect(submitButton.classes()).not.toContain('permission-denied')
       expect(submitButton.attributes('aria-disabled')).toBeUndefined()
+    })
+
+    it('un-greys the submit button once only the goal has been typed into', async () => {
+      const wrapper = mountWith({ update: true, group })
+      await wrapper.find('input[name="about"]').setValue('A new goal')
+
+      expect(wrapper.find('button[type="submit"]').classes()).not.toContain('permission-denied')
     })
 
     it('leaves the create form exactly as it was — never greyed out for "no changes"', () => {

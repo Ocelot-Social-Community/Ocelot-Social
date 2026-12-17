@@ -1333,6 +1333,7 @@
   },
   "map": {
     "alertMessage": "De kaart is niet toegankelijk: het Mapbox-token is niet ingesteld op de server!",
+    "blockedMessage": "De kaart kan niet worden geladen. Je browser of een scriptblokkeerder (bijv. NoScript) blokkeert waarschijnlijk {domain}. Sta het toe en laad de pagina opnieuw. Controleer ook je internetverbinding.",
     "createEvent": {
       "pickLocation": "Hier een nieuw evenement plaatsen",
       "resolvingLocation": "Adres wordt opgezocht…"
@@ -1359,7 +1360,8 @@
       "satellite": "Satelliet",
       "streets": "Straten",
       "title": "Kaartstijl"
-    }
+    },
+    "unavailable": "De kaart kan in deze browser niet worden weergegeven."
   },
   "modals": {
     "deleteUser": {

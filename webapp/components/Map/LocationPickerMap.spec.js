@@ -43,6 +43,48 @@ describe('LocationPickerMap', () => {
     expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(true)
   })
 
+  describe('when the browser blocks Mapbox', () => {
+    afterEach(() => {
+      delete global.fetch
+    })
+
+    it('shows the notice with the blocked domain instead of the map', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'))
+      wrapper = Wrapper()
+      await new Promise((resolve) => setTimeout(resolve))
+
+      expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(false)
+      expect(mocks.$t).toHaveBeenCalledWith('map.blockedMessage', { domain: 'api.mapbox.com' })
+    })
+
+    it('keeps the map while Mapbox has not answered yet', async () => {
+      global.fetch = jest.fn().mockReturnValue(new Promise(() => {}))
+      wrapper = Wrapper()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(false)
+    })
+
+    it('keeps the map when Mapbox answers', async () => {
+      global.fetch = jest.fn().mockResolvedValue({})
+      wrapper = Wrapper()
+      await new Promise((resolve) => setTimeout(resolve))
+
+      expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(true)
+    })
+  })
+
+  // Without WebGL the map shows a word in its place instead of taking the form down with it.
+  it('gives the map the word to show where it cannot be drawn', () => {
+    wrapper = Wrapper()
+
+    expect(wrapper.findComponent({ name: 'OsLocationMap' }).props('unavailableLabel')).toBe(
+      'map.unavailable',
+    )
+  })
+
   describe('height', () => {
     it("defaults to the event map's established height", () => {
       wrapper = Wrapper()

@@ -14,6 +14,7 @@
 
   import { IconClose } from '#src/components/OsIcon'
   import { cn } from '#src/utils'
+  import { elementData } from '#src/utils/elementData'
 
   import type { PropType } from 'vue-demi'
 
@@ -194,8 +195,17 @@
         type: Boolean,
         default: false,
       },
+      /**
+       * Shown in place of the map when the browser cannot draw it (no WebGL). The host's form
+       * around it stays usable; without this the map's constructor threw from `mounted` and
+       * took the whole page down with it.
+       */
+      unavailableLabel: {
+        type: String,
+        default: 'The map cannot be shown in this browser.',
+      },
     },
-    emits: ['pin-change', 'search-input', 'search-select', 'view-on-map'],
+    emits: ['pin-change', 'search-input', 'search-select', 'view-on-map', 'unavailable'],
     setup(props, { emit, attrs }) {
       /* v8 ignore start -- Vue 2 only */
       const instance = isVue2 ? getCurrentInstance() : null
@@ -219,7 +229,20 @@
         return result
       }
 
+      // An input's live value is a DOM property: Vue 2 takes it under `domProps`, as its template
+      // compiler does for `:value` — as an attribute it would only set the default value.
+      function inputValue(value: string): Record<string, unknown> {
+        /* v8 ignore start -- Vue 2 branch */
+        if (isVue2) {
+          return { domProps: { value } }
+        }
+        /* v8 ignore stop */
+        return { value }
+      }
+
       const containerRef = ref<HTMLElement | null>(null)
+      // The browser could not draw the map (mapbox-gl threw: no WebGL, say).
+      const unavailable = ref(false)
       const searchInputRef = ref<HTMLInputElement | null>(null)
       const searchQuery = ref('')
       const showResults = ref(false)
@@ -676,14 +699,30 @@
 
         props.mapboxGl.accessToken = props.accessToken
 
-        map = new props.mapboxGl.Map({
-          container: containerRef.value,
-          style: props.mapStyle,
-          center: hasPin.value ? [props.lng, props.lat] : props.initialCenter,
-          zoom: hasPin.value ? props.pinZoom : props.initialZoom,
-          accessToken: props.accessToken,
-          failIfMajorPerformanceCaveat: false,
-        })
+        try {
+          map = new props.mapboxGl.Map({
+            container: containerRef.value,
+            style: props.mapStyle,
+            center: hasPin.value ? [props.lng, props.lat] : props.initialCenter,
+            zoom: hasPin.value ? props.pinZoom : props.initialZoom,
+            accessToken: props.accessToken,
+            failIfMajorPerformanceCaveat: false,
+          })
+        } catch (error) {
+          // No WebGL ("Failed to initialize WebGL"): no map, but a word in its place — thrown on
+          // from here it would end the rendering of everything around it, and the page with it.
+          // Anything else (a wrong container or option) is a mistake to hear about.
+          if (!(error instanceof Error) || !/webgl/i.test(error.message)) {
+            throw error
+          }
+          // mapbox-gl builds its DOM before it fails, a canvas among it that the keyboard can
+          // reach and that is named "Map": nothing of that may stay behind the word.
+          containerRef.value?.replaceChildren()
+          map = null
+          unavailable.value = true
+          emit('unavailable', error)
+          return
+        }
 
         // mapbox-gl stacks same-corner controls in the order they're added
         // (each addControl() appends below the previous one) — the
@@ -753,7 +792,11 @@
       watch(
         () => props.mapStyle,
         (url) => {
-          // map is set synchronously in onMounted, the watcher only fires after that.
+          // map is set synchronously in onMounted, the watcher only fires after that — unless
+          // the browser could not draw it at all.
+          if (!map) {
+            return
+          }
           if (!stylePicked) {
             map.setStyle(url)
             markActiveStyle(url)
@@ -828,28 +871,41 @@
           }),
         ]
 
+        if (unavailable.value) {
+          children.push(
+            h(
+              'p',
+              elementData({ class: 'os-location-map__unavailable', role: 'status' }),
+              props.unavailableLabel,
+            ),
+          )
+        }
+
         if (props.showSearch && props.searchCollapsible && !searchExpanded.value) {
           children.unshift(
-            h('button', {
-              type: 'button',
-              class: 'os-location-map__search-toggle',
-              'aria-label': props.searchAriaLabel,
-              // Set imperatively via the DOM ref (rather than Vue's innerHTML
-              // prop passthrough) since that isn't handled identically by
-              // Vue 2's and Vue 3's h() — this is guaranteed version-safe.
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              ref: (el: any) => {
-                if (!el) {
-                  return
-                }
-                el.innerHTML =
-                  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
-                  'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
-                  '<circle cx="10" cy="10" r="7"/><line x1="20.5" y1="20.5" x2="15.5" y2="15.5"/>' +
-                  '</svg>'
-              },
-              ...eventProps({ click: () => expandSearch() }),
-            }),
+            h(
+              'button',
+              elementData({
+                type: 'button',
+                class: 'os-location-map__search-toggle',
+                'aria-label': props.searchAriaLabel,
+                // Set imperatively via the DOM ref (rather than Vue's innerHTML
+                // prop passthrough) since that isn't handled identically by
+                // Vue 2's and Vue 3's h() — this is guaranteed version-safe.
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                ref: (el: any) => {
+                  if (!el) {
+                    return
+                  }
+                  el.innerHTML =
+                    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+                    'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+                    '<circle cx="10" cy="10" r="7"/><line x1="20.5" y1="20.5" x2="15.5" y2="15.5"/>' +
+                    '</svg>'
+                },
+                ...eventProps({ click: () => expandSearch() }),
+              }),
+            ),
           )
         } else if (props.showSearch) {
           const resultItems =
@@ -862,11 +918,11 @@
                       h('li', { key: result.id }, [
                         h(
                           'button',
-                          {
+                          elementData({
                             type: 'button',
                             class: 'os-location-map__search-result',
                             ...eventProps({ click: () => selectResult(result) }),
-                          },
+                          }),
                           result.label,
                         ),
                       ]),
@@ -878,12 +934,12 @@
           const clearButton = searchQuery.value
             ? h(
                 'button',
-                {
+                elementData({
                   type: 'button',
                   class: 'os-location-map__search-clear',
                   'aria-label': props.searchClearLabel,
                   ...eventProps({ click: () => clearSearch() }),
-                },
+                }),
                 [
                   h('span', { class: 'os-location-map__search-clear-icon' }, [
                     IconClose(createElement, isVue2),
@@ -895,24 +951,26 @@
           children.unshift(
             h('div', { class: 'os-location-map__search' }, [
               h('input', {
-                type: 'text',
-                class: 'os-location-map__search-input',
-                placeholder: props.searchPlaceholder,
-                'aria-label': props.searchAriaLabel,
-                value: searchQuery.value,
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                ref: (el: any) => {
-                  searchInputRef.value = el
-                },
-                ...eventProps({
-                  input: onSearchInput as (...args: unknown[]) => void,
-                  focus: () => {
-                    if (props.searchResults.length) {
-                      showResults.value = true
-                    }
+                ...elementData({
+                  type: 'text',
+                  class: 'os-location-map__search-input',
+                  placeholder: props.searchPlaceholder,
+                  'aria-label': props.searchAriaLabel,
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  ref: (el: any) => {
+                    searchInputRef.value = el
                   },
-                  blur: onSearchInputBlur,
+                  ...eventProps({
+                    input: onSearchInput as (...args: unknown[]) => void,
+                    focus: () => {
+                      if (props.searchResults.length) {
+                        showResults.value = true
+                      }
+                    },
+                    blur: onSearchInputBlur,
+                  }),
                 }),
+                ...inputValue(searchQuery.value),
               }),
               clearButton,
               ...resultItems,
@@ -949,6 +1007,18 @@
 </script>
 
 <style>
+  .os-location-map__unavailable {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 1rem;
+    text-align: center;
+    color: var(--text-color-base, #4b4554);
+  }
+
   .os-location-map {
     position: relative;
     width: 100%;

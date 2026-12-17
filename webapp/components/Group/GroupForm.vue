@@ -187,7 +187,7 @@
           name="about"
           :label="$t('group.goal')"
           :placeholder="$t('group.goalPlaceholder')"
-          v-model="formData.about"
+          model="about"
           rows="3"
         />
 
