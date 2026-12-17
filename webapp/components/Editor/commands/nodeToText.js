@@ -14,7 +14,7 @@ export default (state, dispatch, nodeType, char) => {
   if (dispatch) {
     const from = $from.pos - node.nodeSize
     const text = `${char}${node.attrs.label}`
-    const tr = state.tr.replaceWith(from, $from.pos, state.schema.text(text))
+    const tr = state.tr.replaceWith(from, $from.pos, state.schema.text(text, node.marks))
     dispatch(tr.setSelection(TextSelection.create(tr.doc, from + text.length)).scrollIntoView())
   }
   return true

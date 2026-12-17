@@ -1018,6 +1018,23 @@ describe('Editor.vue', () => {
         expect(wrapper.vm.query).toBe('hallo')
       })
 
+      it('keeps the formatting of the node on its text', async () => {
+        await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
+        const { schema } = view.state
+        const bold = schema.marks.bold
+        // The node is bold: the cursor stays right behind it.
+        view.dispatch(view.state.tr.addMark(4, view.state.selection.from, bold.create()))
+        pressBackspace()
+        await flushPromises()
+
+        const marks = []
+        view.state.doc.descendants((node) => {
+          if (node.isText && node.text.includes('#hallo'))
+            marks.push(...node.marks.map((m) => m.type.name))
+        })
+        expect(marks).toEqual(['bold'])
+      })
+
       it('deletes a character with the next Backspace, as usual', async () => {
         await putNodeIn('hashtag', { id: 'hallo', label: 'hallo' })
         pressBackspace()
