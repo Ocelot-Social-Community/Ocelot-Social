@@ -1359,7 +1359,8 @@
       "satellite": "Satelliet",
       "streets": "Straten",
       "title": "Kaartstijl"
-    }
+    },
+    "unavailable": "De kaart kan in deze browser niet worden weergegeven."
   },
   "modals": {
     "deleteUser": {

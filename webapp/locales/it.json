@@ -1359,7 +1359,8 @@
       "satellite": "Satellite",
       "streets": "Strade",
       "title": "Stile mappa"
-    }
+    },
+    "unavailable": "La mappa non può essere visualizzata in questo browser."
   },
   "modals": {
     "deleteUser": {

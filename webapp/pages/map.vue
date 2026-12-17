@@ -2,8 +2,12 @@
 <template>
   <div class="map-page">
     <client-only v-if="!isEmpty($env.MAPBOX_TOKEN) && !mapboxBlocked">
+      <!-- No WebGL, no map: a word instead. mapbox-gl's own "Failed to initialize WebGL" was an
+           unhandled rejection that ended the rendering of the page. -->
+      <empty v-if="!mapDrawable" icon="alert" :message="$t('map.unavailable')" />
       <mgl-map
-        :mapbox-gl="mapboxgl"
+        v-else
+        :mapbox-gl="drawableMapboxgl"
         :access-token="mapOptions.accessToken"
         :map-style.sync="mapOptions.style"
         :center="mapOptions.center"
@@ -186,6 +190,9 @@ export default {
     // current user's own id.
     const initialUserId = typeof query.userId === 'string' ? query.userId : null
     return {
+      // Whether this browser can draw the map at all (WebGL). Asked on the client only — the
+      // server draws no map — and once: a browser does not gain or lose WebGL while on the page.
+      mapDrawable: typeof window === 'undefined' || mapboxgl.supported(),
       isEmpty,
       mapboxgl,
       legendOpen: false,
@@ -315,6 +322,24 @@ export default {
     this.destroyPopupComponents()
   },
   computed: {
+    // mapbox-gl for v-mapbox, with a Map that gives up quietly without WebGL. `supported()` asks a
+    // test canvas of its own; the map's canvas can still fail (GPU limits, a lost context). v-mapbox
+    // builds the map in a promise without a catch, so thrown on, the failure would be an unhandled
+    // rejection the page never learns of. Instead the word replaces the map, and v-mapbox waits for
+    // a "load" that never comes — its component goes with the map. Anything else still throws.
+    drawableMapboxgl() {
+      const page = this
+      function GuardedMap(options) {
+        try {
+          return new mapboxgl.Map(options)
+        } catch (error) {
+          if (!(error instanceof Error) || !/webgl/i.test(error.message)) throw error
+          page.mapDrawable = false
+          return { on() {} }
+        }
+      }
+      return Object.create(mapboxgl, { Map: { value: GuardedMap } })
+    },
     pastEventsToggleLabel() {
       return this.showPastEvents
         ? this.$t('map.legend.hidePastEvents')

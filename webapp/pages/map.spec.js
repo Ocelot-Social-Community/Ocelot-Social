@@ -56,6 +56,7 @@ jest.mock('mapbox-gl', () => {
     })),
     NavigationControl: jest.fn(),
     Popup: jest.fn(() => popupInstance),
+    supported: jest.fn(() => true),
     __popupInstance: popupInstance,
   }
 })
@@ -125,6 +126,7 @@ const stubs = {
     template: '<div><slot /></div>',
   },
   'mgl-map': {
+    name: 'MglMapStub',
     template: '<div class="mgl-map-stub"><slot /></div>',
   },
   MglFullscreenControl: true,
@@ -250,9 +252,79 @@ describe('map', () => {
     })
   })
 
+  // A browser without WebGL: mapbox-gl's "Failed to initialize WebGL" ended the rendering of
+  // the page (an unhandled rejection from the map's mount).
+  describe('in a browser that cannot draw the map', () => {
+    beforeEach(() => {
+      mapboxgl.supported.mockReturnValueOnce(false)
+      wrapper = createWrapper()
+    })
+
+    it('says so instead of the map', () => {
+      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
+    })
+  })
+
+  // `supported()` asks a test canvas of its own; the map's canvas can still fail. v-mapbox builds
+  // the map in a promise without a catch, so the page has to hear of it from the Map itself.
+  describe('in a browser whose map canvas fails after all', () => {
+    // What the page hands v-mapbox as mapbox-gl.
+    const handedMapboxgl = () =>
+      wrapper.findComponent({ name: 'MglMapStub' }).vm.$attrs['mapbox-gl']
+
+    const buildingFailsWith = (error) => {
+      mapboxgl.Map.mockImplementationOnce(() => {
+        throw error
+      })
+      wrapper = createWrapper()
+      const handed = handedMapboxgl()
+      return () => new handed.Map({})
+    }
+
+    it('says so instead of the map, and throws nothing on', async () => {
+      const build = buildingFailsWith(new Error('Failed to initialize WebGL.'))
+
+      expect(build).not.toThrow()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
+    })
+
+    it.each([
+      ['an error not about WebGL', new Error('Container not found.')],
+      ['something that only looks like a WebGL error', { message: 'Failed to initialize WebGL.' }],
+    ])('still throws %s', (_case, thrown) => {
+      const build = buildingFailsWith(thrown)
+
+      expect(build).toThrow()
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(true)
+    })
+
+    it('builds the map as mapbox-gl does while the canvas works', () => {
+      wrapper = createWrapper()
+
+      const map = new (handedMapboxgl().Map)({ container: 'map' })
+
+      expect(mapboxgl.Map).toHaveBeenCalledWith({ container: 'map' })
+      expect(map.addControl).toBeDefined()
+    })
+
+    it('hands every other part of mapbox-gl through', () => {
+      wrapper = createWrapper()
+
+      expect(handedMapboxgl().NavigationControl).toBe(mapboxgl.NavigationControl)
+    })
+  })
+
   describe('with MAPBOX_TOKEN', () => {
     beforeEach(() => {
       wrapper = createWrapper()
+    })
+
+    it('draws the map in a browser that can, and no word against it', () => {
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(true)
+      expect(wrapper.find('empty-stub').exists()).toBe(false)
     })
 
     it('renders map page', () => {

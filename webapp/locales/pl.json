@@ -1359,7 +1359,8 @@
       "satellite": "Satelita",
       "streets": "Ulice",
       "title": "Styl mapy"
-    }
+    },
+    "unavailable": "Mapy nie można wyświetlić w tej przeglądarce."
   },
   "modals": {
     "deleteUser": {

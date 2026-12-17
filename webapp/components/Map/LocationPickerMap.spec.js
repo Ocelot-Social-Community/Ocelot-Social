@@ -76,6 +76,15 @@ describe('LocationPickerMap', () => {
     })
   })
 
+  // Without WebGL the map shows a word in its place instead of taking the form down with it.
+  it('gives the map the word to show where it cannot be drawn', () => {
+    wrapper = Wrapper()
+
+    expect(wrapper.findComponent({ name: 'OsLocationMap' }).props('unavailableLabel')).toBe(
+      'map.unavailable',
+    )
+  })
+
   describe('height', () => {
     it("defaults to the event map's established height", () => {
       wrapper = Wrapper()

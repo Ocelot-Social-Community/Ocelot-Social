@@ -1359,7 +1359,8 @@
       "satellite": "Satelit",
       "streets": "Rrugë",
       "title": "Stili i hartës"
-    }
+    },
+    "unavailable": "Harta nuk mund të shfaqet në këtë shfletues."
   },
   "modals": {
     "deleteUser": {
