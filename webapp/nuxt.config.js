@@ -4,6 +4,7 @@ import manifest from './constants/manifest.js'
 import metadata from './constants/metadata.js'
 import locales from './locales/index.js'
 import { brandingHeadHtml } from './utils/brandingHead.js'
+import { langOfHtmlAttrs, noscriptBannerHtml } from './utils/noscriptBanner.js'
 import { colorSchemeOf } from '@ocelot-social/branding'
 import { pinnedTheme, themeFromCookieHeader } from './utils/theme.js'
 import brandIcons from './server-middleware/brand-icons.js'
@@ -222,6 +223,12 @@ export default {
         themeFromCookieHeader(renderContext.req && renderContext.req.headers.cookie),
       )
       templateParams.HTML_ATTRS += ` data-theme="${theme}"`
+      // Without JavaScript nothing of the app runs, so the notice has to be part of the served HTML.
+      // It sits in front of the app's root element and does not take part in hydration. Its language
+      // is the page's own: mixins/seo.js has already put it on <html lang> (the store state carries
+      // no locale to read it from).
+      templateParams.APP =
+        noscriptBannerHtml(langOfHtmlAttrs(templateParams.HTML_ATTRS)) + templateParams.APP
     },
 
     // Brand the WELL-KNOWN icon paths (/favicon.ico, /icon.png, /apple-touch-icon*.png) — the ones a

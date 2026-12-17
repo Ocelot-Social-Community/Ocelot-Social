@@ -126,6 +126,8 @@ export default [
             '/^admin\\.roles\\.perm\\./',
             '/^group\\.rights\\.perm\\./',
             '/^admin\\.config\\.category\\./',
+            // read on the server, from the locale file itself (utils/noscriptBanner.js)
+            '/^noscript\\.message$/',
             // data the brand or the database decides (categories, policies, dashboard counters)
             '/^contribution\\.category\\.(name|description)\\./',
             '/^admin\\.policy\\.(keys|descriptions)\\./',
