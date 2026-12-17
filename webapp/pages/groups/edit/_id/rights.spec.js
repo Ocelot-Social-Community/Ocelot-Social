@@ -598,23 +598,60 @@ describe('rights.vue', () => {
       })
     })
 
-    it('marks the right of the role on screen the draft changed, until it is saved', async () => {
-      const wrapper = await Wrapper()
-      await at(wrapper, 'to-advanced').trigger('click')
-      await at(wrapper, 'perm-group.comment.create').setChecked(true)
+    describe('the unsaved rights of the role on screen', () => {
+      const marks = (wrapper) => wrapper.findAll('.perm-row__drafted')
 
-      expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
-      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(1)
+      it('marks them on that role only, again when it is opened again, and not after discarding', async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
 
-      await at(wrapper, 'role-tab-none').trigger('click')
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+        expect(marks(wrapper)).toHaveLength(1)
 
-      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+        await at(wrapper, 'role-tab-none').trigger('click')
 
-      await at(wrapper, 'role-tab-usual').trigger('click')
-      wrapper.vm.resetDraft()
-      await wrapper.vm.$nextTick()
+        expect(marks(wrapper)).toHaveLength(0)
 
-      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+        await at(wrapper, 'role-tab-usual').trigger('click')
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+        expect(marks(wrapper)).toHaveLength(1)
+
+        await at(wrapper, 'revert').trigger('click')
+
+        expect(marks(wrapper)).toHaveLength(0)
+      })
+
+      it('marks a stored right the draft takes away', async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.post.create').setChecked(false)
+
+        expect(at(wrapper, 'perm-drafted-group.post.create').exists()).toBe(true)
+      })
+
+      it('marks nothing once the change is saved', async () => {
+        mocks.$apollo.mutate = jest.fn(({ variables }) =>
+          Promise.resolve({
+            data: {
+              updateGroupRole: {
+                ...ROLES.find((role) => role.name === variables.name),
+                permissions: variables.permissions,
+              },
+            },
+          }),
+        )
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+        await at(wrapper, 'save').trigger('click')
+        await flushPromises()
+
+        expect(at(wrapper, 'perm-group.comment.create').element.checked).toBe(true)
+        expect(marks(wrapper)).toHaveLength(0)
+      })
     })
 
     it('drops a role from the draft once its edit is undone by hand', async () => {
