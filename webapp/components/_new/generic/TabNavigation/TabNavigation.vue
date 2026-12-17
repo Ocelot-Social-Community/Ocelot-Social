@@ -82,7 +82,9 @@ export default {
   }
   &.--disabled {
     opacity: var(--opacity-disabled);
-    &:hover {
+    /* No hover line on a tab that cannot be chosen; but an active one keeps its own (an empty
+       profile shows Posts, disabled), also where a tap leaves :hover behind on touch screens. */
+    &:not(.--active):hover {
       border-bottom: none;
     }
   }
