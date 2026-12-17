@@ -318,11 +318,11 @@ export default {
     secretAtRisk() {
       return !!this.newSecret && !this.secretCopied
     },
-    // Overrides confirmLeaveIfUnsavedChanges' question when only the secret is at stake: there is
-    // nothing to discard, but a key that can never be seen again.
+    // Overrides confirmLeaveIfUnsavedChanges' question while the secret is at stake: a key that
+    // can never be seen again outweighs a name typed in, which is quickly typed again.
     leaveConfirmModalData() {
       const leaveData = confirmLeaveIfUnsavedChanges.computed.leaveConfirmModalData.call(this)
-      if (this.name.trim() || !this.secretAtRisk) return leaveData
+      if (!this.secretAtRisk) return leaveData
       return {
         ...leaveData,
         titleIdent: 'settings.api-keys.secret.leave.title',
@@ -378,8 +378,10 @@ export default {
     },
     async copySecret() {
       try {
-        await navigator.clipboard.writeText(this.newSecret)
-        this.secretCopied = true
+        const secret = this.newSecret
+        await navigator.clipboard.writeText(secret)
+        // Only if it is still the secret shown: a key created meanwhile is not the one copied.
+        if (this.newSecret === secret) this.secretCopied = true
         this.$toast.success(this.$t('settings.api-keys.secret.copied'))
       } catch {
         this.$toast.error(this.$t('settings.api-keys.secret.copy-failed'))

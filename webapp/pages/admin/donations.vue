@@ -69,14 +69,14 @@ export default {
       // Integrate showDonations into `this.formData` once we
       // have checkmarks available.
       showDonations: false,
-      // The values as loaded or last saved, to tell a change from none. Null until loaded.
-      savedDonations: null,
+      // The values as loaded or last saved, to tell a change from none. Until they are loaded (or
+      // if loading fails) the form's own starting values, so an edit made meanwhile counts too.
+      savedDonations: { showDonations: false, goal: '', progress: '' },
     }
   },
   methods: {
     // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved.
     hasUnsavedChanges() {
-      if (!this.savedDonations) return false
       const { showDonations, goal, progress } = this.savedDonations
       return (
         this.showDonations !== showDonations ||

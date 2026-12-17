@@ -66,10 +66,24 @@ describe('donations.vue', () => {
       expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
     })
 
-    it('neither holds nor asks before the values are loaded', () => {
-      const unloaded = mount(Donations, { mocks, localVue, store: new Vuex.Store({}) })
+    describe('before the values are loaded, or when loading fails', () => {
+      let unloadedStore
+      let unloaded
 
-      expect(unloaded.vm.hasUnsavedChanges()).toBe(false)
+      beforeEach(() => {
+        unloadedStore = new Vuex.Store({})
+        unloaded = mount(Donations, { mocks, localVue, store: unloadedStore })
+      })
+
+      it('neither holds nor asks while the form is as it started', () => {
+        expect(unsavedState(unloaded, unloadedStore)).toEqual(NOTHING_UNSAVED)
+      })
+
+      it('holds a reload and asks before leaving once something is changed', async () => {
+        await unloaded.find('#showDonations').setChecked(true)
+
+        expect(unsavedState(unloaded, unloadedStore)).toEqual(UNSAVED)
+      })
     })
 
     it.each([

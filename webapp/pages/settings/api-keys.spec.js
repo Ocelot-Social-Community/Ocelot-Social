@@ -427,6 +427,15 @@ describe('settings/api-keys.vue', () => {
       })
     })
 
+    it('asks about the secret, too, when a name is typed in besides', async () => {
+      await createKey()
+      await wrapper.find('#api-key-name').setValue('Another Key')
+
+      expect(wrapper.vm.leaveConfirmModalData.titleIdent).toBe(
+        'settings.api-keys.secret.leave.title',
+      )
+    })
+
     it('asks about the changes when a name is typed in', async () => {
       await wrapper.find('#api-key-name').setValue('My Key')
 
@@ -439,6 +448,31 @@ describe('settings/api-keys.vue', () => {
       await flushPromises()
 
       expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+    })
+
+    it('goes on holding for a key created while the previous secret was still being copied', async () => {
+      let finishCopy
+      navigator.clipboard.writeText = jest.fn(
+        () =>
+          new Promise((resolve) => {
+            finishCopy = resolve
+          }),
+      )
+      await createKey()
+      await copyButton().trigger('click')
+      mutateMock.mockResolvedValue({
+        data: { createApiKey: { apiKey: activeKey({ id: 'k2' }), secret: 'oak_secondsecret' } },
+      })
+      await wrapper.find('#api-key-name').setValue('Second Key')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      finishCopy()
+      await flushPromises()
+
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('oak_fullsecretkey123')
+      expect(wrapper.vm.newSecret).toBe('oak_secondsecret')
+      expect(unsavedState(wrapper, store)).toEqual(UNSAVED)
     })
 
     it('goes on holding when copying fails', async () => {
