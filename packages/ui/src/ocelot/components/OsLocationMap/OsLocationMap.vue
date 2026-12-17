@@ -701,7 +701,7 @@
           // No WebGL ("Failed to initialize WebGL"): no map, but a word in its place — thrown on
           // from here it would end the rendering of everything around it, and the page with it.
           // Anything else (a wrong container or option) is a mistake to hear about.
-          if (!/webgl/i.test((error as Error | undefined)?.message ?? '')) {
+          if (!(error instanceof Error) || !/webgl/i.test(error.message)) {
             throw error
           }
           map = null

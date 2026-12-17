@@ -235,6 +235,7 @@ describe('osLocationMap', () => {
   it.each([
     ['an error not about WebGL', new Error('Container not found.')],
     ['something that is no error at all', undefined],
+    ['something that only looks like a WebGL error', { message: 'Failed to initialize WebGL.' }],
   ])('still throws %s, a mistake to hear about', (_case, thrown) => {
     ctx.mapboxGl.Map.mockImplementation(function () {
       // A library may throw anything; that is the case under test.
