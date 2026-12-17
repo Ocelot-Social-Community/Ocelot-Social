@@ -7,6 +7,7 @@
           id="name"
           model="name"
           icon="user"
+          ref="username"
           hide-error
           :label="
             $policy.get('askForRealName') === true
@@ -188,6 +189,9 @@ export default {
     this.ignoreNextLocationInput = !!this.currentUser.locationName
     this.revealSlugOutOfBounds()
     window.addEventListener('beforeunload', this.onBeforeUnload)
+    this.$nextTick(() => {
+    this.$refs.username.$el.querySelector('input').focus()
+  })
   },
   beforeDestroy() {
     window.removeEventListener('beforeunload', this.onBeforeUnload)
@@ -282,6 +286,7 @@ export default {
       return ''
     },
   },
+
   methods: {
     ...mapMutations({
       setCurrentUser: 'auth/SET_USER',

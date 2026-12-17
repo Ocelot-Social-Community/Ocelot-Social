@@ -20,6 +20,7 @@
             type="email"
             name="email"
             icon="envelope"
+            ref="email"
           />
           <div class="password-wrapper">
             <ocelot-input
@@ -111,6 +112,13 @@ export default {
   created() {
     this.icons = iconRegistry
   },
+
+  mounted() {
+    this.$nextTick(() => {
+      this.$refs.email.$el.querySelector('input').focus()
+    })
+  },
+
   methods: {
     ...mapMutations({
       toggleCategory: 'posts/TOGGLE_CATEGORY',

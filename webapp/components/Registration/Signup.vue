@@ -23,6 +23,7 @@
         id="email"
         model="email"
         name="email"
+        ref="email"
       />
       <os-button
         variant="primary"
@@ -99,6 +100,7 @@ export default {
       data: null,
       error: null,
     }
+
   },
   computed: {
     submitMessage() {

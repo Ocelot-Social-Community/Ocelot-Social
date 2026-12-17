@@ -8,6 +8,7 @@
         model="email"
         name="email"
         icon="envelope"
+        ref="email"
       />
     </div>
     <div class="ds-mb-large">
@@ -51,6 +52,7 @@ export default {
     SweetalertIcon,
     OcelotInput,
   },
+
   data() {
     return {
       formData: {
@@ -67,6 +69,13 @@ export default {
       submitted: false,
     }
   },
+
+  mounted() {
+  this.$nextTick(() => {
+    this.$refs.email.$el.querySelector('input').focus()
+  })
+},
+
   computed: {
     submitMessage() {
       const email = this.formData.email

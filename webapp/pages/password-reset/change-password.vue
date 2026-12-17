@@ -58,6 +58,13 @@ export default {
     })
     this._resetPassword = resetPassword
   },
+
+  mounted() {
+    this.$nextTick(() => {
+      this.$refs.form.$el.querySelector('input').focus()
+    })
+  },
+
   methods: {
     async handleSubmit(formData) {
       const { password } = formData

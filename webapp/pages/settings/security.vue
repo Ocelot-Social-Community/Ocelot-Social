@@ -1,6 +1,6 @@
 <template>
   <os-card>
-    <h2 class="title">{{ $t('settings.security.name') }}</h2>
+    <h2 class="title" ref="oldpassword">{{ $t('settings.security.name') }}</h2>
     <password-form ref="form" require-old-password @submit="handleSubmit" />
   </os-card>
 </template>
@@ -27,6 +27,13 @@ export default {
     })
     this._changePassword = changePassword
   },
+
+mounted() {
+  this.$nextTick(() => {
+    this.$refs.oldpassword.$el.querySelector('input').focus()
+  })
+},
+
   methods: {
     async handleSubmit(formData) {
       const { success } = await this._changePassword(formData)
