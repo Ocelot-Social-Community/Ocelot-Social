@@ -1,12 +1,14 @@
 <template>
   <div :class="['call-notice', `call-notice--${tone}`]">
     <os-icon v-if="tone === 'warning'" :icon="icons.warning" class="call-notice__icon" />
+    <!--
+      One action reads on as part of the sentence. Several are a choice: they get a line of
+      their own, side by side, so that none of them ends up alone at the start of a line.
+      Not between the message and the actions: there it would make the server and the client
+      render the whitespace differently, and a server-rendered notice would fail to hydrate.
+    -->
     <span>
       {{ message }}
-      <!--
-        One action reads on as part of the sentence. Several are a choice: they get a line of
-        their own, side by side, so that none of them ends up alone at the start of a line.
-      -->
       <span
         v-if="actions.length"
         :class="['call-notice__actions', { 'call-notice__actions--own-line': actions.length > 1 }]"
