@@ -39,10 +39,13 @@
         <span class="perm-row__text">
           <!-- What the right does comes first: the people granting it think in "may comment",
                not in `group.comment.create`. The key stays below, for support and the docs. -->
+          <!-- After the description, a right the draft changed and nobody saved yet: the same mark
+               as on its role's tab. Inside the label, so a screen reader names it with the
+               checkbox. This comment stays OUTSIDE the span: between the text and the `v-if`, the
+               server and the client render the whitespace around it differently, and the page
+               fails to hydrate. -->
           <span class="perm-row__desc">
             {{ descriptionFor(permission) }}
-            <!-- A right the draft changed and nobody saved yet: the same mark as on its role's tab.
-                 Inside the label, so a screen reader names it with the checkbox. -->
             <span
               v-if="drafted.includes(permission.key)"
               class="perm-row__drafted"
