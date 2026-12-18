@@ -136,10 +136,67 @@ describe('ImageUploader.vue', () => {
 
         it('opens the cropper on the uploaded image, with the crop box kept on the image', () => {
           // viewMode 1: the crop box cannot leave the image, so no transparent pixels turn black in the JPEG
-          expect(Cropper).toHaveBeenCalledWith(document.querySelector('#cropping-image'), {
-            viewMode: 1,
-            zoomable: false,
-            autoCropArea: 0.9,
+          expect(Cropper).toHaveBeenCalledWith(
+            document.querySelector('#cropping-image'),
+            expect.objectContaining({ viewMode: 1, zoomable: false, autoCropArea: 0.9 }),
+          )
+        })
+
+        // Switching between the phone and the desktop layout while cropping: Cropper.js' own
+        // resize left the image sticking out of the cropper, so it is built anew instead, from
+        // the crop the user chose.
+        describe('when the window is resized', () => {
+          const options = (call) => Cropper.mock.calls[call][1]
+          const chosen = { x: 20, y: 10, width: 200, height: 100, rotate: 0, scaleX: 1, scaleY: 1 }
+
+          beforeEach(() => {
+            jest.useFakeTimers()
+            cropper.getData = jest.fn(() => chosen)
+            Cropper.mockClear()
+            wrapper.vm.createCropper(document.querySelector('#cropping-image'))
+            options(0).cropend()
+          })
+
+          afterEach(() => {
+            jest.useRealTimers()
+          })
+
+          it('leaves the resize to this component, not to Cropper.js', () => {
+            expect(options(0).responsive).toBe(false)
+          })
+
+          it('builds the cropper anew once the size has settled, keeping the chosen crop', () => {
+            window.dispatchEvent(new Event('resize'))
+            window.dispatchEvent(new Event('resize'))
+            expect(Cropper).toHaveBeenCalledTimes(1)
+
+            jest.advanceTimersByTime(150)
+
+            expect(cropper.destroy).toHaveBeenCalledTimes(1)
+            expect(Cropper).toHaveBeenCalledTimes(2)
+            expect(options(1).data).toEqual(chosen)
+          })
+
+          it('no longer follows resizes once the cropper is closed', () => {
+            wrapper.vm.closeCropper()
+            Cropper.mockClear()
+
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            expect(Cropper).not.toHaveBeenCalled()
+          })
+
+          it('no longer follows resizes once it is destroyed', () => {
+            window.dispatchEvent(new Event('resize'))
+            wrapper.destroy()
+            Cropper.mockClear()
+
+            jest.advanceTimersByTime(150)
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            expect(Cropper).not.toHaveBeenCalled()
           })
         })
 

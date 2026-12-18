@@ -52,6 +52,8 @@ export default {
         acceptedFiles: '.png,.jpg,.jpeg,.gif',
       },
       cropper: null,
+      // The crop the user chose, in image coordinates — what a cropper built anew starts from.
+      cropData: null,
       file: null,
       showCropper: false,
       imageCanBeCropped: false,
@@ -121,7 +123,44 @@ export default {
       this.showCropper = true
       const imageElement = document.querySelector('#cropping-image')
       imageElement.src = URL.createObjectURL(this.file)
-      this.cropper = new Cropper(imageElement, { viewMode: 1, zoomable: false, autoCropArea: 0.9 })
+      this.createCropper(imageElement)
+      window.addEventListener('resize', this.recreateCropperOnResize)
+    },
+    /**
+     * A new Cropper.js on the image, starting from `data` — the crop the user chose, in image
+     * coordinates — where there is one.
+     *
+     * Not Cropper.js' own reaction to a resize (`responsive`): it fits the image into the new size
+     * but limits it by the crop box of the OLD size, and with `restore` it scales both by one
+     * factor. The cropper's height follows the image within bounds, so switching between the
+     * phone and the desktop layout changes its aspect ratio too, and the image stuck out of the
+     * cropper either way. Built anew it starts from the cropper as it is now.
+     */
+    createCropper(imageElement, data) {
+      this.cropper = new Cropper(imageElement, {
+        viewMode: 1,
+        zoomable: false,
+        autoCropArea: 0.9,
+        responsive: false,
+        data,
+        ready: () => {
+          this.cropData = this.cropper.getData()
+        },
+        cropend: () => {
+          this.cropData = this.cropper.getData()
+        },
+      })
+    },
+    // Once the size has settled: a resize sends many events, and each would build it anew.
+    recreateCropperOnResize() {
+      clearTimeout(this.resizeTimer)
+      this.resizeTimer = setTimeout(() => {
+        if (!this.cropper) return
+        const imageElement = document.querySelector('#cropping-image')
+        const data = this.cropData
+        this.cropper.destroy()
+        this.createCropper(imageElement, data)
+      }, 150)
     },
     cropImage() {
       this.isLoadingImage = true
@@ -149,7 +188,14 @@ export default {
     closeCropper() {
       this.cancelPendingCrop()
       this.showCropper = false
+      this.stopFollowingResizes()
+      this.cropData = null
       this.cropper.destroy()
+      this.cropper = null
+    },
+    stopFollowingResizes() {
+      window.removeEventListener('resize', this.recreateCropperOnResize)
+      clearTimeout(this.resizeTimer)
     },
     cancelPendingCrop() {
       this.pendingCrop = null
@@ -173,6 +219,9 @@ export default {
       this.$emit('addImageAspectRatio', null)
       this.$emit('addImageType', null)
     },
+  },
+  beforeDestroy() {
+    this.stopFollowingResizes()
   },
 }
 </script>
@@ -213,7 +262,10 @@ export default {
     max-height: min(var(--size-image-cropper-max-height), 75vh);
     font-size: var(--font-size-base);
 
-    > .img {
+    /* The image Cropper.js starts from, and shows again for a moment whenever it measures the
+       cropper anew (on a resize): unbounded, the image at its natural width widened the cropper,
+       and the image was fitted into a box wider than the screen. */
+    > img {
       display: block;
       max-width: 100%;
     }

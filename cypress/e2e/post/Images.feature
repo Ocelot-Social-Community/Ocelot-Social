@@ -99,6 +99,21 @@ Feature: Upload/Delete images on posts
       | 768   | 1024   | teaser-portrait.jpg |
       | 1280  | 800    | teaser.jpg          |
 
+  Scenario Outline: The whole crop area can still be seen after switching from a <from> to a <to> screen
+    Given the screen is <fromWidth> by <fromHeight> pixels
+    When I click on "create post button"
+    Then I wait for 750 milliseconds
+    When I add the teaser image "<image>"
+    And I start cropping the teaser image
+    And the screen is <toWidth> by <toHeight> pixels
+    Then the whole crop area can be seen
+
+    Examples:
+      | from    | to      | fromWidth | fromHeight | toWidth | toHeight | image               |
+      | desktop | phone   | 1280      | 800        | 375     | 667      | teaser.jpg          |
+      | phone   | desktop | 375       | 667        | 1280    | 800      | teaser.jpg          |
+      | desktop | phone   | 1280      | 800        | 375     | 667      | teaser-portrait.jpg |
+
   Scenario: Cancel cropping a teaser image
     When I click on "create post button"
     Then I wait for 750 milliseconds
