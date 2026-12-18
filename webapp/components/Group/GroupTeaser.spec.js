@@ -69,6 +69,22 @@ describe('GroupTeaser', () => {
     expect(wrapper.find('.title').text()).toBe('Yoga Practice')
   })
 
+  describe('group goal', () => {
+    it('shows the heading and the goal', () => {
+      expect(wrapper.text()).toContain('group.goal')
+      expect(wrapper.text()).toContain('Yoga')
+    })
+
+    it.each([
+      ['an empty goal', ''],
+      ['no goal', null],
+      ['an undefined goal', undefined],
+    ])('shows no heading for %s', (_, about) => {
+      wrapper = Wrapper({ about })
+      expect(wrapper.text()).not.toContain('group.goal')
+    })
+  })
+
   describe('slug and location', () => {
     it('keeps the full slug in a tooltip, as a long one ends in an ellipsis', () => {
       expect(wrapper.find('.slug-item p').attributes('title')).toBe('&yoga-practice')
