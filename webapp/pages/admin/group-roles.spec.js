@@ -224,6 +224,10 @@ describe('admin/group-roles.vue', () => {
       await at(wrapper, 'role-label').find('input').setValue('Mitglied')
 
       expect(nameMark(wrapper).attributes('aria-label')).toBe('actions.unsavedChanges.title')
+      // The mark sits in the label, and the label names the field: a screen reader says both.
+      const field = at(wrapper, 'role-label')
+      expect(field.find('label').attributes('for')).toBe(field.find('input').attributes('id'))
+      expect(field.find('input').attributes('id')).toBeTruthy()
 
       await at(wrapper, 'role-tab-none').trigger('click')
       expect(nameMark(wrapper).exists()).toBe(false)
