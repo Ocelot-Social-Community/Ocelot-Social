@@ -42,8 +42,11 @@
                  to fetch directly in local dev). A freshly picked, not yet
                  saved file only has a local data: URL (see addHeroImage) and
                  needs neither transforms nor that routing. -->
+            <!-- Hidden while it is cropped: the cropper shows the image itself, and takes the
+                 height it needs instead of this image's (#11411). -->
             <responsive-image
               v-if="formData.image && !formData.imageUpload"
+              v-show="!imageActions.cropping"
               :image="formData.image"
               sizes="(max-width: 1024px) 640px, 1024px"
               loading="eager"
@@ -51,6 +54,7 @@
             />
             <img
               v-else-if="formData.image"
+              v-show="!imageActions.cropping"
               :src="formData.image.url"
               :class="['image', formData.imageBlurred && '--blur-image']"
             />

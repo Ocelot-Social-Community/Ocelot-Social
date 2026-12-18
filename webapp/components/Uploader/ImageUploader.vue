@@ -1,5 +1,5 @@
 <template>
-  <div class="image-uploader">
+  <div :class="['image-uploader', showCropper && '--cropping']">
     <vue-dropzone
       v-show="!showCropper && !hasImage"
       id="postdropzone"
@@ -13,7 +13,7 @@
         {{ $t('contribution.teaserImage.supportedFormats') }}
       </div>
     </vue-dropzone>
-    <div v-show="showCropper" class="crop-overlay">
+    <div v-show="showCropper" class="crop-overlay" :style="{ aspectRatio: imageAspectRatio }">
       <img id="cropping-image" />
     </div>
   </div>
@@ -52,11 +52,17 @@ export default {
         acceptedFiles: '.png,.jpg,.jpeg,.gif',
       },
       cropper: null,
+      // The crop the user chose, in image coordinates — what a cropper built anew starts from.
+      cropData: null,
+      // Whether Cropper.js has loaded the image and can crop it.
+      cropperReady: false,
       file: null,
       showCropper: false,
       imageCanBeCropped: false,
       isLoadingImage: false,
       pendingCrop: null,
+      // Of the image as it is now: the cropper takes the height it has at the full width.
+      imageAspectRatio: null,
     }
   },
   computed: {
@@ -119,9 +125,60 @@ export default {
       this.showCropper = true
       const imageElement = document.querySelector('#cropping-image')
       imageElement.src = URL.createObjectURL(this.file)
-      this.cropper = new Cropper(imageElement, { viewMode: 1, zoomable: false, autoCropArea: 0.9 })
+      this.createCropper(imageElement)
+      window.addEventListener('resize', this.recreateCropperOnResize)
+    },
+    /**
+     * A new Cropper.js on the image, starting from `data` — the crop the user chose, in image
+     * coordinates — where there is one.
+     *
+     * Not Cropper.js' own reaction to a resize (`responsive`): it fits the image into the new size
+     * but limits it by the crop box of the OLD size, and with `restore` it scales both by one
+     * factor. The cropper's height follows the image within bounds, so switching between the
+     * phone and the desktop layout changes its aspect ratio too, and the image stuck out of the
+     * cropper either way. Built anew it starts from the cropper as it is now.
+     */
+    createCropper(imageElement, data) {
+      this.cropperReady = false
+      // Its events count only while it is the cropper on screen, not after it was closed or
+      // replaced by one built anew.
+      const current = () => this.cropper === cropper
+      const cropper = new Cropper(imageElement, {
+        viewMode: 1,
+        zoomable: false,
+        autoCropArea: 0.9,
+        responsive: false,
+        data,
+        ready: () => {
+          if (!current()) return
+          this.cropperReady = true
+          this.cropData = cropper.getData()
+        },
+        cropend: () => {
+          if (current()) this.cropData = cropper.getData()
+        },
+      })
+      this.cropper = cropper
+    },
+    // Once the size has settled: a resize sends many events, and each would build it anew.
+    recreateCropperOnResize() {
+      clearTimeout(this.resizeTimer)
+      this.resizeTimer = setTimeout(() => {
+        if (!this.cropper) return
+        const imageElement = document.querySelector('#cropping-image')
+        // The crop as it is right now — a drag may be under way, and `cropData` only knows the
+        // last one that ended. A cropper still loading has none yet: then the last one kept.
+        const data = this.cropperReady ? this.cropper.getData() : this.cropData
+        // Kept as the fallback too: a second rebuild before this one is ready starts from it.
+        this.cropData = data
+        this.cropper.destroy()
+        this.createCropper(imageElement, data)
+      }, 150)
     },
     cropImage() {
+      // Until Cropper.js has loaded the image — at the start, and again after a resize built it
+      // anew — it has nothing to cut out: getCroppedCanvas() answers null.
+      if (!this.cropperReady) return
       this.isLoadingImage = true
       // toBlob calls back asynchronously; a cancel or delete in between makes this crop stale
       const crop = Symbol('crop')
@@ -147,7 +204,15 @@ export default {
     closeCropper() {
       this.cancelPendingCrop()
       this.showCropper = false
+      this.stopFollowingResizes()
+      this.cropData = null
+      this.cropperReady = false
       this.cropper.destroy()
+      this.cropper = null
+    },
+    stopFollowingResizes() {
+      window.removeEventListener('resize', this.recreateCropperOnResize)
+      clearTimeout(this.resizeTimer)
     },
     cancelPendingCrop() {
       this.pendingCrop = null
@@ -157,6 +222,7 @@ export default {
       this.$toast.error(this.$t('contribution.teaserImage.errors.aspect-ratio-too-small'))
     },
     saveImage(aspectRatio = 1.0, file, fileType) {
+      this.imageAspectRatio = aspectRatio
       this.$emit('addImageAspectRatio', aspectRatio)
       this.$emit('addHeroImage', file)
       this.$emit('addImageType', fileType)
@@ -165,10 +231,14 @@ export default {
       this.cancelPendingCrop()
       this.file = null
       this.imageCanBeCropped = false
+      this.imageAspectRatio = null
       this.$emit('addHeroImage', null)
       this.$emit('addImageAspectRatio', null)
       this.$emit('addImageType', null)
     },
+  },
+  beforeDestroy() {
+    this.stopFollowingResizes()
   },
 }
 </script>
@@ -185,6 +255,13 @@ export default {
     left: 0;
   }
 
+  /* While cropping, the cropper sets the height, not the image it lies on (#11411): on a phone a
+     landscape image is only about 200px high, and the cropper of at least 400px was cut off by
+     the card. The image is hidden meanwhile (ContributionForm); the cropper shows it itself. */
+  .image + &.--cropping {
+    position: relative;
+  }
+
   &:only-child {
     background-color: var(--background-color-softest);
   }
@@ -193,14 +270,19 @@ export default {
     pointer-events: none;
   }
 
+  /* Its height is the image's at the full width (aspect-ratio, set from the image), within these
+     bounds; Cropper.js fits the image into it (viewMode 1). Never taller than most of the screen,
+     so a portrait image and its crop box fit on a phone too. */
   > .crop-overlay {
     width: 100%;
-    height: 100%;
-    min-height: var(--size-image-cropper-min-height);
-    max-height: var(--size-image-cropper-max-height);
+    min-height: min(var(--size-image-cropper-min-height), 75vh);
+    max-height: min(var(--size-image-cropper-max-height), 75vh);
     font-size: var(--font-size-base);
 
-    > .img {
+    /* The image Cropper.js starts from, and shows again for a moment whenever it measures the
+       cropper anew (on a resize): unbounded, the image at its natural width widened the cropper,
+       and the image was fitted into a box wider than the screen. */
+    > img {
       display: block;
       max-width: 100%;
     }

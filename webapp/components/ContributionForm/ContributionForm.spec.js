@@ -884,6 +884,19 @@ describe('ContributionForm.vue', () => {
           expect(wrapper.find('.os-card').findComponent(ImageActions).exists()).toBe(false)
         })
 
+        // #11411: the cropper shows the image itself and takes the height it needs; the image
+        // below it would only set a height the cropper does not fit in on a phone.
+        it('hide the image while it is cropped, and show it again after', async () => {
+          const image = () => wrapper.find('.os-card__hero-image > .image')
+          expect(image().isVisible()).toBe(true)
+          uploader.vm.$emit('actionsChange', { canCrop: true, cropping: true })
+          await wrapper.vm.$nextTick()
+          expect(image().isVisible()).toBe(false)
+          uploader.vm.$emit('actionsChange', { canCrop: true, cropping: false })
+          await wrapper.vm.$nextTick()
+          expect(image().isVisible()).toBe(true)
+        })
+
         it('offer what the uploader reports', async () => {
           uploader.vm.$emit('actionsChange', { canCrop: true, cropping: true })
           await wrapper.vm.$nextTick()
