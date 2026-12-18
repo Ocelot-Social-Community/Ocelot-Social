@@ -136,8 +136,12 @@ export default defineConfig({
     // `http://localhost:3000`, failed all of them over nothing but the host. Pinned here, the
     // suite renders the same mails wherever it runs. It takes precedence over `.env` because
     // dotenv leaves a variable alone that is already set.
+    //
+    // The same goes for the room prefix: a developer who shares a LiveKit server sets one in
+    // `.env`, and every room name the video call specs expect would then carry it.
     env: {
       CLIENT_URI: 'http://webapp:3000',
+      LIVEKIT_ROOM_PREFIX: '',
     },
     // These have to run through Vite rather than being externalised, for two separate reasons.
     //
