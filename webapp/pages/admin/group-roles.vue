@@ -63,6 +63,7 @@
 
         <ocelot-input
           v-if="activeRole"
+          id="role-label"
           v-model="draftLabel"
           class="role-label"
           :label="$t('admin.groupRoles.labelField')"

@@ -72,6 +72,7 @@
                its name can — "Owner" is what a group calls the person, and some call it
                something else. -->
           <ocelot-input
+            id="role-label"
             v-model="draftLabel"
             class="role-label"
             :label="$t('group.rights.labelField')"
