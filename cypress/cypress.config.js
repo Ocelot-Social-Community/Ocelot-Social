@@ -133,6 +133,12 @@ async function setupNodeEvents(on, config) {
       if (process.env.README_SCREENSHOTS) {
         launchOptions.args.push('--window-size=1920,1080')
         launchOptions.args.push('--force-device-scale-factor=2')
+        // The map picture needs WebGL, and the runners have no GPU: headless Chrome only gets it
+        // from its software renderer, which it no longer falls back to by itself (since the
+        // runners' Chrome 159 the canvas never appears). Only here: the features are meant to
+        // see a browser without WebGL as it is, and the map then degrades to its notice.
+        launchOptions.args.push('--enable-unsafe-swiftshader')
+        launchOptions.args.push('--use-angle=swiftshader')
       }
     }
     return launchOptions
