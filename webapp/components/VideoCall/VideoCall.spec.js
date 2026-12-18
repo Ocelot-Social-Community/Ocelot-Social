@@ -1,5 +1,6 @@
 import Vue from 'vue'
 import Vuex from 'vuex'
+import VueRouter from 'vue-router'
 import VTooltip from 'v-tooltip'
 import { mount, createLocalVue } from '@vue/test-utils'
 import flushPromises from 'flush-promises'
@@ -6038,6 +6039,136 @@ describe('VideoCall', () => {
       wrapper.vm.$toast = { error: jest.fn() }
       await wrapper.vm.toggleScreenShare()
       expect(wrapper.vm.$toast.error).not.toHaveBeenCalled()
+    })
+  })
+
+  // #11155: a link to the page already under the maximized call changes no route, so the route
+  // watcher never parked it.
+  describe('a link to the page under the call', () => {
+    const { onPageLinkClick } = VideoCall.methods
+    let call
+    let page
+
+    // A real router, so that "the same page" is what Vue Router takes for one.
+    createLocalVue().use(VueRouter)
+    const router = new VueRouter({
+      mode: 'abstract',
+      routes: [
+        { path: '/', name: 'index' },
+        { path: '/groups', name: 'groups' },
+        { path: '/call/:id/:slug', name: 'call-id-slug' },
+      ],
+    })
+    const context = (path = '/') => ({
+      $el: call,
+      $route: router.resolve(path).route,
+      $router: router,
+      setMinimized: jest.fn(),
+    })
+    const link = (href, attrs = {}, parent = page) => {
+      const a = document.createElement('a')
+      a.setAttribute('href', href)
+      Object.entries(attrs).forEach(([name, value]) => a.setAttribute(name, value))
+      const inner = document.createElement('span')
+      a.appendChild(inner)
+      parent.appendChild(a)
+      return inner
+    }
+    const click = (ctx, target, init = {}) =>
+      onPageLinkClick.call(ctx, { button: 0, target, ...init })
+
+    beforeEach(() => {
+      call = document.createElement('div')
+      page = document.createElement('div')
+    })
+
+    it('parks the call, for a plain click on a link to the page under it', () => {
+      const ctx = context()
+      click(ctx, link('/'))
+      expect(ctx.setMinimized).toHaveBeenCalledWith(true)
+    })
+
+    it('leaves a link to another page to the route watcher', () => {
+      const ctx = context()
+      click(ctx, link('/groups'))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['with a trailing slash', '/groups', '/groups/'],
+      ['without the trailing slash of the page', '/groups/', '/groups'],
+      ['with its query in another order', '/groups?a=1&b=2', '/groups?b=2&a=1'],
+      ['with a repeated query parameter', '/groups?a=1&a=2', '/groups?a=1&a=2'],
+      ['with a query parameter without a value', '/groups?a', '/groups?a'],
+    ])('parks it for a link to the page under it %s', (_case, page, href) => {
+      const ctx = context(page)
+      click(ctx, link(href))
+      expect(ctx.setMinimized).toHaveBeenCalledWith(true)
+    })
+
+    it.each([
+      ['another query', '/groups?a=1', '/groups?a=2'],
+      ['another hash', '/groups', '/groups#top'],
+      ['another query parameter', '/groups?a=1', '/groups?b=1'],
+      ['one more query parameter', '/groups?a=1', '/groups?a=1&b=2'],
+      ['an empty instead of no value', '/groups?a', '/groups?a='],
+      ['another repeated value', '/groups?a=1&a=2', '/groups?a=1&a=3'],
+    ])('leaves a link to the same path with %s to the route watcher', (_case, page, href) => {
+      const ctx = context(page)
+      click(ctx, link(href))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['a middle click', { button: 1 }],
+      ['a click with Ctrl', { ctrlKey: true }],
+      ['a click with Cmd', { metaKey: true }],
+      ['a click with Shift', { shiftKey: true }],
+      ['a click with Alt', { altKey: true }],
+    ])('does not park it for %s', (_case, init) => {
+      const ctx = context()
+      click(ctx, link('/'), init)
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['opens in another tab', { target: '_blank' }],
+      ['downloads', { download: '' }],
+    ])('does not park it for a link that %s', (_case, attrs) => {
+      const ctx = context()
+      click(ctx, link('/', attrs))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('does not park it for a link of the call itself', () => {
+      const ctx = context()
+      click(ctx, link('/', {}, call))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('does not park it for a click beside any link', () => {
+      const ctx = context()
+      click(ctx, page)
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it("does nothing on the call's own page", () => {
+      const ctx = context('/call/g1/yoga')
+      click(ctx, link('/call/g1/yoga'))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('is watched for only while a session covers the page', async () => {
+      const add = jest.spyOn(document, 'addEventListener')
+      const remove = jest.spyOn(document, 'removeEventListener')
+      const { wrapper, store } = factory({ show: true })
+      await wrapper.setData({ phase: 'in-call' })
+      expect(add).toHaveBeenCalledWith('click', wrapper.vm.onPageLinkClick, true)
+      store.commit('videoCall/SET_MINIMIZED', true)
+      await wrapper.vm.$nextTick()
+      expect(remove).toHaveBeenCalledWith('click', wrapper.vm.onPageLinkClick, true)
+      add.mockRestore()
+      remove.mockRestore()
     })
   })
 
