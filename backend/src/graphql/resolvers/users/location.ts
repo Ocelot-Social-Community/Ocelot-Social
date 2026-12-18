@@ -28,16 +28,21 @@ const mapboxRefuses = (status: number | undefined) =>
  * LOCATION_SERVICE_UNREACHABLE, which tells the user that saving without a new place still works.
  */
 const fetchMapbox = async (url: string): Promise<any> => {
-  let response: any
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT) })
-  } catch {
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT) })
+    if (mapboxRefuses(response.status)) {
+      throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+    }
+    // Awaited in here: the timeout also runs out while the answer is still being read, when
+    // Mapbox sent its headers and then stalled.
+    return await response.json()
+  } catch (error) {
+    // An answer that is no JSON did arrive: that is a fault of its own, not Mapbox out of reach.
+    if (error instanceof AppError || error instanceof SyntaxError) {
+      throw error
+    }
     throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
   }
-  if (mapboxRefuses(response.status)) {
-    throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
-  }
-  return response.json()
 }
 
 const createLocation = async (session, mapboxData) => {
@@ -92,7 +97,7 @@ const createLocation = async (session, mapboxData) => {
 }
 
 // Coordinates take priority over forward-geocoding locationName's text (see
-// createOrUpdateLocations below) — reverse-geocoded here with the same
+// resolveEventLocation below) — reverse-geocoded here with the same
 // types the map-pin/search UI itself reverse-geocodes with (LocationPickerMap.vue's
 // "types" prop), so the saved location is a concrete nearby address/POI/place
 // (or, for a group's coarser pin, a place/region/country), same as what the
@@ -275,36 +280,44 @@ const geocodeLocationName = async (
 }
 
 /**
- * An event's place, attached after the post is written.
+ * An event's place, looked up BEFORE the post is written, so that a place Mapbox cannot confirm
+ * — or a Mapbox that cannot be reached — leaves the post as it was instead of half saved (#11468).
+ * attachEventLocation links the result once the post is written.
  *
  * Users, groups and new accounts go through resolveLocationInput instead. An event's place is
  * always picked — a search result or a dropped pin, never typed text (validateEventParams refuses
  * that) — and the pin need not correspond 1:1 to any piece of text, so its coordinates are
  * authoritative, reverse-geocoded with the precise, address-level types
- * (EVENT_REVERSE_GEOCODE_TYPES). `null` removes the place.
+ * (EVENT_REVERSE_GEOCODE_TYPES). `null` — no place, or none with a pin — removes the place.
  */
-export const createOrUpdateLocations = async (
-  nodeLabel,
-  nodeId,
+export const resolveEventLocation = async (
   locationName: string | null,
-  session,
+  coordinates: { lat: number; lng: number } | null | undefined,
   context: Context,
-  coordinates?: { lat: number; lng: number } | null,
 ) => {
-  let locationId = 'non-existent-id'
-  if (locationName !== null && coordinates) {
-    const data = await reverseGeocodeCoordinates(
-      coordinates.lat,
-      coordinates.lng,
-      context,
-      EVENT_REVERSE_GEOCODE_TYPES,
-    )
-    if (!data?.place_type?.length) {
-      throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
-    }
-    locationId = await storeLocation(session, data)
+  if (locationName === null || !coordinates) {
+    return null
   }
-  await attachLocation(session, nodeLabel, nodeId, locationId)
+  const data = await reverseGeocodeCoordinates(
+    coordinates.lat,
+    coordinates.lng,
+    context,
+    EVENT_REVERSE_GEOCODE_TYPES,
+  )
+  if (!data?.place_type?.length) {
+    throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
+  }
+  return data
+}
+
+/** Makes what resolveEventLocation found the node's only place; `null` removes its place. */
+export const attachEventLocation = async (session, nodeLabel: string, nodeId: string, data) => {
+  await attachLocation(
+    session,
+    nodeLabel,
+    nodeId,
+    data ? await storeLocation(session, data) : 'non-existent-id',
+  )
 }
 
 // A Mapbox feature id: its type, a dot, an identifier — a number today (`place.23259194`), but

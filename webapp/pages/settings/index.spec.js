@@ -730,6 +730,22 @@ describe('index.vue', () => {
         )
       })
 
+      // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
+      // user's clearing is the first input. It must not be taken for that lookup and dropped.
+      it('sends a cleared place even when the saved one was never looked up', () => {
+        getters = { ...getters, 'auth/user': () => ({ locationName: 'Hamburg' }) }
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', '')
+        wrapper.find('form').trigger('submit')
+
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: expect.objectContaining({ locationName: '' }),
+          }),
+        )
+      })
+
       it('sends the id and lat/lng alongside locationName when a map pin/search result carries them', () => {
         const wrapper = Wrapper()
         wrapper.findComponent(LocationSelect).vm.$emit('input', {

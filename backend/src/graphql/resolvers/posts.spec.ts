@@ -1685,6 +1685,57 @@ describe('UpdatePost', () => {
 
         expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
       })
+
+      // The place is checked before anything is written. A post saved first kept the new pin
+      // although its place was never checked — and the next save took that pin for checked.
+      it('leaves the post as it was when the moved pin cannot be checked', async () => {
+        const moved = {
+          ...variables,
+          title: 'Moved',
+          postType: 'Event',
+          eventInput: eventInput({ lat: 53.5515 }),
+        }
+        await mutate({ mutation: UpdatePost, variables: moved })
+
+        const [post] = (
+          await database.neode.cypher(
+            'MATCH (post:Post {id: $id}) RETURN post.title AS title, post.lat AS lat',
+            { id: variables.id },
+          )
+        ).records
+
+        expect(post.get('title')).not.toBe('Moved')
+        expect(post.get('lat')).toBe(53.5514)
+
+        const { errors } = await mutate({ mutation: UpdatePost, variables: moved })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+      })
+
+      // The same for a new event: none is published without its place for a second try to
+      // duplicate.
+      it('creates no event whose place cannot be checked', async () => {
+        const { errors } = await mutate({
+          mutation: CreatePost,
+          variables: {
+            id: 'unplaced-event',
+            title: 'Unplaced',
+            content: 'Somewhere in Hamburg',
+            categoryIds,
+            postType: 'Event',
+            eventInput: eventInput(),
+          },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+
+        const { records } = await database.neode.cypher(
+          "MATCH (post:Post {id: 'unplaced-event'}) RETURN post",
+          {},
+        )
+
+        expect(records).toHaveLength(0)
+      })
     })
 
     // As for groups: a minimum and a maximum while categories are active, and no minimum on a

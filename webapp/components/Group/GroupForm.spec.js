@@ -260,6 +260,17 @@ describe('GroupForm', () => {
       })
     })
 
+    // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
+    // user's clearing is the first input. It must not be taken for that lookup and dropped.
+    it('sends a cleared place even when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect('')
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({ locationName: '' })
+    })
+
     it('does not clear when the save fails', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })

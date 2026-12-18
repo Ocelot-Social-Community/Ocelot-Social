@@ -11,7 +11,7 @@ import { createApolloTestSetup, TEST_CONFIG } from '@root/test/helpers'
 
 import {
   attachLocationFeature,
-  createOrUpdateLocations,
+  resolveEventLocation,
   extractLocationFeature,
   resolveLocationId,
   resolveLocationInput,
@@ -341,6 +341,38 @@ describe('Location Service', () => {
       },
     )
 
+    // Mapbox sent its headers, then stalled: the timeout runs out while the answer is read.
+    it('answers LOCATION_SERVICE_UNREACHABLE when reading the answer times out', async () => {
+      fetchSpy.mockResolvedValue({
+        status: 200,
+        json: async () =>
+          Promise.reject(new DOMException('The operation timed out.', 'TimeoutError')),
+      } as unknown as Response)
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+
+    // An answer did arrive, it just is no JSON: a different fault, not to be told as an outage.
+    it('does not take an answer that is no JSON for Mapbox being out of reach', async () => {
+      fetchSpy.mockResolvedValue({
+        status: 200,
+        json: async () => Promise.reject(new SyntaxError('Unexpected token < in JSON')),
+      } as unknown as Response)
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].message).toContain('Unexpected token')
+      expect(errors?.[0].extensions?.errorCode).not.toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+
     it('answers LOCATION_SERVICE_UNREACHABLE for a reverse lookup too', async () => {
       fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
 
@@ -543,7 +575,7 @@ describe('Location Service', () => {
 // with an event location, Signup) would each have to be driven with its own full fixture set to
 // arrive at the same four lines. The coordinate variant has no GraphQL entry point of its own at
 // all: it is reached only from the event-location branch of CreatePost/UpdatePost.
-describe(createOrUpdateLocations, () => {
+describe(resolveEventLocation, () => {
   const locationContext = () =>
     ({
       config: { MAPBOX_TOKEN: 'test-token', MAPBOX_API_URL: 'https://geocoder.example' },
@@ -599,12 +631,7 @@ describe(createOrUpdateLocations, () => {
     respondWith({ features: [] })
 
     await expect(
-      withSession(async (session) =>
-        createOrUpdateLocations('Post', 'event-post', 'somewhere', session, locationContext(), {
-          lat: 0,
-          lng: 0,
-        }),
-      ),
+      resolveEventLocation('somewhere', { lat: 0, lng: 0 }, locationContext()),
     ).rejects.toThrow('Location coordinates are invalid.')
 
     // One request per type, none skipped: giving up after the first empty answer would refuse
@@ -629,10 +656,7 @@ describe(createOrUpdateLocations, () => {
     // Both refuse the empty answer — what matters here is only where they asked.
     await withSession(async (session) => {
       await expect(
-        createOrUpdateLocations('Post', 'event-post', 'somewhere', session, locationContext(), {
-          lat: 0,
-          lng: 0,
-        }),
+        resolveEventLocation('somewhere', { lat: 0, lng: 0 }, locationContext()),
       ).rejects.toThrow()
       await expect(attachByName(session, 'User', 'located-user', 'Absurdistan')).rejects.toThrow()
     })
