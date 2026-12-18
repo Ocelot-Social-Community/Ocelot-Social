@@ -196,6 +196,20 @@ describe('ImageUploader.vue', () => {
             expect(options(1).data).toEqual(dragging)
           })
 
+          it('keeps a drag under way through two rebuilds before the first is ready', async () => {
+            await wrapper.vm.$nextTick()
+            const dragging = { ...chosen, x: 60 }
+            cropper.getData = jest.fn(() => dragging)
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            expect(options(1).data).toEqual(dragging)
+            expect(options(2).data).toEqual(dragging)
+          })
+
           it('keeps the crop it had while a cropper built anew is still loading', () => {
             window.dispatchEvent(new Event('resize'))
             jest.advanceTimersByTime(150)

@@ -169,6 +169,8 @@ export default {
         // The crop as it is right now — a drag may be under way, and `cropData` only knows the
         // last one that ended. A cropper still loading has none yet: then the last one kept.
         const data = this.cropperReady ? this.cropper.getData() : this.cropData
+        // Kept as the fallback too: a second rebuild before this one is ready starts from it.
+        this.cropData = data
         this.cropper.destroy()
         this.createCropper(imageElement, data)
       }, 150)
