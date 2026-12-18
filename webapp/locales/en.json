@@ -1135,7 +1135,6 @@
       "discardAll": "Discard all changes",
       "discardDraft": "The unsaved changes will be lost. Continue anyway?",
       "discardRole": "Discard changes to this role",
-      "drafted": "Unsaved changes",
       "hideAdvanced": "Hide the detailed view",
       "labelField": "Display name",
       "mandatory": "Always granted: a membership one cannot end is not a setting.",

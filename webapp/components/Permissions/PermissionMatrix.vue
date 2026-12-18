@@ -50,8 +50,8 @@
               v-if="drafted.includes(permission.key)"
               class="perm-row__drafted"
               role="img"
-              :aria-label="draftedTitle"
-              :title="draftedTitle"
+              :aria-label="draftedLabel"
+              :title="draftedLabel"
               :data-test="`${testPrefix}drafted-${permission.key}`"
             />
           </span>
@@ -87,6 +87,7 @@ export default {
     highlight: { type: Array, default: () => [] },
     /** Rights the draft changed and nobody saved yet: marked like the tab of their role. */
     drafted: { type: Array, default: () => [] },
+    /** What the unsaved mark is called; "Unsaved changes" unless the page says otherwise. */
     draftedTitle: { type: String, default: null },
     /** Which rows cannot be ticked — an ungranted feature, a protected role, a missing right. */
     disabledFor: { type: Function, default: () => false },
@@ -102,6 +103,9 @@ export default {
     testPrefix: { type: String, default: 'perm-' },
   },
   computed: {
+    draftedLabel() {
+      return this.draftedTitle ?? this.$t('actions.unsavedChanges.title')
+    },
     // Grouped here rather than by every caller: the catalog's own `group` field is the grouping,
     // and first-seen order is the order the catalog declares.
     grouped() {

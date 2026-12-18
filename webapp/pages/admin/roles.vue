@@ -13,8 +13,7 @@
       :label-for="(role) => networkRoleLabel(role.name)"
       :badge-for="isFixedRole"
       :badge-title="$t('admin.roles.protected')"
-      :drafted-for="isDirty"
-      :drafted-title="$t('actions.unsavedChanges.title')"
+      :drafted-for="isRoleDrafted"
       :label="$t('admin.roles.title')"
       @select="setActive"
       @hover="hoveredRoleName = $event"
@@ -160,7 +159,6 @@
           :permissions="permissionCatalog"
           :granted="grantedPermissions"
           :drafted="draftedRights"
-          :drafted-title="$t('actions.unsavedChanges.title')"
           :diff="matrixDiff"
           :group-label="groupLabel"
           :disabled-for="(permission) => !mayToggle(activeRole, permission)"
@@ -263,12 +261,18 @@ import {
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 import networkRoleLabel from '~/mixins/networkRoleLabel'
 import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import unsavedRoleDrafts from '~/mixins/unsavedRoleDrafts'
 
 const emptyPermissionMap = (catalog) =>
   catalog.reduce((map, permission) => ({ ...map, [permission.key]: false }), {})
 
 export default {
-  mixins: [confirmLeaveIfUnsavedChanges, networkRoleLabel, blockReloadWhileUnsaved],
+  mixins: [
+    confirmLeaveIfUnsavedChanges,
+    networkRoleLabel,
+    unsavedRoleDrafts,
+    blockReloadWhileUnsaved,
+  ],
   components: {
     ConfirmModal,
     ConflictBanner,
@@ -354,9 +358,16 @@ export default {
     orderedRoles() {
       return [...this.roles].reverse()
     },
-    // The roles whose draft differs from the server, in tab order.
-    dirtyRoles() {
-      return this.orderedRoles.filter((role) => this.isDirty(role))
+    // What unsavedRoleDrafts marks and names: the roles whose draft differs from the server, in
+    // tab order (isDirty knows the read-only owner), and the rights of the one shown.
+    draftedRoleNames() {
+      return this.orderedRoles.filter((role) => this.isDirty(role)).map((role) => role.name)
+    },
+    storedRightsOnScreen() {
+      return [...this.permissionSetOf(this.activeRole)]
+    },
+    draftRightsOnScreen() {
+      return this.grantedPermissions
     },
     // The role object currently selected in the switcher.
     activeRole() {
@@ -377,21 +388,6 @@ export default {
      * What the rows mark: the hover preview takes precedence, the conflict diff stays up
      * while its banner does.
      */
-    /**
-     * The rights of the role on screen the draft changes against what is stored — what the
-     * matrix marks as unsaved. Asked through isDirty, which already knows the read-only owner.
-     */
-    draftedRights() {
-      const role = this.activeRole
-      if (!role || !this.isDirty(role)) return []
-      return Object.keys(
-        diffBetween(
-          this.permissionCatalog,
-          this.permissionSetOf(role),
-          new Set(this.grantedPermissions),
-        ),
-      )
-    },
     matrixDiff() {
       return { ...this.conflictDiff, ...this.hoverDiff }
     },
@@ -433,20 +429,18 @@ export default {
         this.renaming && !!this.activeRole && this.renameValue.trim() !== this.activeRole.name
       return namingNewRole || renamingRole
     },
-    // Asked by confirmLeaveIfUnsavedChanges: the roles the leave dialog names, in tab order.
-    // None while a name is typed: that is no role's draft, and naming only the roles would
-    // leave it out — the general message covers both.
-    unsavedChangesIn() {
-      if (this.pendingName()) return []
-      return this.dirtyRoles.map((role) => this.networkRoleLabel(role.name))
+    // Asked by unsavedRoleDrafts: a typed name is no role's draft. While there is one, the leave
+    // dialog names no role (naming only the roles would leave it out, the general message covers
+    // both), and "Stay" switches no tab: that closes the create and rename fields, and would throw
+    // away exactly what it was chosen to keep.
+    unsavedOutsideRoles() {
+      return this.pendingName()
     },
-    // "Stay" in the leave dialog: show a role with unsaved changes, unless one is shown already.
-    // Not while a name is typed: switching tabs closes the create and rename fields, and "Stay"
-    // would throw away exactly what it was chosen to keep.
-    revealUnsavedChanges() {
-      if (this.pendingName()) return
-      if (!this.dirtyRoles.length || (this.activeRole && this.isDirty(this.activeRole))) return
-      this.setActive(this.dirtyRoles[0].name)
+    draftedRoleLabel(name) {
+      return this.networkRoleLabel(name)
+    },
+    openRole(name) {
+      this.setActive(name)
     },
     // A permissionsChanged signal arrived: a role's permission set, a user's role
     // assignment, a permission-gating policy toggle, OR a rename (here or elsewhere).

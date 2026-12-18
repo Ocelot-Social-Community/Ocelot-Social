@@ -138,6 +138,18 @@ describe('unsaved rights', () => {
     expect(wrapper.find('[data-test="perm-drafted-post.create"]').exists()).toBe(false)
   })
 
+  it('calls the mark "Unsaved changes" unless the page says otherwise', () => {
+    const wrapper = mount(PermissionMatrix, {
+      localVue,
+      mocks: { $t: (key) => key },
+      propsData: { permissions: PERMISSIONS, drafted: ['post.create'] },
+    })
+
+    expect(wrapper.find('[data-test="perm-drafted-post.create"]').attributes('aria-label')).toBe(
+      'actions.unsavedChanges.title',
+    )
+  })
+
   it('marks nothing when nothing is unsaved', () => {
     expect(Wrapper().find('.perm-row__drafted').exists()).toBe(false)
   })
