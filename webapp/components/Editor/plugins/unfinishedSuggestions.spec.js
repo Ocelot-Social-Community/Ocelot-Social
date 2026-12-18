@@ -9,6 +9,14 @@ describe('findUnfinished', () => {
     expect(found('Hello @pet and #hall!')).toEqual(['@pet', '#hall'])
   })
 
+  it('leaves a hashtag alone that is made of digits only, it can never be chosen', () => {
+    expect(found('#1 and #2024')).toEqual([])
+  })
+
+  it('frames a hashtag with a letter among its digits', () => {
+    expect(found('#a1 and #2024Wahl and #1a')).toEqual(['#a1', '#2024Wahl', '#1a'])
+  })
+
   it('finds them at the start of the text and after an opening bracket or quote', () => {
     expect(found('@pet (@jim) „#hall“')).toEqual(['@pet', '@jim', '#hall'])
   })
