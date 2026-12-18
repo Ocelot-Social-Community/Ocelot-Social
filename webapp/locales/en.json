@@ -563,7 +563,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "The owner of the group cannot be removed from its video call.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "They are not in the video call.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "You were removed from this video call. You can join the next one.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "You may not start a video call in this group."
+    "VIDEO_CALL_START_NOT_PERMITTED": "You may not start a video call in this group.",
+    "VIDEO_CALL_UNAVAILABLE": "Video calls are not available right now. Please try again later."
   },
   "chat": {
     "addRoomHeadline": "Search User for new Chat",
@@ -1136,7 +1137,6 @@
       "discardAll": "Discard all changes",
       "discardDraft": "The unsaved changes will be lost. Continue anyway?",
       "discardRole": "Discard changes to this role",
-      "drafted": "Unsaved changes",
       "hideAdvanced": "Hide the detailed view",
       "labelField": "Display name",
       "mandatory": "Always granted: a membership one cannot end is not a setting.",

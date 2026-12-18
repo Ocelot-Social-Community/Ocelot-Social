@@ -8,6 +8,7 @@ import {
   USUAL_GROUP_ROLE,
 } from '~/constants/groups'
 import groupRights from '~/mixins/groupRights'
+import unsavedRoleDrafts from '~/mixins/unsavedRoleDrafts'
 import { orderRolesByPrivilege } from '~/utils/groupRights'
 import { applyRightChange, rightsTouchedBy } from '~/utils/groupRoleRights'
 import { diffBetween, isRoleDirty, permissionSetOf } from '~/utils/permissionDiff'
@@ -36,7 +37,7 @@ import { GROUP_PERMISSIONS, permissionLabel } from '~/utils/permissionLabel'
  * Everything below follows from those.
  */
 export default {
-  mixins: [groupRights],
+  mixins: [groupRights, unsavedRoleDrafts],
   data() {
     return {
       /** The group permission catalog — every right that can be granted at all. */
@@ -97,14 +98,15 @@ export default {
         ? this.catalog.map((permission) => permission.key)
         : this.draft
     },
-    /**
-     * The rights of the role on screen the draft changes against what is stored — what the
-     * matrix marks as unsaved. The owner role stores nothing and its rights cannot be ticked.
-     */
-    draftedRights() {
-      const role = this.activeRole
-      if (!role || role.protected) return []
-      return Object.keys(diffBetween(this.catalog, new Set(role.permissions), new Set(this.draft)))
+    // What unsavedRoleDrafts marks and names: the roles of the draft, the rights of the one shown.
+    draftedRoleNames() {
+      return this.changes.map((change) => change.name)
+    },
+    storedRightsOnScreen() {
+      return this.activeRole?.permissions ?? []
+    },
+    draftRightsOnScreen() {
+      return this.draft
     },
     /** The name the role on screen goes by in the draft. */
     draftLabel: {
@@ -315,18 +317,12 @@ export default {
     highlightsRole(role) {
       return !!this.highlight && role.name in this.highlight
     },
-    /** Whether this role has an unsaved edit — so the tab says so after one has moved on. */
-    isRoleDrafted(role) {
-      return this.changes.some((change) => change.name === role.name)
+    /** What the leave dialog calls a role of the draft: by its label as edited. */
+    draftedRoleLabel(name) {
+      return this.roleLabel(this.changes.find((change) => change.name === name))
     },
-    // Asked by confirmLeaveIfUnsavedChanges: the roles the leave dialog names.
-    unsavedChangesIn() {
-      return this.changes.map((change) => this.roleLabel(change))
-    },
-    // "Stay" in the leave dialog: show a role with unsaved changes, unless one is shown already.
-    revealUnsavedChanges() {
-      if (!this.changes.length || this.isRoleDrafted({ name: this.activeRoleName })) return
-      this.activeRoleName = this.changes[0].name
+    openRole(name) {
+      this.activeRoleName = name
     },
     /**
      * Why a role tab cannot be opened — today only the applicant role, when nothing lets

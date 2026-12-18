@@ -563,7 +563,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "Le propriétaire du groupe ne peut pas être retiré de son appel vidéo.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Cette personne n’est pas dans l’appel vidéo.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Tu as été retiré de cet appel vidéo. Tu pourras rejoindre le prochain.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Tu n'as pas le droit de démarrer un appel vidéo dans ce groupe."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Tu n'as pas le droit de démarrer un appel vidéo dans ce groupe.",
+    "VIDEO_CALL_UNAVAILABLE": "Les appels vidéo ne sont pas disponibles pour le moment. Réessaie plus tard."
   },
   "chat": {
     "addRoomHeadline": "Rechercher un utilisateur pour un nouveau chat",
@@ -1136,7 +1137,6 @@
       "discardAll": "Abandonner toutes les modifications",
       "discardDraft": "Les modifications non enregistrées seront perdues. Continuer quand même ?",
       "discardRole": "Abandonner les modifications de ce rôle",
-      "drafted": "Modifications non enregistrées",
       "hideAdvanced": "Masquer la vue détaillée",
       "labelField": "Nom affiché",
       "mandatory": "Toujours accordé : une adhésion qu'on ne peut pas quitter n'est pas un réglage.",

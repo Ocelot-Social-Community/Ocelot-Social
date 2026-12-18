@@ -322,7 +322,7 @@ describe('Location Service', () => {
       })
 
       expect(errors?.[0].extensions).toMatchObject({
-        code: 'SERVICE_UNAVAILABLE',
+        code: 'INTERNAL_SERVER_ERROR',
         errorCode: 'LOCATION_SERVICE_UNREACHABLE',
       })
     })

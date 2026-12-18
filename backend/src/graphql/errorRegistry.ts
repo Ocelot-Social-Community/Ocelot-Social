@@ -5,14 +5,14 @@
 //   `backendErrors.<NAME>` key in webapp/locales/*.json, so rename one only together with its
 //   locale keys (webappTranslations.spec.ts checks that every name has an English translation).
 //   Names read `<AREA>_<OBJECT>_<PROBLEM>`, spelled out.
-// - `type` is Apollo's standard error class, sent as `extensions.code`.
+// - `type` is Apollo's standard error class, sent as `extensions.code`. INTERNAL_SERVER_ERROR is
+//   for a failure the user cannot do anything about but wait (a service behind the backend).
 // - `text` is the English message for logs and API clients. A `{placeholder}` in it is filled from
 //   the params the error is thrown with; the same params go to the webapp for its translation.
 //   The compiler requires a throw site to pass exactly the placeholders.
 //
 // Thrown as `throw new AppError(Errors.API_KEYS_FEATURE_DISABLED)` (see errors.ts).
-// SERVICE_UNAVAILABLE: a service the backend depends on cannot be reached — nothing the user did.
-export type ErrorType = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'SERVICE_UNAVAILABLE'
+export type ErrorType = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'INTERNAL_SERVER_ERROR'
 
 interface ErrorDefinition {
   type: ErrorType
@@ -334,7 +334,7 @@ const definitions = {
   },
   // Mapbox cannot be reached, or refuses to answer (token, rate limit, outage).
   LOCATION_SERVICE_UNREACHABLE: {
-    type: 'SERVICE_UNAVAILABLE',
+    type: 'INTERNAL_SERVER_ERROR',
     text: 'The location cannot be checked because the map service is not reachable.',
   },
   // moderation
@@ -463,6 +463,12 @@ const definitions = {
   VIDEO_CALL_START_NOT_PERMITTED: {
     type: 'FORBIDDEN',
     text: 'You may not start a video call in this group.',
+  },
+  // Whatever the media server (or the way to it) failed with: its own message stays in the server
+  // log, it can name the API key and internal hosts (livekit/hideFailures.ts, #11417).
+  VIDEO_CALL_UNAVAILABLE: {
+    type: 'INTERNAL_SERVER_ERROR',
+    text: 'Video calls are not available right now. Please try again later.',
   },
   // moderating a video call (livekit/moderation.ts)
   VIDEO_CALL_REMOVED_FROM_CALL: {

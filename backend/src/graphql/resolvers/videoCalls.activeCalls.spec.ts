@@ -307,13 +307,18 @@ describe('activeVideoCalls', () => {
     ).toEqual(['closed-2'])
   })
 
-  it('fails when LiveKit cannot list its rooms, rather than pretending nothing runs', async () => {
+  it('is empty when LiveKit cannot list its rooms, and keeps the reason off the client', async () => {
+    // The dock is on every page: a misconfigured media server must not reach every user, and
+    // what it answers can name the API key (#11417). The reason is in the server log.
     authenticatedUser = ownerJson
-    listRoomsMock.mockRejectedValue(new Error('connection refused'))
+    listRoomsMock.mockRejectedValue(
+      new TwirpError('unauthenticated', 'invalid API key: APIkey', 401),
+    )
 
-    const { errors } = await query({ query: ActiveVideoCalls })
+    const { data, errors } = await query({ query: ActiveVideoCalls })
 
-    expect(errors?.[0].message).toMatch(/connection refused/)
+    expect(errors).toBeUndefined()
+    expect(data.activeVideoCalls).toEqual([])
   })
 
   it('notes the calls it tells about, so the poller corrects them if they end unseen', async () => {

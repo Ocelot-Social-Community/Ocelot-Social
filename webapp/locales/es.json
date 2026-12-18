@@ -563,7 +563,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "El propietario del grupo no puede ser expulsado de su videollamada.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Esta persona no está en la videollamada.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Te han expulsado de esta videollamada. Podrás unirte a la próxima.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "No puedes iniciar una videollamada en este grupo."
+    "VIDEO_CALL_START_NOT_PERMITTED": "No puedes iniciar una videollamada en este grupo.",
+    "VIDEO_CALL_UNAVAILABLE": "Las videollamadas no están disponibles en este momento. Inténtalo de nuevo más tarde."
   },
   "chat": {
     "addRoomHeadline": "Buscar usuario para nuevo chat",
@@ -1136,7 +1137,6 @@
       "discardAll": "Descartar todos los cambios",
       "discardDraft": "Los cambios sin guardar se perderán. ¿Continuar de todos modos?",
       "discardRole": "Descartar los cambios de este rol",
-      "drafted": "Cambios sin guardar",
       "hideAdvanced": "Ocultar la vista detallada",
       "labelField": "Nombre visible",
       "mandatory": "Siempre concedido: una membresía que no se puede terminar no es una opción.",

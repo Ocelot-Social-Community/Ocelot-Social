@@ -183,6 +183,14 @@ describe('admin/group-roles.vue', () => {
 
   // #11140: the matrix says which rights of the role on screen the draft changed.
   describe('unsaved rights', () => {
+    it('knows of no stored rights while no role is on screen yet', async () => {
+      const wrapper = await Wrapper()
+      wrapper.setData({ activeRoleName: 'no-such-role' })
+
+      expect(wrapper.vm.storedRightsOnScreen).toEqual([])
+      expect(wrapper.vm.draftedRights).toEqual([])
+    })
+
     it('marks the rights a tick changed, the prerequisite it ticked along included', async () => {
       const wrapper = await advanced()
       await at(wrapper, 'perm-group.members.read').setChecked(true)

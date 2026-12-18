@@ -563,7 +563,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "De eigenaar van de groep kan niet uit het videogesprek worden verwijderd.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Deze persoon zit niet in het videogesprek.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Je bent uit dit videogesprek verwijderd. Aan het volgende kun je weer deelnemen.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Je mag in deze groep geen videogesprek starten."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Je mag in deze groep geen videogesprek starten.",
+    "VIDEO_CALL_UNAVAILABLE": "Videogesprekken zijn op dit moment niet beschikbaar. Probeer het later opnieuw."
   },
   "chat": {
     "addRoomHeadline": "Zoek gebruiker voor nieuwe chat",
@@ -1136,7 +1137,6 @@
       "discardAll": "Alle wijzigingen verwerpen",
       "discardDraft": "De niet-opgeslagen wijzigingen gaan verloren. Toch doorgaan?",
       "discardRole": "Wijzigingen aan deze rol verwerpen",
-      "drafted": "Niet-opgeslagen wijzigingen",
       "hideAdvanced": "Gedetailleerde weergave verbergen",
       "labelField": "Weergavenaam",
       "mandatory": "Altijd toegekend: een lidmaatschap dat je niet kunt beëindigen is geen instelling.",

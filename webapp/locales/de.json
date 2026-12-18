@@ -563,7 +563,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "Der Eigentümer der Gruppe kann nicht aus ihrem Videoanruf entfernt werden.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Diese Person ist nicht im Videoanruf.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Du wurdest aus diesem Videoanruf entfernt. Am nächsten kannst du wieder teilnehmen.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Du darfst in dieser Gruppe keinen Videoanruf starten."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Du darfst in dieser Gruppe keinen Videoanruf starten.",
+    "VIDEO_CALL_UNAVAILABLE": "Videoanrufe sind gerade nicht verfügbar. Bitte versuche es später noch einmal."
   },
   "chat": {
     "addRoomHeadline": "Suche Nutzer für neuen Chat",
@@ -1136,7 +1137,6 @@
       "discardAll": "Alle Änderungen verwerfen",
       "discardDraft": "Die ungespeicherten Änderungen gehen verloren. Trotzdem fortfahren?",
       "discardRole": "Änderungen an dieser Rolle verwerfen",
-      "drafted": "Ungespeicherte Änderungen",
       "hideAdvanced": "Detail-Ansicht ausblenden",
       "labelField": "Anzeigename",
       "mandatory": "Immer vergeben: eine Mitgliedschaft, die man nicht beenden kann, ist keine Einstellung.",

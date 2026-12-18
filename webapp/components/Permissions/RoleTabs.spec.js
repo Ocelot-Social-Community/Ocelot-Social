@@ -144,4 +144,22 @@ describe('the highlight', () => {
     expect(dot.attributes('aria-label')).toBe('Unsaved')
     expect(wrapper.find('[data-test="role-tab-drafted-owner"]').exists()).toBe(false)
   })
+
+  it('calls the mark "Unsaved changes" unless the page says otherwise', () => {
+    const wrapper = mount(RoleTabs, {
+      localVue,
+      mocks: { $t: (key) => key },
+      propsData: {
+        roles: ROLES,
+        activeName: 'user',
+        labelFor: (role) => role.name,
+        badgeFor: () => false,
+        draftedFor: (role) => role.name === 'user',
+      },
+    })
+
+    expect(wrapper.find('[data-test="role-tab-drafted-user"]').attributes('aria-label')).toBe(
+      'actions.unsavedChanges.title',
+    )
+  })
 })
