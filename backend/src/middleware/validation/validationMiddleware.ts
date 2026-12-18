@@ -237,7 +237,11 @@ const validateUpdateUser: IMiddlewareResolver = async (resolve, root, params, co
 // UpdateGroup checks a name only when it carries one, so saves of other settings are not held up
 // by a name that predates the brand's bounds.
 const validateGroupName: IMiddlewareResolver = async (resolve, root, args, context, info) => {
-  const input = withTrimmedName(args)
+  // The goal is stored trimmed too: one made of spaces only is stored empty, so a group without
+  // a real goal is never shown with a goal heading.
+  const trimmed = withTrimmedName(args)
+  const input =
+    typeof trimmed.about === 'string' ? { ...trimmed, about: trimmed.about.trim() } : trimmed
   if (typeof input.name === 'string') {
     const { nameLengthMin: min, nameLengthMax: max } = branding.group
     const { length } = input.name

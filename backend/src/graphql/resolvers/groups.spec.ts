@@ -359,6 +359,24 @@ describe('in mode', () => {
           })
         })
 
+        it('stores the goal without surrounding whitespace', async () => {
+          await expect(
+            mutate({ mutation: CreateGroup, variables: { ...variables, about: '  Yoga \n' } }),
+          ).resolves.toMatchObject({
+            data: { CreateGroup: { about: 'Yoga' } },
+            errors: undefined,
+          })
+        })
+
+        it('stores a goal of whitespace only as empty', async () => {
+          await expect(
+            mutate({ mutation: CreateGroup, variables: { ...variables, about: '   ' } }),
+          ).resolves.toMatchObject({
+            data: { CreateGroup: { about: '' } },
+            errors: undefined,
+          })
+        })
+
         it('assigns the authenticated user as owner', async () => {
           await expect(mutate({ mutation: CreateGroup, variables })).resolves.toMatchObject({
             data: {
