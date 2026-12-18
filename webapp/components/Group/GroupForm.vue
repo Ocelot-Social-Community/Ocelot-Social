@@ -795,7 +795,7 @@ export default {
         // already has them. The two mutations ask for exactly that, so the form sends exactly
         // that rather than one value standing in for both.
         ...(this.update ? { visibility } : { template }),
-        about,
+        about: typeof about === 'string' ? about.trim() : about,
         description,
         actionRadius,
         ...locationPayload(this.formData.locationName),

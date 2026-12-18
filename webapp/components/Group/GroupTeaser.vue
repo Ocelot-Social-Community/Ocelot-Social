@@ -74,14 +74,14 @@
           <group-content-menu :usage="'groupTeaser'" :group="group || {}" placement="bottom-end" />
         </client-only>
       </footer>
-      <footer class="footer">
+      <footer v-if="group && group.about" class="footer">
         <!-- group goal -->
         <div class="labeled-chip">
           <p class="ds-text ds-text-soft ds-text-size-small label-text hyphenate-text">
             {{ $t('group.goal') }}
           </p>
           <div class="chip">
-            <os-badge v-if="group && group.about">{{ group.about }}</os-badge>
+            <os-badge>{{ group.about }}</os-badge>
           </div>
         </div>
       </footer>
