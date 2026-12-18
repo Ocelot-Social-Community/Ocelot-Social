@@ -108,6 +108,7 @@ deploy() {
   # does it under the lock. fetch.prune: drop refs of deleted branches so
   # their objects can be collected.
   git -C "$PROJECT_ROOT" -c gc.auto=0 -c fetch.prune=true pull --ff-only
+  compact_repo
   sha=$(git -C "$PROJECT_ROOT" rev-parse --short HEAD)
   release=$DEPLOY_DIR-$sha
   live=$(current_release)
@@ -160,8 +161,9 @@ prune() {
 
 # Every webhook pulls, so loose objects and packs pile up in .git. A detached
 # auto gc that fails leaves .git/gc.log behind and silently blocks every later
-# one; in the foreground a failure shows up in this log instead. It does not
-# fail the deploy, the release is live already.
+# one; in the foreground a failure shows up in this log instead. Runs right
+# after the pull, so a failing build does not skip it, and never fails the
+# deploy itself.
 compact_repo() {
   git -C "$PROJECT_ROOT" -c gc.autoDetach=false gc --auto --prune=now ||
     log "git gc failed, $PROJECT_ROOT/.git keeps growing until this is fixed"
@@ -185,7 +187,6 @@ main() {
     rm -f "$PENDING_FILE"
     deploy
     prune
-    compact_repo
     [ -e "$PENDING_FILE" ] || break
     log "triggered again meanwhile, deploying once more"
   done
