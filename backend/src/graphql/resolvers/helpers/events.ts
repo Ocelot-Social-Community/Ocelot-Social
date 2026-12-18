@@ -14,7 +14,7 @@ const EVENT_VENUE_MAX_LENGTH = 100
 export const validateEventParams = (params) => {
   let locationName: string | null | undefined
   // Set alongside every locationName: the coordinates the place was picked with (a search result
-  // or a dropped map pin), which createOrUpdateLocations() reverse-geocodes, so the saved location
+  // or a dropped map pin), which resolveEventLocation() reverse-geocodes, so the saved location
   // is the point picked. A name without them was typed but never picked, and is refused — searched
   // as text it became whatever Mapbox ranked first (#7239).
   let coordinates: { lat: number; lng: number } | null = null

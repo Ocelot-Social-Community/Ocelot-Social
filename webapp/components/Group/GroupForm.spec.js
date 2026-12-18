@@ -230,6 +230,64 @@ describe('GroupForm', () => {
       expect(wrapper.find('.previous-location-hint').exists()).toBe(false)
     })
 
+    // #11468: the backend checks every place sent at Mapbox; one left out stays as it is. So an
+    // edit that does not touch the place must not depend on Mapbox being reachable.
+    it('sends no place on an edit that did not change it', () => {
+      wrapper = mountWith({
+        update: true,
+        group: { ...group, locationName: 'Hamburg, Germany' },
+      })
+      // LocationSelect's own mount-time resolve of the saved place is no change.
+      pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })
+
+      wrapper.vm.submit()
+
+      const [variables] = wrapper.emitted('updateGroup')[0]
+      expect(variables).toMatchObject({ name: group.name })
+      for (const key of ['locationName', 'locationId', 'lat', 'lng']) {
+        expect(variables).not.toHaveProperty(key)
+      }
+    })
+
+    it('sends the place on an edit that changed it', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+        lat: 52.5,
+        lng: 13.4,
+      })
+    })
+
+    // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
+    // user's clearing is the first input. It must not be taken for that lookup and dropped.
+    it('sends a cleared place even when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect('')
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({ locationName: '' })
+    })
+
+    // Without Mapbox on opening, the lookup of the saved place never comes, and the user's first
+    // pick is taken for it. It still names another place than the saved one, so it is sent.
+    it('sends a new place picked when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+      })
+    })
+
     it('does not clear when the save fails', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })

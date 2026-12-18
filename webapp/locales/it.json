@@ -503,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "La longitudine del luogo non è valida.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Non è stato possibile abbinare con precisione il luogo selezionato. Sceglilo di nuovo tra i suggerimenti.",
     "LOCATION_NAME_NOT_FOUND": "Questo luogo non è stato trovato.",
+    "LOCATION_SERVICE_UNREACHABLE": "Al momento non è possibile verificare il luogo perché il servizio mappe non è raggiungibile. Lascia il luogo vuoto o invariato per salvare comunque, oppure riprova più tardi.",
     "LOGIN_ACCOUNT_DISABLED": "Il tuo account è stato disattivato.",
     "LOGIN_CREDENTIALS_INCORRECT": "Indirizzo e-mail o password errati.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "La nuova password deve essere diversa da quella vecchia.",

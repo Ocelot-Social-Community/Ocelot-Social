@@ -332,6 +332,11 @@ const definitions = {
     type: 'BAD_USER_INPUT',
     text: 'The locationId does not lie at the given coordinates.',
   },
+  // Mapbox cannot be reached, or refuses to answer (token, rate limit, outage).
+  LOCATION_SERVICE_UNREACHABLE: {
+    type: 'INTERNAL_SERVER_ERROR',
+    text: 'The location cannot be checked because the map service is not reachable.',
+  },
   // moderation
   REPORT_TARGET_IS_OWN: {
     type: 'BAD_USER_INPUT',

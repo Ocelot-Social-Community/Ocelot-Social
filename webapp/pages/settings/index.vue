@@ -295,12 +295,25 @@ export default {
       this.locationChangedByUser = true
       this.formData.locationName = location
     },
+    // Changed by the user, or named differently than the saved place. The second catches a pick
+    // taken for the lookup of the saved place on mount — which never comes while Mapbox cannot be
+    // reached, so the first real pick would be dropped. That lookup gives back the saved name.
+    locationChanged() {
+      return (
+        this.locationChangedByUser ||
+        locationName(this.formData.locationName) !== this.savedLocationName
+      )
+    },
     onLocationSelectInput(location) {
       // See ignoreNextLocationInput's own doc comment (data()) — the first
       // input after mount is LocationSelect normalizing the already-saved
-      // value on its own, not a pick the user made.
-      if (this.ignoreNextLocationInput) {
-        this.ignoreNextLocationInput = false
+      // value on its own, not a pick the user made. An empty value never is:
+      // that is the user clearing the place, which matters most when the
+      // normalizing lookup could not reach the map service and never came
+      // (#11468).
+      const normalizing = this.ignoreNextLocationInput && locationName(location) !== ''
+      this.ignoreNextLocationInput = false
+      if (normalizing) {
         // The bare string savedLocationValue started as (see its own doc
         // comment) just became the real resolved object — capture it so a
         // later reset can restore it directly, pin and all.
@@ -386,7 +399,9 @@ export default {
             id: this.currentUser.id,
             name,
             slug,
-            ...locationPayload(this.formData.locationName),
+            // Only a changed place: the backend checks each one sent at Mapbox, and one left out
+            // stays as it is — so the rest can be saved while Mapbox cannot be reached (#11468).
+            ...(this.locationChanged() && locationPayload(this.formData.locationName)),
             about,
           },
           update: (store, { data: { UpdateUser } }) => {
