@@ -847,6 +847,28 @@ const PREFETCHED_TOKEN_MAX_AGE_MS = 60000
 const CALL_CHAT_JOIN_ATTEMPTS = 3
 const CALL_CHAT_JOIN_RETRY_MS = 2000
 
+// Whether Vue Router takes two routes for the same one and drops a navigation between them: a
+// port of its isSameRoute and isObjectEqual (vue-router/src/util/route.js, not exported) for
+// routes that have a path. A trailing slash does not count, nor the order of the query.
+const isObjectEqual = (a = {}, b = {}) => {
+  if (!a || !b) return a === b
+  const aKeys = Object.keys(a).sort()
+  const bKeys = Object.keys(b).sort()
+  if (aKeys.length !== bKeys.length) return false
+  return aKeys.every((key, i) => {
+    if (bKeys[i] !== key) return false
+    const aVal = a[key]
+    const bVal = b[key]
+    if (aVal == null || bVal == null) return aVal === bVal
+    if (typeof aVal === 'object' && typeof bVal === 'object') return isObjectEqual(aVal, bVal)
+    return String(aVal) === String(bVal)
+  })
+}
+const isSameRoute = (a, b) =>
+  a.path.replace(/\/?$/, '') === b.path.replace(/\/?$/, '') &&
+  a.hash === b.hash &&
+  isObjectEqual(a.query, b.query)
+
 // Stops a local capture for good. Some LiveKit versions keep the underlying
 // MediaStreamTrack around even after track.stop(), so that one is stopped too.
 function stopCapture(track) {
@@ -2880,7 +2902,7 @@ export default {
       if ((link.target && link.target !== '_self') || link.hasAttribute('download')) return
       if (this.$route.name === 'call-id-slug') return
       const { route } = this.$router.resolve(link.getAttribute('href'))
-      if (route.fullPath !== this.$route.fullPath) return
+      if (!isSameRoute(route, this.$route)) return
       this.setMinimized(true)
     },
     onGroupLinkClick() {

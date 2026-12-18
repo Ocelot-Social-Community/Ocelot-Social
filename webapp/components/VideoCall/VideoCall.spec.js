@@ -1,5 +1,6 @@
 import Vue from 'vue'
 import Vuex from 'vuex'
+import VueRouter from 'vue-router'
 import VTooltip from 'v-tooltip'
 import { mount, createLocalVue } from '@vue/test-utils'
 import flushPromises from 'flush-promises'
@@ -6048,10 +6049,20 @@ describe('VideoCall', () => {
     let call
     let page
 
-    const context = (routeName = 'index', fullPath = '/') => ({
+    // A real router, so that "the same page" is what Vue Router takes for one.
+    createLocalVue().use(VueRouter)
+    const router = new VueRouter({
+      mode: 'abstract',
+      routes: [
+        { path: '/', name: 'index' },
+        { path: '/groups', name: 'groups' },
+        { path: '/call/:id/:slug', name: 'call-id-slug' },
+      ],
+    })
+    const context = (path = '/') => ({
       $el: call,
-      $route: { name: routeName, fullPath },
-      $router: { resolve: (href) => ({ route: { fullPath: href } }) },
+      $route: router.resolve(path).route,
+      $router: router,
       setMinimized: jest.fn(),
     })
     const link = (href, attrs = {}, parent = page) => {
@@ -6080,6 +6091,31 @@ describe('VideoCall', () => {
     it('leaves a link to another page to the route watcher', () => {
       const ctx = context()
       click(ctx, link('/groups'))
+      expect(ctx.setMinimized).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['with a trailing slash', '/groups', '/groups/'],
+      ['without the trailing slash of the page', '/groups/', '/groups'],
+      ['with its query in another order', '/groups?a=1&b=2', '/groups?b=2&a=1'],
+      ['with a repeated query parameter', '/groups?a=1&a=2', '/groups?a=1&a=2'],
+      ['with a query parameter without a value', '/groups?a', '/groups?a'],
+    ])('parks it for a link to the page under it %s', (_case, page, href) => {
+      const ctx = context(page)
+      click(ctx, link(href))
+      expect(ctx.setMinimized).toHaveBeenCalledWith(true)
+    })
+
+    it.each([
+      ['another query', '/groups?a=1', '/groups?a=2'],
+      ['another hash', '/groups', '/groups#top'],
+      ['another query parameter', '/groups?a=1', '/groups?b=1'],
+      ['one more query parameter', '/groups?a=1', '/groups?a=1&b=2'],
+      ['an empty instead of no value', '/groups?a', '/groups?a='],
+      ['another repeated value', '/groups?a=1&a=2', '/groups?a=1&a=3'],
+    ])('leaves a link to the same path with %s to the route watcher', (_case, page, href) => {
+      const ctx = context(page)
+      click(ctx, link(href))
       expect(ctx.setMinimized).not.toHaveBeenCalled()
     })
 
@@ -6117,7 +6153,7 @@ describe('VideoCall', () => {
     })
 
     it("does nothing on the call's own page", () => {
-      const ctx = context('call-id-slug', '/call/g1/yoga')
+      const ctx = context('/call/g1/yoga')
       click(ctx, link('/call/g1/yoga'))
       expect(ctx.setMinimized).not.toHaveBeenCalled()
     })
