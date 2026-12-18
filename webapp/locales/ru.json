@@ -562,7 +562,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "Владельца группы нельзя удалить из её видеозвонка.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Этого человека нет в видеозвонке.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Ты удалён из этого видеозвонка. К следующему можно присоединиться.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Ты не можешь начать видеозвонок в этой группе."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Ты не можешь начать видеозвонок в этой группе.",
+    "VIDEO_CALL_UNAVAILABLE": "Видеозвонки сейчас недоступны. Попробуй позже."
   },
   "chat": {
     "addRoomHeadline": "Поиск пользователя для нового чата",

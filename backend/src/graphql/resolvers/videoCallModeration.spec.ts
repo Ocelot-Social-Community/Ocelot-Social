@@ -251,6 +251,28 @@ describe('taking part', () => {
   })
 })
 
+describe('a failing media server', () => {
+  // What LiveKit answers to a key it does not know (#11417): the key must not reach the client.
+  it('is told as unavailable, without its own message', async () => {
+    inCall('ute')
+    await open('ute')
+    as('ute')
+    room.listRooms.mockRejectedValueOnce(new Error('invalid API key: APIsecretish'))
+
+    const { errors } = await query({ query: Successor, variables: { groupId: 'g1' } })
+
+    expect(errors).toHaveLength(1)
+    expect(errors?.[0].message).toBe(
+      'Video calls are not available right now. Please try again later.',
+    )
+    expect(errors?.[0].extensions).toMatchObject({
+      code: 'INTERNAL_SERVER_ERROR',
+      errorCode: 'VIDEO_CALL_UNAVAILABLE',
+    })
+    expect(JSON.stringify(errors)).not.toContain('APIsecretish')
+  })
+})
+
 describe('videoCallModerationRights', () => {
   const rights = async (userId: string) =>
     (await query({ query: Rights, variables: { groupId: 'g1', userId } })).data

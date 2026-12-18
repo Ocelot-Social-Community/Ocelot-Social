@@ -562,7 +562,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "O proprietário do grupo não pode ser removido da videochamada.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Esta pessoa não está na videochamada.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "Você foi removido desta videochamada. Poderá participar da próxima.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Você não pode iniciar uma videochamada neste grupo."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Você não pode iniciar uma videochamada neste grupo.",
+    "VIDEO_CALL_UNAVAILABLE": "As videochamadas não estão disponíveis no momento. Tente novamente mais tarde."
   },
   "chat": {
     "addRoomHeadline": "Buscar usuário para novo chat",

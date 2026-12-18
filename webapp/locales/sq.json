@@ -562,7 +562,8 @@
     "VIDEO_CALL_MODERATION_OWNER": "Pronari i grupit nuk mund të hiqet nga video-thirrja e tij.",
     "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Ky person nuk është në video-thirrje.",
     "VIDEO_CALL_REMOVED_FROM_CALL": "U hoqe nga kjo video-thirrje. Në tjetrën mund të marrësh pjesë.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Nuk mund të nisësh një telefonatë me video në këtë grup."
+    "VIDEO_CALL_START_NOT_PERMITTED": "Nuk mund të nisësh një telefonatë me video në këtë grup.",
+    "VIDEO_CALL_UNAVAILABLE": "Thirrjet me video nuk janë të disponueshme tani. Provo më vonë."
   },
   "chat": {
     "addRoomHeadline": "Kërko përdorues për bisedë të re",
