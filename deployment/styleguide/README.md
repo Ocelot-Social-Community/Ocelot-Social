@@ -9,7 +9,8 @@ Each run builds the styleguide into `<DEPLOY_DIR>-<git sha>` and swaps the `<DEP
 - removes leftovers of an aborted run by itself, so a redeploy needs no manual cleanup,
 - never runs twice at once (`flock` on `<DEPLOY_DIR>.lock`): a webhook arriving during a run makes that run deploy once more afterwards, even when the run itself fails,
 - skips the build when nothing below `styleguide/` changed since the live release (`FORCE=1` builds anyway),
-- keeps the newest `KEEP_RELEASES` releases (default `3`, the live one included; must be a non-negative integer) and deletes older ones.
+- keeps the newest `KEEP_RELEASES` releases (default `3`, the live one included; must be a non-negative integer) and deletes older ones,
+- keeps the git checkout small: `git pull` drops refs of deleted branches, and after each run `git gc --auto --prune=now` repacks the repository once git's thresholds are reached. It runs in the foreground, so a failure shows up in the log (and does not fail the deploy).
 
 For this to work follow these steps (using alpine):
 
@@ -73,6 +74,14 @@ rm -r /var/www/localhost/htdocs
 ```
 
 To deploy by hand, run the script as the webhook does, e.g. `deployment/styleguide/deploy-styleguide.sh /var/www/localhost/htdocs`.
+
+`git gc --auto` only kicks in on many loose objects or packs. A checkout that grew before the script took care of this (several GB of `.git` instead of a few hundred MB) needs one manual cleanup:
+
+```sh
+rm -f .git/gc.log
+git remote prune origin
+git gc --prune=now
+```
 
 For the github webhook configure the following:
 

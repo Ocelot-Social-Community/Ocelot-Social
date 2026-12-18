@@ -14,6 +14,7 @@
 #   - a release only goes live once it is complete (contains index.html)
 #   - runs never overlap; a trigger during a run causes exactly one follow-up run
 #   - leftovers of an aborted run are removed by the next run
+#   - the checkout is repacked once git's auto-gc thresholds are reached
 #
 # Everything lives in functions and the script ends on a single line, so that
 # `git pull` replacing this very file mid-run cannot change what sh executes.
@@ -103,7 +104,10 @@ build() {
 }
 
 deploy() {
-  git -C "$PROJECT_ROOT" pull --ff-only
+  # gc.auto=0: no auto gc detached into the background here, compact_repo
+  # does it under the lock. fetch.prune: drop refs of deleted branches so
+  # their objects can be collected.
+  git -C "$PROJECT_ROOT" -c gc.auto=0 -c fetch.prune=true pull --ff-only
   sha=$(git -C "$PROJECT_ROOT" rev-parse --short HEAD)
   release=$DEPLOY_DIR-$sha
   live=$(current_release)
@@ -154,6 +158,15 @@ prune() {
   done
 }
 
+# Every webhook pulls, so loose objects and packs pile up in .git. A detached
+# auto gc that fails leaves .git/gc.log behind and silently blocks every later
+# one; in the foreground a failure shows up in this log instead. It does not
+# fail the deploy, the release is live already.
+compact_repo() {
+  git -C "$PROJECT_ROOT" -c gc.autoDetach=false gc --auto --prune=now ||
+    log "git gc failed, $PROJECT_ROOT/.git keeps growing until this is fixed"
+}
+
 main() {
   if [ -d "$DEPLOY_DIR" ] && [ ! -L "$DEPLOY_DIR" ]; then
     log "$DEPLOY_DIR is a real directory, remove it so it can become a symlink"
@@ -172,6 +185,7 @@ main() {
     rm -f "$PENDING_FILE"
     deploy
     prune
+    compact_repo
     [ -e "$PENDING_FILE" ] || break
     log "triggered again meanwhile, deploying once more"
   done
