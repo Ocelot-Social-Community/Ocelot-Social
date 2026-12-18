@@ -85,6 +85,8 @@
           v-if="activeRole"
           :permissions="catalog"
           :granted="grantedOnScreen"
+          :drafted="draftedRights"
+          :drafted-title="$t('actions.unsavedChanges.title')"
           :diff="hoverDiff"
           :highlight="highlightedRights"
           :group-label="(name) => $t(`permissions.sections.${name}`)"

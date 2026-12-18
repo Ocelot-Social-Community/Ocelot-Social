@@ -598,6 +598,62 @@ describe('rights.vue', () => {
       })
     })
 
+    describe('the unsaved rights of the role on screen', () => {
+      const marks = (wrapper) => wrapper.findAll('.perm-row__drafted')
+
+      it('marks them on that role only, again when it is opened again, and not after discarding', async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+        expect(marks(wrapper)).toHaveLength(1)
+
+        await at(wrapper, 'role-tab-none').trigger('click')
+
+        expect(marks(wrapper)).toHaveLength(0)
+
+        await at(wrapper, 'role-tab-usual').trigger('click')
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+        expect(marks(wrapper)).toHaveLength(1)
+
+        await at(wrapper, 'revert').trigger('click')
+
+        expect(marks(wrapper)).toHaveLength(0)
+      })
+
+      it('marks a stored right the draft takes away', async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.post.create').setChecked(false)
+
+        expect(at(wrapper, 'perm-drafted-group.post.create').exists()).toBe(true)
+      })
+
+      it('marks nothing once the change is saved', async () => {
+        mocks.$apollo.mutate = jest.fn(({ variables }) =>
+          Promise.resolve({
+            data: {
+              updateGroupRole: {
+                ...ROLES.find((role) => role.name === variables.name),
+                permissions: variables.permissions,
+              },
+            },
+          }),
+        )
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+        await at(wrapper, 'save').trigger('click')
+        await flushPromises()
+
+        expect(at(wrapper, 'perm-group.comment.create').element.checked).toBe(true)
+        expect(marks(wrapper)).toHaveLength(0)
+      })
+    })
+
     describe('discarding one role', () => {
       // Two roles drafted: `usual` gets to comment, `none` gets to see the group.
       const twoDrafted = async () => {
@@ -617,7 +673,12 @@ describe('rights.vue', () => {
         expect(at(wrapper, 'perm-group.read').element.checked).toBe(false)
         expect(at(wrapper, 'role-tab-drafted-none').exists()).toBe(false)
         expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+        expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
         expect(wrapper.vm.dirty).toBe(true)
+
+        await at(wrapper, 'role-tab-usual').trigger('click')
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
 
         await at(wrapper, 'save').trigger('click')
 

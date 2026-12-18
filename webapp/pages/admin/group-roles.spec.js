@@ -181,6 +181,30 @@ describe('admin/group-roles.vue', () => {
     return wrapper
   }
 
+  // #11140: the matrix says which rights of the role on screen the draft changed.
+  describe('unsaved rights', () => {
+    it('marks the rights a tick changed, the prerequisite it ticked along included', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+
+      expect(at(wrapper, 'perm-drafted-group.members.read').attributes('aria-label')).toBe(
+        'actions.unsavedChanges.title',
+      )
+      // Seeing the members needs seeing the group: the tick set both, so both are unsaved.
+      expect(at(wrapper, 'perm-drafted-group.read').exists()).toBe(true)
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(2)
+    })
+
+    it('drops the marks once the rights are back as stored', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+      await at(wrapper, 'perm-group.members.read').setChecked(false)
+      await at(wrapper, 'perm-group.read').setChecked(false)
+
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+    })
+  })
+
   describe('hover diff', () => {
     // Same affordance as the network roles page: hovering a role tab marks what that role
     // would change about the one being edited, instead of making an admin compare by eye.

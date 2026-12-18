@@ -97,6 +97,15 @@ export default {
         ? this.catalog.map((permission) => permission.key)
         : this.draft
     },
+    /**
+     * The rights of the role on screen the draft changes against what is stored — what the
+     * matrix marks as unsaved. The owner role stores nothing and its rights cannot be ticked.
+     */
+    draftedRights() {
+      const role = this.activeRole
+      if (!role || role.protected) return []
+      return Object.keys(diffBetween(this.catalog, new Set(role.permissions), new Set(this.draft)))
+    },
     /** The name the role on screen goes by in the draft. */
     draftLabel: {
       get() {

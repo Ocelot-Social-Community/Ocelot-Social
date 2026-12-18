@@ -538,6 +538,41 @@ describe('admin/roles.vue', () => {
     expect(wrapper.vm.isDirty(roles[1])).toBe(true)
   })
 
+  // #11140: a draft survives a tab switch, and the matrix says which of its rights are unsaved.
+  describe('the unsaved rights of the role on screen', () => {
+    const mark = (key) => `[data-test="role-badge-setter-perm-drafted-${key}"]`
+
+    it('marks a changed right, and only that one', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find(mark('post.create')).attributes('aria-label')).toBe(
+        'actions.unsavedChanges.title',
+      )
+      expect(wrapper.find(mark('badge.manage')).exists()).toBe(false)
+    })
+
+    it('drops the mark when the right is set back to what is stored', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      await wrapper.vm.$nextTick()
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = false
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.perm-row__drafted').exists()).toBe(false)
+    })
+
+    it('marks nothing on the read-only owner', () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('owner')
+
+      expect(wrapper.vm.draftedRights).toEqual([])
+    })
+  })
+
   describe('discarding changes', () => {
     const DISCARD = '[data-test="role-badge-setter-discard"]'
 

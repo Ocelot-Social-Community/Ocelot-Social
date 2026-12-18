@@ -39,7 +39,22 @@
         <span class="perm-row__text">
           <!-- What the right does comes first: the people granting it think in "may comment",
                not in `group.comment.create`. The key stays below, for support and the docs. -->
-          <span class="perm-row__desc">{{ descriptionFor(permission) }}</span>
+          <!-- After the description, a right the draft changed and nobody saved yet: the same mark
+               as on its role's tab. Inside the label, so a screen reader names it with the
+               checkbox. This comment stays OUTSIDE the span: between the text and the `v-if`, the
+               server and the client render the whitespace around it differently, and the page
+               fails to hydrate. -->
+          <span class="perm-row__desc">
+            {{ descriptionFor(permission) }}
+            <span
+              v-if="drafted.includes(permission.key)"
+              class="perm-row__drafted"
+              role="img"
+              :aria-label="draftedTitle"
+              :title="draftedTitle"
+              :data-test="`${testPrefix}drafted-${permission.key}`"
+            />
+          </span>
           <span class="perm-row__key">{{ permission.key }}</span>
           <span v-if="noteFor(permission)" class="perm-row__note">
             {{ noteFor(permission) }}
@@ -70,6 +85,9 @@ export default {
      * sentence somewhere else on the page stands for, in the catalog's own vocabulary.
      */
     highlight: { type: Array, default: () => [] },
+    /** Rights the draft changed and nobody saved yet: marked like the tab of their role. */
+    drafted: { type: Array, default: () => [] },
+    draftedTitle: { type: String, default: null },
     /** Which rows cannot be ticked — an ungranted feature, a protected role, a missing right. */
     disabledFor: { type: Function, default: () => false },
     /** The row's `title`, for saying WHY it cannot be ticked. */
@@ -172,6 +190,17 @@ export default {
 
 .perm-row__desc {
   font-size: 0.9em;
+}
+
+/* The dot of RoleTabs' .role-tab__drafted, after the text of the row. */
+.perm-row__drafted {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.35em;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--color-warning);
 }
 
 .perm-row__key {
