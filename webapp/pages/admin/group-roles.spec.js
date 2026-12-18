@@ -498,6 +498,43 @@ describe('admin/group-roles.vue', () => {
     expect(wrapper.vm.draft).toEqual(['group.post.create'])
   })
 
+  describe('discarding one role', () => {
+    // Two template roles drafted: `usual` gets to see the members, `none` no longer does.
+    const twoDrafted = async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+      await at(wrapper, 'role-tab-none').trigger('click')
+      await at(wrapper, 'perm-group.members.read').setChecked(false)
+      return wrapper
+    }
+
+    it('throws away the edit of the role on screen and keeps the other', async () => {
+      const wrapper = await twoDrafted()
+
+      await at(wrapper, 'role-discard').trigger('click')
+
+      expect(at(wrapper, 'perm-group.members.read').element.checked).toBe(true)
+      expect(wrapper.vm.isRoleDrafted({ name: 'none' })).toBe(false)
+      expect(wrapper.vm.isRoleDrafted({ name: 'usual' })).toBe(true)
+
+      await at(wrapper, 'save').trigger('click')
+
+      expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+      expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: expect.objectContaining({ name: 'usual' }) }),
+      )
+    })
+
+    it('is offered only while the role on screen has an edit', async () => {
+      const wrapper = await twoDrafted()
+      expect(at(wrapper, 'role-discard').element.disabled).toBe(false)
+
+      await at(wrapper, 'role-discard').trigger('click')
+
+      expect(at(wrapper, 'role-discard').element.disabled).toBe(true)
+    })
+  })
+
   it('toasts a save error', async () => {
     mocks.$apollo.mutate = jest.fn().mockRejectedValue({ message: 'nope' })
     const wrapper = await advanced()

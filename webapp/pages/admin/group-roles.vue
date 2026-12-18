@@ -97,6 +97,17 @@
           @toggle="toggle"
           @hover="hoveredRight = $event"
         />
+        <!-- Back to what is stored, for the role on screen only: the other roles keep their draft.
+             Here rather than among the buttons below, which act on every role at once. -->
+        <div v-if="activeRole" class="role-actions">
+          <os-button
+            :disabled="!isRoleDrafted(activeRole) || saving"
+            data-test="role-discard"
+            @click="discardRole(activeRole.name)"
+          >
+            {{ $t('group.rights.discardRole') }}
+          </os-button>
+        </div>
       </section>
 
       <!-- One draft, so one Save: under whatever is unfolded, after everything it writes. -->
@@ -105,7 +116,7 @@
           {{ $t('actions.save') }}
         </os-button>
         <os-button :disabled="!dirty || saving" data-test="revert" @click="resetDraft">
-          {{ $t('actions.cancel') }}
+          {{ $t('group.rights.discardAll') }}
         </os-button>
         <button
           type="button"
@@ -340,6 +351,10 @@ export default {
 .untouched {
   flex: 1 1 20rem;
   margin: 0;
+}
+
+.role-actions {
+  margin-top: var(--space-base);
 }
 
 .actions {

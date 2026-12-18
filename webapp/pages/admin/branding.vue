@@ -212,10 +212,12 @@
           <span class="available-logo-slot">
             <img v-if="logo(b)" class="available-logo" :src="logo(b)" :alt="b.label || b.id" />
           </span>
+          <!-- After the name, the brand this page is currently composed from, and the deployment's
+               baked fallback. Both can apply to the same entry. Not between the name and the
+               badges: there the server and the client would render the whitespace differently,
+               and a server-rendered list would fail to hydrate. -->
           <span class="available-name">
             {{ b.label || b.id }}
-            <!-- The brand this page is currently composed from, and the deployment's baked fallback.
-                 Both can apply to the same entry. -->
             <span v-if="b.id === activeId" class="branding-badge branding-badge-active">
               {{ $t('admin.branding.available.active') }}
             </span>
