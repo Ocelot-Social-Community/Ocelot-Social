@@ -676,6 +676,10 @@ describe('rights.vue', () => {
         expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
         expect(wrapper.vm.dirty).toBe(true)
 
+        await at(wrapper, 'role-tab-usual').trigger('click')
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+
         await at(wrapper, 'save').trigger('click')
 
         expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
