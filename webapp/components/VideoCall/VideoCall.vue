@@ -1582,6 +1582,9 @@ export default {
     },
     primaryTile() {
       if (this.tiles.length === 0) return null
+      // A tile pinned in the large window stays the one shown when the call is parked: the pin
+      // outlives minimizing (spotlightKey), so it is what the user asked to see (#10678).
+      if (this.spotlightTile) return this.spotlightTile
       // Active screen-share takes priority (own or remote) — that's the most
       // important content to surface in the minimized window.
       const anyScreen = this.tiles.find((t) => t.isScreen && t.videoTrack)
