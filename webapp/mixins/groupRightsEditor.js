@@ -117,6 +117,11 @@ export default {
         this.setDraft(this.activeRoleName, { label })
       },
     },
+    /** Whether the draft renamed the role on screen: what marks its name field. */
+    labelDrafted() {
+      if (!this.activeRole) return false
+      return (this.activeRole.label ?? '') !== this.draftLabel
+    },
     /** The roles the draft would change, as they would be written. */
     changes() {
       return this.draftedRoles.filter((drafted) => {

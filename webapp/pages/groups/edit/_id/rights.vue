@@ -78,7 +78,11 @@
             :placeholder="roleLabel({ name: activeRole.name })"
             :disabled="!canEdit"
             data-test="role-label"
-          />
+          >
+            <template #label-append>
+              <drafted-mark v-if="labelDrafted" data-test="role-label-drafted" />
+            </template>
+          </ocelot-input>
           <span v-if="activeRole.memberCount !== null" class="role-members">
             {{ $t('group.rights.members', { count: activeRole.memberCount }) }}
           </span>
@@ -172,6 +176,7 @@
 import { OsButton, OsCard, OsToggleGroup } from '@ocelot-social/ui'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import OcelotInput from '~/components/OcelotInput/OcelotInput'
+import DraftedMark from '~/components/Permissions/DraftedMark.vue'
 import GroupRightsSimple from '~/components/Permissions/GroupRightsSimple'
 import PermissionMatrix from '~/components/Permissions/PermissionMatrix'
 import RoleTabs from '~/components/Permissions/RoleTabs'
@@ -197,6 +202,7 @@ export default {
   components: {
     ConfirmModal,
     GroupRightsSimple,
+    DraftedMark,
     OcelotInput,
     OsButton,
     OsCard,

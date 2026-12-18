@@ -857,6 +857,59 @@ describe('rights.vue', () => {
     expect(leave.element.checked).toBe(false)
   })
 
+  // The name is part of the draft as well: a renamed role is marked at its name field, as a
+  // changed right is in the matrix.
+  it('marks the name field of a renamed role only, and no more once the name is back', async () => {
+    const wrapper = await Wrapper()
+    await at(wrapper, 'to-advanced').trigger('click')
+    await at(wrapper, 'role-label').find('input').setValue('Regulars')
+
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(true)
+
+    await at(wrapper, 'role-tab-none').trigger('click')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+
+    await at(wrapper, 'role-tab-usual').trigger('click')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(true)
+
+    await at(wrapper, 'role-label').find('input').setValue('')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+  })
+
+  it('marks the name field against the name as saved', async () => {
+    mocks.$apollo.mutate = jest.fn(({ variables }) =>
+      Promise.resolve({
+        data: {
+          updateGroupRole: {
+            ...ROLES.find((role) => role.name === variables.name),
+            permissions: variables.permissions,
+            label: variables.label,
+          },
+        },
+      }),
+    )
+    const wrapper = await Wrapper()
+    await at(wrapper, 'to-advanced').trigger('click')
+    await at(wrapper, 'role-label').find('input').setValue('Regulars')
+    await at(wrapper, 'save').trigger('click')
+    await flushPromises()
+
+    expect(at(wrapper, 'role-label').find('input').element.value).toBe('Regulars')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+
+    await at(wrapper, 'role-label').find('input').setValue('')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(true)
+  })
+
+  it('does not mark the name field for a changed right', async () => {
+    const wrapper = await Wrapper()
+    await at(wrapper, 'to-advanced').trigger('click')
+    await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+    expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+  })
+
   it('lets the owner role be renamed although its rights are fixed', async () => {
     // The owner holds the whole catalog — but "Owner" is just what this group calls the
     // person, and the save button used to be hidden for exactly that role.
