@@ -212,7 +212,13 @@ const storeLocation = async (session, data): Promise<string> => {
 
 // Deletes all current locations from the node and adds the new one — none for an id no Location
 // carries, which is how a location is cleared.
-const attachLocation = async (session, nodeLabel, nodeId, locationId: string) => {
+const attachLocation = async (
+  session,
+  nodeLabel,
+  nodeId,
+  locationId: string,
+  linkProperties: Record<string, unknown> = {},
+) => {
   await session.writeTransaction((transaction) => {
     return transaction.run(
       `
@@ -221,10 +227,11 @@ const attachLocation = async (session, nodeLabel, nodeId, locationId: string) =>
         DELETE relationship
         WITH node
         MATCH (location:Location {id: $locationId})
-        MERGE (node)-[:IS_IN]->(location)
+        MERGE (node)-[link:IS_IN]->(location)
+        SET link += $linkProperties
         RETURN location.id, node.id
       `,
-      { nodeId, locationId },
+      { nodeId, locationId, linkProperties },
     )
   })
 }
@@ -329,16 +336,12 @@ export const attachEventLocation = async (
     await attachLocation(session, nodeLabel, nodeId, 'non-existent-id')
     return
   }
-  await attachLocation(session, nodeLabel, nodeId, await storeLocation(session, place.feature))
-  await session.writeTransaction((transaction) =>
-    transaction.run(
-      `
-        MATCH (:${nodeLabel} {id: $nodeId})-[link:IS_IN]->(:Location)
-        SET link.checkedName = $name, link.checkedLat = $lat, link.checkedLng = $lng
-      `,
-      { nodeId, name: place.name, lat: place.lat, lng: place.lng },
-    ),
-  )
+  // In the same transaction as the link, so no other save's link can get them.
+  await attachLocation(session, nodeLabel, nodeId, await storeLocation(session, place.feature), {
+    checkedName: place.name,
+    checkedLat: place.lat,
+    checkedLng: place.lng,
+  })
 }
 
 // A Mapbox feature id: its type, a dot, an identifier — a number today (`place.23259194`), but
