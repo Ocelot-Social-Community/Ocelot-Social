@@ -270,8 +270,9 @@ const queryPosts = async (params, context: Context) => {
   }
 }
 
-// An event's place as it is already saved: the same name at the same exact pin, with its Location
-// attached. Resolving it again would only ask Mapbox what it answered before — and fail the whole
+// An event's place as it is already saved: the same name at the same exact pin that its linked
+// Location was checked for — read off the link (attachEventLocation), not off the post, whose
+// fields a save that failed after the lookup could have changed without the link. Resolving it again would only ask Mapbox what it answered before — and fail the whole
 // save while Mapbox cannot be reached, although the place did not change (#11468).
 const eventPlaceUnchanged = async (
   context: Context,
@@ -289,8 +290,8 @@ const eventPlaceUnchanged = async (
     const { records } = await session.readTransaction((transaction) =>
       transaction.run(
         `
-          MATCH (post:Post {id: $postId})-[:IS_IN]->(:Location)
-          RETURN post.eventLocationName AS name, post.lat AS lat, post.lng AS lng
+          MATCH (:Post {id: $postId})-[link:IS_IN]->(:Location)
+          RETURN link.checkedName AS name, link.checkedLat AS lat, link.checkedLng AS lng
           LIMIT 1
         `,
         { postId },
@@ -524,8 +525,7 @@ export default {
       }
 
       // Looked up before anything is written: a place that cannot be checked leaves the post as it
-      // was, not changed in all but its place — nor with the new place's name and pin on it, which
-      // eventPlaceUnchanged would then take for checked.
+      // was, not changed in all but its place.
       const eventLocation =
         locationName === undefined
           ? undefined

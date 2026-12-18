@@ -745,6 +745,15 @@ export default {
       this.locationChangedByUser = true
       this.formData.locationName = location
     },
+    // Changed by the user, or named differently than the saved place. The second catches a pick
+    // taken for the lookup of the saved place on mount — which never comes while Mapbox cannot be
+    // reached, so the first real pick would be dropped. That lookup gives back the saved name.
+    locationChanged() {
+      return (
+        this.locationChangedByUser ||
+        locationName(this.formData.locationName) !== this.savedLocationName
+      )
+    },
     onLocationSelectInput(location) {
       // See ignoreNextLocationInput's own doc comment (data()) — the first
       // input after mount is LocationSelect normalizing the already-saved
@@ -804,7 +813,7 @@ export default {
         // On an edit, only a changed place: the backend checks each one sent at Mapbox, and one
         // left out stays as it is — so the rest can be saved while Mapbox cannot be reached
         // (#11468). A new group has no place to keep; an empty one needs no Mapbox either.
-        ...((!this.update || this.locationChangedByUser) &&
+        ...((!this.update || this.locationChanged()) &&
           locationPayload(this.formData.locationName)),
         categoryIds,
       }

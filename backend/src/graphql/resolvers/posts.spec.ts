@@ -1712,6 +1712,26 @@ describe('UpdatePost', () => {
         expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
       })
 
+      // A save that failed after the lookup (in the image or the link) can leave the new pin on the
+      // post while the old place is still linked. That pin was never linked, so it is no "unchanged
+      // place": what counts is the pin the link was made for.
+      it('does not take a pin left on the post by a failed save for checked', async () => {
+        await database.neode.cypher('MATCH (post:Post {id: $id}) SET post.lat = 53.5515', {
+          id: variables.id,
+        })
+
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: {
+            ...variables,
+            postType: 'Event',
+            eventInput: eventInput({ lat: 53.5515 }),
+          },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+      })
+
       // The same for a new event: none is published without its place for a second try to
       // duplicate.
       it('creates no event whose place cannot be checked', async () => {

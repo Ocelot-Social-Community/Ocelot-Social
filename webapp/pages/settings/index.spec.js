@@ -746,6 +746,44 @@ describe('index.vue', () => {
         )
       })
 
+      // Without Mapbox on opening, the lookup of the saved place never comes, and the user's first
+      // pick is taken for it. It still names another place than the saved one, so it is sent.
+      it('sends a new place picked when the saved one was never looked up', () => {
+        getters = { ...getters, 'auth/user': () => ({ locationName: 'Hamburg' }) }
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', {
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
+        })
+        wrapper.find('form').trigger('submit')
+
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: expect.objectContaining({
+              locationName: 'Berlin',
+              locationId: 'place.berlin',
+            }),
+          }),
+        )
+      })
+
+      // The lookup of the saved place on opening gives back its name: still nothing to send.
+      it('sends no place when the saved one was only looked up', () => {
+        getters = { ...getters, 'auth/user': () => ({ locationName: 'Hamburg, Germany' }) }
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', {
+          label: 'Hamburg, Germany',
+          value: 'Hamburg, Germany',
+          id: 'place.hh',
+        })
+        wrapper.find('form').trigger('submit')
+
+        expect(mocks.$apollo.mutate.mock.calls[0][0].variables).not.toHaveProperty('locationName')
+      })
+
       it('sends the id and lat/lng alongside locationName when a map pin/search result carries them', () => {
         const wrapper = Wrapper()
         wrapper.findComponent(LocationSelect).vm.$emit('input', {

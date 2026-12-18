@@ -307,16 +307,37 @@ export const resolveEventLocation = async (
   if (!data?.place_type?.length) {
     throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
   }
-  return data
+  // With the name and pin it was found for, which attachEventLocation keeps on the link.
+  return { feature: data, name: locationName, lat: coordinates.lat, lng: coordinates.lng }
 }
 
-/** Makes what resolveEventLocation found the node's only place; `null` removes its place. */
-export const attachEventLocation = async (session, nodeLabel: string, nodeId: string, data) => {
-  await attachLocation(
-    session,
-    nodeLabel,
-    nodeId,
-    data ? await storeLocation(session, data) : 'non-existent-id',
+/**
+ * Makes what resolveEventLocation found the node's only place; `null` removes its place.
+ *
+ * The name and pin it was checked for go onto the link itself, and only once the link is made:
+ * that is what an unchanged place is recognised by (eventPlaceUnchanged in posts.ts). The post's
+ * own fields are written before, so they can carry a place that was never linked — a save that
+ * failed after the lookup — and must not count as checked.
+ */
+export const attachEventLocation = async (
+  session,
+  nodeLabel: string,
+  nodeId: string,
+  place: Awaited<ReturnType<typeof resolveEventLocation>>,
+) => {
+  if (!place) {
+    await attachLocation(session, nodeLabel, nodeId, 'non-existent-id')
+    return
+  }
+  await attachLocation(session, nodeLabel, nodeId, await storeLocation(session, place.feature))
+  await session.writeTransaction((transaction) =>
+    transaction.run(
+      `
+        MATCH (:${nodeLabel} {id: $nodeId})-[link:IS_IN]->(:Location)
+        SET link.checkedName = $name, link.checkedLat = $lat, link.checkedLng = $lng
+      `,
+      { nodeId, name: place.name, lat: place.lat, lng: place.lng },
+    ),
   )
 }
 
