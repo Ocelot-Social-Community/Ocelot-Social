@@ -503,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "La longitude du lieu n'est pas valide.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Le lieu sélectionné n'a pas pu être attribué avec précision. Choisis-le à nouveau parmi les suggestions.",
     "LOCATION_NAME_NOT_FOUND": "Ce lieu est introuvable.",
+    "LOCATION_SERVICE_UNREACHABLE": "Le lieu ne peut pas être vérifié pour le moment, car le service de cartes est injoignable. Laisse le lieu vide ou inchangé pour enregistrer quand même, ou réessaie plus tard.",
     "LOGIN_ACCOUNT_DISABLED": "Ton compte a été désactivé.",
     "LOGIN_CREDENTIALS_INCORRECT": "Adresse mail ou mot de passe incorrect.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Le nouveau mot de passe doit être différent de l'ancien.",

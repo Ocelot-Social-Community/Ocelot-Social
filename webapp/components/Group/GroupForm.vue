@@ -798,7 +798,11 @@ export default {
         about,
         description,
         actionRadius,
-        ...locationPayload(this.formData.locationName),
+        // On an edit, only a changed place: the backend checks each one sent at Mapbox, and one
+        // left out stays as it is — so the rest can be saved while Mapbox cannot be reached
+        // (#11468). A new group has no place to keep; an empty one needs no Mapbox either.
+        ...((!this.update || this.locationChangedByUser) &&
+          locationPayload(this.formData.locationName)),
         categoryIds,
       }
       // Snapshot exactly what's being submitted — submit() to done() is a

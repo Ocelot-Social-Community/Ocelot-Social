@@ -11,7 +11,8 @@
 //   The compiler requires a throw site to pass exactly the placeholders.
 //
 // Thrown as `throw new AppError(Errors.API_KEYS_FEATURE_DISABLED)` (see errors.ts).
-export type ErrorType = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED'
+// SERVICE_UNAVAILABLE: a service the backend depends on cannot be reached — nothing the user did.
+export type ErrorType = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'SERVICE_UNAVAILABLE'
 
 interface ErrorDefinition {
   type: ErrorType
@@ -330,6 +331,11 @@ const definitions = {
   LOCATION_ID_NOT_CONFIRMED: {
     type: 'BAD_USER_INPUT',
     text: 'The locationId does not lie at the given coordinates.',
+  },
+  // Mapbox cannot be reached, or refuses to answer (token, rate limit, outage).
+  LOCATION_SERVICE_UNREACHABLE: {
+    type: 'SERVICE_UNAVAILABLE',
+    text: 'The location cannot be checked because the map service is not reachable.',
   },
   // moderation
   REPORT_TARGET_IS_OWN: {

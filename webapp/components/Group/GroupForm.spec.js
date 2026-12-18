@@ -230,6 +230,36 @@ describe('GroupForm', () => {
       expect(wrapper.find('.previous-location-hint').exists()).toBe(false)
     })
 
+    // #11468: the backend checks every place sent at Mapbox; one left out stays as it is. So an
+    // edit that does not touch the place must not depend on Mapbox being reachable.
+    it('sends no place on an edit that did not change it', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      // LocationSelect's own mount-time resolve of the saved place is no change.
+      pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })
+
+      wrapper.vm.submit()
+
+      const [variables] = wrapper.emitted('updateGroup')[0]
+      expect(variables).toMatchObject({ name: group.name })
+      for (const key of ['locationName', 'locationId', 'lat', 'lng']) {
+        expect(variables).not.toHaveProperty(key)
+      }
+    })
+
+    it('sends the place on an edit that changed it', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+        lat: 52.5,
+        lng: 13.4,
+      })
+    })
+
     it('does not clear when the save fails', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })

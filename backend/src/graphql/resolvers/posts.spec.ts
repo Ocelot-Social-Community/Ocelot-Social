@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
 /* eslint-disable vitest/no-commented-out-tests */
 import { parse } from 'graphql'
-import { beforeAll, afterAll, beforeEach, afterEach, describe, it, expect } from 'vitest'
+import { beforeAll, afterAll, beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
 
 import Factory, { assignRoleEdge, cleanDatabase } from '@db/factories'
 import AddPostEmotions from '@graphql/queries/emotions/AddPostEmotions.gql'
@@ -1595,6 +1595,95 @@ describe('UpdatePost', () => {
             errors: undefined,
           })
         })
+      })
+    })
+
+    // #11468: an event saved again with the place and pin it already has needs no Mapbox, so it
+    // saves while Mapbox cannot be reached; a changed place still cannot be checked, and says why.
+    describe('while Mapbox cannot be reached', () => {
+      const names = Object.fromEntries(
+        ['en', 'de', 'fr', 'nl', 'it', 'es', 'pt', 'pl', 'ru', 'sq'].map((lang) => [
+          `text_${lang}`,
+          'Plan 6',
+        ]),
+      )
+      const rathaus = {
+        id: 'address.rathaus-stub',
+        place_type: ['address'],
+        place_name: 'Plan 6, 20095 Hamburg',
+        center: [9.994072, 53.55144],
+        ...names,
+      }
+      const eventInput = (overrides = {}) => {
+        const now = new Date()
+        return {
+          eventStart: new Date(now.getFullYear(), now.getMonth() + 1).toISOString(),
+          eventVenue: 'Rathaus',
+          eventLocationName: 'Hamburg',
+          lat: 53.5514,
+          lng: 9.994,
+          ...overrides,
+        }
+      }
+      let fetchSpy
+
+      beforeEach(async () => {
+        fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+          json: async () => Promise.resolve({ features: [rathaus] }),
+        } as unknown as Response)
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: { ...variables, postType: 'Event', eventInput: eventInput() },
+        })
+        // The place the tests below save again: it has to be there first.
+        if (errors) {
+          throw new Error(`setup: ${errors[0].message}`)
+        }
+        fetchSpy.mockReset()
+        fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+      })
+
+      afterEach(() => {
+        fetchSpy.mockRestore()
+      })
+
+      it('saves an event whose place and pin are unchanged, without asking Mapbox', async () => {
+        await expect(
+          mutate({
+            mutation: UpdatePost,
+            variables: {
+              ...variables,
+              title: 'Still in Hamburg',
+              postType: 'Event',
+              eventInput: eventInput(),
+            },
+          }),
+        ).resolves.toMatchObject({
+          data: {
+            UpdatePost: {
+              title: 'Still in Hamburg',
+              eventLocationName: 'Hamburg',
+              lat: 53.5514,
+              lng: 9.994,
+              eventLocation: { lat: 53.55144, lng: 9.994072 },
+            },
+          },
+          errors: undefined,
+        })
+        expect(fetchSpy).not.toHaveBeenCalled()
+      })
+
+      it('refuses a moved pin with LOCATION_SERVICE_UNREACHABLE', async () => {
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: {
+            ...variables,
+            postType: 'Event',
+            eventInput: eventInput({ lat: 53.5515 }),
+          },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
       })
     })
 

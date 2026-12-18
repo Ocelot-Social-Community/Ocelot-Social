@@ -386,7 +386,9 @@ export default {
             id: this.currentUser.id,
             name,
             slug,
-            ...locationPayload(this.formData.locationName),
+            // Only a changed place: the backend checks each one sent at Mapbox, and one left out
+            // stays as it is — so the rest can be saved while Mapbox cannot be reached (#11468).
+            ...(this.locationChangedByUser && locationPayload(this.formData.locationName)),
             about,
           },
           update: (store, { data: { UpdateUser } }) => {

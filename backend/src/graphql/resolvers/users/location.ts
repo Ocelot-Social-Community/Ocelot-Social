@@ -18,6 +18,28 @@ const locales = ['en', 'de', 'fr', 'nl', 'it', 'es', 'pt', 'pl', 'ru', 'sq']
 
 const REQUEST_TIMEOUT = 3000
 
+// Mapbox will not serve us: a bad or missing token, the rate limit, or an outage on its side.
+const mapboxRefuses = (status: number | undefined) =>
+  status === 401 || status === 403 || status === 429 || (status ?? 0) >= 500
+
+/**
+ * Every lookup at Mapbox goes through here. Not reaching it — no connection, a timeout, or one of
+ * the answers above — says nothing about the place asked for, so it is no "place not found": it is
+ * LOCATION_SERVICE_UNREACHABLE, which tells the user that saving without a new place still works.
+ */
+const fetchMapbox = async (url: string): Promise<any> => {
+  let response: any
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT) })
+  } catch {
+    throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+  }
+  if (mapboxRefuses(response.status)) {
+    throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+  }
+  return response.json()
+}
+
 const createLocation = async (session, mapboxData) => {
   const data = {
     id: mapboxData.id + (mapboxData.address ? `-${mapboxData.address}` : ''),
@@ -135,14 +157,10 @@ const reverseGeocodeCoordinates = async (
   types: string[],
 ): Promise<any> => {
   for (const type of types) {
-    const response: any = await fetch(
+    const res = await fetchMapbox(
       `${context.config.MAPBOX_API_URL}/geocoding/v5/mapbox.places/${lng},${lat}.json` +
         `?access_token=${context.config.MAPBOX_TOKEN}&types=${type}&limit=1&language=${locales.join(',')}`,
-      {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-      },
     )
-    const res = await response.json()
     if (res?.features?.[0]) {
       return res.features[0]
     }
@@ -222,19 +240,14 @@ const geocodeLocationName = async (
 ) => {
   // Coordinates are only a `proximity` bias here, disambiguating same-named places.
   const proximity = coordinates ? `${coordinates.lng},${coordinates.lat}` : null
-  const response: any = await fetch(
+  const res = await fetchMapbox(
     `${context.config.MAPBOX_API_URL}/geocoding/v5/mapbox.places/${encodeURIComponent(
       locationName,
     )}.json?access_token=${
       context.config.MAPBOX_TOKEN
     }&types=${types.join(',')}&language=${locales.join(',')}` +
       (proximity ? `&proximity=${encodeURIComponent(proximity)}` : ''),
-    {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-    },
   )
-
-  const res = await response.json()
 
   if (!res?.features?.[0]) {
     throw new AppError(Errors.LOCATION_NAME_NOT_FOUND)
@@ -425,10 +438,7 @@ const buildMapboxUrl = (
 }
 
 const fetchMapboxFeatures = async (url: string) => {
-  const res: any = await fetch(url, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  })
-  const response = await res.json()
+  const response = await fetchMapbox(url)
   return (
     response?.features?.map((item: any) => ({
       place_name: item.place_name,
