@@ -90,7 +90,9 @@ export default {
       refreshAfterLoad: false,
       // A refresh under way: no page is added to the list until it is in.
       refreshing: false,
-      // Counted up whenever the list starts anew (a filter typed, the right regained): an answer
+      // A page asked for during a refresh, to be loaded once the refresh is in.
+      loadMoreAfterRefresh: false,
+      // Counted up whenever the list starts anew (a filter typed, the right gained or lost): an answer
       // for an earlier list is not put in the place of the current one.
       listGeneration: 0,
     }
@@ -148,6 +150,10 @@ export default {
       if (allowed) {
         this.loadMembers(true)
       } else {
+        // Whatever is still being read was asked for with the right: it is not put back.
+        this.listGeneration += 1
+        this.refreshAfterLoad = false
+        this.loadMoreAfterRefresh = false
         this.members = []
         this.offset = 0
         this.allLoaded = false
@@ -252,18 +258,19 @@ export default {
         // Quiet like the rest of it: the list shown stays, the next change asks again.
       } finally {
         this.refreshing = false
+        if (this.loadMoreAfterRefresh) {
+          this.loadMoreAfterRefresh = false
+          this.onLoadMore()
+        }
       }
     },
     onLoadMore() {
+      if (!this.allowedToSee || this.loadingMore || this.loadingInitial || this.allLoaded) return
       // Not while a refresh is under way: it replaces the list, and a page added meanwhile at
-      // the old offset would be lost or doubled. The list asks again as it is scrolled.
-      if (
-        !this.allowedToSee ||
-        this.loadingMore ||
-        this.loadingInitial ||
-        this.refreshing ||
-        this.allLoaded
-      ) {
+      // the old offset would be lost or doubled. Loaded once the refresh is in — the list at
+      // its bottom does not ask again by itself.
+      if (this.refreshing) {
+        this.loadMoreAfterRefresh = true
         return
       }
       if (this.offset >= PAGE_SIZE) this.showFilter = true

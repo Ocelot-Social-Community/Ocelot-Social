@@ -259,6 +259,49 @@ describe('GroupPageMemberList.vue', () => {
       expect(wrapper.vm.offset).toBe(0)
       expect(wrapper.vm.allLoaded).toBe(false)
     })
+
+    // Asked for while the right was still there: the answer must not bring the list back.
+    it('does not put back a load answered after it was withdrawn', async () => {
+      let answerLoad
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerLoad = resolve)),
+      )
+      const wrapper = await Wrapper()
+
+      await wrapper.setProps({ allowedToSee: false })
+      answerLoad(makeQueryResult([{ id: '1', role: 'usual' }]))
+      await flushPromises()
+
+      expect(wrapper.vm.members).toEqual([])
+      expect(wrapper.vm.loadingInitial).toBe(false)
+    })
+
+    it('does not put back a refresh answered after it was withdrawn', async () => {
+      const wrapper = await Wrapper()
+      await flushPromises()
+      let answerRefresh
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerRefresh = resolve)),
+      )
+      const refreshing = wrapper.vm.refresh()
+
+      await wrapper.setProps({ allowedToSee: false })
+      answerRefresh(makeQueryResult([{ id: '1', role: 'usual' }]))
+      await refreshing
+
+      expect(wrapper.vm.members).toEqual([])
+    })
+
+    it('runs no refresh or page that was waiting when it is withdrawn', async () => {
+      const wrapper = await Wrapper()
+      await flushPromises()
+      wrapper.setData({ refreshAfterLoad: true, loadMoreAfterRefresh: true })
+
+      await wrapper.setProps({ allowedToSee: false })
+
+      expect(wrapper.vm.refreshAfterLoad).toBe(false)
+      expect(wrapper.vm.loadMoreAfterRefresh).toBe(false)
+    })
   })
 
   describe('loadMembers', () => {
@@ -430,11 +473,47 @@ describe('GroupPageMemberList.vue', () => {
       wrapper.vm.onLoadMore()
       expect(mockApollo.query).toHaveBeenCalledTimes(1)
 
+      mockApollo.query.mockResolvedValue(makeQueryResult([member('m25')]))
       answerRefresh(makeQueryResult(Array.from({ length: 25 }, (_, i) => member(`m${i}`))))
       await refreshing
-      mockApollo.query.mockResolvedValue(makeQueryResult([]))
-      wrapper.vm.onLoadMore()
+      await flushPromises()
+
+      // The page asked for meanwhile is loaded after the refresh, at the refreshed offset.
       expect(mockApollo.query).toHaveBeenCalledTimes(2)
+      expect(mockApollo.query.mock.calls[1][0].variables).toMatchObject({ offset: 25 })
+      expect(wrapper.vm.members).toHaveLength(26)
+    })
+
+    it('loads no page after it when none was asked for', async () => {
+      const wrapper = await Wrapper()
+      mockApollo.query.mockClear()
+      mockApollo.query.mockResolvedValue(
+        makeQueryResult(Array.from({ length: 25 }, (_, i) => member(`m${i}`))),
+      )
+
+      await wrapper.vm.refresh()
+      await flushPromises()
+
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
+    })
+
+    it('loads no page after it when the list turned out complete', async () => {
+      const wrapper = await Wrapper()
+      wrapper.setData({ offset: 25, allLoaded: false })
+      let answerRefresh
+      mockApollo.query.mockClear()
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerRefresh = resolve)),
+      )
+      const refreshing = wrapper.vm.refresh()
+      wrapper.vm.onLoadMore()
+
+      answerRefresh(makeQueryResult([member('m0')]))
+      await refreshing
+      await flushPromises()
+
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
+      expect(wrapper.vm.allLoaded).toBe(true)
     })
 
     it('keeps the list shown when reading fails', async () => {
