@@ -262,6 +262,13 @@ export default {
       this.drafts = {}
     },
     /**
+     * Throw away what the draft did to ONE role, the others keep theirs — as the network roles
+     * page discards per role. The draft is keyed by role, so the role is simply stored again.
+     */
+    discardRole(name) {
+      this.$delete(this.drafts, name)
+    },
+    /**
      * Ask before something replaces the roles on screen while the draft holds an edit of them.
      * Nothing to ask when there is nothing to lose.
      */
