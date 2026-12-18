@@ -54,6 +54,8 @@ export default {
       cropper: null,
       // The crop the user chose, in image coordinates — what a cropper built anew starts from.
       cropData: null,
+      // Whether Cropper.js has loaded the image and can crop it.
+      cropperReady: false,
       file: null,
       showCropper: false,
       imageCanBeCropped: false,
@@ -137,19 +139,26 @@ export default {
      * cropper either way. Built anew it starts from the cropper as it is now.
      */
     createCropper(imageElement, data) {
-      this.cropper = new Cropper(imageElement, {
+      this.cropperReady = false
+      // Its events count only while it is the cropper on screen, not after it was closed or
+      // replaced by one built anew.
+      const current = () => this.cropper === cropper
+      const cropper = new Cropper(imageElement, {
         viewMode: 1,
         zoomable: false,
         autoCropArea: 0.9,
         responsive: false,
         data,
         ready: () => {
-          this.cropData = this.cropper.getData()
+          if (!current()) return
+          this.cropperReady = true
+          this.cropData = cropper.getData()
         },
         cropend: () => {
-          this.cropData = this.cropper.getData()
+          if (current()) this.cropData = cropper.getData()
         },
       })
+      this.cropper = cropper
     },
     // Once the size has settled: a resize sends many events, and each would build it anew.
     recreateCropperOnResize() {
@@ -157,12 +166,17 @@ export default {
       this.resizeTimer = setTimeout(() => {
         if (!this.cropper) return
         const imageElement = document.querySelector('#cropping-image')
-        const data = this.cropData
+        // The crop as it is right now — a drag may be under way, and `cropData` only knows the
+        // last one that ended. A cropper still loading has none yet: then the last one kept.
+        const data = this.cropperReady ? this.cropper.getData() : this.cropData
         this.cropper.destroy()
         this.createCropper(imageElement, data)
       }, 150)
     },
     cropImage() {
+      // Until Cropper.js has loaded the image — at the start, and again after a resize built it
+      // anew — it has nothing to cut out: getCroppedCanvas() answers null.
+      if (!this.cropperReady) return
       this.isLoadingImage = true
       // toBlob calls back asynchronously; a cancel or delete in between makes this crop stale
       const crop = Symbol('crop')
@@ -190,6 +204,7 @@ export default {
       this.showCropper = false
       this.stopFollowingResizes()
       this.cropData = null
+      this.cropperReady = false
       this.cropper.destroy()
       this.cropper = null
     },

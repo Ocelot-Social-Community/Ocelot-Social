@@ -123,8 +123,16 @@ describe('ImageUploader.vue', () => {
           wrapper = mount(ImageUploader, { mocks, localVue, attachTo: document.body })
           jest.spyOn(wrapper.vm, 'addImageProcess').mockResolvedValue({ width: 400, height: 200 })
           canvas = { width: 300, height: 100, toBlob: jest.fn((callback) => callback(blob)) }
-          cropper = { getCroppedCanvas: jest.fn(() => canvas), destroy: jest.fn() }
-          Cropper.mockImplementation(() => cropper)
+          cropper = {
+            getCroppedCanvas: jest.fn(() => canvas),
+            destroy: jest.fn(),
+            getData: jest.fn(() => ({})),
+          }
+          // Cropper.js loads the image first and says `ready` once it can crop it.
+          Cropper.mockImplementation((_image, options) => {
+            Promise.resolve().then(() => options.ready?.())
+            return cropper
+          })
           await upload(jpeg)
           wrapper.vm.initCropper()
           await wrapper.vm.$nextTick()
@@ -175,6 +183,56 @@ describe('ImageUploader.vue', () => {
             expect(cropper.destroy).toHaveBeenCalledTimes(1)
             expect(Cropper).toHaveBeenCalledTimes(2)
             expect(options(1).data).toEqual(chosen)
+          })
+
+          it('keeps a drag under way: the crop as it is when the cropper is built anew', async () => {
+            await wrapper.vm.$nextTick()
+            const dragging = { ...chosen, x: 60 }
+            cropper.getData = jest.fn(() => dragging)
+
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            expect(options(1).data).toEqual(dragging)
+          })
+
+          it('keeps the crop it had while a cropper built anew is still loading', () => {
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+            cropper.getData = jest.fn(() => ({ x: 0, y: 0, width: 0, height: 0 }))
+
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            expect(options(2).data).toEqual(chosen)
+          })
+
+          it('does not crop while a cropper built anew is still loading', async () => {
+            window.dispatchEvent(new Event('resize'))
+            jest.advanceTimersByTime(150)
+
+            wrapper.vm.cropImage()
+
+            expect(cropper.getCroppedCanvas).not.toHaveBeenCalled()
+            expect(wrapper.vm.isLoadingImage).toBe(false)
+
+            await wrapper.vm.$nextTick()
+            wrapper.vm.cropImage()
+
+            expect(cropper.getCroppedCanvas).toHaveBeenCalled()
+          })
+
+          it('ignores a cropper that was replaced before it finished loading', async () => {
+            const first = cropper
+            window.dispatchEvent(new Event('resize'))
+            cropper = { ...first, getData: jest.fn(() => ({ x: 99 })) }
+            Cropper.mockImplementation(() => cropper)
+            jest.advanceTimersByTime(150)
+
+            options(0).ready()
+
+            expect(wrapper.vm.cropperReady).toBe(false)
+            expect(wrapper.vm.cropData).toEqual(chosen)
           })
 
           it('no longer follows resizes once the cropper is closed', () => {
@@ -296,6 +354,7 @@ describe('ImageUploader.vue', () => {
           wrapper.vm.closeCropper()
           await upload(png)
           wrapper.vm.initCropper()
+          await wrapper.vm.$nextTick()
           await wrapper.vm.cropImage()
           expect(canvas.toBlob).toHaveBeenLastCalledWith(expect.any(Function), 'image/png')
           const [[croppedFile]] = wrapper.emitted('addHeroImage').slice(-1)
