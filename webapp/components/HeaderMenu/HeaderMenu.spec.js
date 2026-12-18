@@ -237,6 +237,57 @@ describe('HeaderMenu', () => {
     })
   })
 
+  // #11076: the height changes after the first measurement (late logo and fonts, the phone
+  // layout), and the offset of whatever sits below the header has to follow it.
+  describe('when the header changes its size', () => {
+    let observer
+    beforeEach(() => {
+      window.ResizeObserver = jest.fn(function (callback) {
+        observer = { callback, observe: jest.fn(), disconnect: jest.fn() }
+        return observer
+      })
+    })
+    afterEach(() => {
+      delete window.ResizeObserver
+    })
+
+    it('measures again', async () => {
+      const wrapper = Wrapper()
+      let height = 65
+      Object.defineProperty(wrapper.vm.$el, 'offsetHeight', { get: () => height })
+      await wrapper.vm.$nextTick()
+      expect(observer.observe).toHaveBeenCalledWith(wrapper.vm.$el)
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('65px')
+
+      height = 55
+      observer.callback()
+
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('55px')
+    })
+
+    it('stays at zero while the header is hidden', async () => {
+      const wrapper = Wrapper()
+      Object.defineProperty(wrapper.vm.$el, 'offsetHeight', { value: 55 })
+      wrapper.vm.hideNavbar = true
+
+      observer.callback()
+
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('0px')
+    })
+
+    it('stops watching when it is destroyed', () => {
+      const wrapper = Wrapper()
+      wrapper.destroy()
+      expect(observer.disconnect).toHaveBeenCalled()
+    })
+  })
+
+  it('does without a ResizeObserver', () => {
+    expect(window.ResizeObserver).toBeUndefined()
+    const wrapper = Wrapper()
+    expect(() => wrapper.destroy()).not.toThrow()
+  })
+
   describe('mouse move reveal/hide', () => {
     const flush = async (wrapper) => {
       await wrapper.vm.$nextTick()
