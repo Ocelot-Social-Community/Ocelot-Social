@@ -151,27 +151,36 @@ export default {
         return true
       }
 
+      // The slider writes to the slide shown. Left for another one while the mail was on its way
+      // (back to the invite code, say), what belongs to this slide is not written to that one, and
+      // the slider does not move on from there; the address the mail went to is the slider's.
+      const index = this.sliderIndex
+      const shown = () => this.sliderIndex === index
+
       try {
         this.sliderData.setSliderValuesCallback(null, {
           sliderSettings: { buttonLoading: true },
         })
         const response = await this.$apollo.mutate({ mutation: SignupMutation, variables }) // e-mail is send in loginMiddleware of backend
-        this.sliderData.setSliderValuesCallback(null, {
-          sliderData: { request: { variables }, response: response.data },
-        })
+        if (shown()) {
+          this.sliderData.setSliderValuesCallback(null, {
+            sliderData: { request: { variables }, response: response.data },
+          })
+        }
 
-        if (this.sliderData.sliders[this.sliderIndex].data.response) {
-          this.sliderData.setSliderValuesCallback(this.validInput, {
+        if (response.data) {
+          this.sliderData.setSliderValuesCallback(shown() ? this.validInput : null, {
             collectedInputData: { emailSend: true, emailSentTo: email },
           })
-          this.setButtonValues()
+          if (shown()) this.setButtonValues()
 
-          const { email: responseEmail } =
-            this.sliderData.sliders[this.sliderIndex].data.response.Signup
           this.$toast.success(
-            this.$t('components.registration.email.form.success', { email: responseEmail }),
+            this.$t('components.registration.email.form.success', {
+              email: response.data.Signup.email,
+            }),
           )
         }
+        if (!shown()) return false
         this.sliderData.setSliderValuesCallback(null, {
           sliderSettings: { buttonLoading: false },
         })
@@ -179,12 +188,18 @@ export default {
         // for the one entered now, so the slide stays, and the next click sends to that one.
         return this.formData.email === email
       } catch (err) {
-        this.sliderData.setSliderValuesCallback(this.validInput, {
-          sliderData: { request: null, response: null },
-          collectedInputData: { emailSend: false, emailSentTo: null },
-          sliderSettings: { buttonLoading: false },
-        })
-        this.setButtonValues()
+        if (shown()) {
+          this.sliderData.setSliderValuesCallback(this.validInput, {
+            sliderData: { request: null, response: null },
+            collectedInputData: { emailSend: false, emailSentTo: null },
+            sliderSettings: { buttonLoading: false },
+          })
+          this.setButtonValues()
+        } else {
+          this.sliderData.setSliderValuesCallback(null, {
+            collectedInputData: { emailSend: false, emailSentTo: null },
+          })
+        }
 
         this.$toastBackendError(err)
         return false

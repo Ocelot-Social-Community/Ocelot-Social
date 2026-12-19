@@ -8,16 +8,18 @@ describe('RegistrationSlideEmail', () => {
   let mocks
   let sliderData
 
-  // Merges what the slide hands over the way RegistrationSlider does, so the slide reads back
-  // what it wrote: the request it sent, the collected input, the button.
+  // Merges what the slide hands over the way RegistrationSlider does, into the slide shown, so
+  // the slide reads back what it wrote: the request it sent, the collected input, the button.
+  // This slide is the first; the second stands for another one the user may go to.
+  const slide = () => ({ validated: false, data: { request: null, response: null }, button: {} })
   const slider = (collectedInputData = {}) => {
     const data = Vue.observable({
       sliderIndex: 0,
       collectedInputData: { inviteCode: null, ...collectedInputData },
-      sliders: [{ validated: false, data: { request: null, response: null }, button: {} }],
+      sliders: [slide(), slide()],
       setSliderValuesCallback: jest.fn(
         (isValid, { collectedInputData, sliderData, sliderSettings } = {}) => {
-          const slide = data.sliders[0]
+          const slide = data.sliders[data.sliderIndex]
           if (isValid !== null) slide.validated = isValid
           if (collectedInputData) {
             data.collectedInputData = { ...data.collectedInputData, ...collectedInputData }
@@ -192,6 +194,52 @@ describe('RegistrationSlideEmail', () => {
         await expect(wrapper.vm.onNextClick()).resolves.toBe(true)
         expect(sentTo()).toEqual(['anna@example.org', 'berta@example.org'])
       })
+    })
+  })
+
+  // Back to another slide while the mail is on its way: what is this slide's is not written to
+  // that one, and it is not left by the answer.
+  describe('when another slide is chosen while the mail is on its way', () => {
+    let wrapper
+    let sending
+    let answer
+    const other = () => sliderData.sliders[1]
+
+    beforeEach(async () => {
+      mocks.$apollo.mutate.mockImplementationOnce(
+        ({ variables }) =>
+          new Promise((resolve, reject) => {
+            answer = {
+              deliver: () => resolve({ data: { Signup: { email: variables.email } } }),
+              fail: () => reject(new Error('Network error')),
+            }
+          }),
+      )
+      wrapper = Wrapper()
+      await enter(wrapper, 'anna@example.org')
+      sending = wrapper.vm.onNextClick()
+      sliderData.sliderIndex = 1
+    })
+
+    it('keeps where the mail went, and leaves the other slide as it is', async () => {
+      answer.deliver()
+      await expect(sending).resolves.toBe(false)
+
+      expect(sliderData.collectedInputData).toMatchObject({
+        emailSend: true,
+        emailSentTo: 'anna@example.org',
+      })
+      expect(mocks.$toast.success).toHaveBeenCalled()
+      expect(other()).toEqual(slide())
+    })
+
+    it('says what went wrong, and leaves the other slide as it is', async () => {
+      answer.fail()
+      await expect(sending).resolves.toBe(false)
+
+      expect(mocks.$toastBackendError).toHaveBeenCalled()
+      expect(sliderData.collectedInputData).toMatchObject({ emailSend: false, emailSentTo: null })
+      expect(other()).toEqual(slide())
     })
   })
 
