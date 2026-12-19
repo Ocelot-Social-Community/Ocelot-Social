@@ -673,6 +673,7 @@
         "buttonTitle": "Criar",
         "error": "Não foi possível criar a conta de usuário!",
         "help": " Talvez a confirmação tenha sido inválida? Em caso de problemas, envie um e-mail para:",
+        "login-failed": "Não foi possível entrar automaticamente. Entre com seu endereço de e-mail e sua senha.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Também concordo em receber e-mails e outras formas de comunicação (ex.: notificações push).",
         "success": "Sua conta foi criada!",
         "termsAndCondsEtcConfirmed": "Li, entendi e concordo com o seguinte:",

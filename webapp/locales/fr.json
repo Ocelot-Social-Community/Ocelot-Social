@@ -673,6 +673,7 @@
         "buttonTitle": "Créer",
         "error": "Compte d'utilisateur n'a pas pu être créé !",
         "help": " Peut-être que la confirmation n'était pas valide ? En cas de problème, n'hésitez pas à nous demander de l'aide en nous envoyant un mail à :",
+        "login-failed": "Vous n'avez pas pu être connecté automatiquement. Connectez-vous avec votre adresse e-mail et votre mot de passe.",
         "receiveCommunicationAsEmailsEtcConfirmed": "J'accepte également de recevoir des e-mails et d'autres formes de communication (p. ex. notifications push).",
         "success": "Votre compte a été créé !",
         "termsAndCondsEtcConfirmed": "J'ai lu, compris et accepté ce qui suit :",

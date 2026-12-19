@@ -673,6 +673,7 @@
         "buttonTitle": "Create",
         "error": "No user account could be created!",
         "help": " Maybe the confirmation was invalid? In case of problems, feel free to ask for help by sending us a mail to:",
+        "login-failed": "You could not be logged in automatically. Please log in with your e-mail address and password.",
         "receiveCommunicationAsEmailsEtcConfirmed": "I also agree to receive e-mails and other forms of communication (e.g. push notifications).",
         "success": "Your account has been created!",
         "termsAndCondsEtcConfirmed": "I have read, understand and agree to the following:",

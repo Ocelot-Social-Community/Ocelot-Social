@@ -673,6 +673,7 @@
         "buttonTitle": "Crea",
         "error": "Non è stato possibile creare un account utente!",
         "help": " Forse la conferma non era valida? In caso di problemi, non esitare a chiedere aiuto inviandoci un'e-mail a:",
+        "login-failed": "Non è stato possibile accedere automaticamente. Accedi con il tuo indirizzo e-mail e la tua password.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Accetto anche di ricevere e-mail e altre forme di comunicazione (es. notifiche push).",
         "success": "Il tuo account è stato creato!",
         "termsAndCondsEtcConfirmed": "Ho letto, compreso e accetto quanto segue:",
