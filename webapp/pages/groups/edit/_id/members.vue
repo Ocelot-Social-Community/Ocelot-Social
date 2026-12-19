@@ -124,12 +124,12 @@ export default {
       },
     },
   },
-  created() {
-    // Here already, not in `mounted`: the list's first read starts before the page is mounted.
-    if (this.group.id) {
-      // Bundled: a wave of joins is one read of the list, not one per join (coalescedRefresh).
-      this._membersRefresh = coalescedRefresh(() => this.loadGroupMembers())
-    }
+  beforeCreate() {
+    // As early as this: vue-apollo starts the list's first read in a global `created` hook, which
+    // runs before the page's own `created` — and that read must already be told to the bundling.
+    // Nothing of the page is needed here; the group is looked at only when the list is read.
+    // Bundled: a wave of joins is one read of the list, not one per join (coalescedRefresh).
+    this._membersRefresh = coalescedRefresh(() => this.loadGroupMembers())
   },
   // Another admin, or the member themselves, can change the list while it is open here: a role,
   // a join, a leave, a removal (#10483). The server tells only viewers who may read the list.

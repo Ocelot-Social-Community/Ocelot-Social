@@ -19,6 +19,7 @@ const stubs = {
 // Adding somebody to a group gives them a role in it, so the form hangs on the same right the
 // backend asks for — the default here holds it; one test below takes it away.
 const factory = ({
+  vue = localVue,
   apolloOverrides = {},
   initialMembers,
   myGroupPermissions = ['group.member.role.assign', 'group.member.remove'],
@@ -38,7 +39,7 @@ const factory = ({
     }
   })
   const wrapper = mount(Members, {
-    localVue,
+    localVue: vue,
     propsData: { group: { id: 'g1', myGroupPermissions } },
     stubs,
     // Apollo would normally add `GroupMembers` to the instance; in tests we
@@ -159,6 +160,26 @@ describe('pages/groups/edit/_id/members.vue', () => {
         expect(refetch).not.toHaveBeenCalled()
 
         watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
+
+      // In the order vue-apollo runs it: the query starts in a GLOBAL `created` hook, before the
+      // page's own hooks — its first `watchLoading(true)` comes before the page's `created`.
+      it('is told of the first read even when it starts before the page is created', () => {
+        const apolloLikeVue = createLocalVue()
+        apolloLikeVue.mixin({
+          created() {
+            this.$options.apollo?.GroupMembers?.watchLoading.call(this, true)
+          },
+        })
+        const { wrapper, refetch, membersChanged } = factory({ vue: apolloLikeVue })
+
+        membersChanged.callbacks.next({})
+        jest.advanceTimersByTime(2000)
+        expect(refetch).not.toHaveBeenCalled()
+
+        Members.apollo.GroupMembers.watchLoading.call(wrapper.vm, false)
         jest.advanceTimersByTime(2000)
         expect(refetch).toHaveBeenCalledTimes(1)
       })
