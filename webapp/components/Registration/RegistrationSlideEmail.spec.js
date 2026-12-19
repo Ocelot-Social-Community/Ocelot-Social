@@ -104,6 +104,7 @@ describe('RegistrationSlideEmail', () => {
         variables: { email: 'anna@example.org', inviteCode: 'INVITE', locale: 'en' },
       })
       expect(sliderData.collectedInputData.emailSend).toBe(true)
+      expect(sliderData.collectedInputData.emailSentTo).toBe('anna@example.org')
       expect(mocks.$toast.success).toHaveBeenCalledWith(
         'components.registration.email.form.success',
       )
@@ -152,8 +153,45 @@ describe('RegistrationSlideEmail', () => {
 
       expect(mocks.$toastBackendError).toHaveBeenCalledWith(error)
       expect(sliderData.collectedInputData.emailSend).toBe(false)
+      expect(sliderData.collectedInputData.emailSentTo).toBe(null)
       expect(sliderData.sliders[0].button.loading).toBe(false)
       expect(buttonTitle()).toBe('components.registration.email.buttonTitle.send')
+    })
+
+    // The input stays open while the mail is on its way: an address changed meanwhile is not
+    // the one the code is for.
+    describe('when the address is changed while the mail is on its way', () => {
+      let wrapper
+      let sending
+
+      beforeEach(async () => {
+        let deliver
+        mocks.$apollo.mutate.mockImplementationOnce(
+          ({ variables }) =>
+            new Promise((resolve) => {
+              deliver = () => resolve({ data: { Signup: { email: variables.email } } })
+            }),
+        )
+        wrapper = Wrapper()
+        await enter(wrapper, 'anna@example.org')
+        sending = wrapper.vm.onNextClick()
+        await enter(wrapper, 'berta@example.org')
+        deliver()
+      })
+
+      it('stays on the slide', async () => {
+        await expect(sending).resolves.toBe(false)
+        expect(sliderData.collectedInputData.emailSentTo).toBe('anna@example.org')
+      })
+
+      it('sends to the address entered now with the next click', async () => {
+        await sending
+        await wrapper.vm.$nextTick()
+        expect(buttonTitle()).toBe('components.registration.email.buttonTitle.send')
+
+        await expect(wrapper.vm.onNextClick()).resolves.toBe(true)
+        expect(sentTo()).toEqual(['anna@example.org', 'berta@example.org'])
+      })
     })
   })
 
@@ -201,7 +239,11 @@ describe('RegistrationSlideEmail', () => {
   // Opened from the link in the mail: sent already, but by no request of this slider.
   describe('when the mail was sent before the slider was opened', () => {
     beforeEach(() => {
-      sliderData = slider({ email: 'anna@example.org', emailSend: true })
+      sliderData = slider({
+        email: 'anna@example.org',
+        emailSend: true,
+        emailSentTo: 'anna@example.org',
+      })
     })
 
     it('skips sending to that address', async () => {
@@ -214,6 +256,20 @@ describe('RegistrationSlideEmail', () => {
     it('sends to another address', async () => {
       const wrapper = Wrapper()
       await enter(wrapper, 'berta@example.org')
+      await wrapper.vm.onNextClick()
+      expect(sentTo()).toEqual(['berta@example.org'])
+    })
+
+    // Back to the invite slide and here again: the input kept the new address, the mail still
+    // went to the old one.
+    it('still sends to another address after the slide was left and shown again', async () => {
+      const first = Wrapper()
+      await enter(first, 'berta@example.org')
+      first.destroy()
+
+      const wrapper = Wrapper()
+      expect(wrapper.vm.formData.email).toBe('berta@example.org')
+      expect(buttonTitle()).toBe('components.registration.email.buttonTitle.send')
       await wrapper.vm.onNextClick()
       expect(sentTo()).toEqual(['berta@example.org'])
     })

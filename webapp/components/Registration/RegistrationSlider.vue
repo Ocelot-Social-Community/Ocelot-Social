@@ -173,6 +173,8 @@ export default {
           inviteCode: null,
           email: null,
           emailSend: null,
+          // The address the verification mail went to last (RegistrationSlideEmail).
+          emailSentTo: null,
           nonce: null,
           name: null,
           password: null,

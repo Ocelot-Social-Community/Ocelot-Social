@@ -63,16 +63,12 @@ export default {
         },
       },
       sendEmailAgain: false,
-      // The address the mail went to when it was sent before this slide was shown: from the link
-      // in the mail, which skips sending (see sentTo).
-      sentBefore: null,
     }
   },
   mounted: function () {
     this.formData.email = this.sliderData.collectedInputData.email
       ? this.sliderData.collectedInputData.email
       : ''
-    if (this.sliderData.collectedInputData.emailSend) this.sentBefore = this.formData.email
     this.sendValidation()
 
     this.sliderData.setSliderValuesCallback(this.validInput, {
@@ -97,10 +93,11 @@ export default {
     validInput() {
       return isEmail(this.formData.email)
     },
-    // The address the verification mail went to last.
+    // The address the verification mail went to last. Kept by the slider apart from the input,
+    // which holds whatever is typed and outlives this slide: from the mail's link, or from the
+    // last send of this slide.
     sentTo() {
-      const { request } = this.sliderData.sliders[this.sliderIndex].data
-      return request?.variables?.email ?? this.sentBefore
+      return this.sliderData.collectedInputData.emailSentTo
     },
     // A mail was sent, but to another address than the one entered now (#10888): its code is no
     // good for this one, so the next click sends one to it — "send again" or not.
@@ -165,7 +162,7 @@ export default {
 
         if (this.sliderData.sliders[this.sliderIndex].data.response) {
           this.sliderData.setSliderValuesCallback(this.validInput, {
-            collectedInputData: { emailSend: true },
+            collectedInputData: { emailSend: true, emailSentTo: email },
           })
           this.setButtonValues()
 
@@ -178,11 +175,13 @@ export default {
         this.sliderData.setSliderValuesCallback(null, {
           sliderSettings: { buttonLoading: false },
         })
-        return true
+        // Changed while the mail was on its way: its code is for the address it went to, not
+        // for the one entered now, so the slide stays, and the next click sends to that one.
+        return this.formData.email === email
       } catch (err) {
         this.sliderData.setSliderValuesCallback(this.validInput, {
           sliderData: { request: null, response: null },
-          collectedInputData: { emailSend: false },
+          collectedInputData: { emailSend: false, emailSentTo: null },
           sliderSettings: { buttonLoading: false },
         })
         this.setButtonValues()
