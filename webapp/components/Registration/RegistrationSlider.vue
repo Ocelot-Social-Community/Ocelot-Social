@@ -175,6 +175,8 @@ export default {
           emailSend: null,
           // The address the verification mail went to last (RegistrationSlideEmail).
           emailSentTo: null,
+          // How many mails RegistrationSlideEmail asked for: only the last one's answer counts.
+          emailSendCount: 0,
           nonce: null,
           name: null,
           password: null,

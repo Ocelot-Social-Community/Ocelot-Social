@@ -243,6 +243,95 @@ describe('RegistrationSlideEmail', () => {
     })
   })
 
+  // A mail held on its way, to answer when the test says so.
+  const holdMail = () => {
+    const answer = {}
+    mocks.$apollo.mutate.mockImplementationOnce(
+      ({ variables }) =>
+        new Promise((resolve, reject) => {
+          answer.deliver = () => resolve({ data: { Signup: { email: variables.email } } })
+          answer.fail = () => reject(new Error('Network error'))
+        }),
+    )
+    return answer
+  }
+
+  // Away and back while the mail was on its way: the slide shown now is a new one, with an
+  // address of its own; the old one's answer does not speak for it.
+  describe('when the slide is shown anew while the mail is on its way', () => {
+    let answer
+    let sending
+    let wrapper
+
+    beforeEach(async () => {
+      answer = holdMail()
+      const first = Wrapper()
+      await enter(first, 'anna@example.org')
+      sending = first.vm.onNextClick()
+      sliderData.sliderIndex = 1
+      first.destroy()
+      sliderData.sliderIndex = 0
+      wrapper = Wrapper()
+      await enter(wrapper, 'berta@')
+    })
+
+    it('neither validates nor leaves the new slide', async () => {
+      answer.deliver()
+      await expect(sending).resolves.toBe(false)
+      expect(sliderData.sliders[0].validated).toBe(false)
+    })
+
+    it('keeps where the mail went, so the new address is sent to', async () => {
+      answer.deliver()
+      await sending
+      await enter(wrapper, 'berta@example.org')
+
+      expect(sliderData.collectedInputData.emailSentTo).toBe('anna@example.org')
+      expect(buttonTitle()).toBe('components.registration.email.buttonTitle.send')
+    })
+  })
+
+  // Of mails sent one after another, the last one counts: an earlier one answering late does
+  // not change where the mail went.
+  describe('when an earlier mail answers after a later one', () => {
+    let answer
+    let earlier
+    let wrapper
+
+    beforeEach(async () => {
+      answer = holdMail()
+      wrapper = Wrapper()
+      await enter(wrapper, 'anna@example.org')
+      earlier = wrapper.vm.onNextClick()
+      await enter(wrapper, 'berta@example.org')
+      await wrapper.vm.onNextClick()
+    })
+
+    it('goes on with the later one', () => {
+      expect(sentTo()).toEqual(['anna@example.org', 'berta@example.org'])
+    })
+
+    it('keeps the later address, when it arrives', async () => {
+      answer.deliver()
+      await expect(earlier).resolves.toBe(false)
+      expect(sliderData.collectedInputData).toMatchObject({
+        emailSend: true,
+        emailSentTo: 'berta@example.org',
+      })
+      expect(mocks.$toast.success).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the later address, when it fails', async () => {
+      answer.fail()
+      await expect(earlier).resolves.toBe(false)
+      expect(sliderData.collectedInputData).toMatchObject({
+        emailSend: true,
+        emailSentTo: 'berta@example.org',
+      })
+      expect(mocks.$toastBackendError).not.toHaveBeenCalled()
+    })
+  })
+
   // #10888: the code of the first mail does not fit the new address, so a changed address is
   // sent to, without "send again" being ticked.
   describe('when the address is changed after the mail was sent', () => {

@@ -78,6 +78,10 @@ export default {
       },
     })
   },
+  beforeDestroy() {
+    // A mail on its way when the slide goes answers a slide shown no more (see onNextClick).
+    this.gone = true
+  },
   watch: {
     sendEmailAgain() {
       this.setButtonValues()
@@ -151,17 +155,23 @@ export default {
         return true
       }
 
-      // The slider writes to the slide shown. Left for another one while the mail was on its way
-      // (back to the invite code, say), what belongs to this slide is not written to that one, and
-      // the slider does not move on from there; the address the mail went to is the slider's.
+      // The slider writes to the slide shown. Left while the mail was on its way (back to the
+      // invite code, say, and maybe here again, as a new slide), what belongs to this slide is not
+      // written to the one shown then, and the slider does not move on from it; the address the
+      // mail went to is the slider's. And of mails sent one after another, only the last one
+      // counts: an earlier one answering late changes nothing.
       const index = this.sliderIndex
-      const shown = () => this.sliderIndex === index
+      const shown = () => !this.gone && this.sliderIndex === index
+      const send = (this.sliderData.collectedInputData.emailSendCount || 0) + 1
+      const latest = () => this.sliderData.collectedInputData.emailSendCount === send
 
       try {
         this.sliderData.setSliderValuesCallback(null, {
+          collectedInputData: { emailSendCount: send },
           sliderSettings: { buttonLoading: true },
         })
         const response = await this.$apollo.mutate({ mutation: SignupMutation, variables }) // e-mail is send in loginMiddleware of backend
+        if (!latest()) return false
         if (shown()) {
           this.sliderData.setSliderValuesCallback(null, {
             sliderData: { request: { variables }, response: response.data },
@@ -188,6 +198,7 @@ export default {
         // for the one entered now, so the slide stays, and the next click sends to that one.
         return this.formData.email === email
       } catch (err) {
+        if (!latest()) return false
         if (shown()) {
           this.sliderData.setSliderValuesCallback(this.validInput, {
             sliderData: { request: null, response: null },
