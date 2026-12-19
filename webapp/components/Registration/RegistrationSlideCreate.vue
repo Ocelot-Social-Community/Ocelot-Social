@@ -271,6 +271,9 @@ export default {
     this.sliderData.setSliderValuesCallback(this.validInput, {
       sliderSettings: { buttonSliderCallback: this.onNextClick },
     })
+    // Back here after the account was created, and logging in failed (or it would have taken
+    // the user on): the success again, and the way to log in by hand, not the form.
+    if (this.sliderData.collectedInputData.accountCreated) this.showCreated()
   },
   computed: {
     formLocationName() {
@@ -362,7 +365,15 @@ export default {
     async handleInputValid() {
       this.sendValidation()
     },
+    // The account exists: nothing to create any more (a second try would be refused, the email
+    // taken, and show as a failed signup), only to log in.
+    showCreated() {
+      this.response = 'success'
+      this.loginFailed = true
+      this.sliderData.setSliderValuesCallback(false)
+    },
     async submit() {
+      if (this.sliderData.collectedInputData.accountCreated) return
       const { password } = this.formData
       const name = this.buildName(this.formData).replace(threePerEmSpace, ' ')
       const { email, inviteCode = null, nonce } = this.sliderData.collectedInputData
@@ -396,6 +407,10 @@ export default {
         return
       }
       this.response = 'success'
+      // Created: Create is no more to be pressed, here or when the slide is shown again.
+      this.sliderData.setSliderValuesCallback(false, {
+        collectedInputData: { accountCreated: true },
+      })
       // The success is shown for a moment before the user is logged in and taken on.
       await new Promise((resolve) => setTimeout(resolve, 3000))
       await this.logIn({ email, password })

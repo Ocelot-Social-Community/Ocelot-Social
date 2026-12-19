@@ -488,6 +488,48 @@ describe('RegistrationSlideCreate', () => {
         expect(hint.text()).toContain('components.registration.create-user-account.login-failed')
         expect(hint.find('nuxt-link-stub').attributes('to')).toBe('/login')
       })
+
+      // A second Create would be refused, the e-mail taken, and replace the success with a
+      // failed signup.
+      describe('Create', () => {
+        beforeEach(() => {
+          // Merges the collected input like RegistrationSlider, for the slide to read it back.
+          propsData.sliderData.setSliderValuesCallback.mockImplementation(
+            (_valid, { collectedInputData } = {}) => {
+              Object.assign(propsData.sliderData.collectedInputData, collectedInputData)
+            },
+          )
+          loginFails(new Error('Network error'))
+        })
+
+        it('is disabled once the account is created', async () => {
+          await submitted()
+          expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenCalledWith(false, {
+            collectedInputData: { accountCreated: true },
+          })
+        })
+
+        it('does not create the account again', async () => {
+          const wrapper = await submitted()
+          await wrapper.vm.submit()
+          expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+          expect(wrapper.vm.response).toBe('success')
+        })
+
+        it('stays disabled, with the way to log in, when the slide is shown again', async () => {
+          ;(await submitted()).destroy()
+          propsData.sliderData.setSliderValuesCallback.mockClear()
+
+          const wrapper = Wrapper()
+          await wrapper.vm.$nextTick()
+
+          expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(false)
+          expect(wrapper.vm.response).toBe('success')
+          expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(true)
+          await wrapper.vm.onNextClick()
+          expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+        })
+      })
     })
 
     it('shows no way to log in by hand when logging in worked', async () => {
