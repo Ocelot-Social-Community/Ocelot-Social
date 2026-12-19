@@ -40,9 +40,17 @@ defineStep('I enter the invite code {string}', (code) => {
   next()
 })
 
+// Cleared first: back on the slide, it still holds the address entered before.
 defineStep('I enter the e-mail address {string}', (email) => {
-  cy.get('input#email', { timeout: 15000 }).type(email)
+  cy.get('input#email', { timeout: 15000 }).clear().type(email)
   next()
+})
+
+// Back with the dot of the slide before the one shown, as a user would.
+defineStep('I go back to the e-mail step', () => {
+  cy.get('input#nonce', { timeout: 15000 }).should('be.visible')
+  cy.get('.Sliders__slider-selection.--unconfirmed').prev().find('button').click()
+  cy.get('input#email').should('be.visible')
 })
 
 // The slide checks the code as soon as it is complete — no button to press. A valid one moves on

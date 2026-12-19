@@ -95,10 +95,14 @@ export default {
   },
   methods: {
     async onNextClick() {
+      const index = this.sliderIndex
       let success = true
-      if (this.sliderData.sliders[this.sliderIndex].button.sliderCallback) {
-        success = await this.sliderData.sliders[this.sliderIndex].button.sliderCallback()
+      if (this.sliderData.sliders[index].button.sliderCallback) {
+        success = await this.sliderData.sliders[index].button.sliderCallback()
       }
+      // Another slide was chosen while the callback ran: its answer is not one for that slide,
+      // which is not to be left by it.
+      if (this.sliderIndex !== index) return
       success = success && this.sliderData.sliders[this.sliderIndex].button.callback(success)
       if (success && this.sliderIndex < this.sliderData.sliders.length - 1) {
         this.sliderData.sliderSelectorCallback(this.sliderIndex + 1)
