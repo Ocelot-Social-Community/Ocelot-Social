@@ -36,6 +36,8 @@ export default {
           inviteCode,
           email,
           emailSend: !!email,
+          // From the link in the mail: it went to this address.
+          emailSentTo: email,
           nonce,
         },
       },

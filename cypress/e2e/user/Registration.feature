@@ -27,6 +27,18 @@ Feature: Register and recover an account
     And I create my account as "Nora Newcomer" with the password "Secret1234"
     Then I am logged in with username "Nora Newcomer"
 
+  # Back to the e-mail step after the code was sent, and another address: that one gets a mail
+  # of its own, and its code is the one checked (#10888).
+  Scenario: Change the e-mail address after the code was sent
+    Given the network policy "publicRegistration" is "true"
+    When I navigate to page "/registration"
+    And I enter the e-mail address "first@example.org"
+    And I go back to the e-mail step
+    And I enter the e-mail address "second@example.org"
+    And I enter the code that was sent to "second@example.org"
+    And I create my account as "Sam Second" with the password "Secret1234"
+    Then I am logged in with username "Sam Second"
+
   # Where the network asks for a location, the account is created with the place picked from the
   # suggestions — sent by its Mapbox id, not searched again by its name (#7018).
   Scenario: Register where the network asks for a location
