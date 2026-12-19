@@ -234,7 +234,6 @@ export default {
         ...passwordForm.formSchema,
       },
       response: null,
-      loginFailed: false,
       // TODO: Our styleguide does not support checkmarks.
       // Integrate termsAndConditionsConfirmed into `this.formData` once we
       // have checkmarks available.
@@ -271,11 +270,16 @@ export default {
     this.sliderData.setSliderValuesCallback(this.validInput, {
       sliderSettings: { buttonSliderCallback: this.onNextClick },
     })
-    // Back here after the account was created, and logging in failed (or it would have taken
-    // the user on): the success again, and the way to log in by hand, not the form.
+    // Back here after the account was created: the success again, not the form, and the way to
+    // log in by hand once logging in failed.
     if (this.sliderData.collectedInputData.accountCreated) this.showCreated()
   },
   computed: {
+    // Kept by the slider, not the slide: a slide shown again while the login was under way learns
+    // of it failing, too.
+    loginFailed() {
+      return !!this.sliderData.collectedInputData.loginFailed
+    },
     formLocationName() {
       return locationName(this.locationName)
     },
@@ -366,10 +370,10 @@ export default {
       this.sendValidation()
     },
     // The account exists: nothing to create any more (a second try would be refused, the email
-    // taken, and show as a failed signup), only to log in.
+    // taken, and show as a failed signup). Whether logging in failed is the slider's to say: it
+    // may still be under way.
     showCreated() {
       this.response = 'success'
-      this.loginFailed = true
       this.sliderData.setSliderValuesCallback(false)
     },
     async submit() {
@@ -425,7 +429,7 @@ export default {
       try {
         await this.$store.dispatch('auth/login', { email, password })
       } catch (err) {
-        this.loginFailed = true
+        this.sliderData.setSliderValuesCallback(null, { collectedInputData: { loginFailed: true } })
         if (isNoCookieError(err)) {
           this.$toast.error(this.$t('login.no-cookie'))
         } else {

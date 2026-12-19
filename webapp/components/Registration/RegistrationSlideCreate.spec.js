@@ -1,3 +1,4 @@
+import Vue from 'vue'
 import { shallowMount } from '@vue/test-utils'
 import { getBranding, setBranding } from '@ocelot-social/branding'
 import Schema from 'async-validator'
@@ -40,11 +41,20 @@ describe('RegistrationSlideCreate', () => {
       $router: { push: jest.fn() },
     }
     propsData = {
-      sliderData: {
+      sliderData: Vue.observable({
         collectedInputData: baseCollected(),
-        setSliderValuesCallback: jest.fn(),
+        // Merges the collected input like RegistrationSlider, into a new object, for the slide to
+        // read it back.
+        setSliderValuesCallback: jest.fn((_valid, { collectedInputData } = {}) => {
+          if (!collectedInputData) return
+          const { sliderData } = propsData
+          sliderData.collectedInputData = {
+            ...sliderData.collectedInputData,
+            ...collectedInputData,
+          }
+        }),
         sliders: [{ data: { response: {} } }],
-      },
+      }),
     }
   })
 
@@ -493,12 +503,6 @@ describe('RegistrationSlideCreate', () => {
       // failed signup.
       describe('Create', () => {
         beforeEach(() => {
-          // Merges the collected input like RegistrationSlider, for the slide to read it back.
-          propsData.sliderData.setSliderValuesCallback.mockImplementation(
-            (_valid, { collectedInputData } = {}) => {
-              Object.assign(propsData.sliderData.collectedInputData, collectedInputData)
-            },
-          )
           loginFails(new Error('Network error'))
         })
 
@@ -529,6 +533,40 @@ describe('RegistrationSlideCreate', () => {
           await wrapper.vm.onNextClick()
           expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
         })
+      })
+    })
+
+    // Back on the slide while the new account is still being logged in: created, but nothing
+    // failed yet.
+    describe('when the slide is shown again while logging in is under way', () => {
+      let login
+      let first
+
+      beforeEach(async () => {
+        mocks.$store.dispatch.mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              login = { succeed: resolve, fail: reject }
+            }),
+        )
+        first = Wrapper()
+        first.vm.submit()
+        await flushPromises()
+        first.destroy()
+      })
+
+      it('shows the success, without the way to log in by hand', async () => {
+        const wrapper = Wrapper()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.response).toBe('success')
+        expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(false)
+      })
+
+      it('offers to log in by hand once logging in failed', async () => {
+        const wrapper = Wrapper()
+        login.fail(new Error('Network error'))
+        await flushPromises()
+        expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(true)
       })
     })
 
