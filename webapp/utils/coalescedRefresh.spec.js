@@ -209,6 +209,48 @@ describe('coalescedRefresh', () => {
       expect(refresh).toHaveBeenCalledTimes(1)
     })
 
+    it('waits for a read the page runs itself, and reads once after it', () => {
+      const coalesced = create()
+      coalesced.begin()
+
+      coalesced.request()
+      coalesced.request()
+      jest.advanceTimersByTime(5000)
+      expect(refresh).not.toHaveBeenCalled()
+
+      coalesced.end()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('reads nothing after a read of the page when no event came during it', () => {
+      const coalesced = create()
+      coalesced.begin()
+      coalesced.end()
+      jest.advanceTimersByTime(5000)
+
+      expect(refresh).not.toHaveBeenCalled()
+    })
+
+    it('waits for both when its own read and one of the page overlap', async () => {
+      refresh = slowRefresh()
+      const coalesced = create()
+      coalesced.request()
+      jest.advanceTimersByTime(1500)
+      coalesced.begin()
+      coalesced.request()
+
+      finish()
+      await Promise.resolve()
+      await Promise.resolve()
+      jest.advanceTimersByTime(5000)
+      expect(refresh).toHaveBeenCalledTimes(1)
+
+      coalesced.end()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(2)
+    })
+
     it('goes on after a failed read', async () => {
       let fail
       refresh = jest.fn(

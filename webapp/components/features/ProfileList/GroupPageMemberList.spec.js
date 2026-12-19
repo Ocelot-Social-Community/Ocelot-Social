@@ -292,15 +292,22 @@ describe('GroupPageMemberList.vue', () => {
       expect(wrapper.vm.members).toEqual([])
     })
 
-    it('runs no refresh or page that was waiting when it is withdrawn', async () => {
+    it('runs no refresh that was waiting when it is withdrawn, and lets its caller go', async () => {
+      let answerLoad
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerLoad = resolve)),
+      )
       const wrapper = await Wrapper()
-      await flushPromises()
-      wrapper.setData({ refreshAfterLoad: true, loadMoreAfterRefresh: true })
+      const refreshed = jest.fn()
+      wrapper.vm.refresh().then(refreshed)
 
       await wrapper.setProps({ allowedToSee: false })
+      await flushPromises()
+      expect(refreshed).toHaveBeenCalled()
 
-      expect(wrapper.vm.refreshAfterLoad).toBe(false)
-      expect(wrapper.vm.loadMoreAfterRefresh).toBe(false)
+      answerLoad(makeQueryResult([]))
+      await flushPromises()
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -326,6 +333,7 @@ describe('GroupPageMemberList.vue', () => {
           members: [{ id: '1', name: 'Existing', membershipRole: 'usual' }],
           offset: 1,
           loadingInitial: false,
+          allLoaded: false,
         },
       )
       mockApollo.query.mockResolvedValueOnce(
@@ -433,14 +441,19 @@ describe('GroupPageMemberList.vue', () => {
       const wrapper = await Wrapper()
       mockApollo.query.mockResolvedValue(makeQueryResult([member('late')]))
 
-      await wrapper.vm.refresh()
+      const refreshed = jest.fn()
+      wrapper.vm.refresh().then(refreshed)
+      await flushPromises()
       expect(mockApollo.query).toHaveBeenCalledTimes(1)
+      // Not done before it has read: a change bundled meanwhile must not count as in the list.
+      expect(refreshed).not.toHaveBeenCalled()
 
       finishLoad()
       await flushPromises()
 
       expect(mockApollo.query).toHaveBeenCalledTimes(2)
       expect(wrapper.vm.members.map((m) => m.id)).toEqual(['late'])
+      expect(refreshed).toHaveBeenCalled()
     })
 
     it('drops its answer when a filter was typed meanwhile', async () => {
@@ -456,6 +469,7 @@ describe('GroupPageMemberList.vue', () => {
 
       answerRefresh(makeQueryResult([member('anna'), member('pete')]))
       await refreshing
+      await flushPromises()
 
       expect(wrapper.vm.members.map((m) => m.id)).toEqual(['pete'])
     })
@@ -516,6 +530,121 @@ describe('GroupPageMemberList.vue', () => {
       expect(wrapper.vm.allLoaded).toBe(true)
     })
 
+    it('is one read for however many are asked for while it waits', async () => {
+      const wrapper = await Wrapper()
+      await flushPromises()
+      let answerFirst
+      mockApollo.query.mockClear()
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerFirst = resolve)),
+      )
+      const first = wrapper.vm.refresh()
+      const second = wrapper.vm.refresh()
+      const third = wrapper.vm.refresh()
+      expect(third).toBe(second)
+
+      mockApollo.query.mockResolvedValue(makeQueryResult([member('m0')]))
+      answerFirst(makeQueryResult([]))
+      await Promise.all([first, second])
+
+      expect(mockApollo.query).toHaveBeenCalledTimes(2)
+    })
+
+    it('never runs beside another read: a page waits for two refreshes in a row', async () => {
+      const wrapper = await Wrapper()
+      await flushPromises()
+      wrapper.setData({ offset: 25, allLoaded: false, loadingInitial: false })
+      const answers = []
+      mockApollo.query.mockClear()
+      mockApollo.query.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+      const page = (from) => Array.from({ length: 25 }, (_, i) => member(`m${from + i}`))
+
+      wrapper.vm.refresh()
+      wrapper.vm.refresh()
+      wrapper.vm.onLoadMore()
+      await flushPromises()
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
+
+      answers[0](makeQueryResult(page(0)))
+      await flushPromises()
+      expect(mockApollo.query).toHaveBeenCalledTimes(2)
+
+      answers[1](makeQueryResult(page(0)))
+      await flushPromises()
+      expect(mockApollo.query).toHaveBeenCalledTimes(3)
+      expect(mockApollo.query.mock.calls[2][0].variables).toMatchObject({ offset: 25 })
+
+      answers[2](makeQueryResult(page(25)))
+      await flushPromises()
+      expect(wrapper.vm.members).toHaveLength(50)
+    })
+  })
+
+  describe('a list started anew', () => {
+    const member = (id, role = 'usual') => ({ id, role })
+
+    // An earlier list's answer must not end the spinner of the current one: a page asked for
+    // then would read the current list's first page a second time.
+    it('keeps its spinner, and takes no page, until its own first read is in', async () => {
+      const answers = []
+      mockApollo.query.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+      const wrapper = await Wrapper()
+      wrapper.vm.onFilterChange('Pet')
+
+      answers[0](makeQueryResult([]))
+      await flushPromises()
+      expect(wrapper.vm.loadingInitial).toBe(true)
+      wrapper.vm.onLoadMore()
+      await flushPromises()
+      expect(mockApollo.query).toHaveBeenCalledTimes(2)
+
+      answers[1](makeQueryResult([member('pete')]))
+      await flushPromises()
+      expect(wrapper.vm.loadingInitial).toBe(false)
+      expect(wrapper.vm.members.map((m) => m.id)).toEqual(['pete'])
+    })
+
+    it('drops a refresh and a page that were waiting for the list before', async () => {
+      let answerLoad
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerLoad = resolve)),
+      )
+      const wrapper = await Wrapper()
+      const refreshed = jest.fn()
+      wrapper.vm.refresh().then(refreshed)
+      mockApollo.query.mockResolvedValue(makeQueryResult([member('pete')]))
+
+      wrapper.vm.onFilterChange('Pet')
+      await flushPromises()
+      expect(refreshed).toHaveBeenCalled()
+
+      answerLoad(makeQueryResult([]))
+      await flushPromises()
+      expect(mockApollo.query).toHaveBeenCalledTimes(2)
+      expect(mockApollo.query.mock.calls[1][0].variables).toMatchObject({ nameFilter: 'Pet' })
+    })
+  })
+
+  describe('when the page is left', () => {
+    it('reads nothing that was still waiting', async () => {
+      let answerLoad
+      mockApollo.query.mockImplementationOnce(
+        () => new Promise((resolve) => (answerLoad = resolve)),
+      )
+      const wrapper = await Wrapper()
+      const refreshed = jest.fn()
+      wrapper.vm.refresh().then(refreshed)
+
+      wrapper.destroy()
+      answerLoad(makeQueryResult([]))
+      await flushPromises()
+
+      expect(refreshed).toHaveBeenCalled()
+      expect(mockApollo.query).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('refresh, when reading fails', () => {
     it('keeps the list shown when reading fails', async () => {
       const wrapper = await Wrapper()
       wrapper.setData({ members: [{ id: 'kept', membershipRole: 'usual' }] })

@@ -147,6 +147,22 @@ describe('pages/groups/edit/_id/members.vue', () => {
         expect(refetch).not.toHaveBeenCalled()
       })
 
+      // The list's first read does not go through the bundling: a change during it is read once
+      // it is in, not handed the answer already on its way (#11449 review).
+      it('reads once more after a read of its own that was on its way during the change', () => {
+        const { wrapper, refetch, membersChanged } = factory()
+        const { watchLoading } = Members.apollo.GroupMembers
+        watchLoading.call(wrapper.vm, true)
+
+        membersChanged.callbacks.next({})
+        jest.advanceTimersByTime(2000)
+        expect(refetch).not.toHaveBeenCalled()
+
+        watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
+
       it('reads nothing once the page is left', () => {
         const { wrapper, refetch, membersChanged } = factory()
 

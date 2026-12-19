@@ -22,8 +22,20 @@ export function coalescedRefresh(
   // read brings back (Apollo hands a second identical query the answer of the first one still
   // on its way), so another read follows once it is done.
   let reading = false
+  // A read the page runs itself, not through here — its first load, say. An event during it
+  // may not be in what it brings back either.
+  let pageReading = false
   let changedWhileReading = false
   let cancelled = false
+
+  // Once no read is under way any more: the event that came meanwhile is read.
+  const settle = () => {
+    if (reading || pageReading) return
+    if (changedWhileReading && !cancelled) {
+      changedWhileReading = false
+      request()
+    }
+  }
 
   const hidden = () => !!doc && doc.visibilityState === 'hidden'
 
@@ -38,10 +50,7 @@ export function coalescedRefresh(
       })
       .then(() => {
         reading = false
-        if (changedWhileReading && !cancelled) {
-          changedWhileReading = false
-          request()
-        }
+        settle()
       })
   }
 
@@ -65,7 +74,7 @@ export function coalescedRefresh(
   // An event arrived: read again soon, once for however many arrive until then.
   function request() {
     if (cancelled) return
-    if (reading) {
+    if (reading || pageReading) {
       changedWhileReading = true
       return
     }
@@ -75,6 +84,15 @@ export function coalescedRefresh(
 
   return {
     request,
+    // The page tells of a read of its own: from `begin` until `end`, an event waits for it, and
+    // is read after it.
+    begin() {
+      pageReading = true
+    },
+    end() {
+      pageReading = false
+      settle()
+    },
     // The page is left: nothing is read any more.
     cancel() {
       cancelled = true
