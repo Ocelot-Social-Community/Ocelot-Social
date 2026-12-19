@@ -62,7 +62,10 @@ describe('OcelotSelect', () => {
       outside.remove()
     })
 
-    const press = (target) => target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    const press = (target, button = 0) =>
+      target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button }))
+    const release = (target, button = 0) =>
+      target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button }))
     const click = (target) => target.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
     it('closes the select when pressed and released outside', () => {
@@ -82,6 +85,32 @@ describe('OcelotSelect', () => {
       expect(wrapper.vm.focus).toBe(true)
     })
 
+    it('keeps it open as well when the release comes first, as it does in a browser', () => {
+      jest.useFakeTimers()
+      press(wrapper.find('input').element)
+      release(document.body)
+      click(document.body)
+      jest.runAllTimers()
+      jest.useRealTimers()
+
+      expect(wrapper.vm.isOpen).toBe(true)
+      expect(wrapper.vm.focus).toBe(true)
+    })
+
+    // A press inside that ends without a click — another button, or released beyond the window —
+    // must not swallow the next click outside, say one a key triggers on a button.
+    it('closes on an outside click after a press inside that ended without a click', () => {
+      jest.useFakeTimers()
+      press(wrapper.find('input').element, 2)
+      release(wrapper.find('input').element, 2)
+      jest.runAllTimers()
+      jest.useRealTimers()
+      click(outside)
+
+      expect(wrapper.vm.isOpen).toBe(false)
+      expect(wrapper.vm.focus).toBe(false)
+    })
+
     it('closes on the next real outside click after such a selection', () => {
       press(wrapper.find('input').element)
       click(document.body)
@@ -95,6 +124,7 @@ describe('OcelotSelect', () => {
       const closeAndBlur = jest.spyOn(wrapper.vm, 'closeAndBlur')
       wrapper.destroy()
       press(outside)
+      release(outside)
       click(outside)
 
       expect(closeAndBlur).not.toHaveBeenCalled()

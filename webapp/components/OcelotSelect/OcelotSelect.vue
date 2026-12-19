@@ -304,6 +304,15 @@ export default {
     this._pressHandler = (e) => {
       this._pressStartedInside = this.$el.contains(e.target)
     }
+    // A press that ends without a click (another button, released beyond the window) must not
+    // keep the next outside click from closing. Forgotten after the release, not at it: the
+    // click of that same release comes right after it, in the same task, and still needs it.
+    this._releaseHandler = () => {
+      clearTimeout(this._releaseTimer)
+      this._releaseTimer = setTimeout(() => {
+        this._pressStartedInside = false
+      })
+    }
     this._clickOutsideHandler = (e) => {
       const pressStartedInside = this._pressStartedInside
       this._pressStartedInside = false
@@ -312,11 +321,14 @@ export default {
       }
     }
     document.addEventListener('mousedown', this._pressHandler, true)
+    document.addEventListener('mouseup', this._releaseHandler, true)
     document.addEventListener('click', this._clickOutsideHandler, true)
   },
   beforeDestroy() {
     document.removeEventListener('mousedown', this._pressHandler, true)
+    document.removeEventListener('mouseup', this._releaseHandler, true)
     document.removeEventListener('click', this._clickOutsideHandler, true)
+    clearTimeout(this._releaseTimer)
     clearTimeout(this.hadKeyboardInput)
   },
   methods: {
