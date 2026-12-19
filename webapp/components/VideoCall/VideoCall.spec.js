@@ -6272,6 +6272,53 @@ describe('VideoCall', () => {
       })
       expect(tileBarInsetStyle.call(ctx, { key: 'b' })).toBeNull()
     })
+
+    // The page's header and footer set where the bars stand (--header-height,
+    // --footer-height on the root element), and change without the call rendering.
+    describe('a page header or footer changing size', () => {
+      const { watchPageChrome } = VideoCall.methods
+      const root = document.documentElement
+      const settle = () => new Promise((resolve) => setTimeout(resolve))
+      let ctx
+
+      beforeEach(() => {
+        ctx = { measureTileBarInsets: jest.fn() }
+      })
+
+      afterEach(() => {
+        watchPageChrome.call(ctx, false)
+        root.style.removeProperty('--header-height')
+      })
+
+      it('measures the insets anew while the bars lie on the videos', async () => {
+        watchPageChrome.call(ctx, true)
+        root.style.setProperty('--header-height', '72px')
+        await settle()
+        expect(ctx.measureTileBarInsets).toHaveBeenCalled()
+      })
+
+      it('is no longer watched once the bars stand around the videos', async () => {
+        watchPageChrome.call(ctx, true)
+        watchPageChrome.call(ctx, false)
+        root.style.setProperty('--header-height', '72px')
+        await settle()
+        expect(ctx.measureTileBarInsets).not.toHaveBeenCalled()
+      })
+
+      it('is watched for exactly while the bars lie on the videos', () => {
+        const watch = { watchPageChrome: jest.fn() }
+        VideoCall.watch.barsOverlay.handler.call(watch, true)
+        VideoCall.watch.barsOverlay.handler.call(watch, false)
+        expect(watch.watchPageChrome.mock.calls).toEqual([[true], [false]])
+      })
+
+      it('lets go of the page when the call goes', () => {
+        const { wrapper } = factory({ show: true })
+        const watchPageChromeSpy = jest.spyOn(wrapper.vm, 'watchPageChrome')
+        wrapper.destroy()
+        expect(watchPageChromeSpy).toHaveBeenCalledWith(false)
+      })
+    })
   })
 
   describe('primaryTile', () => {

@@ -41,6 +41,9 @@ test.describe('VideoCall visual regression', () => {
     await expect
       .poll(async () => (await lower.boundingBox()).y + (await lower.boundingBox()).height)
       .toBeLessThanOrEqual((await controls.boundingBox()).y)
+    // Still shown: with the bars gone the label sits at the edge, above the controls moved
+    // out of sight, and would pass the check above as well.
+    await expect(page.locator('.video-call--bars-hidden')).toHaveCount(0)
     await page.waitForTimeout(400)
     await expect(page).toHaveScreenshot('phone-bars.png')
   })

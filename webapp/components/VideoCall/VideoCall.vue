@@ -1796,6 +1796,15 @@ export default {
         this.watchBarActivity(on)
       },
     },
+    // The bars' place follows the page's header and footer (--header-height,
+    // --footer-height on the root element), which change without the call rendering: the
+    // insets are measured anew then, or the pin stays under a header that grew (#11152).
+    barsOverlay: {
+      immediate: true,
+      handler(on) {
+        this.watchPageChrome(on)
+      },
+    },
     activeSpeakerIds(ids) {
       const remote = ids.find((id) => this.tiles.some((t) => t.identity === id && !t.isLocal))
       if (remote) this.lastRemoteSpeakerId = remote
@@ -1938,6 +1947,7 @@ export default {
     this.releaseHandoverBackground = null
     this.exitFullscreen()
     this.watchBarActivity(false)
+    this.watchPageChrome(false)
     document.removeEventListener('click', this.onPageLinkClick, true)
     this.setPageBars('normal')
     this.disconnectStageObserver()
@@ -2148,6 +2158,16 @@ export default {
       if (JSON.stringify(insets) !== JSON.stringify(this.tileBarInsets)) {
         this.tileBarInsets = insets
       }
+    },
+    watchPageChrome(on) {
+      if (this.pageChromeObserver) this.pageChromeObserver.disconnect()
+      this.pageChromeObserver = null
+      if (!on || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
+      this.pageChromeObserver = new MutationObserver(() => this.measureTileBarInsets())
+      this.pageChromeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style'],
+      })
     },
     tileBarInsetStyle(tile) {
       const inset = this.tileBarInsets[tile.key]
