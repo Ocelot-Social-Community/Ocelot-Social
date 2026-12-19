@@ -2,8 +2,10 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 
-import { beforeAll, afterAll, describe, beforeEach, it, expect, afterEach } from 'vitest'
+import { PubSub } from 'graphql-subscriptions'
+import { beforeAll, afterAll, describe, beforeEach, it, expect, afterEach, vi } from 'vitest'
 
+import { GROUP_MEMBERS_CHANGED, GROUP_PERMISSIONS_CHANGED } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
 import currentUser from '@graphql/queries/auth/currentUser.gql'
 import ChangeGroupMemberRole from '@graphql/queries/groups/ChangeGroupMemberRole.gql'
@@ -36,8 +38,11 @@ let rolesOverride: RoleDefinition[] | undefined
 // The network's own invite-registration switch. `group.invite.external` is gated by it, so
 // turning it off has to take the external half of a group invite with it.
 let inviteRegistration = true
+const pubsub = new PubSub()
+const published = vi.spyOn(pubsub, 'publish')
 const context = () => ({
   authenticatedUser,
+  pubsub,
   roles: rolesOverride,
   policy: {
     // user.invite is gated by inviteRegistration; pin it on so generatePersonalInviteCode
@@ -1538,6 +1543,74 @@ describe('redeemInviteCode', () => {
           ]),
         },
         errors: undefined,
+      })
+    })
+
+    // Open member lists of the group, and what the newcomer has open of it, follow live.
+    describe('telling who has the group open', () => {
+      beforeEach(() => {
+        published.mockClear()
+      })
+
+      it('tells of a new member', async () => {
+        await mutate({ mutation: redeemInviteCode, variables: { code: 'GRPPBL' } })
+
+        expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+          groupPermissionsChanged: { groupId: 'public-group' },
+        })
+        expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+          groupMembersChanged: { groupId: 'public-group' },
+        })
+      })
+
+      it('stays silent when a member redeems the code again', async () => {
+        await mutate({ mutation: redeemInviteCode, variables: { code: 'GRPPBL' } })
+        published.mockClear()
+
+        await mutate({ mutation: redeemInviteCode, variables: { code: 'GRPPBL' } })
+
+        expect(published).not.toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, expect.anything())
+        expect(published).not.toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, expect.anything())
+      })
+
+      it('tells of an applicant the invitation lets in', async () => {
+        authenticatedUser = await invitingUser.toJson()
+        await mutate({
+          mutation: CreateGroup,
+          variables: {
+            id: 'closed-group',
+            name: 'Closed Group',
+            about: 'We are closed',
+            description: 'anything',
+            template: 'closed',
+            actionRadius: 'interplanetary',
+            categoryIds: ['cat4', 'cat5', 'cat17'],
+          },
+        })
+        await Factory.build(
+          'inviteCode',
+          { code: 'GRPCLS' },
+          { generatedBy: invitingUser, groupId: 'closed-group' },
+        )
+        authenticatedUser = await otherUser.toJson()
+
+        await expect(
+          mutate({
+            mutation: JoinGroup,
+            variables: { groupId: 'closed-group', userId: 'other-user' },
+          }),
+        ).resolves.toMatchObject({ data: { JoinGroup: { membership: { role: 'pending' } } } })
+
+        published.mockClear()
+
+        await mutate({ mutation: redeemInviteCode, variables: { code: 'GRPCLS' } })
+
+        expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+          groupPermissionsChanged: { groupId: 'closed-group' },
+        })
+        expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+          groupMembersChanged: { groupId: 'closed-group' },
+        })
       })
     })
   })

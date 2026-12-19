@@ -955,7 +955,7 @@ describe('Mutation.renameGroupRole', () => {
   it('renames it and keeps its members', async () => {
     mocked.readGroupRoles.mockResolvedValue([role('steward', ['group.invite'])])
     mocked.memberCountsByRole.mockResolvedValue(new Map([['curator', 2]]))
-    const { context } = contextFor()
+    const { context, published } = contextFor()
 
     const renamed = await Mutation.renameGroupRole(
       {},
@@ -972,6 +972,14 @@ describe('Mutation.renameGroupRole', () => {
       'actor',
       expect.any(String),
     )
+    // Its members show under the new name in the member lists (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
   })
 })
 
@@ -1080,7 +1088,14 @@ describe('Mutation.deleteGroupRole', () => {
       'usual',
       expect.any(String),
     )
-    expect(published).toHaveLength(1)
+    // Its members hold another role now: the member lists show it (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
   })
 })
 
@@ -1279,7 +1294,14 @@ describe('Mutation.resetGroupRoles', () => {
     )
     // A reset is not a customisation: the group goes back to running on the template.
     expect(mocked.markGroupRolesCustomized).not.toHaveBeenCalled()
-    expect(published).toHaveLength(1)
+    // Members of a role the template lacks hold another one now (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
   })
 })
 
@@ -1343,7 +1365,24 @@ describe('Mutation.setGroupMemberRole', () => {
       ),
     ).toEqual({ user: { id: 'u1' }, membership: { role: 'usual' } })
     expect(queries[0].variables).toMatchObject({ groupId: 'g1', userId: 'u1', roleName: 'usual' })
-    expect(published).toHaveLength(1)
+    // The member's rights changed, and so did the member list (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
+  })
+
+  it('announces nothing when the write found nobody', async () => {
+    mocked.readGroupRoles.mockResolvedValue([role('usual')])
+    const { context, published } = contextFor({ writeRecords: [] })
+
+    await expect(
+      Mutation.setGroupMemberRole({}, { groupId: 'g1', userId: 'u1', roleName: 'usual' }, context),
+    ).rejects.toThrow()
+    expect(published).toHaveLength(0)
   })
 })
 
@@ -1519,8 +1558,20 @@ describe('Mutation.applyGroupRoleTemplates', () => {
 
     expect(await Mutation.applyGroupRoleTemplates({}, { template: 'public' }, context)).toBe(2)
     expect(mocked.replaceGroupRoles.mock.calls.map(([, groupId]) => groupId)).toEqual(['a', 'b'])
-    // Each of those groups has to refetch, because its rights may well have changed.
-    expect(published).toHaveLength(2)
+    // Each of those groups has to refetch, because its rights may well have changed — and its
+    // member lists, as members of a role the template lacks hold another one now (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'a' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'a' } } },
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'b' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'b' } } },
+    ])
   })
 
   it.each([

@@ -602,6 +602,10 @@ enum GroupMemberRole {
   usual
 }
 
+type GroupMembersChanged {
+  groupId: ID!
+}
+
 type GroupMembershipVisibilityChanged {
   userId: ID!
 }
@@ -2494,6 +2498,11 @@ type Subscription {
 
   """Pushes delivery/seen status changes for messages."""
   chatMessageStatusUpdated: ChatMessageStatusPayload
+
+  """
+  Fires when somebody joins, leaves, is removed from or changes role in the group. Only to viewers who may read its member list.
+  """
+  groupMembersChanged(groupId: ID!): GroupMembersChanged!
 
   """
   Fires when a user changes which group memberships are visible on their profile.
