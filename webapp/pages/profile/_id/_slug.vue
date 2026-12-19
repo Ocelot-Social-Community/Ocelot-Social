@@ -745,6 +745,15 @@ export default {
           id: this.$route.params.id,
         }
       },
+      // The route was checked when the page was opened (pages/profile/_id.vue). A user deleted
+      // meanwhile is no longer found when the query is asked again (a refetch, coming back to
+      // the page): the page says so, as it does for any profile that does not exist, instead
+      // of standing empty (#3330). Only the server's answer counts, not one from the cache.
+      result({ data, loading }) {
+        if (!loading && data && Array.isArray(data.User) && data.User.length === 0) {
+          this.$nuxt.error({ statusCode: 404, key: 'error-pages.profile-not-found' })
+        }
+      },
       fetchPolicy: 'cache-and-network',
     },
     chatRoom: {

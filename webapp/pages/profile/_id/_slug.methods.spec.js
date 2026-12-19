@@ -708,3 +708,27 @@ describe('pages/profile/_id/_slug.vue — apollo', () => {
     })
   })
 })
+
+// #3330: a user deleted while the profile is open is no longer found when it is asked again.
+describe('the user query', () => {
+  const result = (answer) => {
+    const ctx = { $nuxt: { error: jest.fn() } }
+    ProfileSlug.apollo.User.result.call(ctx, answer)
+    return ctx.$nuxt.error
+  }
+
+  it('shows "profile not found" when the server finds no user any more', () => {
+    expect(result({ data: { User: [] }, loading: false })).toHaveBeenCalledWith({
+      statusCode: 404,
+      key: 'error-pages.profile-not-found',
+    })
+  })
+
+  it.each([
+    ['the user is found', { data: { User: [{ id: 'u1' }] }, loading: false }],
+    ['the answer comes from the cache', { data: { User: [] }, loading: true }],
+    ['there is no data', { data: undefined, loading: false }],
+  ])('shows the profile when %s', (_case, answer) => {
+    expect(result(answer)).not.toHaveBeenCalled()
+  })
+})
