@@ -121,7 +121,11 @@ const maximizedOnAPhone = (data = {}) => ({
   store: callStore({ minimized: false }),
   beforeCreate: fakeDevices,
   mounted() {
-    Object.assign(this.$refs.call, { phase: 'in-call', tiles: [tile, secondTile], ...data })
+    const call = this.$refs.call
+    // A still of the bars shown: by themselves they would go after a few seconds, possibly
+    // before the screenshot is taken.
+    if (!data.barsHidden) call.hideBarsUnlessInUse = () => {}
+    Object.assign(call, { phase: 'in-call', tiles: [tile, secondTile], ...data })
   },
   template: `
     <div style="--header-height: 56px; --footer-height: 45px; min-height: 100vh">
