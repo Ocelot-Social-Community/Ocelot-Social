@@ -218,7 +218,9 @@ describe('RegistrationSlideEmail', () => {
       wrapper = Wrapper()
       await enter(wrapper, 'anna@example.org')
       sending = wrapper.vm.onNextClick()
+      // The slider shows the other slide's slot only: this one goes.
       sliderData.sliderIndex = 1
+      wrapper.destroy()
     })
 
     it('keeps where the mail went, and leaves the other slide as it is', async () => {
@@ -279,6 +281,19 @@ describe('RegistrationSlideEmail', () => {
       answer.deliver()
       await expect(sending).resolves.toBe(false)
       expect(sliderData.sliders[0].validated).toBe(false)
+    })
+
+    it('offers to skip, once the mail went to the address entered here', async () => {
+      await enter(wrapper, 'anna@example.org')
+      expect(buttonTitle()).toBe('components.registration.email.buttonTitle.send')
+
+      answer.deliver()
+      await sending
+      await wrapper.vm.$nextTick()
+
+      expect(buttonTitle()).toBe('components.registration.email.buttonTitle.skipResend')
+      await expect(wrapper.vm.onNextClick()).resolves.toBe(true)
+      expect(sentTo()).toEqual(['anna@example.org'])
     })
 
     it('keeps where the mail went, so the new address is sent to', async () => {

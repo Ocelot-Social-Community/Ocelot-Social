@@ -83,10 +83,9 @@ export default {
     this.gone = true
   },
   watch: {
-    sendEmailAgain() {
-      this.setButtonValues()
-    },
-    emailChanged() {
+    // Whatever the title depends on — "send again" ticked, the address, or a mail answering,
+    // maybe one sent by a slide shown here before — the button follows.
+    buttonTitleIdent() {
       this.setButtonValues()
     },
   },
@@ -102,6 +101,14 @@ export default {
     // last send of this slide.
     sentTo() {
       return this.sliderData.collectedInputData.emailSentTo
+    },
+    buttonTitleIdent() {
+      if (!this.sliderData.collectedInputData.emailSend || this.emailChanged) {
+        return 'components.registration.email.buttonTitle.send'
+      }
+      return this.sendEmailAgain
+        ? 'components.registration.email.buttonTitle.resend'
+        : 'components.registration.email.buttonTitle.skipResend'
     },
     // A mail was sent, but to another address than the one entered now (#10888): its code is no
     // good for this one, so the next click sends one to it — "send again" or not.
@@ -128,12 +135,7 @@ export default {
     buttonValues() {
       return {
         sliderSettings: {
-          buttonTitleIdent:
-            this.sliderData.collectedInputData.emailSend && !this.emailChanged
-              ? this.sendEmailAgain
-                ? 'components.registration.email.buttonTitle.resend'
-                : 'components.registration.email.buttonTitle.skipResend'
-              : 'components.registration.email.buttonTitle.send',
+          buttonTitleIdent: this.buttonTitleIdent,
           buttonIcon: null,
         },
       }
