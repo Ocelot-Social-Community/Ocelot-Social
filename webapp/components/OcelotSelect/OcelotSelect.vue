@@ -297,38 +297,38 @@ export default {
     },
   },
   mounted() {
-    // A click counts as outside only if the press began outside too. Selecting the search text
-    // with the mouse and releasing beyond the field fires the click on a common ancestor outside
-    // this select; closing then would blur the input and drop the selection (#11198).
+    // Selecting the search text with the mouse and releasing beyond the field fires the click on
+    // the nearest common ancestor of press and release — outside this select, but always an
+    // element that contains it. Closing then would blur the input and drop the selection
+    // (#11198). So a click keeps the select open if it lands inside, or if it ends a press that
+    // began inside AND lands on an element containing the select: decided by the click itself,
+    // not by timing. Any other click closes it — on a button beside it, say, even if the last
+    // press inside never ended in a click.
     this._pressStartedInside = false
     this._pressHandler = (e) => {
       this._pressStartedInside = this.$el.contains(e.target)
     }
-    // A press that ends without a click (another button, released beyond the window) must not
-    // keep the next outside click from closing. Forgotten after the release, not at it: the
-    // click of that same release comes right after it, in the same task, and still needs it.
-    this._releaseHandler = () => {
-      clearTimeout(this._releaseTimer)
-      this._releaseTimer = setTimeout(() => {
-        this._pressStartedInside = false
-      })
+    // A press whose release never reaches the page (the window left with the button held).
+    this._forgetPress = () => {
+      this._pressStartedInside = false
     }
     this._clickOutsideHandler = (e) => {
-      const pressStartedInside = this._pressStartedInside
+      const endsSelectionFromInside =
+        this._pressStartedInside && typeof e.target?.contains === 'function'
+          ? e.target.contains(this.$el)
+          : false
       this._pressStartedInside = false
-      if (!pressStartedInside && !this.$el.contains(e.target)) {
-        this.closeAndBlur()
-      }
+      if (this.$el.contains(e.target) || endsSelectionFromInside) return
+      this.closeAndBlur()
     }
     document.addEventListener('mousedown', this._pressHandler, true)
-    document.addEventListener('mouseup', this._releaseHandler, true)
     document.addEventListener('click', this._clickOutsideHandler, true)
+    window.addEventListener('blur', this._forgetPress)
   },
   beforeDestroy() {
     document.removeEventListener('mousedown', this._pressHandler, true)
-    document.removeEventListener('mouseup', this._releaseHandler, true)
     document.removeEventListener('click', this._clickOutsideHandler, true)
-    clearTimeout(this._releaseTimer)
+    window.removeEventListener('blur', this._forgetPress)
     clearTimeout(this.hadKeyboardInput)
   },
   methods: {

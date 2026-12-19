@@ -86,29 +86,40 @@ describe('OcelotSelect', () => {
     })
 
     it('keeps it open as well when the release comes first, as it does in a browser', () => {
-      jest.useFakeTimers()
       press(wrapper.find('input').element)
       release(document.body)
       click(document.body)
-      jest.runAllTimers()
-      jest.useRealTimers()
 
       expect(wrapper.vm.isOpen).toBe(true)
       expect(wrapper.vm.focus).toBe(true)
     })
 
-    // A press inside that ends without a click — another button, or released beyond the window —
-    // must not swallow the next click outside, say one a key triggers on a button.
-    it('closes on an outside click after a press inside that ended without a click', () => {
-      jest.useFakeTimers()
+    // Such a click lands on an element containing the select. A press inside that ended without
+    // a click (another button, released beyond the window) must not keep a click elsewhere from
+    // closing it — one a key triggers on a button beside it, say, which comes without a press.
+    it('closes on a click beside it after a press inside that ended without a click', () => {
       press(wrapper.find('input').element, 2)
       release(wrapper.find('input').element, 2)
-      jest.runAllTimers()
-      jest.useRealTimers()
       click(outside)
 
       expect(wrapper.vm.isOpen).toBe(false)
       expect(wrapper.vm.focus).toBe(false)
+    })
+
+    it('closes on a click around it when the press began there too', () => {
+      press(document.body)
+      click(document.body)
+
+      expect(wrapper.vm.isOpen).toBe(false)
+    })
+
+    // The window left with the button held: the release may never reach the page.
+    it('forgets a press inside once the window loses the focus', () => {
+      press(wrapper.find('input').element)
+      window.dispatchEvent(new Event('blur'))
+      click(document.body)
+
+      expect(wrapper.vm.isOpen).toBe(false)
     })
 
     it('closes on the next real outside click after such a selection', () => {
@@ -124,7 +135,7 @@ describe('OcelotSelect', () => {
       const closeAndBlur = jest.spyOn(wrapper.vm, 'closeAndBlur')
       wrapper.destroy()
       press(outside)
-      release(outside)
+      window.dispatchEvent(new Event('blur'))
       click(outside)
 
       expect(closeAndBlur).not.toHaveBeenCalled()
