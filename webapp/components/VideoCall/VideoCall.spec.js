@@ -6172,6 +6172,137 @@ describe('VideoCall', () => {
     })
   })
 
+  // #11152: where the bars lie on the videos, the name at a tile's lower edge lay under the
+  // see-through control bar, the pin at its upper edge under the header.
+  describe('measureTileBarInsets', () => {
+    const { measureTileBarInsets, tileBarInsetStyle } = VideoCall.methods
+    // A box with a rect, or with a place in its offset parent, as the browser lays it out.
+    const box = ({ top = 0, bottom = 0, offsetTop, height = 0, parent } = {}, attrs = {}) => {
+      const el = document.createElement('div')
+      Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value))
+      el.getBoundingClientRect = () => ({ top, bottom })
+      Object.defineProperty(el, 'offsetHeight', { value: height })
+      Object.defineProperty(el, 'offsetTop', { value: offsetTop })
+      Object.defineProperty(el, 'offsetParent', { value: parent ?? null })
+      return el
+    }
+    // A call filling a window of 800px from its top: the page header (56px) and the call's
+    // header (44px) reach 100px into it, the call's control bar (45px) and the page footer
+    // (45px) from 665px on. The bars' rects say nothing: they may be moving in.
+    const layout = (tiles) => {
+      const call = box({ top: 0, bottom: 800 })
+      call.appendChild(
+        box({ offsetTop: 56, height: 44, parent: call }, { class: 'video-call__header' }),
+      )
+      call.appendChild(
+        box({ offsetTop: 665, height: 45, parent: call }, { class: 'video-call__controls' }),
+      )
+      const stage = document.createElement('div')
+      tiles.forEach(([key, top, bottom]) =>
+        stage.appendChild(box({ top, bottom }, { 'data-tile-key': key })),
+      )
+      call.appendChild(stage)
+      return { $el: call, $refs: { stageEl: stage } }
+    }
+    const measured = (ctx) => {
+      ctx.tileBarInsets = {}
+      measureTileBarInsets.call(ctx)
+      return ctx.tileBarInsets
+    }
+
+    it('moves in what the bars cover, by as much as they cover, and only there', () => {
+      const ctx = {
+        ...layout([
+          ['above', 0, 400],
+          ['below', 400, 800],
+        ]),
+        barsOverlay: true,
+        barsHidden: false,
+      }
+      expect(measured(ctx)).toEqual({
+        above: { top: 100, bottom: 0 },
+        below: { top: 0, bottom: 135 },
+      })
+    })
+
+    it('leaves a tile in the middle as it is', () => {
+      const ctx = { ...layout([['middle', 200, 600]]), barsOverlay: true, barsHidden: false }
+      expect(measured(ctx)).toEqual({})
+    })
+
+    it.each([
+      ['the bars are away', { barsOverlay: true, barsHidden: true }],
+      ['the bars stand around the videos', { barsOverlay: false, barsHidden: false }],
+    ])('moves nothing while %s', (_case, state) => {
+      const ctx = { ...layout([['full', 0, 800]]), ...state }
+      expect(measured(ctx)).toEqual({})
+    })
+
+    it('keeps the same insets when nothing moved, so a render does not cause another', () => {
+      const ctx = { ...layout([['full', 0, 800]]), barsOverlay: true, barsHidden: false }
+      measureTileBarInsets.call(ctx)
+      const first = ctx.tileBarInsets
+      measureTileBarInsets.call(ctx)
+      expect(ctx.tileBarInsets).toBe(first)
+    })
+
+    it('hands a tile its insets as CSS variables, and nothing to a tile without', () => {
+      const ctx = { tileBarInsets: { a: { top: 0, bottom: 90 } } }
+      expect(tileBarInsetStyle.call(ctx, { key: 'a' })).toEqual({
+        '--video-tile-inset-top': '0px',
+        '--video-tile-inset-bottom': '90px',
+      })
+      expect(tileBarInsetStyle.call(ctx, { key: 'b' })).toBeNull()
+    })
+
+    // The page's header and footer set where the bars stand (--header-height,
+    // --footer-height on the root element), and change without the call rendering.
+    describe('a page header or footer changing size', () => {
+      const { watchPageChrome } = VideoCall.methods
+      const root = document.documentElement
+      const settle = () => new Promise((resolve) => setTimeout(resolve))
+      let ctx
+
+      beforeEach(() => {
+        ctx = { measureTileBarInsets: jest.fn() }
+      })
+
+      afterEach(() => {
+        watchPageChrome.call(ctx, false)
+        root.style.removeProperty('--header-height')
+      })
+
+      it('measures the insets anew while the bars lie on the videos', async () => {
+        watchPageChrome.call(ctx, true)
+        root.style.setProperty('--header-height', '72px')
+        await settle()
+        expect(ctx.measureTileBarInsets).toHaveBeenCalled()
+      })
+
+      it('is no longer watched once the bars stand around the videos', async () => {
+        watchPageChrome.call(ctx, true)
+        watchPageChrome.call(ctx, false)
+        root.style.setProperty('--header-height', '72px')
+        await settle()
+        expect(ctx.measureTileBarInsets).not.toHaveBeenCalled()
+      })
+
+      it('is watched for exactly while the bars lie on the videos', () => {
+        const watch = { watchPageChrome: jest.fn() }
+        VideoCall.watch.barsOverlay.handler.call(watch, true)
+        VideoCall.watch.barsOverlay.handler.call(watch, false)
+        expect(watch.watchPageChrome.mock.calls).toEqual([[true], [false]])
+      })
+
+      it('lets go of the page when the call goes', () => {
+        const { wrapper } = factory({ show: true })
+        const watchPageChromeSpy = jest.spyOn(wrapper.vm, 'watchPageChrome')
+        wrapper.destroy()
+        expect(watchPageChromeSpy).toHaveBeenCalledWith(false)
+      })
+    })
+  })
+
   describe('primaryTile', () => {
     it('prioritises screen share, then remote camera, then any remote, then the first tile', () => {
       const { wrapper } = factory({ show: false })
