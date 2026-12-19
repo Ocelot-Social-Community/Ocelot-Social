@@ -673,6 +673,7 @@
         "buttonTitle": "Crear",
         "error": "¡No se ha podido crear una cuenta de usuario!",
         "help": "¿Tal vez el código de verificación era incorrecto o expiró? Si el problema persiste, por favor envíenos un correo electrónico a:",
+        "login-failed": "No se pudo iniciar tu sesión automáticamente. Inicia sesión con tu correo electrónico y tu contraseña.",
         "receiveCommunicationAsEmailsEtcConfirmed": "También acepto recibir correos electrónicos y otras formas de comunicación (p. ej. notificaciones push).",
         "success": "¡Su cuenta de usuario ha sido creada!",
         "termsAndCondsEtcConfirmed": "He leído, entiendo y acepto lo siguiente:",

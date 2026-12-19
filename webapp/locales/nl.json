@@ -673,6 +673,7 @@
         "buttonTitle": "Aanmaken",
         "error": "Er kon geen gebruikersaccount worden aangemaakt!",
         "help": " Misschien was de bevestiging ongeldig? Bij problemen kun je ons om hulp vragen door een e-mail te sturen naar:",
+        "login-failed": "Je kon niet automatisch worden ingelogd. Log in met je e-mailadres en wachtwoord.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Ik ga ook akkoord met het ontvangen van e-mails en andere vormen van communicatie (bijv. pushmeldingen).",
         "success": "Je account is aangemaakt!",
         "termsAndCondsEtcConfirmed": "Ik heb het volgende gelezen, begrepen en ga ermee akkoord:",

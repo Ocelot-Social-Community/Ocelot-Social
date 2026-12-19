@@ -180,6 +180,10 @@ export default {
           termsAndConditionsConfirmed: null,
           receiveCommunicationAsEmailsEtcConfirmed: null,
           locationName: null,
+          // The account was created (RegistrationSlideCreate): not to be created again.
+          accountCreated: null,
+          // Logging the new account in failed (RegistrationSlideCreate): to be done by hand.
+          loginFailed: null,
         },
         sliderIndex:
           this.activePage === null ? 0 : sliders.findIndex((el) => el.name === this.activePage),

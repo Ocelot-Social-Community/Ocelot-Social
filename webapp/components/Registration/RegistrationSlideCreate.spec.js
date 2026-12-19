@@ -1,3 +1,4 @@
+import Vue from 'vue'
 import { shallowMount } from '@vue/test-utils'
 import { getBranding, setBranding } from '@ocelot-social/branding'
 import Schema from 'async-validator'
@@ -35,15 +36,25 @@ describe('RegistrationSlideCreate', () => {
       $i18n: { locale: () => 'en' },
       $apollo: { mutate: jest.fn().mockResolvedValue({}) },
       $store: { dispatch: jest.fn().mockResolvedValue() },
-      $toast: { success: jest.fn() },
+      $toast: { success: jest.fn(), error: jest.fn() },
+      $toastBackendError: jest.fn(),
       $router: { push: jest.fn() },
     }
     propsData = {
-      sliderData: {
+      sliderData: Vue.observable({
         collectedInputData: baseCollected(),
-        setSliderValuesCallback: jest.fn(),
+        // Merges the collected input like RegistrationSlider, into a new object, for the slide to
+        // read it back.
+        setSliderValuesCallback: jest.fn((_valid, { collectedInputData } = {}) => {
+          if (!collectedInputData) return
+          const { sliderData } = propsData
+          sliderData.collectedInputData = {
+            ...sliderData.collectedInputData,
+            ...collectedInputData,
+          }
+        }),
         sliders: [{ data: { response: {} } }],
-      },
+      }),
     }
   })
 
@@ -432,6 +443,138 @@ describe('RegistrationSlideCreate', () => {
       await wrapper.vm.submit()
       await flushPromises()
       expect(mocks.$router.push).toHaveBeenCalledWith('/groups/my-group')
+    })
+
+    it('on success: stops loading after it was taken on', async () => {
+      const wrapper = Wrapper()
+      await wrapper.vm.submit()
+      await flushPromises()
+      expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(null, {
+        sliderSettings: { buttonLoading: false },
+      })
+    })
+
+    // #11416: the account exists at this point, only logging it in failed. That was an unhandled
+    // rejection in a timeout: the button spun for good, without a word.
+    describe('when logging the new account in fails', () => {
+      const loginFails = (error) => mocks.$store.dispatch.mockRejectedValueOnce(error)
+
+      const submitted = async () => {
+        const wrapper = Wrapper()
+        await wrapper.vm.submit()
+        await flushPromises()
+        return wrapper
+      }
+
+      it('says that cookies are blocked, when they are', async () => {
+        // As the auth store throws it.
+        loginFails(new Error(String(new Error('no-cookie'))))
+        await submitted()
+        expect(mocks.$toast.error).toHaveBeenCalledWith('login.no-cookie')
+        expect(mocks.$toastBackendError).not.toHaveBeenCalled()
+      })
+
+      it('says what went wrong otherwise', async () => {
+        const error = new Error('Network error')
+        loginFails(error)
+        await submitted()
+        expect(mocks.$toastBackendError).toHaveBeenCalledWith(error)
+        expect(mocks.$toast.error).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        ['blocked cookies', new Error('Error: no-cookie')],
+        ['another error', new Error('Network error')],
+      ])('with %s: keeps the success, stops loading, and offers to log in', async (_c, error) => {
+        loginFails(error)
+        const wrapper = await submitted()
+        expect(wrapper.vm.response).toBe('success')
+        expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(null, {
+          sliderSettings: { buttonLoading: false },
+        })
+        expect(mocks.$router.push).not.toHaveBeenCalled()
+        expect(mocks.$toast.success).not.toHaveBeenCalled()
+        const hint = wrapper.find('[data-test="login-failed"]')
+        expect(hint.text()).toContain('components.registration.create-user-account.login-failed')
+        expect(hint.find('nuxt-link-stub').attributes('to')).toBe('/login')
+      })
+
+      // A second Create would be refused, the e-mail taken, and replace the success with a
+      // failed signup.
+      describe('Create', () => {
+        beforeEach(() => {
+          loginFails(new Error('Network error'))
+        })
+
+        it('is disabled once the account is created', async () => {
+          await submitted()
+          expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenCalledWith(false, {
+            collectedInputData: { accountCreated: true },
+          })
+        })
+
+        it('does not create the account again', async () => {
+          const wrapper = await submitted()
+          await wrapper.vm.submit()
+          expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+          expect(wrapper.vm.response).toBe('success')
+        })
+
+        it('stays disabled, with the way to log in, when the slide is shown again', async () => {
+          ;(await submitted()).destroy()
+          propsData.sliderData.setSliderValuesCallback.mockClear()
+
+          const wrapper = Wrapper()
+          await wrapper.vm.$nextTick()
+
+          expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(false)
+          expect(wrapper.vm.response).toBe('success')
+          expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(true)
+          await wrapper.vm.onNextClick()
+          expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+        })
+      })
+    })
+
+    // Back on the slide while the new account is still being logged in: created, but nothing
+    // failed yet.
+    describe('when the slide is shown again while logging in is under way', () => {
+      let login
+      let first
+
+      beforeEach(async () => {
+        mocks.$store.dispatch.mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              login = { succeed: resolve, fail: reject }
+            }),
+        )
+        first = Wrapper()
+        first.vm.submit()
+        await flushPromises()
+        first.destroy()
+      })
+
+      it('shows the success, without the way to log in by hand', async () => {
+        const wrapper = Wrapper()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.response).toBe('success')
+        expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(false)
+      })
+
+      it('offers to log in by hand once logging in failed', async () => {
+        const wrapper = Wrapper()
+        login.fail(new Error('Network error'))
+        await flushPromises()
+        expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(true)
+      })
+    })
+
+    it('shows no way to log in by hand when logging in worked', async () => {
+      const wrapper = Wrapper()
+      await wrapper.vm.submit()
+      await flushPromises()
+      expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(false)
     })
 
     it('on failure: sets the error response and stops loading', async () => {
