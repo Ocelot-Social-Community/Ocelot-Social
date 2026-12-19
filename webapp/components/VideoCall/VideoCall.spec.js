@@ -6172,6 +6172,24 @@ describe('VideoCall', () => {
     })
   })
 
+  // #10679: the own tile copied the avatar when the tiles were built, on room events only.
+  describe('a new avatar of the user', () => {
+    it('builds the tiles anew, for the own tile to show it', () => {
+      const ctx = { refreshTiles: jest.fn() }
+      VideoCall.watch['currentUser.avatar'].call(ctx, { url: 'new.png' }, { url: 'a.png' })
+      expect(ctx.refreshTiles).toHaveBeenCalled()
+    })
+
+    it('follows the avatar of the logged-in user in the store', async () => {
+      const user = Vue.observable({ id: 'u1', name: 'Alice', avatar: { url: 'a.png' } })
+      const { wrapper } = factory({ show: true, user })
+      const refreshTiles = jest.spyOn(wrapper.vm, 'refreshTiles').mockImplementation(() => {})
+      user.avatar = { url: 'new.png' }
+      await wrapper.vm.$nextTick()
+      expect(refreshTiles).toHaveBeenCalled()
+    })
+  })
+
   describe('primaryTile', () => {
     it('prioritises screen share, then remote camera, then any remote, then the first tile', () => {
       const { wrapper } = factory({ show: false })
