@@ -16,7 +16,7 @@ fixes what it finds in the same PR.
 
 - #11539 lint and verify check what they claim to (Vue rules on vue-demi components, import boundaries, colour check gap, one shared `checkA11y`, `v8 ignore` only with a reason)
 - #11540 components require the texts they render (#11313)
-- [ ] Arbitrary values the Tailwind scale has exactly (`h-[36px]`, `z-[9999]`, `max-w-[500px]` …) are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
+- #11541 arbitrary values the Tailwind scale has exactly are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
 - [ ] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
   - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
     - [ ] OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` snapped or kept with a reason
