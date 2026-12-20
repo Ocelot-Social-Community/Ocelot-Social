@@ -24,8 +24,18 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
 import { glob } from 'glob'
+import {
+  createSourceFile,
+  forEachChild,
+  isConditionalExpression,
+  isExpressionStatement,
+  isIfStatement,
+  ScriptTarget,
+} from 'typescript'
 
 import { findLiteralColours } from './literal-colours'
+
+import type { Node, SourceFile } from 'typescript'
 
 /**
  * Convert PascalCase to kebab-case (e.g., "AllVariants" -> "all-variants")
@@ -313,25 +323,77 @@ if (staleExceptions.length > 0) {
 // Coverage is 100 %, so an ignore has to say why the lines cannot run in the Vue 3 unit tests, and
 // it stays narrow: OsMenu once ignored its whole render function and hid untested code and a bug.
 const MAX_IGNORED_LINES = 30
-const ignoreFiles = await glob('src/**/*.{vue,ts}', {
+// The files coverage measures: the same list as `coverage.include` in vite.config.ts
+const ignoreFiles = await glob(['src/**/*.{vue,ts}', 'scripts/literal-colours.ts'], {
   ignore: ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/**/*.d.ts'],
 })
+// Every hint the coverage provider applies: v8, c8 and istanbul, with any whitespace between the
+// words, line breaks included. The reason has to stand on the line of the hint.
+const IGNORE_HINT = /\b(v8|c8|istanbul)\s+ignore\s+(start|stop|next|if|else|file)\b([^\n]*)/g
+
+/**
+ * The lines a bare `next`, `if` or `else` hint hides: the provider ignores the AST node after the
+ * hint (for `if`/`else` the branch of the following `if` or conditional), whatever count it carries.
+ */
+function hiddenLines(code: SourceFile, kind: string, after: number): number {
+  let found: Node | undefined
+  const visit = (node: Node): void => {
+    if (node.end <= after) {
+      return
+    }
+    const start = node.getStart(code)
+    if (start < after) {
+      forEachChild(node, visit)
+    } else if (!found || start < found.getStart(code)) {
+      found = node
+    }
+  }
+  forEachChild(code, visit)
+  if (!found) {
+    return 0
+  }
+  let hidden: Node = found
+  if (isExpressionStatement(found) && isConditionalExpression(found.expression)) {
+    hidden = found.expression
+  }
+  if (kind !== 'next' && (isIfStatement(hidden) || isConditionalExpression(hidden))) {
+    const branch = isIfStatement(hidden)
+      ? kind === 'if'
+        ? hidden.thenStatement
+        : hidden.elseStatement
+      : kind === 'if'
+        ? hidden.whenTrue
+        : hidden.whenFalse
+    hidden = branch ?? hidden
+  }
+  const first = code.getLineAndCharacterOfPosition(hidden.getStart(code)).line
+  const last = code.getLineAndCharacterOfPosition(hidden.end).line
+  return last - first + 1
+}
+
 for (const file of ignoreFiles.sort()) {
-  const lines = ((await tryReadFile(file)) ?? '').split('\n')
+  const text = (await tryReadFile(file)) ?? ''
+  // In a .vue file the code is the <script> block; blanked outside it, so offsets stay the same
+  let source = text
+  if (file.endsWith('.vue')) {
+    source = text.replace(/[^\n]/g, ' ')
+    for (const block of text.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/g)) {
+      const from = block.index + block[1].length
+      source = source.slice(0, from) + block[2] + source.slice(from + block[2].length)
+    }
+  }
+  const code = createSourceFile(file, source, ScriptTarget.Latest, true)
+  const lineOf = (offset: number): number => text.slice(0, offset).split('\n').length - 1
   const errors: string[] = []
   let openedAt: number | null = null
-  for (const [index, line] of lines.entries()) {
-    // Every hint the coverage provider applies: v8, c8 and istanbul, with any whitespace between the words
-    const match = /\b(v8|c8|istanbul)\s+ignore\s+(start|stop|next|if|else|file)\b(.*)/.exec(line)
-    if (!match) {
-      continue
-    }
-    const [, tool, kind, rest] = match
+  for (const match of text.matchAll(IGNORE_HINT)) {
+    const [hint, tool, kind, rest] = match
+    const index = lineOf(match.index)
     const where = `${file}:${String(index + 1)}`
     if (kind === 'stop') {
       if (openedAt !== null && index - openedAt > MAX_IGNORED_LINES) {
         errors.push(
-          `v8 ignore block of ${String(index - openedAt)} lines at ${file}:${String(openedAt + 1)} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
+          `${tool} ignore block of ${String(index - openedAt)} lines at ${file}:${String(openedAt + 1)} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
         )
       }
       openedAt = null
@@ -349,12 +411,6 @@ for (const file of ignoreFiles.sort()) {
     if (!/--\s*\S/.test(reason)) {
       errors.push(`${tool} ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
     }
-    const nextCount = kind === 'next' ? /^\s*(\d+)/.exec(rest) : null
-    if (nextCount && Number(nextCount[1]) > MAX_IGNORED_LINES) {
-      errors.push(
-        `${tool} ignore next ${nextCount[1]} at ${where} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
-      )
-    }
     if (kind === 'start') {
       if (openedAt === null) {
         openedAt = index
@@ -363,11 +419,21 @@ for (const file of ignoreFiles.sort()) {
           `${tool} ignore start at ${where} inside the block opened at line ${String(openedAt + 1)} — close that one first`,
         )
       }
+      continue
+    }
+    // The hidden code starts after the comment, which can close before the end of the line
+    const closer = /\*\/|-->/.exec(rest)
+    const commentEnd = match.index + hint.length - (closer ? rest.length - closer.index : 0)
+    const hidden = hiddenLines(code, kind, commentEnd)
+    if (hidden > MAX_IGNORED_LINES) {
+      errors.push(
+        `${tool} ignore ${kind} at ${where} hides ${String(hidden)} lines — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
+      )
     }
   }
   if (openedAt !== null) {
     errors.push(
-      `v8 ignore start without a stop at ${file}:${String(openedAt + 1)} — close it within ${String(MAX_IGNORED_LINES)} lines`,
+      `ignore start without a stop at ${file}:${String(openedAt + 1)} — close it within ${String(MAX_IGNORED_LINES)} lines`,
     )
   }
   if (errors.length > 0) {
