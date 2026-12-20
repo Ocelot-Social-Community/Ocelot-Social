@@ -279,6 +279,29 @@ describe('GroupForm', () => {
       expect(wrapper.vm.locationChangedByUser).toBe(false)
     })
 
+    // A bare string put back into the field is looked up at Mapbox again, which fails and toasts a
+    // second time. So the resolved place the field held before is what goes back.
+    it('puts back the resolved saved place, not just its name', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      const resolved = {
+        label: 'Hamburg, Germany',
+        value: 'Hamburg, Germany',
+        id: 'place.hh',
+        lat: 53.5,
+        lng: 10,
+      }
+      pickViaSelect(resolved)
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toEqual(resolved)
+    })
+
     it('keeps the new place after a failure that is none of the map service', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })

@@ -415,6 +415,11 @@ export default {
       // hint would keep comparing against the value from when the form was
       // first opened and never clear once saved.
       savedLocationName: locationName || '',
+      // The same place as the full value the field holds, not just its name: a bare string is
+      // looked up at Mapbox again as soon as it is put back into the field, and a failed lookup
+      // toasts a second time (see done() in submit()). Starts as the bare string, and becomes the
+      // resolved object once LocationSelect has looked the saved place up on mount.
+      savedLocationValue: locationName || '',
       // The template cards under the cursor and under keyboard focus, whose meaning is spelled
       // out under the row. Two fields, not one: focus leaving a card must not forget the cursor
       // still resting on it, nor the cursor leaving forget the focus.
@@ -764,7 +769,9 @@ export default {
       // (#11468).
       const normalizing = this.ignoreNextLocationInput && locationName(location) !== ''
       this.ignoreNextLocationInput = false
-      if (!normalizing) {
+      if (normalizing) {
+        this.savedLocationValue = location
+      } else {
         this.locationChangedByUser = true
       }
       this.formData.locationName = location
@@ -835,6 +842,7 @@ export default {
         return snapshot
       }, {})
       const submittedLocationName = this.formLocationName
+      const submittedLocationValue = this.formData.locationName
       // pages/groups/edit/_id/index.vue calls this with `true` once the
       // mutation actually succeeds (nothing on failure) — the edit form
       // stays open afterwards rather than navigating away, so without this
@@ -846,8 +854,9 @@ export default {
         // The map service could not check the new place: back to the saved one, as the message
         // says, and the rest is saved with the next try (#11468).
         if (!success && backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
-          this.formData.locationName = this.savedLocationName
-          this.ignoreNextLocationInput = !!this.savedLocationName
+          this.formData.locationName = this.savedLocationValue
+          this.ignoreNextLocationInput =
+            typeof this.savedLocationValue === 'string' && !!this.savedLocationValue
           this.locationChangedByUser = false
         }
         if (success) {
@@ -861,6 +870,7 @@ export default {
           })
           if (this.formLocationName === submittedLocationName) {
             this.savedLocationName = submittedLocationName
+            this.savedLocationValue = submittedLocationValue
             this.locationChangedByUser = false
           }
           // A created group is navigated to (pages/groups/create.vue): a waiting reload happens
