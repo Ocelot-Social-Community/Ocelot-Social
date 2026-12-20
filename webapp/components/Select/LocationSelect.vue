@@ -50,6 +50,7 @@ import { OsButton, OsIcon, OsValidationHint } from '@ocelot-social/ui'
 import OcelotSelect from '~/components/OcelotSelect/OcelotSelect.vue'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { queryLocations } from '~/graphql/location'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
   name: 'LocationSelect',
@@ -262,7 +263,14 @@ export default {
 
         return this.cities.find((city) => city.value === value)
       } catch (error) {
-        if (reqId === this._cityQueryId) this.$toastBackendError(error)
+        if (reqId === this._cityQueryId) {
+          // Not the backend's words: they speak of a saved place put back (#11468).
+          if (backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
+            this.$toast.error(this.$t('location.lookupUnreachable'))
+          } else {
+            this.$toastBackendError(error)
+          }
+        }
       } finally {
         if (reqId === this._cityQueryId) this.loadingGeo = false
       }

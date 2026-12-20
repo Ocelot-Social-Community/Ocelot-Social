@@ -250,6 +250,20 @@ describe('LocationPickerMap', () => {
       )
     })
 
+    // The backend's text for this code speaks of a saved place put back, which a pin that could
+    // not be named has not had happen yet (#11468).
+    it('says the place cannot be looked up when the map service is not reachable', async () => {
+      mocks.$apollo.query.mockRejectedValue({
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+      wrapper = Wrapper()
+
+      await wrapper.vm.onPinChange({ lat: 52.5, lng: 13.4 })
+
+      expect(mocks.$toast.error).toHaveBeenCalledTimes(1)
+      expect(mocks.$toast.error).toHaveBeenCalledWith('location.lookupUnreachable')
+    })
+
     it('ignores a stale success response that resolves after a newer pin-change request', async () => {
       let resolveStale
       mocks.$apollo.query

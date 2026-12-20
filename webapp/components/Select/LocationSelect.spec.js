@@ -31,6 +31,25 @@ const mocks = {
 describe('LocationSelect', () => {
   beforeEach(() => {})
 
+  describe('when the map service is not reachable', () => {
+    it('says the place cannot be looked up, in its own words', async () => {
+      const $toast = { error: jest.fn() }
+      const query = jest.fn().mockRejectedValue({
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+      wrapper = mount(LocationSelect, {
+        mocks: { ...mocks, $toast, $apollo: { query } },
+        localVue,
+        propsData: { value: '' },
+      })
+
+      await wrapper.vm.requestGeoData('Hamburg')
+
+      expect($toast.error).toHaveBeenCalledTimes(1)
+      expect($toast.error).toHaveBeenCalledWith('location.lookupUnreachable')
+    })
+  })
+
   describe('mount', () => {
     const Wrapper = () => {
       return mount(LocationSelect, { mocks, localVue, propsData })

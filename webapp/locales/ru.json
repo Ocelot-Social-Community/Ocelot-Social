@@ -1330,7 +1330,8 @@
     "tooltip": "Выбрать язык"
   },
   "location": {
-    "distance": "в {distance} км от меня"
+    "distance": "в {distance} км от меня",
+    "lookupUnreachable": "Картографический сервис сейчас недоступен. Место невозможно найти."
   },
   "login": {
     "email": "Электронная почта",

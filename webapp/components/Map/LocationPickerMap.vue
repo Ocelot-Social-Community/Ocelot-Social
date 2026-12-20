@@ -40,6 +40,7 @@ import { OsLocationMap } from '@ocelot-social/ui/ocelot'
 import Empty from '~/components/Empty/Empty'
 import mapboxBlocked from '~/mixins/mapboxBlocked'
 import { queryLocations } from '~/graphql/location'
+import { backendErrorCode } from '~/plugins/backend-error'
 import { isDarkTheme, onThemeChange } from '~/utils/theme'
 import { MAP_STYLES, defaultMapStyleUrl, mapStyleLabel } from '~/constants/mapStyles'
 
@@ -265,6 +266,15 @@ export default {
         const label = formatCoordinates(lat, lng)
         this.pinRevision += 1
         this.$emit('input', { label, value: label, id: null, lat, lng })
+        this.toastLookupError(error)
+      }
+    },
+    // The place could not be looked up, which is not yet a save that the map service refuses: it
+    // gets its own words, not the backend's, which speak of a saved place put back (#11468).
+    toastLookupError(error) {
+      if (backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
+        this.$toast.error(this.$t('location.lookupUnreachable'))
+      } else {
         this.$toastBackendError(error)
       }
     },

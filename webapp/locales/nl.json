@@ -1330,7 +1330,8 @@
     "tooltip": "Kies taal"
   },
   "location": {
-    "distance": "{distance} km van mij vandaan"
+    "distance": "{distance} km van mij vandaan",
+    "lookupUnreachable": "De kaartdienst is op dit moment niet bereikbaar. De plaats kan niet worden opgezocht."
   },
   "login": {
     "email": "Uw E-mail",

@@ -1330,7 +1330,8 @@
     "tooltip": "Sprache wählen"
   },
   "location": {
-    "distance": "{distance} km von mir entfernt"
+    "distance": "{distance} km von mir entfernt",
+    "lookupUnreachable": "Der Kartendienst ist gerade nicht erreichbar. Der Ort kann nicht nachgeschlagen werden."
   },
   "login": {
     "email": "Deine E-Mail",

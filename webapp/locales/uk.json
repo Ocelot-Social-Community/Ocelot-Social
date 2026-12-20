@@ -1330,7 +1330,8 @@
     "tooltip": "Вибрати мову"
   },
   "location": {
-    "distance": "{distance} км від мене"
+    "distance": "{distance} км від мене",
+    "lookupUnreachable": "Картографічний сервіс зараз недоступний. Місце неможливо знайти."
   },
   "login": {
     "email": "Ваша електронна пошта",

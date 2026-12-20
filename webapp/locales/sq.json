@@ -1330,7 +1330,8 @@
     "tooltip": "Zgjidh gjuhën"
   },
   "location": {
-    "distance": "{distance} km larg meje"
+    "distance": "{distance} km larg meje",
+    "lookupUnreachable": "Shërbimi i hartave nuk është i arritshëm tani. Vendi nuk mund të kërkohet."
   },
   "login": {
     "email": "E-maili yt",

@@ -1330,7 +1330,8 @@
     "tooltip": "Scegli lingua"
   },
   "location": {
-    "distance": "a {distance} km da me"
+    "distance": "a {distance} km da me",
+    "lookupUnreachable": "Al momento il servizio mappe non è raggiungibile. Non è possibile cercare il luogo."
   },
   "login": {
     "email": "La tua email",
