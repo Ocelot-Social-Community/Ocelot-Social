@@ -240,7 +240,7 @@
         const backdrop = h(
           'div',
           elementData({
-            class: 'os-modal__backdrop fixed inset-0 bg-black/70 z-9998',
+            class: 'os-modal__backdrop fixed inset-0 bg-black/70 z-[calc(var(--z-index-modal)-1)]',
             'data-testid': 'os-modal-backdrop',
           }),
         )
@@ -276,7 +276,8 @@
 
         // --- Overlay: captures clicks outside the panel to close ---
         const overlayProps: Record<string, unknown> = {
-          class: 'os-modal__overlay fixed inset-0 z-9999 flex items-center justify-center',
+          class:
+            'os-modal__overlay fixed inset-0 z-[var(--z-index-modal)] flex items-center justify-center',
           ...eventProps({
             click: () => cancel('backdrop'),
           }),

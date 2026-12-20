@@ -75,3 +75,15 @@ test.describe('OsDrawer theming', () => {
     )
   })
 })
+
+test.describe('OsDrawer layering', () => {
+  test('covers the page at the app level --z-index-modal, the backdrop one below', async ({
+    page,
+  }) => {
+    await page.goto(`${STORY_URL}--right&viewMode=story`)
+    await page.addStyleTag({ content: ':root { --z-index-modal: 1234; }' })
+
+    await expect(page.locator('[data-testid="os-drawer-panel"]')).toHaveCSS('z-index', '1234')
+    await expect(page.locator('[data-testid="os-drawer-backdrop"]')).toHaveCSS('z-index', '1233')
+  })
+})

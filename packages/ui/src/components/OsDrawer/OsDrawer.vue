@@ -152,7 +152,8 @@
               'div',
               elementData({
                 key: 'backdrop',
-                class: 'os-drawer__backdrop fixed inset-0 bg-black/50 z-9998',
+                class:
+                  'os-drawer__backdrop fixed inset-0 bg-black/50 z-[calc(var(--z-index-modal)-1)]',
                 'data-testid': 'os-drawer-backdrop',
                 ...eventProps({ click: () => close('backdrop') }),
               }),

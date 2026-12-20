@@ -10,6 +10,9 @@
 
   font-family: 'Inter Variable', system-ui, sans-serif;
 
+  /* Layering, as in the webapp: dialogs and drawers cover the page */
+  --z-index-modal: 9999;
+
   /* Default (Buff / Raw Umber) - neutral button */
   --color-default: light-dark(#d8c9b8, #3a3740);
   --color-default-hover: light-dark(#c4b19c, #4b4554);
