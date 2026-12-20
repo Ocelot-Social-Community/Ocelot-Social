@@ -19,11 +19,12 @@ fixes what it finds in the same PR.
 - #11541 arbitrary values the Tailwind scale has exactly are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
 - [ ] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
   - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
-    - [ ] OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` snapped or kept with a reason
-    - [ ] OsCard: `rounded-[5px]` snapped or kept with a reason
-    - [ ] OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` snapped or kept with a reason
-    - [ ] OsBadge: `leading-[1.3]` snapped or kept with a reason
-    - [ ] OsMenu: `ease-[cubic-bezier(…)]` snapped or kept with a reason
+    - [ ] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
+    - #11547 OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
+    - #11543 OsCard: `rounded-[5px]` on the scale, or kept with a reason
+    - #11544 OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` on the scale, or kept with a reason
+    - #11546 OsBadge: `leading-[1.3]` on the scale, or kept with a reason
+    - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
   - [ ] Decision: the layout expressions (`w-[min(320px,85vw)]`, `w-[90vw]`, `max-h-[50vh]`, `w-[calc(100%-10px)]`) become named theme values of the library (`@theme`), or stay listed exceptions
 - [ ] Lint forbids `dark:` variants and Tailwind palette colours in the library
 - [ ] OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
