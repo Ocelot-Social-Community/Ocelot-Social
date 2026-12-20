@@ -27,14 +27,14 @@ fixes what it finds in the same PR.
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
   - [x] Decision: layout expressions go on the scale where they can (`w-[min(320px,85vw)]` → `w-80 max-w-[85vw]`), the rest become named theme values of the library (`@theme`) or listed exceptions
   - [ ] The drawer and modal layout expressions are written that way
-  - [ ] OsModal and OsDrawer take their z-index from `--z-index-modal`, listed in `requiredCssVariables`, instead of `z-9998`/`z-9999`; the webapp defines it in its z-index scale as today, the library has no value and no variable of its own
-- [ ] Lint forbids `dark:` variants and Tailwind palette colours in the library
-- [ ] OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
+  - #11551 OsModal and OsDrawer take their z-index from `--z-index-modal`, listed in `requiredCssVariables`, instead of `z-9998`/`z-9999`; the webapp defines it in its z-index scale as today, the library has no value and no variable of its own
+- #11548 lint forbids `dark:` variants and Tailwind palette colours in the library
+- #11550 OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
 - [ ] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
   - [x] Decision: a component offers the subset of a scale it needs, with values of the shared vocabulary only, meaning the same everywhere (ARCHITECTURE §2 and decision 64 corrected)
   - [ ] `default`, used by OsButton and OsBadge, is part of the variant vocabulary in `src/types.d.ts`
 - [x] Decision: no `<style>` blocks in the library, except for DOM that Tailwind cannot reach (the controls Mapbox creates in OsLocationMap)
-  - [ ] `verify` fails on a `<style>` block outside OsLocationMap
+  - #11549 `verify` fails on custom CSS outside the listed exceptions
   - [ ] OsActionButton, OsRibbon, OsCounterIcon and OsLabeledButton styled with Tailwind, their `<style>` blocks removed
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
