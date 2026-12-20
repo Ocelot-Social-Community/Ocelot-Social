@@ -1598,7 +1598,7 @@ describe('UpdatePost', () => {
       })
     })
 
-    // #11468: an event saved again with the place and pin it already has needs no Mapbox, so it
+    // #11468: an event saved without a place sent leaves its place alone and needs no Mapbox, so it
     // saves while Mapbox cannot be reached; a changed place still cannot be checked, and says why.
     describe('while Mapbox cannot be reached', () => {
       const names = Object.fromEntries(
@@ -1647,7 +1647,7 @@ describe('UpdatePost', () => {
         fetchSpy.mockRestore()
       })
 
-      it('saves an event whose place and pin are unchanged, without asking Mapbox', async () => {
+      it('saves an event sent without a place, leaving place and pin, without asking Mapbox', async () => {
         await expect(
           mutate({
             mutation: UpdatePost,
@@ -1655,7 +1655,11 @@ describe('UpdatePost', () => {
               ...variables,
               title: 'Still in Hamburg',
               postType: 'Event',
-              eventInput: eventInput(),
+              eventInput: eventInput({
+                eventLocationName: undefined,
+                lat: undefined,
+                lng: undefined,
+              }),
             },
           }),
         ).resolves.toMatchObject({
@@ -1708,26 +1712,6 @@ describe('UpdatePost', () => {
         expect(post.get('lat')).toBe(53.5514)
 
         const { errors } = await mutate({ mutation: UpdatePost, variables: moved })
-
-        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
-      })
-
-      // A save that failed after the lookup (in the image or the link) can leave the new pin on the
-      // post while the old place is still linked. That pin was never linked, so it is no "unchanged
-      // place": what counts is the pin the link was made for.
-      it('does not take a pin left on the post by a failed save for checked', async () => {
-        await database.neode.cypher('MATCH (post:Post {id: $id}) SET post.lat = 53.5515', {
-          id: variables.id,
-        })
-
-        const { errors } = await mutate({
-          mutation: UpdatePost,
-          variables: {
-            ...variables,
-            postType: 'Event',
-            eventInput: eventInput({ lat: 53.5515 }),
-          },
-        })
 
         expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
       })

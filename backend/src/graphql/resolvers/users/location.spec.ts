@@ -357,8 +357,8 @@ describe('Location Service', () => {
       expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
     })
 
-    // An answer did arrive, it just is no JSON: a different fault, not to be told as an outage.
-    it('does not take an answer that is no JSON for Mapbox being out of reach', async () => {
+    // An error page of a proxy in between, say: an answer did arrive, but not the one asked for.
+    it('answers LOCATION_SERVICE_UNREACHABLE when the answer is no JSON', async () => {
       fetchSpy.mockResolvedValue({
         status: 200,
         json: async () => Promise.reject(new SyntaxError('Unexpected token < in JSON')),
@@ -369,8 +369,7 @@ describe('Location Service', () => {
         variables: { place: 'Berlin', lang: 'en' },
       })
 
-      expect(errors?.[0].message).toContain('Unexpected token')
-      expect(errors?.[0].extensions?.errorCode).not.toBe('LOCATION_SERVICE_UNREACHABLE')
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
     })
 
     it('answers LOCATION_SERVICE_UNREACHABLE for a reverse lookup too', async () => {

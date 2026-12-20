@@ -37,8 +37,9 @@ const fetchMapbox = async (url: string): Promise<any> => {
     // Mapbox sent its headers and then stalled.
     return await response.json()
   } catch (error) {
-    // An answer that is no JSON did arrive: that is a fault of its own, not Mapbox out of reach.
-    if (error instanceof AppError || error instanceof SyntaxError) {
+    // Also an answer that is no JSON — an error page of a proxy in between, say: what was asked
+    // for did not come back, which is Mapbox out of reach as far as the user can tell.
+    if (error instanceof AppError) {
       throw error
     }
     throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
@@ -212,13 +213,7 @@ const storeLocation = async (session, data): Promise<string> => {
 
 // Deletes all current locations from the node and adds the new one — none for an id no Location
 // carries, which is how a location is cleared.
-const attachLocation = async (
-  session,
-  nodeLabel,
-  nodeId,
-  locationId: string,
-  linkProperties: Record<string, unknown> = {},
-) => {
+const attachLocation = async (session, nodeLabel, nodeId, locationId: string) => {
   await session.writeTransaction((transaction) => {
     return transaction.run(
       `
@@ -227,11 +222,10 @@ const attachLocation = async (
         DELETE relationship
         WITH node
         MATCH (location:Location {id: $locationId})
-        MERGE (node)-[link:IS_IN]->(location)
-        SET link += $linkProperties
+        MERGE (node)-[:IS_IN]->(location)
         RETURN location.id, node.id
       `,
-      { nodeId, locationId, linkProperties },
+      { nodeId, locationId },
     )
   })
 }
@@ -314,34 +308,24 @@ export const resolveEventLocation = async (
   if (!data?.place_type?.length) {
     throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
   }
-  // With the name and pin it was found for, which attachEventLocation keeps on the link.
-  return { feature: data, name: locationName, lat: coordinates.lat, lng: coordinates.lng }
+  return data
 }
 
 /**
  * Makes what resolveEventLocation found the node's only place; `null` removes its place.
- *
- * The name and pin it was checked for go onto the link itself, and only once the link is made:
- * that is what an unchanged place is recognised by (eventPlaceUnchanged in posts.ts). The post's
- * own fields are written before, so they can carry a place that was never linked — a save that
- * failed after the lookup — and must not count as checked.
  */
 export const attachEventLocation = async (
   session,
   nodeLabel: string,
   nodeId: string,
-  place: Awaited<ReturnType<typeof resolveEventLocation>>,
+  feature: Awaited<ReturnType<typeof resolveEventLocation>>,
 ) => {
-  if (!place) {
-    await attachLocation(session, nodeLabel, nodeId, 'non-existent-id')
-    return
-  }
-  // In the same transaction as the link, so no other save's link can get them.
-  await attachLocation(session, nodeLabel, nodeId, await storeLocation(session, place.feature), {
-    checkedName: place.name,
-    checkedLat: place.lat,
-    checkedLng: place.lng,
-  })
+  await attachLocation(
+    session,
+    nodeLabel,
+    nodeId,
+    feature ? await storeLocation(session, feature) : 'non-existent-id',
+  )
 }
 
 // A Mapbox feature id: its type, a dot, an identifier — a number today (`place.23259194`), but

@@ -270,45 +270,6 @@ const queryPosts = async (params, context: Context) => {
   }
 }
 
-// An event's place as it is already saved: the same name at the same exact pin that its linked
-// Location was checked for — read off the link (attachEventLocation), not off the post, whose
-// fields a save that failed after the lookup could have changed without the link. Resolving it again would only ask Mapbox what it answered before — and fail the whole
-// save while Mapbox cannot be reached, although the place did not change (#11468).
-const eventPlaceUnchanged = async (
-  context: Context,
-  postId: string,
-  {
-    locationName,
-    coordinates,
-  }: { locationName: string | null | undefined; coordinates: { lat: number; lng: number } | null },
-) => {
-  if (!locationName || !coordinates) {
-    return false
-  }
-  const session = context.driver.session()
-  try {
-    const { records } = await session.readTransaction((transaction) =>
-      transaction.run(
-        `
-          MATCH (:Post {id: $postId})-[link:IS_IN]->(:Location)
-          RETURN link.checkedName AS name, link.checkedLat AS lat, link.checkedLng AS lng
-          LIMIT 1
-        `,
-        { postId },
-      ),
-    )
-    const [saved] = records
-    return (
-      !!saved &&
-      saved.get('name') === locationName &&
-      saved.get('lat') === coordinates.lat &&
-      saved.get('lng') === coordinates.lng
-    )
-  } finally {
-    await session.close()
-  }
-}
-
 export default {
   Query: {
     Post: async (_object, params, context: Context, _resolveInfo) => {
@@ -504,12 +465,9 @@ export default {
       const { categoryIds } = params
       const { image: imageInput } = params
 
-      const validated = validateEventParams(params)
-      const { coordinates } = validated
-      // An unchanged place is left as it is, not resolved again (eventPlaceUnchanged).
-      const locationName = (await eventPlaceUnchanged(context, params.id, validated))
-        ? undefined
-        : validated.locationName
+      // No place sent at all leaves the place as it is (validateEventParams), so a save that did
+      // not touch it does not need Mapbox (#11468).
+      const { locationName, coordinates } = validateEventParams(params)
       // Only when categories are sent: an update without them leaves them as they are.
       if (policy.get('categoriesActive') && categoryIds) {
         if (categoryIds.length < branding.category.min && (await categoriesExist(context))) {
