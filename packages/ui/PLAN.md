@@ -17,6 +17,7 @@ fixes what it finds in the same PR.
 - #11539 lint and verify check what they claim to (Vue rules on vue-demi components, import boundaries, colour check gap, one shared `checkA11y`, `v8 ignore` only with a reason)
 - #11540 components require the texts they render (#11313)
 - #11541 arbitrary values the Tailwind scale has exactly are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
+- [x] Decision: the library sizes in `rem` like the Tailwind scale and follows the root font size, so a user's browser font setting reaches its components; in the webapp (`html { font-size: 15px }`) they come out 15/16 of the library's size until the root follows the browser
 - [ ] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
   - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
     - [ ] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
@@ -136,6 +137,8 @@ Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 - [ ] A round icon OsButton takes one `label` that sets both `aria-label` and the tooltip
 - [ ] The hand-built badges (admin config, roles, branding, VideoTile) use OsBadge
 - [ ] OsCard replaces `.available-card` and the own card `box-shadow`s
+- [ ] The webapp's root font size follows the browser (no `font-size: 15px` on `html` and `body`), so the user's font setting applies and the library renders at its own size
+  - [ ] Decision: the webapp's `rem` font sizes grow with it (16/15), or its tokens are rescaled to keep today's sizes
 - [ ] Decision: OsModal renders into a target element, so the dialogs of the video call (CallParticipants, VideoCall) can use it in fullscreen
 
 - [ ] No `ds-*` class left in the webapp, `webapp/assets/css/ds-compat.css` deleted
