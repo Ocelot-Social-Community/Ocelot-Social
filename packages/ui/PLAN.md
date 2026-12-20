@@ -9,10 +9,66 @@ What is still open for the component library. How it is built and why is in
 inventory of the old webapp and styleguide components in [KATALOG.md](./KATALOG.md). The earlier
 session notes, progress bars and work log are in the git history of `PROJEKT.md`.
 
+## Checks and rules
+
+The checks have to hold before more components move in, otherwise they arrive unchecked. Each rule
+fixes what it finds in the same PR.
+
+- #11539 lint and verify check what they claim to (Vue rules on vue-demi components, import boundaries, colour check gap, one shared `checkA11y`, `v8 ignore` only with a reason)
+- #11540 components require the texts they render (#11313)
+- [ ] Arbitrary values the Tailwind scale has exactly (`h-[36px]`, `z-[9999]`, `max-w-[500px]` …) are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
+- [ ] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
+  - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
+    - [ ] OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` snapped or kept with a reason
+    - [ ] OsCard: `rounded-[5px]` snapped or kept with a reason
+    - [ ] OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` snapped or kept with a reason
+    - [ ] OsBadge: `leading-[1.3]` snapped or kept with a reason
+    - [ ] OsMenu: `ease-[cubic-bezier(…)]` snapped or kept with a reason
+  - [ ] Decision: the layout expressions (`w-[min(320px,85vw)]`, `w-[90vw]`, `max-h-[50vh]`, `w-[calc(100%-10px)]`) become named theme values of the library (`@theme`), or stay listed exceptions
+- [ ] Lint forbids `dark:` variants and Tailwind palette colours in the library
+- [ ] OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
+- [ ] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
+  - [ ] Decision: a component may offer a subset of a scale. ARCHITECTURE §2 and decision 64 say "the whole scale or none", CONTRIBUTING says "a component picks the subset"; one of them is corrected
+- [ ] Decision: no `<style>` blocks in the library, or only for what Tailwind cannot reach (DOM that Mapbox creates)
+
+Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
+components brandable, but contradict §5 (the library defines no values), grow
+`requiredCssVariables` and the token check of `packages/branding`. Tailwind's own theme variables
+(`--radius-sm`, `--text-sm`, `--spacing` …) already let a brand change the scale for all components
+at once.
+
+## API alignment
+
+Breaking, each in a small PR per component that also moves the webapp.
+
+- [ ] OsValidationHint: `variant` `error` renamed to `danger`, `text` to `label`
+- [ ] OsCounterIcon: the booleans `danger` and `soft` replaced by `variant` and `appearance`
+- [ ] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
+- [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
+- [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
+- [ ] OsRibbon: `text` renamed to `label`
+- [ ] OsBadge: `shape` replaced by `rounded` from the vocabulary, or `rounded` dropped from `types.d.ts`
+- [ ] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
+- [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
+- [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
+- [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation
+- [ ] OsModal creates its title id without `Math.random()` (no hydration mismatch)
+- [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
+- [ ] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
+- [ ] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
+- [ ] ARCHITECTURE decision 34 (`<script setup>`) matches the code
+
+## Base and Ocelot
+
+- [ ] Decision: the split stays two entry points with a lint boundary (A), adds an `Oc` prefix (B), or becomes a package `@ocelot-social/ui-ocelot` (C)
+- [ ] The main entry point no longer re-exports `./ocelot`
+- [ ] OsCounterIcon, OsActionButton and OsLabeledButton move to the generic components once aligned
+- [ ] OsLocationMap is its own entry point `/map`
+- [ ] size-limit measures the shared chunk, not the re-export stub of `dist/ocelot.mjs`
+
 ## Components
 
 - [ ] OsButton: a test that a disabled button emits no `click` (only `loading` is tested so far)
-- #11313 ui: components require the texts they render instead of falling back to English
 - [ ] The browser error `Cannot read properties of undefined (reading 'heartO')` (ocelotIcons undefined despite the webpack aliases) is reproduced and fixed, or confirmed gone
 
 ## Library candidates
@@ -28,37 +84,53 @@ is done when its outcome is recorded here or in [ARCHITECTURE.md](./ARCHITECTURE
 
 Generic components, into `@ocelot-social/ui`:
 
-- [ ] OsDropdown replaces `Dropdown` and `DropdownFilter`
-  - [ ] Decision: OsDropdown builds on floating-vue (a dependency of the library) or positions itself
+- [ ] OsDropdown (positioning, click and hover mode) replaces `Dropdown` and the hover popovers
+  - [ ] Decision: OsDropdown builds on floating-vue (a dependency of the library), on `@floating-ui/dom` or positions itself
+- [ ] OsDropdownMenu (trigger slot, items, `@select`, closes itself) replaces the six hand-built menus (LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants)
+- [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
 - [ ] OsInput replaces `OcelotInput`, including the password toggle of `ShowPassword`
-- [ ] OsSelect replaces `OcelotSelect`
+- [ ] OsCombobox (`@search`, `loading`, no-results text, option slot) replaces `OcelotSelect`, which is an async search in all four uses
+- [ ] OsSelect, a styled native `<select>`, replaces the 13 native selects and `ActionRadiusSelect`
 - [ ] OsPagination replaces `PaginationButtons`
 - [ ] OsTabs replaces `TabNavigation`
 - [ ] OsProgressBar replaces `ProgressBar`
-- [ ] OsAlert replaces `ConflictBanner` and `VideoCall/CallNotice`
-- [ ] OsEmptyState replaces `Empty`
-- [ ] OsSkeleton replaces `PostTeaserSkeleton`
+- [ ] OsAlert replaces `ConflictBanner`, `VideoCall/CallNotice` and the hand-built notices
+- [ ] OsEmptyState replaces `Empty` and the `ds-placeholder` texts
+- [ ] OsSkeleton, a primitive (line, circle, rectangle); `PostTeaserSkeleton` stays an Ocelot composition
 - [ ] OsMasonryGrid replaces `MasonryGrid` and `MasonryGridItem`
 - [ ] OsImage replaces `ResponsiveImage`, with a ViewModel instead of the API image object
-- [ ] OsDateTime replaces `DateTime` and `DateTimeRange`, with the locale as a prop
+- [ ] OsDateTime replaces `DateTime`, with the locale as a prop; `DateTimeRange` stays Ocelot-specific and shares the formatter
+- [ ] OsBadge gets `success`, `as` and `removable` with `@remove`; `Hashtag` and `HeaderButton` become uses of it
+- [ ] OsToggleGroup gets icon options, an icon-only mode and `size`; `LayoutToggle` becomes a use
+- [ ] OsDisclosure replaces the two "N expired" disclosures (InviteCodeList, api-keys)
+- [ ] OsCopyButton or `useClipboard` replaces the copied clipboard code (Invitation, api-keys)
+- [ ] OsDropzone replaces `vue-dropzone` in `ImageUploader` and `AvatarUploader`
+- [ ] Decision: OsCheckbox and OsRadioGroup are added now
+- [ ] `GroupStateCard` moves as a generic selectable card
 
 Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 
 - [ ] Avatars: `UserAvatar`, `UserAvatarHelper`, `GroupAvatar` (on OsAvatar; the bound popovers as slots). Most lists, tables and the editor render `UserAvatar`, so it moves first
 - [ ] Badges: `Badges`, `BadgeSelection`, `BadgesSection`
-- [ ] Posts, comments and search: `CommentList`, `Hashtag`, `HashtagsFilter`, `Category`, `LocationInfo`, `LocationTeaser`, `SearchPost`, `SearchGroup`, `SearchHeading`, `SearchableInput`
-- [ ] Groups and profile lists: `GroupDescription` (the `ContentViewer` as a slot), `GroupList`, `GroupStateCard`, `ProfileList`, `InfiniteScrollList`
+- [ ] Posts, comments and search: `CommentList`, `HashtagsFilter`, `Category` (a thin wrapper of OsBadge), `LocationInfo`, `LocationTeaser`, `SearchableInput` (on OsCombobox; `SearchPost`, `SearchGroup` and `SearchHeading` become its slot content)
+- [ ] Groups and profile lists: `GroupDescription` (the `ContentViewer` as a slot), `InfiniteScrollList` (absorbs `ProfileList`); `GroupList` stays in the webapp
 - [ ] Invitations: `CreateInvitation`, `InvitationList`, `Invitation`
 - [ ] Reports and notifications: `ReportRow`, `ReportsTable`, `FiledReportsTable`, `NotificationsTable`
 - [ ] Account and registration: `PasswordForm`, `Strength` (on OsProgressBar), `EnterNonce`, `MySomethingList`, `EmailDisplayAndVerify`, `RegistrationSlider`, `RegistrationSlideNoPublic`, `ComponentSlider`, `ImageUploader`, `ImageActions`
-- [ ] Navigation and layout: `AreaMenu`, `FilterMenuSection`, `HeaderButton`, `PageFooter`, `PageParamsLink`, `LayoutToggle` and `ThemeSwitch` (on OsToggleGroup), `Logo`, `RoomHeader`, `RoomTitleLink`, `CustomButton`, `CtaUnblockAuthor`, `DonationInfo`, `ActionRadiusSelect`
+- [ ] Navigation and layout: `AreaMenu`, `FilterMenuSection`, `PageFooter`, `PageParamsLink`, `ThemeSwitch` (an OsButton cycling the themes), `Logo`, `RoomHeader`, `RoomTitleLink`, `CustomButton`, `DonationInfo` (`HeaderButton`, `CtaUnblockAuthor` and `ActionRadiusSelect` become uses of OsBadge, OsEmptyState and OsSelect)
 - [ ] Permissions: `GroupRightsSimple`, `PermissionMatrix`, `RoleTabs`
 - [ ] Social media: `SocialMedia`, `SocialMediaListItem`, `Favicon`
 - [ ] Video call: `CallChatToolbar`, `DeviceSelectors`, `DeviceSettings`, `VideoTile`
 - [ ] Decision: the bound components are split into a webapp container (Apollo, store) and a presentational part in the library, or they wait for the Vue 3 migration
 
 ## Webapp
+
+- [ ] The 37 raw `<button>` use OsButton, exceptions have a reason
+- [ ] A round icon OsButton takes one `label` that sets both `aria-label` and the tooltip
+- [ ] The hand-built badges (admin config, roles, branding, VideoTile) use OsBadge
+- [ ] OsCard replaces `.available-card` and the own card `box-shadow`s
+- [ ] Decision: OsModal renders into a target element, so the dialogs of the video call (CallParticipants, VideoCall) can use it in fullscreen
 
 - [ ] No `ds-*` class left in the webapp, `webapp/assets/css/ds-compat.css` deleted
   - [ ] Decision: the `ds-*` classes are replaced by Tailwind or by classes of the webapp's own
