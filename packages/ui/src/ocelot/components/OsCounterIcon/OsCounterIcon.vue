@@ -10,6 +10,7 @@
    * Used for notification counts, comment counts, and similar indicators.
    * The badge appears only when count > 0 and caps at 99+.
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsCounterIcon',
     props: {

@@ -12,6 +12,7 @@
    *
    * @slot icon - Custom icon content (overrides the `icon` prop)
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsLabeledButton',
     props: {

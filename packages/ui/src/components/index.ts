@@ -14,6 +14,8 @@ export {
   IconCheck,
   IconClose,
   IconPlus,
+  IconQuestionCircle,
+  IconWarning,
   SYSTEM_ICONS,
   type SystemIconName,
 } from './OsIcon'

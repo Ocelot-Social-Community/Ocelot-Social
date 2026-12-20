@@ -25,6 +25,7 @@
    *
    * @slot default - Drawer content
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsDrawer',
     inheritAttrs: false,

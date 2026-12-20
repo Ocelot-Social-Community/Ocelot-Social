@@ -11,6 +11,7 @@
    *
    * @slot default - Custom item label content
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsMenuItem',
     inject: {
@@ -37,15 +38,16 @@
       },
     },
     emits: ['click'],
-    /* v8 ignore start -- render function tested via unit + visual tests */
     setup(props, { slots, attrs }) {
-      const instance = isVue2 ? getCurrentInstance() : null
+      const instance = /* v8 ignore next -- Vue 2 only */ isVue2 ? getCurrentInstance() : null
 
       // We need access to component instance for inject, so use render in setup
       return () => {
         // Access component instance for inject values
         const proxy = instance?.proxy as Record<string, unknown> | undefined
-        const vm = (isVue2 ? proxy : getCurrentInstance()?.proxy) as Record<string, unknown>
+        const vm = /* v8 ignore next -- Vue 2 only */ (
+          isVue2 ? proxy : getCurrentInstance()?.proxy
+        ) as Record<string, unknown>
 
         if (!vm || !props.route) {
           return null
@@ -58,7 +60,6 @@
         const level = vm.level as number
         const bindings = vm.bindings as Record<string, unknown>
         const hasSubmenu = vm.hasSubmenu as boolean
-        const showSubmenu = vm.showSubmenu as boolean
         const handleClick = vm.handleClick as (e: Event) => void
 
         // Build link element
@@ -68,6 +69,7 @@
         const linkChildren = defaultSlotContent || [name]
 
         let linkNode: ReturnType<typeof h>
+        /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
           linkNode = h(
             resolvedLinkTag,
@@ -81,6 +83,7 @@
             linkChildren,
           )
         } else {
+          /* v8 ignore stop */
           linkNode = h(
             resolvedLinkTag,
             {
@@ -90,7 +93,8 @@
               onClick: handleClick,
               ref: 'link',
             },
-            linkChildren,
+            // A link component (NuxtLink, RouterLink) takes its content as a slot function.
+            typeof resolvedLinkTag === 'string' ? linkChildren : { default: () => linkChildren },
           )
         }
 
@@ -103,21 +107,20 @@
               route: child,
               parents: [...props.parents, props.route],
             }
+            /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
             if (isVue2) {
               return h(OsMenuItemSelf, { key: child.name as string, props: childProps })
             }
+            /* v8 ignore stop */
             return h(OsMenuItemSelf, { key: child.name as string, ...childProps })
           })
           children.push(h('ul', { class: 'os-menu-item-submenu' }, submenuItems))
         }
 
         // Build li wrapper
-        const liClass = cn(
-          'os-menu-item',
-          `os-menu-item-level-${String(level)}`,
-          showSubmenu && 'os-menu-item-show-submenu',
-        )
+        const liClass = cn('os-menu-item', `os-menu-item-level-${String(level)}`)
 
+        /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
           const parentClass =
             (proxy?.$vnode as Record<string, Record<string, unknown>> | undefined)?.data
@@ -132,7 +135,8 @@
           return h(
             'li',
             {
-              class: [cn(liClass, parentClass as string), parentDynClass].filter(Boolean),
+              // Merged, not listed: the caller's utilities must win (see OsButton).
+              class: cn(liClass, parentClass as string, parentDynClass as string),
               attrs,
               on: {
                 ...(listeners || {}),
@@ -142,6 +146,7 @@
             children,
           )
         }
+        /* v8 ignore stop */
 
         const { class: attrClass, ...restAttrs } = attrs as Record<string, unknown>
         return h(
@@ -153,12 +158,6 @@
           },
           children,
         )
-      }
-    },
-    data() {
-      return {
-        showSubmenu: false,
-        clickOutsideHandler: null as ((e: Event) => void) | null,
       }
     },
     computed: {
@@ -220,27 +219,7 @@
         return { to: this.url }
       },
     },
-    mounted() {
-      this.clickOutsideHandler = (e: Event) => {
-        if (this.showSubmenu && !this.$el.contains(e.target as Node)) {
-          this.showSubmenu = false
-        }
-      }
-      document.addEventListener('click', this.clickOutsideHandler, true)
-    },
-    /* v8 ignore next 3 -- Vue 2 lifecycle hook */
-    beforeDestroy() {
-      this.cleanup()
-    },
-    beforeUnmount() {
-      this.cleanup()
-    },
     methods: {
-      cleanup() {
-        if (this.clickOutsideHandler) {
-          document.removeEventListener('click', this.clickOutsideHandler, true)
-        }
-      },
       handleClick(event: Event) {
         this.$emit('click', event, this.route)
         const menu = this.$parentMenu as Record<string, unknown> | null
@@ -249,6 +228,5 @@
         }
       },
     },
-    /* v8 ignore stop */
   })
 </script>

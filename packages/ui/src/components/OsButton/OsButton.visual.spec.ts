@@ -1,5 +1,6 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { STORY_ROOT, checkA11y } from '#src/test/visual'
 
 import type { Page } from '@playwright/test'
 
@@ -12,7 +13,6 @@ import type { Page } from '@playwright/test'
  */
 
 const STORY_URL = '/iframe.html?id=components-osbutton'
-const STORY_ROOT = '#storybook-root'
 
 /**
  * Wait for all fonts to be loaded before taking screenshots
@@ -24,12 +24,6 @@ async function waitForFonts(page: Page) {
 /**
  * Helper to run accessibility check on the current page
  */
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).analyze()
-
-  expect(results.violations).toEqual([])
-}
-
 test.describe('OsButton keyboard accessibility', () => {
   test('all variants show visible focus indicator', async ({ page }) => {
     await page.goto(`${STORY_URL}--all-appearances&viewMode=story`)

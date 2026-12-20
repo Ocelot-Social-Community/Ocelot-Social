@@ -13,22 +13,23 @@
 
   /**
    * Renders system icons by name or custom Vue components.
-   * @prop name - System icon name (e.g. 'close', 'check')
-   * @prop icon - Vue component to render as icon (takes precedence over name)
-   * @prop size - Icon size (xs/sm/md/lg/xl/2xl)
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsIcon',
     inheritAttrs: false,
     props: {
+      /** System icon name (e.g. 'close', 'check') */
       name: {
         type: String,
         default: undefined,
       },
+      /** Vue component to render as icon (takes precedence over name) */
       icon: {
         type: [Object, Function] as PropType<Component>,
         default: undefined,
       },
+      /** Icon size (xs/sm/md/lg/xl/2xl) */
       size: {
         type: String as PropType<Size>,
         default: 'md',

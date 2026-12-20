@@ -1,16 +1,13 @@
 import { computed } from 'vue'
 
-import { IconCheck, OsIcon } from '#src/components/OsIcon'
-import { ocelotIcons } from '#src/ocelot'
+// Icons, not text glyphs: no bundled font has a check mark or a warning sign, so they render from
+// each machine's fallback font and the screenshot differs between Docker and the CI runner.
+import { IconCheck, IconWarning, OsIcon } from '#src/components/OsIcon'
 
 import OsBadge from './OsBadge.vue'
 
 import type { BadgeShape, BadgeSize, BadgeVariant } from './badge.variants'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-
-// Icons, not text glyphs: no bundled font has a check mark or a warning sign, so they render from
-// each machine's fallback font and the screenshot differs between Docker and the CI runner.
-const IconWarning = ocelotIcons.warning
 
 const meta: Meta<typeof OsBadge> = {
   title: 'Components/OsBadge',

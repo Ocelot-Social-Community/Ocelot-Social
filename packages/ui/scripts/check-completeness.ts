@@ -10,8 +10,14 @@
  * 5. All variant values are demonstrated in stories (coverage)
  * 6. All stories have visual regression tests (coverage)
  * 7. No literal colours in component source — they have no dark-theme counterpart (theming)
+ * 8. Every component carries the `// @vue/component` marker, without which eslint-plugin-vue
+ *    skips it: it only recognises `defineComponent` from `vue`, ours comes from `vue-demi` (lint)
+ * 9. Visual tests use the shared `checkA11y` of `src/test/visual.ts`, so every component is
+ *    checked with the same axe configuration (quality)
+ * 10. Every `v8 ignore` gives its reason and spans at most 30 lines: a Vue 2 branch, an SSR
+ *     guard, a defensive check — not a whole render function (coverage)
  *
- * Note: JSDoc comments on props are checked via ESLint (jsdoc/require-jsdoc)
+ * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
  */
 
 import { readFile } from 'node:fs/promises'
@@ -56,6 +62,12 @@ function checkVisualTests(
     errors.push(`Missing visual test file: ${visualTestPath}`)
   } else if (!visualTestContent.includes('checkA11y(')) {
     errors.push(`Missing checkA11y() calls in visual tests: ${visualTestPath}`)
+  } else if (
+    !/import \{[^}]*\bcheckA11y\b[^}]*\} from '#src\/test\/visual'/.test(visualTestContent)
+  ) {
+    errors.push(
+      `checkA11y() must come from '#src/test/visual', not a local copy: ${visualTestPath}`,
+    )
   }
 }
 
@@ -125,6 +137,14 @@ for (const componentPath of components) {
     tryReadFile(unitTestPath),
     tryReadFile(variantsPath),
   ])
+
+  // Check 8: eslint-plugin-vue sees the component
+  const componentSource = (await tryReadFile(componentPath)) ?? ''
+  if (!/\/\/ @vue\/component\b.*\n\s*export default defineComponent\(/.test(componentSource)) {
+    result.errors.push(
+      `Missing "// @vue/component" right above "export default defineComponent(": ${componentPath}`,
+    )
+  }
 
   // Check 1: Story file exists
   if (storyContent === null) {
@@ -227,6 +247,11 @@ for (const storyPath of ocelotStories) {
 // that no longer matches fails the check too, so the list cannot outlive its reason.
 const LITERAL_COLOUR_EXCEPTIONS: { file: string; literal: string; reason: string }[] = [
   {
+    file: 'src/components/OsButton/button.variants.ts',
+    literal: 'rgba(0,0,0,0.05)',
+    reason: 'Inset edge of a filled button: darkens its own colour in both themes, like a backdrop',
+  },
+  {
     file: 'src/components/OsDrawer/OsDrawer.vue',
     literal: 'bg-black/50',
     reason: 'Backdrop: darkens the page in both themes; a theme colour would lighten it in dark',
@@ -282,6 +307,45 @@ const staleExceptions = LITERAL_COLOUR_EXCEPTIONS.filter((entry) => !usedExcepti
 )
 if (staleExceptions.length > 0) {
   results.push({ component: 'Literal colour exceptions', errors: staleExceptions, warnings: [] })
+}
+
+// --- Check 10: v8 ignore comments ---
+// Coverage is 100 %, so an ignore has to say why the lines cannot run in the Vue 3 unit tests, and
+// it stays narrow: OsMenu once ignored its whole render function and hid untested code and a bug.
+const MAX_IGNORED_LINES = 30
+const ignoreFiles = await glob('src/**/*.{vue,ts}', {
+  ignore: ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/**/*.d.ts'],
+})
+for (const file of ignoreFiles.sort()) {
+  const lines = ((await tryReadFile(file)) ?? '').split('\n')
+  const errors: string[] = []
+  let openedAt: number | null = null
+  lines.forEach((line, index) => {
+    const match = /v8 ignore (start|stop|next|if|else)\b(.*)/.exec(line)
+    if (!match) {
+      return
+    }
+    const [, kind, rest] = match
+    const where = `${file}:${String(index + 1)}`
+    if (kind === 'stop') {
+      if (openedAt !== null && index - openedAt > MAX_IGNORED_LINES) {
+        errors.push(
+          `v8 ignore block of ${String(index - openedAt)} lines at ${file}:${String(openedAt + 1)} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
+        )
+      }
+      openedAt = null
+      return
+    }
+    if (!/--\s*\S/.test(rest)) {
+      errors.push(`v8 ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
+    }
+    if (kind === 'start') {
+      openedAt = index
+    }
+  })
+  if (errors.length > 0) {
+    results.push({ component: file, errors, warnings: [] })
+  }
 }
 
 // Output results

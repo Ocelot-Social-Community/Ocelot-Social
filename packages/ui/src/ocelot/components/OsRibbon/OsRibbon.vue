@@ -8,6 +8,7 @@
    * (e.g. absolute placement on a card corner) is left to the consumer, via
    * its own class/style on the component root.
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsRibbon',
     props: {

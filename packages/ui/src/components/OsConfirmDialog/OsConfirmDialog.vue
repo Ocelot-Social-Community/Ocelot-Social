@@ -27,6 +27,7 @@
    *
    * @slot default - Rich message content, replaces the plain-text `message`
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsConfirmDialog',
     props: {
