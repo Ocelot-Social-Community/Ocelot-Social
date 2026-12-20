@@ -14,6 +14,8 @@
  *    skips it: it only recognises `defineComponent` from `vue`, ours comes from `vue-demi` (lint)
  * 9. Visual tests use the shared `checkA11y` of `src/test/visual.ts`, so every component is
  *    checked with the same axe configuration (quality)
+ * 10. No custom CSS: no `<style>` block in a component and no selector rule in `src/styles`, only
+ *     Tailwind classes, except where listed with a reason (styling)
  *
  * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
  */
@@ -305,6 +307,68 @@ const staleExceptions = LITERAL_COLOUR_EXCEPTIONS.filter((entry) => !usedExcepti
 )
 if (staleExceptions.length > 0) {
   results.push({ component: 'Literal colour exceptions', errors: staleExceptions, warnings: [] })
+}
+
+// --- Check 10: Custom CSS ---
+// Components are styled with Tailwind classes, which the scale and colour checks reach; a stylesheet
+// escapes them. An exception names the file and why Tailwind cannot do it. Entries marked
+// `until` are migrations still to do (PLAN.md); an entry that no longer matches fails the check.
+const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
+  {
+    file: 'src/ocelot/components/OsLocationMap/OsLocationMap.vue',
+    reason:
+      'Styles the controls mapbox-gl creates in the DOM itself, which no class of ours reaches',
+  },
+  {
+    file: 'src/styles/index.css',
+    reason:
+      'until: OsMenu moves to Tailwind (PLAN.md). The :where(.os-fieldset) reset stays: zero specificity, which a utility class cannot have',
+  },
+  {
+    file: 'src/ocelot/components/OsActionButton/OsActionButton.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+  {
+    file: 'src/ocelot/components/OsCounterIcon/OsCounterIcon.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+  {
+    file: 'src/ocelot/components/OsLabeledButton/OsLabeledButton.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+  {
+    file: 'src/ocelot/components/OsRibbon/OsRibbon.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+]
+// A top-level selector rule: a line that opens a block and is no at-rule (@keyframes, @theme, …)
+const SELECTOR_RULE = /^[^\s@/*}][^{]*\{/m
+const cssFiles = await glob('src/**/*.{vue,css}')
+const customCssFiles = new Set<string>()
+for (const file of cssFiles.sort()) {
+  const content = (await tryReadFile(file)) ?? ''
+  const custom = file.endsWith('.vue') ? /<style\b/.test(content) : SELECTOR_RULE.test(content)
+  if (!custom) {
+    continue
+  }
+  customCssFiles.add(file)
+  if (!CUSTOM_CSS_EXCEPTIONS.some((entry) => entry.file === file)) {
+    results.push({
+      component: file,
+      errors: [
+        file.endsWith('.vue')
+          ? `<style> block in ${file} — style with Tailwind classes`
+          : `Selector rule in ${file} — style the component with Tailwind classes`,
+      ],
+      warnings: [],
+    })
+  }
+}
+const staleCssExceptions = CUSTOM_CSS_EXCEPTIONS.filter(
+  ({ file }) => !customCssFiles.has(file),
+).map(({ file }) => `Custom CSS exception for ${file} no longer matches — remove it`)
+if (staleCssExceptions.length > 0) {
+  results.push({ component: 'Custom CSS exceptions', errors: staleCssExceptions, warnings: [] })
 }
 
 // Output results

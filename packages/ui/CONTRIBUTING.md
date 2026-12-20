@@ -88,6 +88,11 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
   is really demonstrated
 - no literal colours in its source (see [Styling](#styling))
 
+For the whole package it also requires that there is no custom CSS: no `<style>` block in a
+component and no selector rule in `src/styles`, only Tailwind classes. The exceptions in
+`scripts/check-completeness.ts` name their reason; OsLocationMap keeps its CSS for the controls
+mapbox-gl creates itself, the others are migrations still to do.
+
 ### What lint enforces
 
 Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the library's own:
