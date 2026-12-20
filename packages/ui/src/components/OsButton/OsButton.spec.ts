@@ -71,6 +71,7 @@ describe('osButton', () => {
       const wrapper = mount(OsButton)
 
       expect(wrapper.classes()).toContain('h-9')
+      expect(wrapper.classes()).toContain('text-base')
     })
 
     it('applies sm size classes', () => {
@@ -79,7 +80,7 @@ describe('osButton', () => {
       })
 
       expect(wrapper.classes()).toContain('h-6.5')
-      expect(wrapper.classes()).toContain('text-[12px]')
+      expect(wrapper.classes()).toContain('text-xs')
     })
 
     it('applies lg size classes', () => {
