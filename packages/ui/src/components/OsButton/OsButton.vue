@@ -26,8 +26,8 @@
    */
 
   const CIRCLE_WIDTHS: Record<ButtonSize, string> = {
-    sm: 'w-[26px]',
-    md: 'w-[36px]',
+    sm: 'w-6.5',
+    md: 'w-9',
     lg: 'w-12',
     xl: 'w-14',
   }
@@ -152,7 +152,7 @@
               {
                 class: cn(
                   ICON_CLASS,
-                  !isSmall && (hasText || hasSuffix ? '-ml-1' : '-ml-1 -mr-1'),
+                  !isSmall && (hasText || hasSuffix ? '-ml-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),
               },
@@ -175,7 +175,7 @@
               {
                 class: cn(
                   SUFFIX_CLASS,
-                  !isSmall && (hasText || hasIcon ? '-mr-1' : '-ml-1 -mr-1'),
+                  !isSmall && (hasText || hasIcon ? '-mr-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),
               },

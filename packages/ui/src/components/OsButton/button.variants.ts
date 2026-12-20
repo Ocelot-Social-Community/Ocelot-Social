@@ -15,9 +15,9 @@ export const buttonVariants = cva(
   [
     'inline-flex items-center justify-center align-middle [white-space-collapse:collapse]',
     'relative appearance-none',
-    'font-semibold tracking-[0.05em]', // 0.75px at 15px font-size
-    'rounded-[4px]',
-    'transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)]',
+    'font-semibold tracking-wider', // 0.75px at 15px font-size
+    'rounded-sm',
+    'transition-[color,background-color] duration-80 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]',
     'cursor-pointer select-none',
     'border-[0.8px] border-solid border-transparent', // consistent border across all appearances
     'focus:outline-1', // outline width, style set per variant
@@ -69,8 +69,8 @@ export const buttonVariants = cva(
         ],
       },
       size: {
-        sm: 'h-[26px] min-w-[26px] px-[8px] py-0 text-[12px] leading-[normal] tracking-[0.6px] rounded-[5px] overflow-hidden whitespace-nowrap align-middle',
-        md: 'h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle',
+        sm: 'h-6.5 min-w-6.5 px-2 py-0 text-[12px] leading-[normal] tracking-[0.6px] rounded-[5px] overflow-hidden whitespace-nowrap align-middle',
+        md: 'h-9 min-w-9 px-4 py-0 text-[15px] leading-[normal] rounded-[5px] align-middle',
         lg: 'h-12 min-w-12 px-6 py-3 text-lg',
         xl: 'h-14 min-w-14 px-8 py-4 text-xl',
       },

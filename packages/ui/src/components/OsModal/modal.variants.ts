@@ -20,9 +20,9 @@ export const modalPanelVariants = cva(
   {
     variants: {
       size: {
-        sm: 'max-w-[400px]',
-        md: 'max-w-[500px]',
-        lg: 'max-w-[700px]',
+        sm: 'max-w-100',
+        md: 'max-w-125',
+        lg: 'max-w-175',
       },
     },
     defaultVariants: {

@@ -1,4 +1,6 @@
 import config, { css, vue3, vitest } from 'eslint-config-it4c'
+import betterTailwind from 'eslint-plugin-better-tailwindcss'
+import { MatcherType, SelectorKind } from 'eslint-plugin-better-tailwindcss/types'
 import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
 import { tailwind4 } from 'tailwind-csstree'
@@ -87,6 +89,48 @@ export default [
   {
     files: ['src/components/**/*.stories.ts', 'src/components/**/*.spec.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [NO_OCELOT] }] },
+  },
+  {
+    // Tailwind classes in shipped code (cva, cn, class strings): the fixed scale of ARCHITECTURE.md §5.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    plugins: { 'better-tailwindcss': betterTailwind },
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'src/styles/index.css',
+        rootFontSize: 16,
+        selectors: {
+          extends: [
+            // render functions: h('div', { class: '…' }), h('div', elementData({ class: '…' }))
+            {
+              kind: SelectorKind.Callee,
+              name: '^(h|elementData)$',
+              match: [{ type: MatcherType.ObjectValue, path: '(^|\\.)class$' }],
+            },
+            // class constants: SLOT_BASE, CIRCLE_WIDTHS, groupClass, …
+            {
+              kind: SelectorKind.Variable,
+              name: '^([A-Z][A-Z\\d]*_)*(BASE|CLASS|WIDTHS|PLAIN|FRAMED|LEGEND|HIGHLIGHT)$|.*[cC]lass(es)?',
+              match: [{ type: MatcherType.String }, { type: MatcherType.ObjectValue }],
+            },
+            // props objects built before h(): overlayProps = { class: '…' }
+            {
+              kind: SelectorKind.Variable,
+              name: '.*Props',
+              match: [{ type: MatcherType.ObjectValue, path: '(^|\\.)class$' }],
+            },
+          ],
+        },
+      },
+    },
+    rules: {
+      // `h-[36px]` → `h-9`: an arbitrary value that the scale has is written as the scale
+      // `bg-[var(--x)]` stays as written: docs and the literal-colour check read `var(`
+      'better-tailwindcss/enforce-canonical-classes': ['error', { ignore: ['\\[var\\('] }],
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
+      'better-tailwindcss/no-deprecated-classes': 'error',
+    },
   },
   {
     // Allow .svg?icon imports (custom Vite plugin)

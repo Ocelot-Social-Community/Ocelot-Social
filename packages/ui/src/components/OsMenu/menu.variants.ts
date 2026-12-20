@@ -7,7 +7,7 @@ export const menuItemVariants = cva(
   [
     'os-menu-item-link',
     'block no-underline',
-    'transition-colors duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)]',
+    'transition-colors duration-80 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]',
   ],
   {
     variants: {

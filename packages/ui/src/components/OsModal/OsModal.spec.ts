@@ -106,7 +106,7 @@ describe('osModal', () => {
         slots: { default: '<div style="height: 2000px">tall content</div>' },
       })
 
-      expect(wrapper.find('.os-modal__header .bg-gradient-to-b').exists()).toBe(false)
+      expect(wrapper.find('.os-modal__header .bg-linear-to-b').exists()).toBe(false)
     })
 
     it('shows top fade after content is scrolled down', async () => {
@@ -119,7 +119,7 @@ describe('osModal', () => {
       Object.defineProperty(content.element, 'scrollTop', { value: 50, writable: true })
       await content.trigger('scroll')
 
-      expect(wrapper.find('.os-modal__header .bg-gradient-to-b').exists()).toBe(true)
+      expect(wrapper.find('.os-modal__header .bg-linear-to-b').exists()).toBe(true)
     })
   })
 
@@ -141,18 +141,18 @@ describe('osModal', () => {
   })
 
   describe('panel width', () => {
-    it('applies max-w-[500px] by default (size md)', () => {
+    it('applies max-w-125 by default (size md)', () => {
       const wrapper = mountModal({
         props: { open: true },
       })
 
-      expect(wrapper.find('.os-modal').classes()).toContain('max-w-[500px]')
+      expect(wrapper.find('.os-modal').classes()).toContain('max-w-125')
     })
 
     it.each([
-      ['sm', 'max-w-[400px]'],
-      ['md', 'max-w-[500px]'],
-      ['lg', 'max-w-[700px]'],
+      ['sm', 'max-w-100'],
+      ['md', 'max-w-125'],
+      ['lg', 'max-w-175'],
     ] as const)('applies %s size as %s', (size, expected) => {
       const wrapper = mountModal({
         props: { open: true, size },
