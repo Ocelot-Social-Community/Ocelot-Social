@@ -22,7 +22,7 @@
           {{ $t('postList.retry') }}
         </os-button>
       </hc-empty>
-      <os-spinner v-else size="lg" :class="spinnerClass" />
+      <os-spinner v-else size="lg" :class="spinnerClass" :aria-label="$t('client-only.loading')" />
     </template>
     <template #error="{ trigger }">
       <hc-empty

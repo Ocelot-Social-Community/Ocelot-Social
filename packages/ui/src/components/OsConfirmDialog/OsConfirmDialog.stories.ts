@@ -84,6 +84,7 @@ export const Default: Story = {
           message="Do you want to join this group?"
           confirm-label="Join"
           cancel-label="Cancel"
+          close-label="Close"
         />
       </div>
     `,
@@ -103,6 +104,7 @@ export const Danger: Story = {
           message="Do you really want to delete this post? This cannot be undone."
           confirm-label="Delete"
           cancel-label="Cancel"
+          close-label="Close"
         />
       </div>
     `,
@@ -125,6 +127,7 @@ export const WithIcons: Story = {
           message="Apps using this key stop working immediately."
           confirm-label="Revoke"
           cancel-label="Cancel"
+          close-label="Close"
           :confirm-icon="IconCheck"
           :cancel-icon="IconClose"
         />
@@ -147,6 +150,7 @@ export const Loading: Story = {
           message="Deleting…"
           confirm-label="Delete"
           cancel-label="Cancel"
+          close-label="Close"
         />
       </div>
     `,
@@ -165,6 +169,7 @@ export const RichMessage: Story = {
           title="Leave group"
           confirm-label="Leave"
           cancel-label="Stay"
+          close-label="Close"
         >
           <p class="m-0">Leaving a group may be irreversible!</p>
           <p class="mb-0">Really leave the group <strong>“Gardening”</strong>?</p>
@@ -206,6 +211,7 @@ export const WithTrigger: Story = {
           message="Archived posts are hidden from the timeline."
           confirm-label="Archive"
           cancel-label="Cancel"
+          close-label="Close"
           @confirm="onConfirm"
           @cancel="onCancel"
         />

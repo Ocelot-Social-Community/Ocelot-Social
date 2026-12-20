@@ -13,7 +13,7 @@
   } from 'vue-demi'
 
   import { IconClose } from '#src/components/OsIcon'
-  import { cn } from '#src/utils'
+  import { cn, devWarn } from '#src/utils'
   import { elementData } from '#src/utils/elementData'
 
   import type { PropType } from 'vue-demi'
@@ -130,7 +130,7 @@
       /** Accessible label for the style-switcher toggle (i18n via prop). */
       styleSwitcherLabel: {
         type: String,
-        default: 'Map style',
+        default: undefined,
       },
       /** Enables the pick-location tool and dragging the pin to move it. */
       editable: {
@@ -140,7 +140,7 @@
       /** Accessible label for the pick-location-on-map toggle (i18n via prop). */
       pickLocationLabel: {
         type: String,
-        default: 'Pick location on map',
+        default: undefined,
       },
       /**
        * Adds a control (and makes the pin itself clickable) for jumping to
@@ -155,7 +155,7 @@
       /** Accessible label for the view-on-map control and pin (i18n via prop). */
       viewOnMapLabel: {
         type: String,
-        default: 'View on map',
+        default: undefined,
       },
       /** Shows the built-in (controlled) search input. */
       showSearch: {
@@ -170,12 +170,12 @@
       /** Accessible label for the search input (i18n via prop). */
       searchAriaLabel: {
         type: String,
-        default: 'Search',
+        default: undefined,
       },
       /** Accessible label for the search-clear button (i18n via prop). */
       searchClearLabel: {
         type: String,
-        default: 'Clear',
+        default: undefined,
       },
       /** Results to render below the search input; supplied by the host app. */
       searchResults: {
@@ -203,11 +203,25 @@
        */
       unavailableLabel: {
         type: String,
-        default: 'The map cannot be shown in this browser.',
+        default: undefined,
       },
     },
     emits: ['pin-change', 'search-input', 'search-select', 'view-on-map', 'unavailable'],
     setup(props, { emit, attrs }) {
+      // The library ships no texts: a control the configuration shows needs its label from the app.
+      const missingLabels = (
+        [
+          [props.styles.length >= 2, props.styleSwitcherLabel, 'styleSwitcherLabel', 'styles'],
+          [props.editable, props.pickLocationLabel, 'pickLocationLabel', 'editable'],
+          [props.viewOnMap, props.viewOnMapLabel, 'viewOnMapLabel', 'view-on-map'],
+          [props.showSearch, props.searchAriaLabel, 'searchAriaLabel', 'show-search'],
+          [props.showSearch, props.searchClearLabel, 'searchClearLabel', 'show-search'],
+        ] as const
+      ).filter(([shown, text]) => shown && !text)
+      for (const [, , label, option] of missingLabels) {
+        devWarn('OsLocationMap', `\`${option}\` needs \`${label}\``)
+      }
+
       /* v8 ignore start -- Vue 2 only */
       const instance = isVue2 ? getCurrentInstance() : null
       // In Vue 2, global h() needs currentInstance; use $createElement for icon render fns
@@ -341,8 +355,8 @@
           if (props.viewOnMap) {
             const el = marker.getElement()
             el.style.cursor = 'pointer'
-            el.title = props.viewOnMapLabel
-            el.setAttribute('aria-label', props.viewOnMapLabel)
+            el.title = props.viewOnMapLabel ?? ''
+            el.setAttribute('aria-label', props.viewOnMapLabel ?? '')
             el.setAttribute('role', 'button')
             el.setAttribute('tabindex', '0')
             const triggerViewOnMap = (e: Event) => {
@@ -456,8 +470,8 @@
             const toggle = document.createElement('button')
             toggle.type = 'button'
             toggle.className = 'os-location-map-picker-toggle'
-            toggle.title = props.pickLocationLabel
-            toggle.setAttribute('aria-label', props.pickLocationLabel)
+            toggle.title = props.pickLocationLabel ?? ''
+            toggle.setAttribute('aria-label', props.pickLocationLabel ?? '')
             toggle.setAttribute('aria-pressed', 'false')
             // Same filled map-pin glyph as the cursor above — a solid shape
             // reads more clearly at this small toolbar size than the thin
@@ -541,8 +555,8 @@
             const button = document.createElement('button')
             button.type = 'button'
             button.className = 'os-location-map-view-on-map-toggle'
-            button.title = props.viewOnMapLabel
-            button.setAttribute('aria-label', props.viewOnMapLabel)
+            button.title = props.viewOnMapLabel ?? ''
+            button.setAttribute('aria-label', props.viewOnMapLabel ?? '')
             button.innerHTML =
               '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -601,8 +615,8 @@
             const toggle = document.createElement('button')
             toggle.type = 'button'
             toggle.className = 'os-location-map-style-switcher-toggle'
-            toggle.title = props.styleSwitcherLabel
-            toggle.setAttribute('aria-label', props.styleSwitcherLabel)
+            toggle.title = props.styleSwitcherLabel ?? ''
+            toggle.setAttribute('aria-label', props.styleSwitcherLabel ?? '')
             toggle.setAttribute('aria-expanded', 'false')
             toggle.innerHTML =
               '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
@@ -637,7 +651,7 @@
             popoverEl = document.createElement('div')
             popoverEl.className = 'os-location-map-style-popover'
             popoverEl.setAttribute('role', 'listbox')
-            popoverEl.setAttribute('aria-label', props.styleSwitcherLabel)
+            popoverEl.setAttribute('aria-label', props.styleSwitcherLabel ?? '')
 
             props.styles.forEach((style) => {
               const btn = document.createElement('button')
@@ -874,6 +888,12 @@
         ]
 
         if (unavailable.value) {
+          if (!props.unavailableLabel) {
+            devWarn(
+              'OsLocationMap',
+              'the map cannot be drawn here and `unavailableLabel` is missing',
+            )
+          }
           children.push(
             h(
               'p',

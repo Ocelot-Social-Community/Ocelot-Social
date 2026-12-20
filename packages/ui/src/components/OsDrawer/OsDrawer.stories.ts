@@ -67,7 +67,7 @@ export const Right: Story = {
     components: { OsDrawer },
     template: `
       <div data-testid="right">
-        <OsDrawer :open="true" side="right" aria-label="Sidebar">${content}</OsDrawer>
+        <OsDrawer :open="true" side="right" aria-label="Sidebar" close-label="Close">${content}</OsDrawer>
       </div>
     `,
   }),
@@ -79,7 +79,7 @@ export const Left: Story = {
     components: { OsDrawer },
     template: `
       <div data-testid="left">
-        <OsDrawer :open="true" side="left" aria-label="Sidebar">${content}</OsDrawer>
+        <OsDrawer :open="true" side="left" aria-label="Sidebar" close-label="Close">${content}</OsDrawer>
       </div>
     `,
   }),

@@ -6,7 +6,7 @@
     :class="{ 'is-clickable': canNavigate }"
   >
     <div v-if="!showContent" class="loading-state">
-      <os-spinner size="md" />
+      <os-spinner size="md" :aria-label="$t('client-only.loading')" />
     </div>
     <template v-else-if="showContent && resolvedGroup">
       <div class="group-header">

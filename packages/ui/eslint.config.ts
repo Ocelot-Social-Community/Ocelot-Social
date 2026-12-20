@@ -3,6 +3,11 @@ import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
 import { tailwind4 } from 'tailwind-csstree'
 
+/** Props that hold a text the user reads or hears */
+const TEXT_PROP =
+  '/^(label|text|title|message|placeholder|legend)$|(Label|Text|Title|Message|Placeholder)$/'
+/** A string with a word in it — not a class, an id or a number */
+const WORDS = '/[A-Za-z]{2,}/'
 const TEST_AND_DOCS = ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/test/**']
 const VUE_DEMI_ONLY = {
   name: 'vue',
@@ -54,6 +59,23 @@ export default [
       'vue/no-unused-properties': ['error', { groups: ['props'] }],
       'vue/require-default-prop': 'error',
       'vue/require-explicit-emits': 'error',
+      // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
+      // replace. A text a configuration needs warns through devWarn instead of falling back.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `Property[key.name=${TEXT_PROP}] > ObjectExpression > Property[key.name='default'] > Literal[value=/\\S/]`,
+          message: 'A text prop has no default: the app passes the text, the library has none.',
+        },
+        {
+          selector: `CallExpression[callee.name='h'] > Literal[value=${WORDS}]:not(:first-child)`,
+          message: 'No literal text in a render function: take it from a prop.',
+        },
+        {
+          selector: `CallExpression[callee.name='h'] > ArrayExpression > Literal[value=${WORDS}]`,
+          message: 'No literal text in a render function: take it from a prop.',
+        },
+      ],
     },
   },
   {

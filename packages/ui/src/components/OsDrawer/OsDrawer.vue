@@ -43,12 +43,12 @@
       /** Accessible name of the drawer */
       ariaLabel: {
         type: String,
-        default: 'Drawer',
+        required: true,
       },
       /** Accessible label of the close button */
       closeLabel: {
         type: String,
-        default: 'Close',
+        required: true,
       },
     },
     emits: ['update:open', 'close', 'opened'],

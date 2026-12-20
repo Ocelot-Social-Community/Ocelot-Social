@@ -1,7 +1,7 @@
 <template>
   <div class="map-event-popover">
     <div v-if="!showContent" class="loading-state">
-      <os-spinner size="md" />
+      <os-spinner size="md" :aria-label="$t('client-only.loading')" />
     </div>
     <nuxt-link
       v-else-if="showContent && resolvedPost"

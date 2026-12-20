@@ -2,7 +2,7 @@
   <os-card>
     <template v-if="$apollo.loading">
       <div style="text-align: center; padding: 48px 0">
-        <os-spinner size="xl" />
+        <os-spinner size="xl" :aria-label="$t('client-only.loading')" />
       </div>
     </template>
     <template v-else-if="statistics">

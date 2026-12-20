@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import OsSpinner from './OsSpinner.vue'
 import { SPINNER_SIZES } from './spinner.variants'
@@ -77,10 +77,26 @@ describe('osSpinner', () => {
       expect(wrapper.attributes('role')).toBe('status')
     })
 
-    it('has default aria-label "Loading"', () => {
+    it('has no label of its own and warns once in development without one', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const wrapper = mount(OsSpinner)
+      await wrapper.setProps({ size: 'lg' })
 
-      expect(wrapper.attributes('aria-label')).toBe('Loading')
+      expect(wrapper.attributes('aria-label')).toBeUndefined()
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0][0]).toContain('OsSpinner')
+
+      warn.mockRestore()
+    })
+
+    it('does not warn when labelled or decorative', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mount(OsSpinner, { attrs: { 'aria-label': 'Loading' } })
+      mount(OsSpinner, { attrs: { 'aria-hidden': 'true' } })
+
+      expect(warn).not.toHaveBeenCalled()
+
+      warn.mockRestore()
     })
 
     it('allows custom aria-label', () => {

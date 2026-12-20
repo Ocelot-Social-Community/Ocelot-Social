@@ -3,7 +3,12 @@
     <div class="prejoin__preview">
       <video v-show="hasVideo" ref="previewEl" autoplay muted playsinline class="prejoin__video" />
       <div v-if="!hasVideo" class="prejoin__placeholder" :role="cameraStarting ? 'status' : null">
-        <os-spinner v-if="cameraStarting" size="2xl" data-test="prejoin-camera-starting" />
+        <os-spinner
+          v-if="cameraStarting"
+          size="2xl"
+          aria-hidden="true"
+          data-test="prejoin-camera-starting"
+        />
         <avatar-image v-else :profile="currentUser" size="large" class="prejoin__avatar" />
         <span class="prejoin__placeholder-text">
           {{ placeholderText }}
@@ -22,7 +27,7 @@
         role="status"
         data-test="prejoin-mic-starting"
       >
-        <os-spinner size="sm" />
+        <os-spinner size="sm" aria-hidden="true" />
         <span class="prejoin__mic-starting-text">
           {{ $t('videoCall.prejoin.micStarting') }}
           <span v-if="startingMicName" class="prejoin__starting-device">

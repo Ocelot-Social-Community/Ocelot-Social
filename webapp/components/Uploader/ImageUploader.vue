@@ -7,7 +7,7 @@
       :use-custom-slot="true"
       @vdropzone-file-added="fileAdded"
     >
-      <os-spinner v-if="isLoadingImage" size="lg" />
+      <os-spinner v-if="isLoadingImage" size="lg" :aria-label="$t('client-only.loading')" />
       <os-icon v-else-if="!hasImage" size="lg" :icon="icons.image" />
       <div v-if="!hasImage" class="supported-formats">
         {{ $t('contribution.teaserImage.supportedFormats') }}

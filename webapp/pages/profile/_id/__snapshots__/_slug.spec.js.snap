@@ -619,7 +619,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -655,7 +655,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -1417,7 +1417,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -1453,7 +1453,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -2099,7 +2099,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -2135,7 +2135,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -2825,7 +2825,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -2861,7 +2861,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"

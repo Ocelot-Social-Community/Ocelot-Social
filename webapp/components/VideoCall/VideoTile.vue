@@ -61,7 +61,12 @@
       :aria-label="$t('videoCall.prejoin.cameraStarting')"
       data-test="video-tile-camera-starting"
     >
-      <os-spinner :size="avatarSize === 'small' ? 'lg' : '2xl'" />
+      <!-- Named by the text beside it; a small tile shows none, so the spinner names itself -->
+      <os-spinner
+        :size="avatarSize === 'small' ? 'lg' : '2xl'"
+        :aria-hidden="avatarSize === 'small' ? null : 'true'"
+        :aria-label="$t('videoCall.prejoin.cameraStarting')"
+      />
       <span v-if="avatarSize !== 'small'" class="video-tile__starting-text">
         {{ $t('videoCall.prejoin.cameraStarting') }}
       </span>
@@ -73,7 +78,11 @@
       :aria-label="$t('videoCall.prejoin.micStarting')"
       data-test="video-tile-mic-starting"
     >
-      <os-spinner size="sm" />
+      <os-spinner
+        size="sm"
+        :aria-hidden="avatarSize === 'small' ? null : 'true'"
+        :aria-label="$t('videoCall.prejoin.micStarting')"
+      />
       <span v-if="avatarSize !== 'small'">
         {{ $t('videoCall.prejoin.micStarting') }}
       </span>

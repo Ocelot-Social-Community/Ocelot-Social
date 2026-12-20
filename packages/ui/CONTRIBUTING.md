@@ -96,6 +96,10 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
   every declared prop and event is used
 - shipped code imports Vue from `vue-demi`, never from `vue`, and nothing that binds it to an app
   (`vue-router`, `vuex`, `pinia`, `vue-i18n`, Nuxt): texts, links and state come in as props
+- no text of the library's own: a prop that holds a text (`label`, `title`, `*Label`, …) has no
+  default, and a render function has no literal text. The app passes every text; make it
+  `required` when the component always shows it, and warn with `devWarn` from `#src/utils` when
+  only a configuration needs it (an `OsModal` without `title` needs `ariaLabel`)
 - generic components (`src/components`, `src/utils`, `src/plugin.ts`) and their stories never import
   from `src/ocelot`; the dependency runs the other way. An icon a generic component needs becomes a
   system icon (`src/components/OsIcon/icons/svgs/`)

@@ -166,6 +166,50 @@ describe('osLocationMap', () => {
     expect(ctx.mapboxGl.accessToken).toBe('test-token')
   })
 
+  describe('texts of the controls a configuration shows', () => {
+    const STYLES = [
+      { id: 'streets', label: 'Streets', url: 'mapbox://a' },
+      { id: 'light', label: 'Light', url: 'mapbox://b' },
+    ]
+
+    it.each([
+      ['styles', { styles: STYLES }, ['styleSwitcherLabel']],
+      ['editable', { editable: true }, ['pickLocationLabel']],
+      ['view-on-map', { viewOnMap: true }, ['viewOnMapLabel']],
+      ['show-search', { showSearch: true }, ['searchAriaLabel', 'searchClearLabel']],
+    ])('warns in development when `%s` comes without its labels', (_, options, labels) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', ...options } as never,
+      })
+
+      expect(warn.mock.calls.map(([message]) => message as string)).toStrictEqual(
+        labels.map((label) => expect.stringContaining(label) as string),
+      )
+    })
+
+    it('does not warn when the labels are given', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      mount(OsLocationMap, {
+        props: {
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styles: STYLES,
+          styleSwitcherLabel: 'Style',
+          editable: true,
+          pickLocationLabel: 'Pick',
+          viewOnMap: true,
+          viewOnMapLabel: 'View',
+          showSearch: true,
+          searchAriaLabel: 'Search',
+          searchClearLabel: 'Clear',
+        },
+      })
+
+      expect(warn).not.toHaveBeenCalled()
+    })
+  })
+
   // A browser without WebGL: mapbox-gl's constructor throws "Failed to initialize WebGL". Thrown
   // on from mounted, it ended the rendering of the page around the map (an error page instead of
   // the form it sat in).
@@ -223,16 +267,18 @@ describe('osLocationMap', () => {
       expect(error.message).toBe('Failed to initialize WebGL.')
     })
 
-    it('has a word of its own when the host gives none', async () => {
+    it('has no word of its own and warns in development when the host gives none', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       failing()
       const wrapper = mount(OsLocationMap, {
         props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
       })
       await wrapper.vm.$nextTick()
 
-      expect(wrapper.find('.os-location-map__unavailable').text()).toBe(
-        'The map cannot be shown in this browser.',
-      )
+      expect(wrapper.find('.os-location-map__unavailable').text()).toBe('')
+      expect(warn.mock.calls.flat().join()).toContain('unavailableLabel')
+
+      warn.mockRestore()
     })
 
     it('takes a later pin, theme or unmount without a map in its stride', async () => {
