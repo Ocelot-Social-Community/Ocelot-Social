@@ -390,6 +390,37 @@ describe('ContributionForm.vue', () => {
         expect(wrapper.vm.formData.content).toEqual(propsData.contribution.content)
       })
 
+      // An article sends no event fields, so what its hidden event fields hold was not saved.
+      it('does not take the hidden event place of a saved article for the saved place', async () => {
+        propsData = {
+          postType: 'Article',
+          contribution: {
+            id: 'p1456',
+            slug: 'kindergeburtstag',
+            title: 'Kindergeburtstag',
+            content: 'auf Deutsch geschrieben',
+            image,
+          },
+        }
+        wrapper = Wrapper()
+        wrapper.vm.formData.eventLocationName = {
+          label: 'Hamburg',
+          value: 'Hamburg',
+          id: 'place.hh',
+          lat: 53.5,
+          lng: 10,
+        }
+        wrapper.vm.formData.eventIsOnline = true
+        mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+          data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+        })
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.vm.savedEventLocationName).toBe('')
+        expect(wrapper.vm.savedEventIsOnline).toBe(false)
+      })
+
       describe('editing an event with a saved location', () => {
         beforeEach(() => {
           propsData = {

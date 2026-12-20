@@ -845,6 +845,9 @@ export default {
       const submittedEventLocationName = JSON.stringify(this.formData.eventLocationName)
       const submittedEventLocationValue = this.formData.eventLocationName
       const submittedEventIsOnline = this.formData.eventIsOnline
+      // An article sends no event fields (eventInput), so what its hidden event fields hold is
+      // nothing that was saved.
+      const submittedWithEvent = !!this.eventInput
       // The hero image isn't one field but several (image.url, the raw
       // upload, its aspect ratio/type, the blur toggle) — imageUpload is a
       // raw File, so it's compared by reference (a genuinely new pick is a
@@ -899,10 +902,12 @@ export default {
           if (JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName) {
             this.locationChangedByUser = false
             // What an edit that follows (a navigation that was cancelled) has to compare with.
-            this.savedEventLocationName = locationName(submittedEventLocationValue)
-            this.savedEventLocationValue = submittedEventLocationValue
+            if (submittedWithEvent) {
+              this.savedEventLocationName = locationName(submittedEventLocationValue)
+              this.savedEventLocationValue = submittedEventLocationValue
+            }
           }
-          if (this.formData.eventIsOnline === submittedEventIsOnline) {
+          if (submittedWithEvent && this.formData.eventIsOnline === submittedEventIsOnline) {
             this.savedEventIsOnline = submittedEventIsOnline
           }
           if (imageStillMatchesSubmitted()) {
