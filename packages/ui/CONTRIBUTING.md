@@ -88,8 +88,8 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
   is really demonstrated
 - no literal colours in its source (see [Styling](#styling))
 
-For the whole package it also requires that every `v8 ignore` gives its reason (`-- Vue 2 only`)
-and spans at most 30 lines (see [Testing](#testing)).
+For the whole package it also requires that every `v8 ignore` (and `c8`/`istanbul ignore`) gives its
+reason (`-- Vue 2 only`), spans at most 30 lines and is never `ignore file` (see [Testing](#testing)).
 
 ### What lint enforces
 

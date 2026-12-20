@@ -14,7 +14,7 @@
  *    skips it: it only recognises `defineComponent` from `vue`, ours comes from `vue-demi` (lint)
  * 9. Visual tests use the shared `checkA11y` of `src/test/visual.ts`, so every component is
  *    checked with the same axe configuration (quality)
- * 10. Every `v8 ignore` gives its reason and spans at most 30 lines: a Vue 2 branch, an SSR
+ * 10. Every `v8`/`c8`/`istanbul ignore` gives its reason, spans at most 30 lines and never a whole file: a Vue 2 branch, an SSR
  *     guard, a defensive check — not a whole render function (coverage)
  *
  * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
@@ -321,11 +321,12 @@ for (const file of ignoreFiles.sort()) {
   const errors: string[] = []
   let openedAt: number | null = null
   for (const [index, line] of lines.entries()) {
-    const match = /v8 ignore (start|stop|next|if|else)\b(.*)/.exec(line)
+    // Every hint the coverage provider applies: v8, c8 and istanbul, with any whitespace between the words
+    const match = /\b(v8|c8|istanbul)\s+ignore\s+(start|stop|next|if|else|file)\b(.*)/.exec(line)
     if (!match) {
       continue
     }
-    const [, kind, rest] = match
+    const [, tool, kind, rest] = match
     const where = `${file}:${String(index + 1)}`
     if (kind === 'stop') {
       if (openedAt !== null && index - openedAt > MAX_IGNORED_LINES) {
@@ -336,18 +337,32 @@ for (const file of ignoreFiles.sort()) {
       openedAt = null
       continue
     }
-    // The reason is the text after "--", without the closing "*/" of a block comment
-    if (!/--\s*\S/.test(rest.replace(/\*\/.*$/, ''))) {
-      errors.push(`v8 ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
+    if (kind === 'file') {
+      errors.push(
+        `${tool} ignore file at ${where} — it hides the whole file; test the code instead`,
+      )
+      continue
+    }
+    // The reason is the text after "--", without a comment closer ("*/", "-->") and without the
+    // "@preserve" that only keeps the comment through the build
+    const reason = rest.replace(/(\*\/|-->).*$/, '').replace(/@preserve\b/, '')
+    if (!/--\s*\S/.test(reason)) {
+      errors.push(`${tool} ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
     }
     const nextCount = kind === 'next' ? /^\s*(\d+)/.exec(rest) : null
     if (nextCount && Number(nextCount[1]) > MAX_IGNORED_LINES) {
       errors.push(
-        `v8 ignore next ${nextCount[1]} at ${where} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
+        `${tool} ignore next ${nextCount[1]} at ${where} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
       )
     }
     if (kind === 'start') {
-      openedAt = index
+      if (openedAt === null) {
+        openedAt = index
+      } else {
+        errors.push(
+          `${tool} ignore start at ${where} inside the block opened at line ${String(openedAt + 1)} — close that one first`,
+        )
+      }
     }
   }
   if (openedAt !== null) {
