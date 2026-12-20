@@ -27,7 +27,7 @@ fixes what it finds in the same PR.
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
   - [x] Decision: layout expressions go on the scale where they can (`w-[min(320px,85vw)]` → `w-80 max-w-[85vw]`), the rest become named theme values of the library (`@theme`) or listed exceptions
   - [ ] The drawer and modal layout expressions are written that way
-  - [ ] OsModal and OsDrawer take their z-index from a variable the library declares in `requiredCssVariables` instead of `z-9998`/`z-9999`; the webapp sets it from its `--z-index-modal` (the coupling runs ui ← webapp only)
+  - [ ] OsModal and OsDrawer take their z-index from `--z-index-modal`, listed in `requiredCssVariables`, instead of `z-9998`/`z-9999`; the webapp defines it in its z-index scale as today, the library has no value and no variable of its own
 - [ ] Lint forbids `dark:` variants and Tailwind palette colours in the library
 - [ ] OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
 - [ ] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
