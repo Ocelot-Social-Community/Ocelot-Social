@@ -25,12 +25,17 @@ fixes what it finds in the same PR.
     - #11544 OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` on the scale, or kept with a reason
     - #11546 OsBadge: `leading-[1.3]` on the scale, or kept with a reason
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
-  - [ ] Decision: the layout expressions (`w-[min(320px,85vw)]`, `w-[90vw]`, `max-h-[50vh]`, `w-[calc(100%-10px)]`) become named theme values of the library (`@theme`), or stay listed exceptions
+  - [x] Decision: layout expressions go on the scale where they can (`w-[min(320px,85vw)]` → `w-80 max-w-[85vw]`), the rest become named theme values of the library (`@theme`) or listed exceptions
+  - [ ] The drawer and modal layout expressions are written that way
+  - [ ] OsModal and OsDrawer take their z-index from a variable the library declares in `requiredCssVariables` instead of `z-9998`/`z-9999`; the webapp sets it from its `--z-index-modal` (the coupling runs ui ← webapp only)
 - [ ] Lint forbids `dark:` variants and Tailwind palette colours in the library
 - [ ] OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
 - [ ] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
-  - [ ] Decision: a component may offer a subset of a scale. ARCHITECTURE §2 and decision 64 say "the whole scale or none", CONTRIBUTING says "a component picks the subset"; one of them is corrected
-- [ ] Decision: no `<style>` blocks in the library, or only for what Tailwind cannot reach (DOM that Mapbox creates)
+  - [x] Decision: a component offers the subset of a scale it needs, with values of the shared vocabulary only, meaning the same everywhere (ARCHITECTURE §2 and decision 64 corrected)
+  - [ ] `default`, used by OsButton and OsBadge, is part of the variant vocabulary in `src/types.d.ts`
+- [x] Decision: no `<style>` blocks in the library, except for DOM that Tailwind cannot reach (the controls Mapbox creates in OsLocationMap)
+  - [ ] `verify` fails on a `<style>` block outside OsLocationMap
+  - [ ] OsActionButton, OsRibbon, OsCounterIcon and OsLabeledButton styled with Tailwind, their `<style>` blocks removed
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow

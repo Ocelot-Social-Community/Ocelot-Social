@@ -93,8 +93,9 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
 ### Props
 
 Name props after the shared vocabulary in `src/types.d.ts`. A component picks the subset of
-values that makes sense for it (e.g. `OsButton` only has the sizes `sm` to `xl`) and may add its
-own (e.g. `OsButton`'s `default` variant):
+values that makes sense for it (e.g. `OsButton` only has the sizes `sm` to `xl`), but no value of
+its own: a value missing from the vocabulary goes into `src/types.d.ts` first, so it means the same
+in every component (`default`, which `OsButton` and `OsBadge` use, is still missing there):
 
 | Prop      | Values                                                         |
 | --------- | -------------------------------------------------------------- |
