@@ -12,6 +12,7 @@ import { v4 as uuid } from 'uuid'
 
 import {
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
+  GROUP_MEMBERS_CHANGED,
   GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
 } from '@constants/subscriptions'
@@ -716,6 +717,7 @@ export default {
           void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
             groupPermissionsChanged: { groupId },
           })
+          announceMembersChanged(context, groupId)
         }
         return joined
       } finally {
@@ -726,7 +728,9 @@ export default {
       const { groupId, userId } = params
       const session = context.driver.session()
       try {
-        return await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        const removed = await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        announceMembershipEnded(context, groupId)
+        return removed
       } finally {
         await session.close()
       }
@@ -773,6 +777,7 @@ export default {
         void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
           groupPermissionsChanged: { groupId },
         })
+        announceMembersChanged(context, groupId)
         return changed
       } finally {
         await session.close()
@@ -782,7 +787,9 @@ export default {
       const { groupId, userId } = params
       const session = context.driver.session()
       try {
-        return await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        const removed = await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        announceMembershipEnded(context, groupId)
+        return removed
       } finally {
         await session.close()
       }
@@ -1165,7 +1172,41 @@ export default {
         },
       ),
     },
+    groupMembersChanged: {
+      subscribe: withFilter(
+        (_parent, _args, context: Context) => context.pubsub.asyncIterator(GROUP_MEMBERS_CHANGED),
+        async (
+          payload: { groupMembersChanged: { groupId: string } },
+          args: { groupId: string },
+          context: Context,
+        ) => {
+          if (payload.groupMembersChanged.groupId !== args.groupId) {
+            return false
+          }
+          // See groupShowMembersChanged: the shield does not cover Subscriptions.
+          if (!context.user || !context.policy.getEffective('groupsEnabled')) {
+            return false
+          }
+          // Who may hear that the list changed is who may read it: the same two rights the
+          // GroupMembers query asks for.
+          const authorization = await context.groupAuthorization.forGroup(args.groupId)
+          return !!authorization?.has('group.read') && authorization.has('group.members.read')
+        },
+      ),
+    },
   },
+}
+
+/** The member list of the group changed: whoever has it open reads it again. */
+const announceMembersChanged = (context: Context, groupId: string): void => {
+  void context.pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+}
+
+// Somebody left or was removed: the list changed, and so did what they may do in the group —
+// whatever they still have open of it asks for their rights anew, as after a role change.
+const announceMembershipEnded = (context: Context, groupId: string): void => {
+  void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, { groupPermissionsChanged: { groupId } })
+  announceMembersChanged(context, groupId)
 }
 
 export const removeUserFromGroupChatRoom = async (transaction, groupId, userId) => {

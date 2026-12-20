@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 
+import { GROUP_MEMBERS_CHANGED, GROUP_PERMISSIONS_CHANGED } from '@constants/subscriptions'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError } from '@graphql/errors'
 import { isActiveMembership } from '@graphql/resolvers/helpers/groupAccessCypher'
@@ -168,9 +169,11 @@ export const redeemInviteCode = async (context: Context, code, newUser = false) 
       ? 'MERGE (host)-[:INVITED { createdAt: toString(datetime()) }]->(user)'
       : ''
 
-    await context.database.write({
+    const { records } = await context.database.write({
       query: `
       MATCH (user:User {id: $user.id}), (group:Group)<-[:INVITES_TO]-(inviteCode:InviteCode {code: toUpper($code)})<-[:GENERATED]-(host:User)
+      OPTIONAL MATCH (user)-[before:MEMBER_OF]->(group)
+      WITH user, group, inviteCode, host, before.role AS roleBefore
       MERGE (user)-[:REDEEMED { createdAt: toString(datetime()) }]->(inviteCode)
       ${optionalInvited}
       MERGE (user)-[membership:MEMBER_OF]->(group)
@@ -190,9 +193,20 @@ export const redeemInviteCode = async (context: Context, code, newUser = false) 
             WHEN membership.role = $pendingRole THEN $role
             ELSE membership.role
           END
+      RETURN group.id AS groupId, (roleBefore IS NULL OR roleBefore = $pendingRole) AS changed
       `,
       variables: { user: context.user, code, role, pendingRole: PENDING_ROLE },
     })
+    // Somebody new, or an applicant let in: their rights changed, and open member lists of the
+    // group show one more member (as after JoinGroup). A member redeeming again stays silent.
+    const [record] = records
+    if (record?.get('changed')) {
+      const groupId = record.get('groupId') as string
+      void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
+        groupPermissionsChanged: { groupId },
+      })
+      void context.pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+    }
   }
   return true
 }
