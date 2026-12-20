@@ -12,6 +12,10 @@ const VUE_DEMI_ONLY = {
   name: 'vue',
   message: 'Import from vue-demi: the library also runs on Vue 2.7.',
 }
+// Tailwind's colour palette; the library takes its colours from tokens only
+const PALETTE =
+  'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|taupe|mauve|mist|olive'
+
 const NO_APP = {
   regex: '^(vue-router|vuex|pinia|vue-i18n|@nuxt/|#app|#imports)',
   message: 'The library is presentational: texts, links and state come in as props.',
@@ -143,6 +147,21 @@ export default [
       'better-tailwindcss/no-conflicting-classes': 'error',
       'better-tailwindcss/no-duplicate-classes': 'error',
       'better-tailwindcss/no-deprecated-classes': 'error',
+      'better-tailwindcss/no-restricted-classes': [
+        'error',
+        {
+          restrict: [
+            {
+              pattern: '^(.*:)?dark:.*$',
+              message: 'No `dark:` variants: the theme lives in the tokens, use `var(--…)`',
+            },
+            {
+              pattern: `^(.*:)?-?[a-z-]+-(${PALETTE})-\\d+(\\/.*)?$`,
+              message: 'No Tailwind palette colours: use a token, `bg-[var(--color-…)]`',
+            },
+          ],
+        },
+      ],
     },
   },
   {
