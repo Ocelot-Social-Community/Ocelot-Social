@@ -82,7 +82,9 @@
         let menuItems: unknown[] = []
 
         if (slots.default) {
-          menuItems = slots.default()
+          // Wrapped, because Vue 2 returns undefined for a slot without content; flat() and the
+          // null filter below remove it
+          menuItems = [slots.default()]
         } else if (props.routes) {
           menuItems = props.routes.map((route, index) => {
             if (slots.menuitem) {

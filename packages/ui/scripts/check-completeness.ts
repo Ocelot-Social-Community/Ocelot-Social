@@ -140,7 +140,7 @@ for (const componentPath of components) {
 
   // Check 8: eslint-plugin-vue sees the component
   const componentSource = (await tryReadFile(componentPath)) ?? ''
-  if (!/\/\/ @vue\/component\b.*\n\s*export default defineComponent\(/.test(componentSource)) {
+  if (!/\/\/ @vue\/component\b.*\r?\n\s*export default defineComponent\(/.test(componentSource)) {
     result.errors.push(
       `Missing "// @vue/component" right above "export default defineComponent(": ${componentPath}`,
     )
@@ -320,10 +320,10 @@ for (const file of ignoreFiles.sort()) {
   const lines = ((await tryReadFile(file)) ?? '').split('\n')
   const errors: string[] = []
   let openedAt: number | null = null
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     const match = /v8 ignore (start|stop|next|if|else)\b(.*)/.exec(line)
     if (!match) {
-      return
+      continue
     }
     const [, kind, rest] = match
     const where = `${file}:${String(index + 1)}`
@@ -334,15 +334,27 @@ for (const file of ignoreFiles.sort()) {
         )
       }
       openedAt = null
-      return
+      continue
     }
-    if (!/--\s*\S/.test(rest)) {
+    // The reason is the text after "--", without the closing "*/" of a block comment
+    if (!/--\s*\S/.test(rest.replace(/\*\/.*$/, ''))) {
       errors.push(`v8 ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
+    }
+    const nextCount = kind === 'next' ? /^\s*(\d+)/.exec(rest) : null
+    if (nextCount && Number(nextCount[1]) > MAX_IGNORED_LINES) {
+      errors.push(
+        `v8 ignore next ${nextCount[1]} at ${where} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
+      )
     }
     if (kind === 'start') {
       openedAt = index
     }
-  })
+  }
+  if (openedAt !== null) {
+    errors.push(
+      `v8 ignore start without a stop at ${file}:${String(openedAt + 1)} — close it within ${String(MAX_IGNORED_LINES)} lines`,
+    )
+  }
   if (errors.length > 0) {
     results.push({ component: file, errors, warnings: [] })
   }
