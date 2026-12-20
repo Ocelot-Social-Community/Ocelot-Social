@@ -115,7 +115,7 @@ import scrollToContent from './scroll-to-content.js'
 import formValidation from '~/mixins/formValidation'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
-import { locationName, locationPayload } from '~/utils/locationPayload'
+import { locationName, locationPayload, sameLocation } from '~/utils/locationPayload'
 import { backendErrorCode } from '~/plugins/backend-error'
 
 // Same coarse precision as GroupForm.vue's own location — deliberately as
@@ -427,14 +427,23 @@ export default {
             this.$delete(this.dirtyFields, key)
           }
         })
-        if (this.formLocationName === submittedLocationName) {
+        // The whole place, not its name: another place of the same name, picked meanwhile, is not
+        // what was saved.
+        if (sameLocation(this.formData.locationName, submittedLocationValue)) {
           this.savedLocationName = submittedLocationName
           this.savedLocationValue = submittedLocationValue
           this.locationChangedByUser = false
         }
       } catch (err) {
         this.$toastBackendError(err)
-        if (backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE') this.restoreSavedLocation()
+        // Only while the field still holds what was sent: a place picked while the save was under
+        // way is the user's newer choice, and stays.
+        if (
+          backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE' &&
+          sameLocation(this.formData.locationName, submittedLocationValue)
+        ) {
+          this.restoreSavedLocation()
+        }
       } finally {
         this.loadingData = false
       }

@@ -314,7 +314,7 @@ import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
-import { locationCoordinates, locationName } from '~/utils/locationPayload'
+import { locationCoordinates, locationName, sameLocation } from '~/utils/locationPayload'
 import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
@@ -386,6 +386,9 @@ export default {
       // them at all (eventPlaceChanged): an event saved without them keeps its place, and so
       // needs no Mapbox (#11468).
       savedEventLocationName: locationName(formData.eventLocationName),
+      // The full value too, to put it back after a place that cannot be checked: the contribution
+      // prop does not follow a save, so it may hold a place that is no longer the saved one.
+      savedEventLocationValue: formData.eventLocationName,
       savedEventIsOnline: this.contribution.eventIsOnline || false,
       imageChangedByUser: false,
       // The editor has text on its way that it reports only after its throttle.
@@ -840,6 +843,8 @@ export default {
         return snapshot
       }, {})
       const submittedEventLocationName = JSON.stringify(this.formData.eventLocationName)
+      const submittedEventLocationValue = this.formData.eventLocationName
+      const submittedEventIsOnline = this.formData.eventIsOnline
       // The hero image isn't one field but several (image.url, the raw
       // upload, its aspect ratio/type, the blur toggle) — imageUpload is a
       // raw File, so it's compared by reference (a genuinely new pick is a
@@ -893,6 +898,12 @@ export default {
           })
           if (JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName) {
             this.locationChangedByUser = false
+            // What an edit that follows (a navigation that was cancelled) has to compare with.
+            this.savedEventLocationName = locationName(submittedEventLocationValue)
+            this.savedEventLocationValue = submittedEventLocationValue
+          }
+          if (this.formData.eventIsOnline === submittedEventIsOnline) {
+            this.savedEventIsOnline = submittedEventIsOnline
           }
           if (imageStillMatchesSubmitted()) {
             this.imageChangedByUser = false
@@ -925,8 +936,13 @@ export default {
           this.loading = false
           // The map service could not check the new place: back to the saved one, as the message
           // says, and the rest is saved with the next try (#11468).
-          if (backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE') {
-            this.formData.eventLocationName = this.buildInitialFormData().eventLocationName
+          // Only while the field still holds what was sent: a place picked while the save was
+          // under way is the user's newer choice, and stays.
+          if (
+            backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE' &&
+            sameLocation(this.formData.eventLocationName, submittedEventLocationValue)
+          ) {
+            this.formData.eventLocationName = this.savedEventLocationValue
             this.ignoreNextLocationInput =
               typeof this.formData.eventLocationName === 'string' &&
               !!this.formData.eventLocationName

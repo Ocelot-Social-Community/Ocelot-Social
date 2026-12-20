@@ -318,7 +318,7 @@ import GroupStateCard from '~/components/Group/GroupStateCard'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import groupRights from '~/mixins/groupRights'
 import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
-import { locationName, locationPayload } from '~/utils/locationPayload'
+import { locationName, locationPayload, sameLocation } from '~/utils/locationPayload'
 import { backendErrorCode } from '~/plugins/backend-error'
 
 // One glyph per template, falling back to the one for the visibility it derives to — so a
@@ -853,7 +853,13 @@ export default {
         this.loading = false
         // The map service could not check the new place: back to the saved one, as the message
         // says, and the rest is saved with the next try (#11468).
-        if (!success && backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
+        // Only while the field still holds what was sent: a place picked while the save was under
+        // way is the user's newer choice, and stays.
+        if (
+          !success &&
+          backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE' &&
+          sameLocation(this.formData.locationName, submittedLocationValue)
+        ) {
           this.formData.locationName = this.savedLocationValue
           this.ignoreNextLocationInput =
             typeof this.savedLocationValue === 'string' && !!this.savedLocationValue
@@ -868,7 +874,9 @@ export default {
               this.$delete(this.dirtyFields, key)
             }
           })
-          if (this.formLocationName === submittedLocationName) {
+          // The whole place, not its name: another place of the same name, picked meanwhile, is
+          // not what was saved.
+          if (sameLocation(this.formData.locationName, submittedLocationValue)) {
             this.savedLocationName = submittedLocationName
             this.savedLocationValue = submittedLocationValue
             this.locationChangedByUser = false

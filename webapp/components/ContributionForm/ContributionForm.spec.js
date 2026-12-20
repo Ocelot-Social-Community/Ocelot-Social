@@ -487,6 +487,52 @@ describe('ContributionForm.vue', () => {
           )
         })
 
+        it('keeps a place picked while the save was under way, when the save fails', async () => {
+          let reject
+          mocks.$apollo.mutate = jest.fn(
+            () => new Promise((_, rejectMutation) => (reject = rejectMutation)),
+          )
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          await wrapper.find('form').trigger('submit')
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Munich, Germany',
+            value: 'Munich, Germany',
+            id: 'place.munich',
+            lat: 48.1,
+            lng: 11.6,
+          })
+          reject({ graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }] })
+          await flushPromises()
+
+          expect(wrapper.vm.formData.eventLocationName).toMatchObject({ label: 'Munich, Germany' })
+          expect(wrapper.vm.locationChangedByUser).toBe(true)
+        })
+
+        it('compares with the place that was saved last, not the one the page was opened with', async () => {
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+            data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+          })
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+
+          expect(wrapper.vm.eventPlaceChanged).toBe(false)
+        })
+
         it('puts the saved place back when the map service could not check the new one', async () => {
           mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
             graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],

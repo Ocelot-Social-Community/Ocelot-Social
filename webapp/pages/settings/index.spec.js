@@ -752,6 +752,37 @@ describe('index.vue', () => {
         expect(wrapper.vm.locationChangedByUser).toBe(false)
       })
 
+      // The field stays editable while a save is under way: a place picked then is the user's
+      // newer choice, and neither a failed save nor a finished one may take it away.
+      it('keeps a place picked while the save was under way, when the save fails', async () => {
+        let reject
+        mocks.$apollo.mutate = jest.fn(
+          () => new Promise((_, rejectMutation) => (reject = rejectMutation)),
+        )
+        const wrapper = Wrapper()
+        wrapper.vm.onLocationPickerMapInput({
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
+        })
+        wrapper.find('form').trigger('submit')
+        await flushPromises()
+        wrapper.vm.onLocationPickerMapInput({
+          label: 'Munich',
+          value: 'Munich',
+          id: 'place.munich',
+          lat: 48.1,
+          lng: 11.6,
+        })
+        reject({ graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }] })
+        await flushPromises()
+
+        expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Munich' })
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+      })
+
       it('keeps the new place after a failure that is none of the map service', async () => {
         mocks.$apollo.mutate = jest.fn().mockRejectedValue({ message: 'Ouch!' })
         const wrapper = Wrapper()

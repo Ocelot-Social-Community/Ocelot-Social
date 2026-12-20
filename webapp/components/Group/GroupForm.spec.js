@@ -302,6 +302,35 @@ describe('GroupForm', () => {
       expect(wrapper.vm.formData.locationName).toEqual(resolved)
     })
 
+    // The field stays editable while a save is under way: a place picked then is the user's newer
+    // choice, and neither a failed save nor a finished one may take it away.
+    it('keeps a place picked while the save was under way, when the save fails', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+      pickViaMap({ label: 'Munich', value: 'Munich', id: 'place.munich', lat: 48.1, lng: 11.6 })
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Munich' })
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    it('does not take another place of the same name for the saved one', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin-2', lat: 48.1, lng: 11.6 })
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(true)
+
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
     it('keeps the new place after a failure that is none of the map service', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
