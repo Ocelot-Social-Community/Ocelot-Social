@@ -20,20 +20,20 @@ export const buttonVariants = cva(
     'transition-colors duration-80 ease-out',
     'cursor-pointer select-none',
     'border border-solid border-transparent', // consistent border across all appearances
-    'focus:outline-1', // outline width, style set per variant
+    'focus-visible:outline-1', // outline width, style set per variant
     'disabled:pointer-events-none disabled:cursor-default',
   ],
   {
     variants: {
       variant: {
         // Color variants - actual styling comes from compound variants with appearance
-        default: ['focus:outline-dashed focus:outline-current'],
-        primary: ['focus:outline-dashed focus:outline-[var(--color-primary)]'],
-        secondary: ['focus:outline-dashed focus:outline-[var(--color-secondary)]'],
-        danger: ['focus:outline-dashed focus:outline-[var(--color-danger)]'],
-        warning: ['focus:outline-dashed focus:outline-[var(--color-warning)]'],
-        success: ['focus:outline-dashed focus:outline-[var(--color-success)]'],
-        info: ['focus:outline-dashed focus:outline-[var(--color-info)]'],
+        default: ['focus-visible:outline-dashed focus-visible:outline-current'],
+        primary: ['focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)]'],
+        secondary: ['focus-visible:outline-dashed focus-visible:outline-[var(--color-secondary)]'],
+        danger: ['focus-visible:outline-dashed focus-visible:outline-[var(--color-danger)]'],
+        warning: ['focus-visible:outline-dashed focus-visible:outline-[var(--color-warning)]'],
+        success: ['focus-visible:outline-dashed focus-visible:outline-[var(--color-success)]'],
+        info: ['focus-visible:outline-dashed focus-visible:outline-[var(--color-info)]'],
       },
       appearance: {
         filled: [

@@ -182,9 +182,9 @@ describe('osButton', () => {
     it('default variant has dashed outline focus style using currentColor', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('focus:outline-dashed')
-      expect(wrapper.classes()).toContain('focus:outline-current')
-      expect(wrapper.classes()).toContain('focus:outline-1')
+      expect(wrapper.classes()).toContain('focus-visible:outline-dashed')
+      expect(wrapper.classes()).toContain('focus-visible:outline-current')
+      expect(wrapper.classes()).toContain('focus-visible:outline-1')
     })
 
     it('colored variants have dashed outline focus style', () => {
@@ -192,8 +192,8 @@ describe('osButton', () => {
         props: { variant: 'primary' },
       })
 
-      expect(wrapper.classes()).toContain('focus:outline-dashed')
-      expect(wrapper.classes()).toContain('focus:outline-1')
+      expect(wrapper.classes()).toContain('focus-visible:outline-dashed')
+      expect(wrapper.classes()).toContain('focus-visible:outline-1')
     })
   })
 

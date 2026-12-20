@@ -159,6 +159,12 @@ export default [
               pattern: `^(.*:)?-?[a-z-]+-(${PALETTE})-\\d+(\\/.*)?$`,
               message: 'No Tailwind palette colours: use a token, `bg-[var(--color-…)]`',
             },
+            {
+              pattern: '^(.*:)?focus:(.*)$',
+              fix: '$1focus-visible:$2',
+              message:
+                'Use `focus-visible:`: the focus ring is for keyboard users, a mouse click shows none',
+            },
           ],
         },
       ],
