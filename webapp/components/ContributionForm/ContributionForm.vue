@@ -848,6 +848,8 @@ export default {
       // An article sends no event fields (eventInput), so what its hidden event fields hold is
       // nothing that was saved.
       const submittedWithEvent = !!this.eventInput
+      // Whether that request carried the place, or left it as it is (eventPlaceChanged).
+      const submittedPlaceSent = submittedWithEvent && this.eventPlaceChanged
       // The hero image isn't one field but several (image.url, the raw
       // upload, its aspect ratio/type, the blur toggle) — imageUpload is a
       // raw File, so it's compared by reference (a genuinely new pick is a
@@ -899,16 +901,24 @@ export default {
               this.$delete(this.dirtyFields, key)
             }
           })
-          if (JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName) {
+          // The place counts as unchanged only for an event: an article sent none of it.
+          if (
+            submittedWithEvent &&
+            JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName
+          ) {
             this.locationChangedByUser = false
-            // What an edit that follows (a navigation that was cancelled) has to compare with.
-            if (submittedWithEvent) {
-              this.savedEventLocationName = locationName(submittedEventLocationValue)
-              this.savedEventLocationValue = submittedEventLocationValue
-            }
           }
-          if (submittedWithEvent && this.formData.eventIsOnline === submittedEventIsOnline) {
+          // What an edit that follows (a navigation that was cancelled) has to compare with is
+          // what the request persisted, whatever was edited while it ran: the newer edits are
+          // still found by the comparison with it.
+          if (submittedWithEvent) {
             this.savedEventIsOnline = submittedEventIsOnline
+            if (submittedPlaceSent) {
+              this.savedEventLocationValue = submittedEventIsOnline
+                ? ''
+                : submittedEventLocationValue
+              this.savedEventLocationName = locationName(this.savedEventLocationValue)
+            }
           }
           if (imageStillMatchesSubmitted()) {
             this.imageChangedByUser = false

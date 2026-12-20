@@ -421,6 +421,28 @@ describe('ContributionForm.vue', () => {
         expect(wrapper.vm.savedEventIsOnline).toBe(false)
       })
 
+      it('keeps the changed place of an event flagged after an article was saved', async () => {
+        propsData = {
+          postType: 'Article',
+          contribution: {
+            id: 'p1456',
+            slug: 'kindergeburtstag',
+            title: 'Kindergeburtstag',
+            content: 'auf Deutsch geschrieben',
+            image,
+          },
+        }
+        wrapper = Wrapper()
+        wrapper.vm.locationChangedByUser = true
+        mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+          data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+        })
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+      })
+
       describe('editing an event with a saved location', () => {
         beforeEach(() => {
           propsData = {
@@ -562,6 +584,21 @@ describe('ContributionForm.vue', () => {
           await flushPromises()
 
           expect(wrapper.vm.eventPlaceChanged).toBe(false)
+        })
+
+        // What the request persisted is the baseline, whatever was edited while it ran.
+        it('compares with the online event that was saved, also when it was switched back meanwhile', async () => {
+          let resolve
+          mocks.$apollo.mutate = jest.fn(() => new Promise((done) => (resolve = done)))
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: true } })
+          await wrapper.find('form').trigger('submit')
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: false } })
+          resolve({ data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } } })
+          await flushPromises()
+
+          expect(wrapper.vm.savedEventIsOnline).toBe(true)
+          expect(wrapper.vm.savedEventLocationName).toBe('')
+          expect(wrapper.vm.eventPlaceChanged).toBe(true)
         })
 
         it('puts the saved place back when the map service could not check the new one', async () => {
