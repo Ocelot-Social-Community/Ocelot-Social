@@ -319,6 +319,7 @@ import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import groupRights from '~/mixins/groupRights'
 import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import { locationName, locationPayload } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 // One glyph per template, falling back to the one for the visibility it derives to — so a
 // template nobody has drawn an icon for still shows what kind of group it makes.
@@ -840,8 +841,15 @@ export default {
       // the previous-location hint above would keep comparing against the
       // value from when the form was first opened and never clear once the
       // new one is actually saved.
-      const done = (success) => {
+      const done = (success, error) => {
         this.loading = false
+        // The map service could not check the new place: back to the saved one, as the message
+        // says, and the rest is saved with the next try (#11468).
+        if (!success && backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
+          this.formData.locationName = this.savedLocationName
+          this.ignoreNextLocationInput = !!this.savedLocationName
+          this.locationChangedByUser = false
+        }
         if (success) {
           // Only clear fields whose current value still matches the
           // snapshot — see the comment above. Anything changed again since

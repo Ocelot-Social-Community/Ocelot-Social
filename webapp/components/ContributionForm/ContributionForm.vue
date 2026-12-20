@@ -315,6 +315,7 @@ import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
 import { locationCoordinates, locationName } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
   mixins: [GetCategories, formValidation, blockReloadWhileUnsaved],
@@ -381,6 +382,11 @@ export default {
       locationChangedByUser: false,
       // LocationSelect holds typed text no place was picked for (its 'unpicked' event).
       locationUnpicked: false,
+      // The place and the online flag as of the last save, to tell whether this save has to send
+      // them at all (eventPlaceChanged): an event saved without them keeps its place, and so
+      // needs no Mapbox (#11468).
+      savedEventLocationName: locationName(formData.eventLocationName),
+      savedEventIsOnline: this.contribution.eventIsOnline || false,
       imageChangedByUser: false,
       // The editor has text on its way that it reports only after its throttle.
       editorInputPending: false,
@@ -545,6 +551,17 @@ export default {
         new Date(this.formData.eventStart) < new Date()
       )
     },
+    // A new event always sends its place. An edited one only when the user picked another, or the
+    // place named differs from the saved one (a pick taken for the lookup of the saved place on
+    // mount, which never comes while Mapbox cannot be reached), or the online flag changed.
+    eventPlaceChanged() {
+      return (
+        !this.contribution.id ||
+        this.locationChangedByUser ||
+        locationName(this.formData.eventLocationName) !== this.savedEventLocationName ||
+        this.formData.eventIsOnline !== this.savedEventIsOnline
+      )
+    },
     eventInput() {
       if (this.postType === 'Event') {
         const locationValue = this.formData.eventLocationName
@@ -556,11 +573,15 @@ export default {
           eventVenue: this.formData.eventVenue,
           eventEnd: this.formData.eventEnd ? new Date(this.formData.eventEnd).toISOString() : null,
           eventIsOnline: this.formData.eventIsOnline,
-          eventLocationName: !this.formData.eventIsOnline
-            ? locationName(locationValue) || null
-            : null,
-          lat: !this.formData.eventIsOnline ? (coordinates?.lat ?? null) : null,
-          lng: !this.formData.eventIsOnline ? (coordinates?.lng ?? null) : null,
+          // Left out on an edit that did not touch the place: the backend then keeps it, and
+          // checks nothing at Mapbox (#11468).
+          ...(this.eventPlaceChanged && {
+            eventLocationName: !this.formData.eventIsOnline
+              ? locationName(locationValue) || null
+              : null,
+            lat: !this.formData.eventIsOnline ? (coordinates?.lat ?? null) : null,
+            lng: !this.formData.eventIsOnline ? (coordinates?.lng ?? null) : null,
+          }),
         }
       }
       return undefined
@@ -902,6 +923,15 @@ export default {
         .catch((err) => {
           this.$toastBackendError(err)
           this.loading = false
+          // The map service could not check the new place: back to the saved one, as the message
+          // says, and the rest is saved with the next try (#11468).
+          if (backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE') {
+            this.formData.eventLocationName = this.buildInitialFormData().eventLocationName
+            this.ignoreNextLocationInput =
+              typeof this.formData.eventLocationName === 'string' &&
+              !!this.formData.eventLocationName
+            this.locationChangedByUser = false
+          }
         })
     },
     updateEditorContent(value) {

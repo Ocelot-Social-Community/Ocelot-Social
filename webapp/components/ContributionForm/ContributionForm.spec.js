@@ -429,19 +429,86 @@ describe('ContributionForm.vue', () => {
           })
         })
 
-        it('sends the saved coordinates along with the name, not just the name', async () => {
+        // #11468: the backend checks every place it is sent at Mapbox, and keeps one it is not
+        // sent, so an edit that did not touch the place saves without Mapbox.
+        it('sends no place while it is untouched, so that it stays as it is', async () => {
+          await wrapper.find('form').trigger('submit')
+          const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
+          expect(eventInput).not.toHaveProperty('eventLocationName')
+          expect(eventInput).not.toHaveProperty('lat')
+          expect(eventInput).not.toHaveProperty('lng')
+        })
+
+        it('sends the new place with its coordinates once another one was picked', async () => {
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
           await wrapper.find('form').trigger('submit')
           expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
             expect.objectContaining({
               variables: expect.objectContaining({
                 eventInput: expect.objectContaining({
-                  eventLocationName: 'Berlin, Germany',
-                  lat: 52.52,
-                  lng: 13.405,
+                  eventLocationName: 'Hamburg, Germany',
+                  lat: 53.55,
+                  lng: 9.99,
                 }),
               }),
             }),
           )
+        })
+
+        it('sends no place for an event that is online, when it was already', async () => {
+          propsData.contribution.eventIsOnline = true
+          propsData.contribution.eventLocationName = null
+          wrapper = Wrapper()
+          await wrapper.find('form').trigger('submit')
+          const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
+          expect(eventInput).not.toHaveProperty('eventLocationName')
+        })
+
+        it('removes the place when the event becomes an online one', async () => {
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: true } })
+          await wrapper.find('form').trigger('submit')
+          expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+            expect.objectContaining({
+              variables: expect.objectContaining({
+                eventInput: expect.objectContaining({
+                  eventLocationName: null,
+                  lat: null,
+                  lng: null,
+                }),
+              }),
+            }),
+          )
+        })
+
+        it('puts the saved place back when the map service could not check the new one', async () => {
+          mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
+            graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+          })
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+          expect(wrapper.vm.formData.eventLocationName).toEqual({
+            label: 'Berlin, Germany',
+            value: 'Berlin, Germany',
+            id: 'place.berlin',
+            lat: 52.52,
+            lng: 13.405,
+          })
+          expect(wrapper.vm.locationChangedByUser).toBe(false)
         })
       })
 

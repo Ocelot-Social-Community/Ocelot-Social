@@ -263,6 +263,34 @@ describe('GroupForm', () => {
       })
     })
 
+    // The map service could not check the new place: the form takes it back to the saved one, as
+    // the message says, and the rest is saved with the next try.
+    it('puts the saved place back when the map service could not check the new one', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toBe('Hamburg')
+      expect(wrapper.vm.locationChangedByUser).toBe(false)
+    })
+
+    it('keeps the new place after a failure that is none of the map service', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, { message: 'Ouch!' })
+
+      expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Berlin' })
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
     // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
     // user's clearing is the first input. It must not be taken for that lookup and dropped.
     it('sends a cleared place even when the saved one was never looked up', () => {
