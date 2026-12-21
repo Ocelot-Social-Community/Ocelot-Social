@@ -503,7 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "Der Längengrad des Orts ist ungültig.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Der gewählte Ort konnte nicht eindeutig zugeordnet werden. Bitte wähle ihn erneut aus den Vorschlägen aus.",
     "LOCATION_NAME_NOT_FOUND": "Dieser Ort wurde nicht gefunden.",
-    "LOCATION_SERVICE_UNREACHABLE": "Der neue Ort konnte nicht geprüft werden, weil der Kartendienst nicht erreichbar ist. Der bisherige Ort wurde wiederhergestellt. Du kannst jetzt speichern oder es später noch einmal versuchen.",
+    "LOCATION_SERVICE_UNREACHABLE": "Der Ort konnte nicht geprüft werden, weil der Kartendienst nicht erreichbar ist. Ein (neuer) Ort wurde nicht gespeichert und ggf. der alte wiederhergestellt. Du kannst speichern, ohne den Ort anzugeben oder zu ändern, oder es später noch einmal versuchen.",
     "LOGIN_ACCOUNT_DISABLED": "Dein Konto wurde deaktiviert.",
     "LOGIN_CREDENTIALS_INCORRECT": "Fehlerhafte E-Mail-Adresse oder Passwort.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Das neue Passwort muss sich vom alten unterscheiden.",

@@ -503,7 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "La longitud de la ubicación no es válida.",
     "LOCATION_NAME_NO_EXACT_MATCH": "No se ha podido asignar con exactitud el lugar seleccionado. Por favor, vuelve a elegirlo de las sugerencias.",
     "LOCATION_NAME_NOT_FOUND": "No se ha encontrado este lugar.",
-    "LOCATION_SERVICE_UNREACHABLE": "No se pudo comprobar el nuevo lugar porque el servicio de mapas no está disponible. Se ha restaurado el lugar anterior. Ahora puedes guardar o volver a intentarlo más tarde.",
+    "LOCATION_SERVICE_UNREACHABLE": "No se pudo comprobar el lugar porque el servicio de mapas no está disponible. No se guardó el lugar (nuevo) y, si lo había, se ha restaurado el anterior. Puedes guardar sin indicar ni cambiar el lugar, o volver a intentarlo más tarde.",
     "LOGIN_ACCOUNT_DISABLED": "Tu cuenta ha sido desactivada.",
     "LOGIN_CREDENTIALS_INCORRECT": "Dirección de correo electrónico o contraseña incorrecta.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "La nueva contraseña debe ser diferente de la antigua.",

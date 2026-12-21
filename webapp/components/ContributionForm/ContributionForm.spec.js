@@ -495,11 +495,18 @@ describe('ContributionForm.vue', () => {
         it('saves an untouched place that has no coordinates, without asking for them', async () => {
           propsData.contribution.eventLocation = null
           wrapper = Wrapper()
+          mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+            data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+          })
           await wrapper.find('form').trigger('submit')
           await flushPromises()
           expect(mocks.$apollo.mutate).toHaveBeenCalled()
           const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
           expect(eventInput).not.toHaveProperty('eventLocationName')
+          expect(mocks.$router.push).toHaveBeenCalledWith({
+            name: 'post-id-slug',
+            params: { id: 'p1456', slug: 'kindergeburtstag' },
+          })
         })
 
         it('sends the new place with its coordinates once another one was picked', async () => {

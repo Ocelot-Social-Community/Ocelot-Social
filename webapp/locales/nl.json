@@ -503,7 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "De lengtegraad van de locatie is ongeldig.",
     "LOCATION_NAME_NO_EXACT_MATCH": "De gekozen plaats kon niet exact worden toegewezen. Kies hem opnieuw uit de suggesties.",
     "LOCATION_NAME_NOT_FOUND": "Deze plaats is niet gevonden.",
-    "LOCATION_SERVICE_UNREACHABLE": "De nieuwe plaats kon niet worden gecontroleerd, omdat de kaartdienst niet bereikbaar is. De vorige plaats is hersteld. Je kunt nu opslaan of het later opnieuw proberen.",
+    "LOCATION_SERVICE_UNREACHABLE": "De plaats kon niet worden gecontroleerd, omdat de kaartdienst niet bereikbaar is. Een (nieuwe) plaats is niet opgeslagen en, als die er was, is de oude hersteld. Je kunt opslaan zonder de plaats op te geven of te wijzigen, of het later opnieuw proberen.",
     "LOGIN_ACCOUNT_DISABLED": "Je account is gedeactiveerd.",
     "LOGIN_CREDENTIALS_INCORRECT": "Onjuist e-mailadres of wachtwoord.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Het nieuwe wachtwoord moet verschillen van het oude.",
