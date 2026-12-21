@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import Vuex from 'vuex'
 import { action } from '@storybook/addon-actions'
+import { setBranding } from '@ocelot-social/branding'
 import '../assets/css/resets.css'
 
 Vue.use(Vuex)
@@ -66,6 +67,9 @@ export const globalTypes = {
 
 export const decorators = [
   (story, context) => {
+    // The brand is global. A story that sets one (the Logo stories) must not leave it to the next
+    // story, so every story starts from the framework defaults.
+    setBranding(undefined)
     const { theme } = context.globals
     if (theme === 'light' || theme === 'dark') {
       document.documentElement.setAttribute('data-theme', theme)
