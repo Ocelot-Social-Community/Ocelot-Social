@@ -26,11 +26,23 @@ function isFrameworkRoot(selectorText) {
   return parts.length > 0 && parts.every((s) => s === ':root')
 }
 
+/**
+ * A group that exists for a browser WITHOUT a feature: `@supports not (color: light-dark(red, blue))`,
+ * the block postcss/light-dark-fallback.js adds. Its `:root` holds the light half of every pair, and
+ * it comes after the pair itself, so reading it would turn `light-dark(a, b)` into `a`. A current
+ * browser keeps the rule in the CSSOM though it never applies it.
+ */
+function isFeatureFallback(rule) {
+  return /^\s*not\s*\(/i.test(rule.conditionText || '')
+}
+
 function collectFromRules(rules, out) {
   for (const rule of Array.from(rules || [])) {
     // CSSGroupingRule (@media, @supports, @layer) — recurse into it
     if (rule.cssRules && !rule.selectorText) {
-      collectFromRules(rule.cssRules, out)
+      if (!isFeatureFallback(rule)) {
+        collectFromRules(rule.cssRules, out)
+      }
       continue
     }
     if (!rule.style || !isFrameworkRoot(rule.selectorText)) continue

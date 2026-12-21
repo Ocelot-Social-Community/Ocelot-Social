@@ -77,6 +77,26 @@ describe('discoverThemeTokens', () => {
     expect(discoverThemeTokens(d)).toEqual({ nested: '1px' })
   })
 
+  // postcss/light-dark-fallback.js adds, after a `:root { --x: light-dark(a, b) }`, a `@supports not
+  // (color: light-dark(red, blue))` block with the light half. A current browser never applies it, and
+  // it must not replace the pair here: the admin showed the light colour in the dark theme.
+  it('keeps the pair, not the light half a fallback block for older browsers holds', () => {
+    const fallback = {
+      ...group([rule(':root', { '--c': 'a' })]),
+      conditionText: 'not (color: light-dark(red, blue))',
+    }
+    const d = doc([{ cssRules: [rule(':root', { '--c': 'light-dark(a, b)' }), fallback] }])
+    expect(discoverThemeTokens(d)).toEqual({ c: 'light-dark(a, b)' })
+  })
+
+  it('still reads a @supports group that is not a fallback', () => {
+    const supported = {
+      ...group([rule(':root', { '--c': '1px' })]),
+      conditionText: '(color: light-dark(red, blue))',
+    }
+    expect(discoverThemeTokens(doc([{ cssRules: [supported] }]))).toEqual({ c: '1px' })
+  })
+
   it('skips stylesheets that refuse access instead of throwing', () => {
     const hostile = {
       get cssRules() {
