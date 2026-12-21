@@ -105,6 +105,27 @@ export default { mixins: [confirmLeaveIfUnsavedChanges], computed: { hasUnsavedC
       ),
       errors: [{ messageId: 'leaveGuardNeedsMethod' }],
     },
+    // Each form is reported on its own: an exemption before the first must not cover the second.
+    {
+      filename: COMPONENT,
+      code: vue('<form /><form />', 'export default {}'),
+      errors: [{ messageId: 'formNeedsReloadGuard' }, { messageId: 'formNeedsReloadGuard' }],
+    },
+    {
+      filename: PAGE,
+      code: vue('<group-form /><password-form />', 'export default {}'),
+      errors: [{ messageId: 'pageNeedsLeaveGuard' }, { messageId: 'pageNeedsLeaveGuard' }],
+    },
+    // A condition that mentions the flag but hides the dialog when it is set.
+    {
+      filename: PAGE,
+      code: vue(
+        '<confirm-modal v-if="!showLeaveConfirmModal" />',
+        `${LEAVE}
+export default { mixins: [confirmLeaveIfUnsavedChanges], methods: { hasUnsavedChanges() { return false } } }`,
+      ),
+      errors: [{ messageId: 'leaveGuardNeedsModal' }],
+    },
     // Without the dialog the navigation waits for an answer nobody can give.
     {
       filename: PAGE,

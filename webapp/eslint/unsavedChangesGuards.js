@@ -87,7 +87,6 @@ module.exports = {
     },
   },
   create(context) {
-    const sourceCode = context.sourceCode
     const filename = context.filename
     // The local names the two mixins are imported as.
     const imported = {}
@@ -130,24 +129,27 @@ module.exports = {
           if (!defines('methods')) {
             context.report({ node: used[LEAVE], messageId: 'leaveGuardNeedsMethod' })
           }
+          // Exactly the flag: `!showLeaveConfirmModal` would mention it and hide the dialog.
           const hasModal = elements.some((element) => {
             if (element.rawName !== 'confirm-modal') return false
-            const condition = directive(element, 'if')
-            return !!condition && /\bshowLeaveConfirmModal\b/.test(sourceCode.getText(condition))
+            const expression = directive(element, 'if')?.value?.expression
+            return expression?.type === 'Identifier' && expression.name === 'showLeaveConfirmModal'
           })
           if (!hasModal) {
             context.report({ node: used[LEAVE], messageId: 'leaveGuardNeedsModal' })
           }
         }
 
-        const form = elements.find((element) => element.rawName === 'form')
-        if (form && !used[RELOAD]) {
-          context.report({ loc: form.startTag.loc, messageId: 'formNeedsReloadGuard' })
-        }
-        const pageForm =
-          form ?? elements.find((element) => FORM_COMPONENTS.includes(element.rawName))
-        if (isPage(filename) && pageForm && !used[LEAVE]) {
-          context.report({ loc: pageForm.startTag.loc, messageId: 'pageNeedsLeaveGuard' })
+        // Each form on its own, so an exemption stays with the form it stands before.
+        for (const element of elements) {
+          const isForm = element.rawName === 'form'
+          if (isForm && !used[RELOAD]) {
+            context.report({ loc: element.startTag.loc, messageId: 'formNeedsReloadGuard' })
+          }
+          const holdsForm = isForm || FORM_COMPONENTS.includes(element.rawName)
+          if (holdsForm && isPage(filename) && !used[LEAVE]) {
+            context.report({ loc: element.startTag.loc, messageId: 'pageNeedsLeaveGuard' })
+          }
         }
       },
     }
