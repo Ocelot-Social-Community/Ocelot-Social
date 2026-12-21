@@ -538,8 +538,9 @@ export default {
               ]
             }
             // Typed but never picked: the server takes an event's place only with the coordinates
-            // it was picked with (#7239) — a search result or a pin on the map.
-            if (!locationCoordinates(value)) {
+            // it was picked with (#7239) — a search result or a pin on the map. A place that is
+            // not sent stays as it is and needs none (#11468).
+            if (!locationCoordinates(value) && this.eventPlaceChanged) {
               return [new Error(this.$t('common.validations.eventLocationNotPicked'))]
             }
             return []

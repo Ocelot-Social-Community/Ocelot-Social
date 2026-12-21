@@ -1677,6 +1677,30 @@ describe('UpdatePost', () => {
         expect(fetchSpy).not.toHaveBeenCalled()
       })
 
+      it('removes place and pin when the place is sent as null, without asking Mapbox', async () => {
+        await expect(
+          mutate({
+            mutation: UpdatePost,
+            variables: {
+              ...variables,
+              postType: 'Event',
+              eventInput: eventInput({ eventLocationName: null, lat: undefined, lng: undefined }),
+            },
+          }),
+        ).resolves.toMatchObject({
+          data: {
+            UpdatePost: {
+              eventLocationName: null,
+              lat: null,
+              lng: null,
+              eventLocation: null,
+            },
+          },
+          errors: undefined,
+        })
+        expect(fetchSpy).not.toHaveBeenCalled()
+      })
+
       it('refuses a moved pin with LOCATION_SERVICE_UNREACHABLE', async () => {
         const { errors } = await mutate({
           mutation: UpdatePost,

@@ -492,6 +492,16 @@ describe('ContributionForm.vue', () => {
           expect(eventInput).not.toHaveProperty('lng')
         })
 
+        it('saves an untouched place that has no coordinates, without asking for them', async () => {
+          propsData.contribution.eventLocation = null
+          wrapper = Wrapper()
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+          expect(mocks.$apollo.mutate).toHaveBeenCalled()
+          const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
+          expect(eventInput).not.toHaveProperty('eventLocationName')
+        })
+
         it('sends the new place with its coordinates once another one was picked', async () => {
           wrapper.vm.onLocationPickerMapInput({
             label: 'Hamburg, Germany',
