@@ -641,6 +641,30 @@ describe('ContributionForm.vue', () => {
           })
           expect(wrapper.vm.locationChangedByUser).toBe(false)
         })
+        it('switches "online" back on when the place that switched it off could not be checked', async () => {
+          propsData.contribution.eventIsOnline = true
+          propsData.contribution.eventLocationName = null
+          propsData.contribution.eventLocation = null
+          wrapper = Wrapper()
+          mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
+            graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+          })
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: false } })
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+
+          expect(wrapper.vm.formData.eventIsOnline).toBe(true)
+          expect(wrapper.vm.formData.eventLocationName).toBeFalsy()
+          expect(wrapper.vm.locationChangedByUser).toBe(false)
+        })
       })
 
       describe('editing an event whose post has its own precise lat/lng', () => {
