@@ -49,6 +49,19 @@ describe('CustomButton.vue', () => {
     expect(wrapper.find('img.custom-button-for-dark').attributes('src')).toBe('/icon-dark.svg')
   })
 
+  it('shows an icon named for the light theme only in the light theme', () => {
+    const wrapper = mountButton({ light: { iconPath: '/l.svg' } })
+    expect(sources(wrapper)).toEqual(['/l.svg'])
+    expect(wrapper.find('img').classes()).toContain('custom-button-for-light')
+  })
+
+  it('shows an icon named for the dark theme only in the dark theme, and no image without one', () => {
+    const wrapper = mountButton({ dark: { iconPath: '/d.svg' } })
+    expect(sources(wrapper)).toEqual(['/d.svg'])
+    expect(wrapper.find('img').classes()).toContain('custom-button-for-dark')
+    expect(sources(mountButton({}))).toEqual([])
+  })
+
   it('takes the icons of the themes alone', () => {
     const wrapper = mountButton({ light: { iconPath: '/l.svg' }, dark: { iconPath: '/d.svg' } })
     expect(sources(wrapper)).toEqual(['/l.svg', '/d.svg'])
