@@ -417,6 +417,8 @@
               :avatar-size="tileAvatarSize(tile)"
               :quality-limit="qualityLimitOf(tile)"
               :clickable="isMaximized && !mobileChatOpen"
+              :data-tile-key="tile.key"
+              :style="tileBarInsetStyle(tile)"
               :class="{
                 'video-tile--hidden': singleTile && soloTile && tile.key !== soloTile.key,
                 'video-tile--spotlighted': !!(spotlightTile && tile.key === spotlightTile.key),
@@ -1072,6 +1074,9 @@ export default {
       lastRemoteSpeakerId: null,
       // The bars lying on the videos have moved out of the way (see barsOverlay).
       barsHidden: false,
+      // How far the bars lying on the videos reach into each tile, by tile key: { top, bottom }
+      // in px, for what the tile shows at its edges (measureTileBarInsets).
+      tileBarInsets: {},
       // The user moved the bars of the maximized call out of the way (see barsManual). For
       // this one call: the next one starts with them.
       barsCollapsed: false,
@@ -1791,6 +1796,15 @@ export default {
         this.watchBarActivity(on)
       },
     },
+    // The bars' place follows the page's header and footer (--header-height,
+    // --footer-height on the root element), which change without the call rendering: the
+    // insets are measured anew then, or the pin stays under a header that grew (#11152).
+    barsOverlay: {
+      immediate: true,
+      handler(on) {
+        this.watchPageChrome(on)
+      },
+    },
     activeSpeakerIds(ids) {
       const remote = ids.find((id) => this.tiles.some((t) => t.identity === id && !t.isLocal))
       if (remote) this.lastRemoteSpeakerId = remote
@@ -1922,6 +1936,7 @@ export default {
     // looping.
     this.observeStage()
     this.measureControls()
+    this.measureTileBarInsets()
   },
   beforeDestroy() {
     document.removeEventListener('fullscreenchange', this.onFullscreenChange)
@@ -1932,6 +1947,7 @@ export default {
     this.releaseHandoverBackground = null
     this.exitFullscreen()
     this.watchBarActivity(false)
+    this.watchPageChrome(false)
     document.removeEventListener('click', this.onPageLinkClick, true)
     this.setPageBars('normal')
     this.disconnectStageObserver()
@@ -2108,6 +2124,59 @@ export default {
     // How wide the control bar is, and — while its buttons have their labels — how wide
     // they need it in one row. Run after every render: the bar changes with the stage
     // (whose observer re-renders) and with the labels (muted or not).
+    // Where the call's header and control bar lie on the videos (barsOverlay, while they are
+    // shown), what a tile shows at its edges — the name at the bottom, the pin at the top —
+    // would lie under the see-through bars: light on light, unreadable (#11152). How far each
+    // bar reaches into each tile is measured here, after every render, and the tile moves
+    // those things that far in (VideoTile, --video-tile-inset-*). Only the tiles the bars
+    // cover: in a grid the lowest row, not the ones above it.
+    measureTileBarInsets() {
+      const insets = {}
+      const stage = this.$refs.stageEl
+      if (this.barsOverlay && !this.barsHidden && stage && this.$el?.querySelector) {
+        // Where a bar stands in the window, from its place in the layout (offsetTop): while
+        // the bars come back they are still being moved in (transform), which their rect
+        // would report.
+        const edges = (selector) => {
+          const bar = this.$el.querySelector(selector)
+          const parent = bar?.offsetParent
+          if (!parent) return null
+          const top = parent.getBoundingClientRect().top + bar.offsetTop
+          return { top, bottom: top + bar.offsetHeight }
+        }
+        const header = edges('.video-call__header')
+        const controls = edges('.video-call__controls')
+        for (const el of stage.querySelectorAll('[data-tile-key]')) {
+          const tile = el.getBoundingClientRect()
+          const top = header ? Math.ceil(header.bottom - tile.top) : 0
+          const bottom = controls ? Math.ceil(tile.bottom - controls.top) : 0
+          if (top > 0 || bottom > 0) {
+            insets[el.dataset.tileKey] = { top: Math.max(0, top), bottom: Math.max(0, bottom) }
+          }
+        }
+      }
+      if (JSON.stringify(insets) !== JSON.stringify(this.tileBarInsets)) {
+        this.tileBarInsets = insets
+      }
+    },
+    watchPageChrome(on) {
+      if (this.pageChromeObserver) this.pageChromeObserver.disconnect()
+      this.pageChromeObserver = null
+      if (!on || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
+      this.pageChromeObserver = new MutationObserver(() => this.measureTileBarInsets())
+      this.pageChromeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style'],
+      })
+    },
+    tileBarInsetStyle(tile) {
+      const inset = this.tileBarInsets[tile.key]
+      if (!inset) return null
+      return {
+        '--video-tile-inset-top': `${inset.top}px`,
+        '--video-tile-inset-bottom': `${inset.bottom}px`,
+      }
+    },
     measureControls() {
       const bar = this.$el?.querySelector?.('.video-call__controls')
       if (!bar) return

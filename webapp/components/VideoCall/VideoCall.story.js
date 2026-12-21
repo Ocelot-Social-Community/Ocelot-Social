@@ -9,7 +9,7 @@ import * as chat from '~/store/chat'
 helpers.init()
 
 // The call's own store, as the app has it: the shared story store has no videoCall or chat.
-const callStore = () => {
+const callStore = ({ minimized = true } = {}) => {
   const store = new Vuex.Store({
     modules: {
       videoCall: { namespaced: true, ...videoCall },
@@ -22,7 +22,7 @@ const callStore = () => {
   })
   // Without a group id the call asks no server for a token: the story stays offline.
   store.commit('videoCall/OPEN', { groupId: null, groupName: 'Yoga Practice' })
-  store.commit('videoCall/SET_MINIMIZED', true)
+  store.commit('videoCall/SET_MINIMIZED', minimized)
   return store
 }
 
@@ -105,9 +105,39 @@ const dockedCall = (data = {}) => ({
     </div>`,
 })
 
+// The call maximized on a phone: two participants, one above the other, and the bars lying on
+// them — the page's and the call's header at the top, the call's control bar and the page's
+// footer at the bottom (#11152). `barsHidden` takes them out of the way, as they go by
+// themselves after a while.
+const secondTile = {
+  ...tile,
+  key: 'u3/main',
+  identity: 'u3',
+  name: 'Bob der Baumeister',
+  profile: { id: 'u3', name: 'Bob der Baumeister' },
+}
+const maximizedOnAPhone = (data = {}) => ({
+  components: { VideoCall },
+  store: callStore({ minimized: false }),
+  beforeCreate: fakeDevices,
+  mounted() {
+    const call = this.$refs.call
+    // A still of the bars shown: by themselves they would go after a few seconds, possibly
+    // before the screenshot is taken.
+    if (!data.barsHidden) call.hideBarsUnlessInUse = () => {}
+    Object.assign(call, { phase: 'in-call', tiles: [tile, secondTile], ...data })
+  },
+  template: `
+    <div style="--header-height: 56px; --footer-height: 45px; min-height: 100vh">
+      <video-call ref="call" />
+    </div>`,
+})
+
 storiesOf('VideoCall', module)
   .addDecorator(StoryRouter())
   .add('parked', () => parkedCall())
+  .add('maximized on a phone', () => maximizedOnAPhone())
+  .add('maximized on a phone, bars away', () => maximizedOnAPhone({ barsHidden: true }))
   .add('docked on a phone', () => dockedCall())
   .add('docked on a phone, muted, with a notice', () =>
     dockedCall({ micEnabled: false, audioBlocked: true }),
