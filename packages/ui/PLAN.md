@@ -14,6 +14,10 @@ session notes, progress bars and work log are in the git history of `PROJEKT.md`
 The checks have to hold before more components move in, otherwise they arrive unchecked. Each rule
 fixes what it finds in the same PR.
 
+The PRs are stacked: #11539 ← #11540 ← #11541 ← the case-2 PRs #11543–#11547 and #11548–#11551. Each
+is rebased onto `master` once its base is merged; a rebase onto #11541 renders the webapp's screenshots
+again (`npm run test:visual:docker` in `webapp/`), because the library's sizes changed there.
+
 - #11539 lint and verify check what they claim to (Vue rules on vue-demi components, import boundaries, colour check gap, one shared `checkA11y`, `v8 ignore` only with a reason)
 - #11540 components require the texts they render (#11313)
 - #11541 arbitrary values the Tailwind scale has exactly are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
@@ -22,13 +26,18 @@ fixes what it finds in the same PR.
   - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
     - [ ] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
     - #11547 OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
+      - [ ] Decision: medium text `text-sm` (14px, 13.1px at the webapp's 15px root) as in the PR, or `text-base`
     - #11543 OsCard: `rounded-[5px]` on the scale, or kept with a reason
+      - [ ] Decision: `rounded-md` (containers round more than controls) as in the PR, or `rounded-sm` like OsButton
     - #11544 OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` on the scale, or kept with a reason
+      - [ ] Decision: `rounded-md` or `rounded-sm`, the same as OsCard
     - #11546 OsBadge: `leading-[1.3]` on the scale, or kept with a reason
+      - [ ] Decision: `leading-tight` (1.25) as in the PR, or `leading-snug` (1.375)
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
   - [x] Decision: layout expressions go on the scale where they can (`w-[min(320px,85vw)]` → `w-80 max-w-[85vw]`), the rest become named theme values of the library (`@theme`) or listed exceptions
   - [ ] The drawer and modal layout expressions are written that way
   - #11551 OsModal and OsDrawer take their z-index from `--z-index-modal`, listed in `requiredCssVariables`, instead of `z-9998`/`z-9999`; the webapp defines it in its z-index scale as today, the library has no value and no variable of its own
+- [ ] `eslint-plugin-vuejs-accessibility` is back in the lint config with the library's first `<template>` (#11539 removed it, because all components render with `h()` and axe covers the rendered result)
 - #11548 lint forbids `dark:` variants and Tailwind palette colours in the library
 - #11550 OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
 - [ ] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events

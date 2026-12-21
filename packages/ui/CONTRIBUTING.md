@@ -141,6 +141,11 @@ The visual tests (`*.visual.spec.ts`) run twice: as `chromium` in the light them
 `npm run test:visual:docker` renders both in the same container as CI and updates the reference
 images that differ. In Storybook the toolbar switches the theme.
 
+The webapp renders the library too, so a change of its look can also change the webapp's reference
+images (CI: `webapp-visual`). `npm run test:visual:docker` in `webapp/` builds this package and the
+webapp's Storybook and updates them the same way. The webapp sets its root font size to 15px, so the
+library's `rem` sizes come out at 15/16 there.
+
 The dark values of Storybook's tokens are in `.storybook/storybook.css`. A story takes its own
 colours from tokens or from `light-dark()`, so that it is readable in both themes.
 
