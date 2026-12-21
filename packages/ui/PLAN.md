@@ -147,7 +147,7 @@ Ocelot-specific components, into `@ocelot-social/ui/ocelot`:
 - [ ] The hand-built badges (admin config, roles, branding, VideoTile) use OsBadge
 - [ ] OsCard replaces `.available-card` and the own card `box-shadow`s
 - [ ] The webapp's root font size follows the browser (no `font-size: 15px` on `html` and `body`), so the user's font setting applies and the library renders at its own size
-  - [ ] Decision: the webapp's `rem` font sizes grow with it (16/15), or its tokens are rescaled to keep today's sizes
+  - [ ] Decision: the webapp's `rem` sizes grow with it (16/15), or they keep today's sizes: the `rem` tokens in `root-tokens.css` rescaled and every literal `rem` value (about 220 in `.vue` and CSS files, e.g. `0.875rem` in `RegistrationSlideCreate.vue`) converted
 - [ ] Decision: OsModal renders into a target element, so the dialogs of the video call (CallParticipants, VideoCall) can use it in fullscreen
 
 - [ ] No `ds-*` class left in the webapp, `webapp/assets/css/ds-compat.css` deleted
