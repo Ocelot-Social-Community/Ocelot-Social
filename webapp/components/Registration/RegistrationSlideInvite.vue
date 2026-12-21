@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- a registration step, quickly filled in again -->
   <form class="enter-invite" @submit.prevent novalidate>
     <ocelot-input
       :placeholder="formSchema.inviteCode.placeholder"

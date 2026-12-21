@@ -2,6 +2,7 @@
   <div class="admin-users">
     <os-card>
       <h2 class="title">{{ $t('admin.users.name') }}</h2>
+      <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only a search -->
       <form v-if="canSearch" @submit.prevent="onSubmit" novalidate>
         <div class="ds-flex ds-flex-gap-small">
           <!-- Input grows to fill so the search button sits flush right, aligning with

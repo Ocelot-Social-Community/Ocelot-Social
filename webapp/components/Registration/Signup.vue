@@ -1,5 +1,6 @@
 <template>
   <div v-if="!data && !error" class="ds-my-large">
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only an email address -->
     <form @submit.prevent="onSubmit" novalidate>
       <h1>
         {{
