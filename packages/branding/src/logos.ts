@@ -1,7 +1,7 @@
 // Which logo a place shows in a theme. The plain `logos.<path>` fields are the logo of both themes;
 // `logos.light` and `logos.dark` replace them, place by place, for their theme.
 
-import type { BrandingConfig, ThemeLogos } from './schema.js'
+import type { BrandingConfig, CustomButton, ThemeLogos } from './schema.js'
 
 /** The themes a logo can be of. */
 export type LogoTheme = 'light' | 'dark'
@@ -31,4 +31,15 @@ export function resolveLogos(logos: BrandingConfig['logos'], theme: LogoTheme): 
     logoutPath: own.logoutPath ?? logos.logoutPath,
     passwordResetPath: own.passwordResetPath ?? logos.passwordResetPath,
   }
+}
+
+/**
+ * The icon of the header's custom button in one theme: `customButton.<theme>.iconPath`, else the plain
+ * `customButton.iconPath`. Without either there is no icon (`undefined`).
+ */
+export function resolveCustomButtonIcon(
+  customButton: CustomButton,
+  theme: LogoTheme,
+): string | undefined {
+  return customButton[theme]?.iconPath ?? customButton.iconPath
 }

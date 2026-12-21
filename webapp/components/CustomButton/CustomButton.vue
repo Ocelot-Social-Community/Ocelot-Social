@@ -15,7 +15,15 @@
     >
       <img
         class="logo-svg"
-        :src="settings.iconPath"
+        :class="{ 'custom-button-for-light': icons.dark }"
+        :src="icons.light"
+        :alt="settings.iconAltText"
+        :style="logoWidthStyle"
+      />
+      <img
+        v-if="icons.dark"
+        class="logo-svg custom-button-for-dark"
+        :src="icons.dark"
         :alt="settings.iconAltText"
         :style="logoWidthStyle"
       />
@@ -24,6 +32,7 @@
 </template>
 
 <script>
+import { resolveCustomButtonIcon } from '@ocelot-social/branding'
 import { OsButton } from '@ocelot-social/ui'
 import isEmpty from 'lodash/isEmpty'
 
@@ -34,6 +43,13 @@ export default {
     settings: { type: Object, required: true },
   },
   computed: {
+    // The icon of each theme. The dark one is only listed where it differs from the light one, so a
+    // button with one icon for both themes keeps a single image.
+    icons() {
+      const light = resolveCustomButtonIcon(this.settings, 'light')
+      const dark = resolveCustomButtonIcon(this.settings, 'dark')
+      return { light, dark: dark === light ? null : dark }
+    },
     linkTag() {
       return this.settings.url ? 'a' : 'nuxt-link'
     },
@@ -59,5 +75,24 @@ export default {
 .logo-svg {
   height: auto;
   fill: var(--color-logo);
+}
+
+/* The theme decides between the two icons, the way Logo.vue does: the choice on <html data-theme>, else
+   the system's. */
+:root[data-theme='light'] .custom-button-for-dark,
+:root[data-theme='dark'] .custom-button-for-light {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .custom-button-for-dark {
+    display: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .custom-button-for-light {
+    display: none;
+  }
 }
 </style>

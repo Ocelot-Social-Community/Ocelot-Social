@@ -76,12 +76,15 @@ A place shows `logos.<theme>.<path>`, else the plain `logos.<path>`. So a brand 
 its logos, and one logo for both themes is the plain field alone. The tablet header logo that has none
 of its own follows the header logo of the same theme. Widths and the click target are shared.
 
+- **The icon of the header button** (`headerMenu.customButton.iconPath`) works the same way:
+  `headerMenu.customButton.light.iconPath` and `headerMenu.customButton.dark.iconPath` name an icon for
+  their theme, and a theme without one shows the plain `iconPath`. Width, alt text and link are shared.
 - **A brand with the dark theme only** (`theme.colorScheme: 'dark'`) needs nothing: its logos are the
   plain fields.
 - **E-mails** have no dark layout yet and use the light logo: `logos.light.welcomePath`, else
   `welcomePath`. A brand with only a dark theme gives them a logo for a light ground there; that is the
   one `logos.light` path the build does not report as unused for such a brand.
-- The build warns when a brand names logos for a theme it does not have.
+- The build warns when a brand names logos, or a button icon, for a theme it does not have.
 - Not changed: the Open Graph image, the maintenance page and the logo preview in the admin.
 
 A brand that uses the fields needs a release of this package that knows them: with an older one a

@@ -22,9 +22,19 @@ export interface MenuEntry {
   target?: '_blank' | '_self'
 }
 
+/** The icon a theme may have of its own (`customButton.light`, `customButton.dark`). See `resolveCustomButtonIcon`. */
+export interface CustomButtonThemeIcon {
+  iconPath?: string
+}
+
 /** Optional custom button in the header menu. */
 export interface CustomButton {
+  /** The icon of both themes, unless a theme names its own. */
   iconPath?: string
+  /** An icon for the light theme only; the plain `iconPath` is used where it is missing. */
+  light?: CustomButtonThemeIcon
+  /** An icon for the dark theme only; the plain `iconPath` is used where it is missing. */
+  dark?: CustomButtonThemeIcon
   iconWidth?: string
   iconAltText?: string
   toolTipIdent?: string

@@ -23,7 +23,7 @@ import { readImage } from './imageSize.ts'
 import { loadConfig } from './load-config.ts'
 
 import type { ArchiveInstanceEntry } from '../../dist/buckets.js'
-import type { BrandingConfig } from '../../dist/index.js'
+import type { BrandingConfig, CustomButton } from '../../dist/index.js'
 
 interface TarEntry {
   name: string
@@ -95,8 +95,9 @@ const LOGO_KEYS = [
 ] as const
 
 /**
- * The logos of a theme the brand does not have: `logos.dark` with `theme.colorScheme: 'light'`, or
- * `logos.light` with `'dark'`. They would never be shown, which is most likely a forgotten
+ * The logos of a theme the brand does not have: `logos.dark` (and the header button's
+ * `customButton.dark` icon) with `theme.colorScheme: 'light'`, or `light` with `'dark'`. They would
+ * never be shown, which is most likely a forgotten
  * `colorScheme`. `logos.light.welcomePath` is left out for a brand with only a dark theme: the e-mails
  * have no dark layout yet, so that is where such a brand gives them a logo for a light ground.
  */
@@ -110,6 +111,11 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
   const named = LOGO_KEYS.filter(
     (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
   ).map((k) => `logos.${unused}.${k}`)
+  // The header button's icon of that theme is as unused.
+  const button = (config.headerMenu as { customButton?: CustomButton } | undefined)?.customButton
+  if (button?.[unused]?.iconPath != null) {
+    named.push(`headerMenu.customButton.${unused}.iconPath`)
+  }
   if (named.length === 0) {
     return []
   }
@@ -170,6 +176,13 @@ function namespaceConfig(
   const customButton = c.headerMenu.customButton as unknown as Record<string, string | undefined>
   if (customButton.iconPath != null) {
     customButton.iconPath = ns(customButton.iconPath)
+  }
+  // The icon a theme has of its own is a brand asset too.
+  for (const theme of ['light', 'dark'] as const) {
+    const own = c.headerMenu.customButton[theme]
+    if (own?.iconPath != null) {
+      own.iconPath = ns(own.iconPath)
+    }
   }
   return c
 }

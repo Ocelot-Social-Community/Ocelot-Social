@@ -1150,3 +1150,31 @@ test('buildBrandArchive reports the logos of a theme the brand does not have', a
   )
   assert.match(built.warnings.join('\n'), /logos\.dark\.headerPath is never shown/)
 })
+
+test('the header button icon of a theme is namespaced and checked like a logo', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ theme: { colorScheme: 'light dark' }, headerMenu: { customButton: { iconPath: 'assets/button.svg', dark: { iconPath: 'assets/button-dark.svg' }, light: { iconPath: 'assets/missing.svg' } } } })\n`,
+      assets: { 'button.svg': '<svg/>', 'button-dark.svg': '<svg/>' },
+    }),
+  )
+  const { customButton } = composeArchive(readTarGz(built.gz)).headerMenu
+  assert.equal(customButton.iconPath, '/branding/acme/assets/button.svg')
+  assert.equal(customButton.dark.iconPath, '/branding/acme/assets/button-dark.svg')
+  assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/missing\.svg/)
+})
+
+test('unusedThemeLogos: the header button icon of a theme the brand does not have is reported', () => {
+  const config = (colorScheme, customButton) => ({
+    theme: { colorScheme },
+    logos: { light: {}, dark: {} },
+    headerMenu: { customButton },
+  })
+  assert.deepEqual(unusedThemeLogos('b', config('light dark', { dark: { iconPath: 'd.svg' } })), [])
+  assert.deepEqual(unusedThemeLogos('b', config('light', { dark: { iconPath: 'd.svg' } })), [
+    "  ! b: headerMenu.customButton.dark.iconPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
+  ])
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { light: { iconPath: 'l.svg' } })), [
+    "  ! b: headerMenu.customButton.light.iconPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+  ])
+})

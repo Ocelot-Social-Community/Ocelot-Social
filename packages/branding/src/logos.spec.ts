@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import { brandingDefaults } from '../dist/defaults.js'
-import { resolveLogos } from '../dist/logos.js'
+import { resolveCustomButtonIcon, resolveLogos } from '../dist/logos.js'
 import { defineBranding } from '../dist/merge.js'
 
 describe('resolveLogos', () => {
@@ -69,5 +69,30 @@ describe('resolveLogos', () => {
     assert.equal(other.logos.dark.headerPath, null)
     assert.equal(brandingDefaults.logos.dark.headerPath, null)
     assert.notEqual(one.logos.dark, other.logos.dark)
+  })
+})
+
+describe('resolveCustomButtonIcon', () => {
+  it('has no icon without any', () => {
+    assert.equal(resolveCustomButtonIcon({}, 'light'), undefined)
+    assert.equal(resolveCustomButtonIcon({}, 'dark'), undefined)
+  })
+
+  it('gives both themes the plain icon when none has one of its own', () => {
+    const button = { iconPath: 'icon.svg' }
+    assert.equal(resolveCustomButtonIcon(button, 'light'), 'icon.svg')
+    assert.equal(resolveCustomButtonIcon(button, 'dark'), 'icon.svg')
+  })
+
+  it('takes the icon of a theme, else the plain one', () => {
+    const button = { iconPath: 'icon.svg', dark: { iconPath: 'icon-dark.svg' } }
+    assert.equal(resolveCustomButtonIcon(button, 'light'), 'icon.svg')
+    assert.equal(resolveCustomButtonIcon(button, 'dark'), 'icon-dark.svg')
+  })
+
+  it('works with the icons of the themes alone', () => {
+    const button = { light: { iconPath: 'l.svg' }, dark: { iconPath: 'd.svg' } }
+    assert.equal(resolveCustomButtonIcon(button, 'light'), 'l.svg')
+    assert.equal(resolveCustomButtonIcon(button, 'dark'), 'd.svg')
   })
 })
