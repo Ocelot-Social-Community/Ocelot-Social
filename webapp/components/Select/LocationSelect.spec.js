@@ -31,6 +31,25 @@ const mocks = {
 describe('LocationSelect', () => {
   beforeEach(() => {})
 
+  describe('when the map service is not reachable', () => {
+    it('says the place cannot be looked up, in its own words', async () => {
+      const $toast = { error: jest.fn() }
+      const query = jest.fn().mockRejectedValue({
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+      wrapper = mount(LocationSelect, {
+        mocks: { ...mocks, $toast, $apollo: { query } },
+        localVue,
+        propsData: { value: '' },
+      })
+
+      await wrapper.vm.requestGeoData('Hamburg')
+
+      expect($toast.error).toHaveBeenCalledTimes(1)
+      expect($toast.error).toHaveBeenCalledWith('location.lookupUnreachable')
+    })
+  })
+
   describe('mount', () => {
     const Wrapper = () => {
       return mount(LocationSelect, { mocks, localVue, propsData })
@@ -372,6 +391,15 @@ describe('LocationSelect', () => {
 
         expect(hint().exists()).toBe(false)
         expect(wrapper.emitted('unpicked')).toEqual([[true], [false]])
+      })
+
+      it('is not brought back when a form empties a picked place from outside', async () => {
+        await wrapper.setProps({ value: { value: '7112, Duvin', lat: 46.71, lng: 9.21 } })
+        await wrapper.setProps({ value: '' })
+
+        expect(hint().exists()).toBe(false)
+        expect(wrapper.emitted('unpicked').pop()).toEqual([false])
+        expect(wrapper.vm.$refs.select.searchString).toBe('')
       })
 
       it('goes with the clear button', async () => {

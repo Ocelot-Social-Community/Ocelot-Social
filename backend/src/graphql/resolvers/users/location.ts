@@ -18,6 +18,34 @@ const locales = ['en', 'de', 'fr', 'nl', 'it', 'es', 'pt', 'pl', 'ru', 'sq']
 
 const REQUEST_TIMEOUT = 3000
 
+// Mapbox will not serve us: a bad or missing token, the rate limit, or an outage on its side.
+const mapboxRefuses = (status: number | undefined) =>
+  status === 401 || status === 403 || status === 429 || (status ?? 0) >= 500
+
+/**
+ * Every lookup at Mapbox goes through here. Not reaching it — no connection, a timeout, or one of
+ * the answers above — says nothing about the place asked for, so it is no "place not found": it is
+ * LOCATION_SERVICE_UNREACHABLE, which tells the user that saving without a new place still works.
+ */
+const fetchMapbox = async (url: string): Promise<any> => {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT) })
+    if (mapboxRefuses(response.status)) {
+      throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+    }
+    // Awaited in here: the timeout also runs out while the answer is still being read, when
+    // Mapbox sent its headers and then stalled.
+    return await response.json()
+  } catch (error) {
+    // Also an answer that is no JSON — an error page of a proxy in between, say: what was asked
+    // for did not come back, which is Mapbox out of reach as far as the user can tell.
+    if (error instanceof AppError) {
+      throw error
+    }
+    throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+  }
+}
+
 const createLocation = async (session, mapboxData) => {
   const data = {
     id: mapboxData.id + (mapboxData.address ? `-${mapboxData.address}` : ''),
@@ -70,7 +98,7 @@ const createLocation = async (session, mapboxData) => {
 }
 
 // Coordinates take priority over forward-geocoding locationName's text (see
-// createOrUpdateLocations below) — reverse-geocoded here with the same
+// resolveEventLocation below) — reverse-geocoded here with the same
 // types the map-pin/search UI itself reverse-geocodes with (LocationPickerMap.vue's
 // "types" prop), so the saved location is a concrete nearby address/POI/place
 // (or, for a group's coarser pin, a place/region/country), same as what the
@@ -135,14 +163,10 @@ const reverseGeocodeCoordinates = async (
   types: string[],
 ): Promise<any> => {
   for (const type of types) {
-    const response: any = await fetch(
+    const res = await fetchMapbox(
       `${context.config.MAPBOX_API_URL}/geocoding/v5/mapbox.places/${lng},${lat}.json` +
         `?access_token=${context.config.MAPBOX_TOKEN}&types=${type}&limit=1&language=${locales.join(',')}`,
-      {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-      },
     )
-    const res = await response.json()
     if (res?.features?.[0]) {
       return res.features[0]
     }
@@ -222,19 +246,14 @@ const geocodeLocationName = async (
 ) => {
   // Coordinates are only a `proximity` bias here, disambiguating same-named places.
   const proximity = coordinates ? `${coordinates.lng},${coordinates.lat}` : null
-  const response: any = await fetch(
+  const res = await fetchMapbox(
     `${context.config.MAPBOX_API_URL}/geocoding/v5/mapbox.places/${encodeURIComponent(
       locationName,
     )}.json?access_token=${
       context.config.MAPBOX_TOKEN
     }&types=${types.join(',')}&language=${locales.join(',')}` +
       (proximity ? `&proximity=${encodeURIComponent(proximity)}` : ''),
-    {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-    },
   )
-
-  const res = await response.json()
 
   if (!res?.features?.[0]) {
     throw new AppError(Errors.LOCATION_NAME_NOT_FOUND)
@@ -262,36 +281,51 @@ const geocodeLocationName = async (
 }
 
 /**
- * An event's place, attached after the post is written.
+ * An event's place, looked up BEFORE the post is written, so that a place Mapbox cannot confirm
+ * — or a Mapbox that cannot be reached — leaves the post as it was instead of half saved (#11468).
+ * attachEventLocation links the result once the post is written.
  *
  * Users, groups and new accounts go through resolveLocationInput instead. An event's place is
  * always picked — a search result or a dropped pin, never typed text (validateEventParams refuses
  * that) — and the pin need not correspond 1:1 to any piece of text, so its coordinates are
  * authoritative, reverse-geocoded with the precise, address-level types
- * (EVENT_REVERSE_GEOCODE_TYPES). `null` removes the place.
+ * (EVENT_REVERSE_GEOCODE_TYPES). `null` — no place, or none with a pin — removes the place.
  */
-export const createOrUpdateLocations = async (
-  nodeLabel,
-  nodeId,
+export const resolveEventLocation = async (
   locationName: string | null,
-  session,
+  coordinates: { lat: number; lng: number } | null | undefined,
   context: Context,
-  coordinates?: { lat: number; lng: number } | null,
 ) => {
-  let locationId = 'non-existent-id'
-  if (locationName !== null && coordinates) {
-    const data = await reverseGeocodeCoordinates(
-      coordinates.lat,
-      coordinates.lng,
-      context,
-      EVENT_REVERSE_GEOCODE_TYPES,
-    )
-    if (!data?.place_type?.length) {
-      throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
-    }
-    locationId = await storeLocation(session, data)
+  if (locationName === null || !coordinates) {
+    return null
   }
-  await attachLocation(session, nodeLabel, nodeId, locationId)
+  const data = await reverseGeocodeCoordinates(
+    coordinates.lat,
+    coordinates.lng,
+    context,
+    EVENT_REVERSE_GEOCODE_TYPES,
+  )
+  if (!data?.place_type?.length) {
+    throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
+  }
+  return data
+}
+
+/**
+ * Makes what resolveEventLocation found the node's only place; `null` removes its place.
+ */
+export const attachEventLocation = async (
+  session,
+  nodeLabel: string,
+  nodeId: string,
+  feature: Awaited<ReturnType<typeof resolveEventLocation>>,
+) => {
+  await attachLocation(
+    session,
+    nodeLabel,
+    nodeId,
+    feature ? await storeLocation(session, feature) : 'non-existent-id',
+  )
 }
 
 // A Mapbox feature id: its type, a dot, an identifier — a number today (`place.23259194`), but
@@ -425,10 +459,7 @@ const buildMapboxUrl = (
 }
 
 const fetchMapboxFeatures = async (url: string) => {
-  const res: any = await fetch(url, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  })
-  const response = await res.json()
+  const response = await fetchMapbox(url)
   return (
     response?.features?.map((item: any) => ({
       place_name: item.place_name,

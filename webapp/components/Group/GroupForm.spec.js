@@ -230,6 +230,144 @@ describe('GroupForm', () => {
       expect(wrapper.find('.previous-location-hint').exists()).toBe(false)
     })
 
+    // #11468: the backend checks every place sent at Mapbox; one left out stays as it is. So an
+    // edit that does not touch the place must not depend on Mapbox being reachable.
+    it('sends no place on an edit that did not change it', () => {
+      wrapper = mountWith({
+        update: true,
+        group: { ...group, locationName: 'Hamburg, Germany' },
+      })
+      // LocationSelect's own mount-time resolve of the saved place is no change.
+      pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })
+
+      wrapper.vm.submit()
+
+      const [variables] = wrapper.emitted('updateGroup')[0]
+      expect(variables).toMatchObject({ name: group.name })
+      for (const key of ['locationName', 'locationId', 'lat', 'lng']) {
+        expect(variables).not.toHaveProperty(key)
+      }
+    })
+
+    it('sends the place on an edit that changed it', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+        lat: 52.5,
+        lng: 13.4,
+      })
+    })
+
+    // The map service could not check the new place: the form takes it back to the saved one, as
+    // the message says, and the rest is saved with the next try.
+    it('puts the saved place back when the map service could not check the new one', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toBe('Hamburg')
+      expect(wrapper.vm.locationChangedByUser).toBe(false)
+    })
+
+    // A bare string put back into the field is looked up at Mapbox again, which fails and toasts a
+    // second time. So the resolved place the field held before is what goes back.
+    it('puts back the resolved saved place, not just its name', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      const resolved = {
+        label: 'Hamburg, Germany',
+        value: 'Hamburg, Germany',
+        id: 'place.hh',
+        lat: 53.5,
+        lng: 10,
+      }
+      pickViaSelect(resolved)
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toEqual(resolved)
+    })
+
+    // The field stays editable while a save is under way: a place picked then is the user's newer
+    // choice, and neither a failed save nor a finished one may take it away.
+    it('keeps a place picked while the save was under way, when the save fails', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+      pickViaMap({ label: 'Munich', value: 'Munich', id: 'place.munich', lat: 48.1, lng: 11.6 })
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Munich' })
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    it('does not take another place of the same name for the saved one', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin-2', lat: 48.1, lng: 11.6 })
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(true)
+
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    it('keeps the new place after a failure that is none of the map service', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, { message: 'Ouch!' })
+
+      expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Berlin' })
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
+    // user's clearing is the first input. It must not be taken for that lookup and dropped.
+    it('sends a cleared place even when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect('')
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({ locationName: '' })
+    })
+
+    // Without Mapbox on opening, the lookup of the saved place never comes, and the user's first
+    // pick is taken for it. It still names another place than the saved one, so it is sent.
+    it('sends a new place picked when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+      })
+    })
+
     it('does not clear when the save fails', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })

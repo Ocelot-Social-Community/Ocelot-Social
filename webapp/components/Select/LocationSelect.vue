@@ -50,6 +50,7 @@ import { OsButton, OsIcon, OsValidationHint } from '@ocelot-social/ui'
 import OcelotSelect from '~/components/OcelotSelect/OcelotSelect.vue'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { queryLocations } from '~/graphql/location'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
   name: 'LocationSelect',
@@ -162,6 +163,12 @@ export default {
         this.currentValue = newVal
       }
       if (!isExternalChange) return
+      // A place taken away from outside (a form putting the saved, empty one back) leaves no typed
+      // text behind: it would be taken for text nobody picked a place for.
+      if (!newVal) {
+        this.typedText = ''
+        this.$refs.select?.resetSearch()
+      }
       // Only re-resolve when the incoming value is a plain string. An object
       // means the user already selected a result from the dropdown — no
       // re-query needed.
@@ -262,7 +269,14 @@ export default {
 
         return this.cities.find((city) => city.value === value)
       } catch (error) {
-        if (reqId === this._cityQueryId) this.$toastBackendError(error)
+        if (reqId === this._cityQueryId) {
+          // Not the backend's words: they speak of a saved place put back (#11468).
+          if (backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
+            this.$toast.error(this.$t('location.lookupUnreachable'))
+          } else {
+            this.$toastBackendError(error)
+          }
+        }
       } finally {
         if (reqId === this._cityQueryId) this.loadingGeo = false
       }

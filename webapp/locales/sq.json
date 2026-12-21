@@ -503,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "Gjatësia gjeografike e vendndodhjes është e pavlefshme.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Vendi i zgjedhur nuk mund të përcaktohej saktësisht. Zgjidhe përsëri nga sugjerimet.",
     "LOCATION_NAME_NOT_FOUND": "Ky vend nuk u gjet.",
+    "LOCATION_SERVICE_UNREACHABLE": "Vendi nuk u kontrollua dot, sepse shërbimi i hartave nuk është i arritshëm. Vendi (i ri) nuk u ruajt dhe, nëse ka pasur një, ai i vjetri u rikthye. Mund ta ruash pa e treguar ose ndryshuar vendin, ose ta provosh sërish më vonë.",
     "LOGIN_ACCOUNT_DISABLED": "Llogaria jote është çaktivizuar.",
     "LOGIN_CREDENTIALS_INCORRECT": "Adresë e-maili ose fjalëkalim i pasaktë.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Fjalëkalimi i ri duhet të jetë i ndryshëm nga i vjetri.",
@@ -1330,7 +1331,8 @@
     "tooltip": "Zgjidh gjuhën"
   },
   "location": {
-    "distance": "{distance} km larg meje"
+    "distance": "{distance} km larg meje",
+    "lookupUnreachable": "Shërbimi i hartave nuk është i arritshëm tani. Vendi nuk mund të kërkohet."
   },
   "login": {
     "email": "E-maili yt",

@@ -503,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "The longitude of the location is invalid.",
     "LOCATION_NAME_NO_EXACT_MATCH": "The selected place could not be matched exactly. Please choose it again from the suggestions.",
     "LOCATION_NAME_NOT_FOUND": "This place could not be found.",
+    "LOCATION_SERVICE_UNREACHABLE": "The place could not be checked because the map service is not reachable. A (new) place was not saved and, if there was one, the old place has been restored. You can save without specifying or changing the place, or try again later.",
     "LOGIN_ACCOUNT_DISABLED": "Your account has been disabled.",
     "LOGIN_CREDENTIALS_INCORRECT": "Incorrect email address or password.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "The new password must be different from the old one.",
@@ -1330,7 +1331,8 @@
     "tooltip": "Choose language"
   },
   "location": {
-    "distance": "{distance} km away from me"
+    "distance": "{distance} km away from me",
+    "lookupUnreachable": "The map service is not reachable right now. The place cannot be looked up."
   },
   "login": {
     "email": "Your E-mail",

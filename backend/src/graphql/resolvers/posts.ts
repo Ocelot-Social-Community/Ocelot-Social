@@ -31,7 +31,7 @@ import Resolver from './helpers/Resolver'
 import { shoutsVisibleTo } from './helpers/shoutVisibility'
 import { viewerScope } from './helpers/viewerGroups'
 import { images } from './images/images'
-import { createOrUpdateLocations } from './users/location'
+import { attachEventLocation, resolveEventLocation } from './users/location'
 
 import type { Context } from '@src/context'
 
@@ -388,6 +388,10 @@ export default {
         throw new AppError(Errors.POST_SAVE_CATEGORY_UNKNOWN)
       }
 
+      // Looked up before anything is written: a place that cannot be checked leaves no post
+      // behind, published without it, that a second try would duplicate.
+      const eventLocation = await resolveEventLocation(locationName || null, coordinates, context)
+
       delete params.categoryIds
       delete params.image
       delete params.groupId
@@ -444,14 +448,7 @@ export default {
       try {
         const post = await writeTxResultPromise
         if (locationName) {
-          await createOrUpdateLocations(
-            'Post',
-            post.id,
-            locationName,
-            session,
-            context,
-            coordinates,
-          )
+          await attachEventLocation(session, 'Post', post.id, eventLocation)
         }
         return post
       } catch (e) {
@@ -468,6 +465,8 @@ export default {
       const { categoryIds } = params
       const { image: imageInput } = params
 
+      // No place sent at all leaves the place as it is (validateEventParams), so a save that did
+      // not touch it does not need Mapbox (#11468).
       const { locationName, coordinates } = validateEventParams(params)
       // Only when categories are sent: an update without them leaves them as they are.
       if (policy.get('categoriesActive') && categoryIds) {
@@ -482,6 +481,13 @@ export default {
           throw new AppError(Errors.POST_SAVE_CATEGORY_UNKNOWN)
         }
       }
+
+      // Looked up before anything is written: a place that cannot be checked leaves the post as it
+      // was, not changed in all but its place.
+      const eventLocation =
+        locationName === undefined
+          ? undefined
+          : await resolveEventLocation(locationName, coordinates, context)
 
       delete params.categoryIds
       delete params.image
@@ -534,15 +540,8 @@ export default {
         })
         const post = await writeTxResultPromise
         await images(context.config).mergeImage(post, 'HERO_IMAGE', imageInput)
-        if (locationName !== undefined) {
-          await createOrUpdateLocations(
-            'Post',
-            post.id,
-            locationName,
-            session,
-            context,
-            coordinates,
-          )
+        if (eventLocation !== undefined) {
+          await attachEventLocation(session, 'Post', post.id, eventLocation)
         }
         return post
       } catch (e) {

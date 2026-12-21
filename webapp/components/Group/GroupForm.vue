@@ -318,7 +318,8 @@ import GroupStateCard from '~/components/Group/GroupStateCard'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import groupRights from '~/mixins/groupRights'
 import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
-import { locationName, locationPayload } from '~/utils/locationPayload'
+import { locationName, locationPayload, sameLocation } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 // One glyph per template, falling back to the one for the visibility it derives to — so a
 // template nobody has drawn an icon for still shows what kind of group it makes.
@@ -414,6 +415,11 @@ export default {
       // hint would keep comparing against the value from when the form was
       // first opened and never clear once saved.
       savedLocationName: locationName || '',
+      // The same place as the full value the field holds, not just its name: a bare string is
+      // looked up at Mapbox again as soon as it is put back into the field, and a failed lookup
+      // toasts a second time (see done() in submit()). Starts as the bare string, and becomes the
+      // resolved object once LocationSelect has looked the saved place up on mount.
+      savedLocationValue: locationName || '',
       // The template cards under the cursor and under keyboard focus, whose meaning is spelled
       // out under the row. Two fields, not one: focus leaving a card must not forget the cursor
       // still resting on it, nor the cursor leaving forget the focus.
@@ -745,12 +751,26 @@ export default {
       this.locationChangedByUser = true
       this.formData.locationName = location
     },
+    // Changed by the user, or named differently than the saved place. The second catches a pick
+    // taken for the lookup of the saved place on mount — which never comes while Mapbox cannot be
+    // reached, so the first real pick would be dropped. That lookup gives back the saved name.
+    locationChanged() {
+      return (
+        this.locationChangedByUser ||
+        locationName(this.formData.locationName) !== this.savedLocationName
+      )
+    },
     onLocationSelectInput(location) {
       // See ignoreNextLocationInput's own doc comment (data()) — the first
       // input after mount is LocationSelect normalizing the already-saved
-      // value on its own, not a pick the user made.
-      if (this.ignoreNextLocationInput) {
-        this.ignoreNextLocationInput = false
+      // value on its own, not a pick the user made. An empty value never is:
+      // that is the user clearing the place, which matters most when the
+      // normalizing lookup could not reach the map service and never came
+      // (#11468).
+      const normalizing = this.ignoreNextLocationInput && locationName(location) !== ''
+      this.ignoreNextLocationInput = false
+      if (normalizing) {
+        this.savedLocationValue = location
       } else {
         this.locationChangedByUser = true
       }
@@ -798,7 +818,11 @@ export default {
         about: typeof about === 'string' ? about.trim() : about,
         description,
         actionRadius,
-        ...locationPayload(this.formData.locationName),
+        // On an edit, only a changed place: the backend checks each one sent at Mapbox, and one
+        // left out stays as it is — so the rest can be saved while Mapbox cannot be reached
+        // (#11468). A new group has no place to keep; an empty one needs no Mapbox either.
+        ...((!this.update || this.locationChanged()) &&
+          locationPayload(this.formData.locationName)),
         categoryIds,
       }
       // Snapshot exactly what's being submitted — submit() to done() is a
@@ -818,14 +842,29 @@ export default {
         return snapshot
       }, {})
       const submittedLocationName = this.formLocationName
+      const submittedLocationValue = this.formData.locationName
       // pages/groups/edit/_id/index.vue calls this with `true` once the
       // mutation actually succeeds (nothing on failure) — the edit form
       // stays open afterwards rather than navigating away, so without this
       // the previous-location hint above would keep comparing against the
       // value from when the form was first opened and never clear once the
       // new one is actually saved.
-      const done = (success) => {
+      const done = (success, error) => {
         this.loading = false
+        // The map service could not check the new place: back to the saved one, as the message
+        // says, and the rest is saved with the next try (#11468).
+        // Only while the field still holds what was sent: a place picked while the save was under
+        // way is the user's newer choice, and stays.
+        if (
+          !success &&
+          backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE' &&
+          sameLocation(this.formData.locationName, submittedLocationValue)
+        ) {
+          this.formData.locationName = this.savedLocationValue
+          this.ignoreNextLocationInput =
+            typeof this.savedLocationValue === 'string' && !!this.savedLocationValue
+          this.locationChangedByUser = false
+        }
         if (success) {
           // Only clear fields whose current value still matches the
           // snapshot — see the comment above. Anything changed again since
@@ -835,8 +874,11 @@ export default {
               this.$delete(this.dirtyFields, key)
             }
           })
-          if (this.formLocationName === submittedLocationName) {
+          // The whole place, not its name: another place of the same name, picked meanwhile, is
+          // not what was saved.
+          if (sameLocation(this.formData.locationName, submittedLocationValue)) {
             this.savedLocationName = submittedLocationName
+            this.savedLocationValue = submittedLocationValue
             this.locationChangedByUser = false
           }
           // A created group is navigated to (pages/groups/create.vue): a waiting reload happens
