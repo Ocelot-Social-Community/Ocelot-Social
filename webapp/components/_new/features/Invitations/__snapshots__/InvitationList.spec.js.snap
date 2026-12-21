@@ -233,7 +233,7 @@ exports[`InvitationList.vue renders 1`] = `
           >
             
     
-  
+    
           </label>
            
           <div
@@ -334,7 +334,7 @@ exports[`InvitationList.vue renders empty state 1`] = `
           >
             
     
-  
+    
           </label>
            
           <div
