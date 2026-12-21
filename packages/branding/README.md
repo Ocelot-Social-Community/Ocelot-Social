@@ -87,10 +87,11 @@ of its own follows the header logo of the same theme. Widths and the click targe
 - The build warns when a brand names logos, or a button icon, for a theme it does not have.
 - Not changed: the Open Graph image, the maintenance page and the logo preview in the admin.
 
-A brand that uses the fields needs a release of this package that knows them, and its `OCELOT_VERSION`
-raised to that release: the brand's image builds use the version it pins, and with an older one a
-`brand.config.ts` that sets them does not build (unknown property), and a `brand.config.mjs` ignores
-them.
+A brand that uses the fields needs an Ocelot release that contains them, and its `OCELOT_VERSION`
+raised to it. `OCELOT_VERSION` names the release of the application, which carries this package; it is
+not this package's own version, which is numbered separately. The brand's image builds use the version
+it pins, and with an older one a `brand.config.ts` that sets the fields does not build (unknown
+property), and a `brand.config.mjs` ignores them.
 
 ### Several brands in one repo
 
