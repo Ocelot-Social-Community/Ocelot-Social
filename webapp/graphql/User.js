@@ -520,10 +520,14 @@ export const currentUserQuery = gql`
 
 // commentsCount is not in the userCounts fragment: it is readable only for oneself and user
 // administrators, and the fragment is queried for everybody.
+// `id` because the cache holds `currentUser` as `User:<id>` since the login: an answer without it
+// cannot be stored there, the query fails — the delete-account labels showed `{count}` and the
+// page, loaded directly, a server error.
 export const currentUserCountQuery = () => gql`
   ${userCounts}
   query {
     currentUser {
+      id
       ...userCounts
       commentsCount
     }
