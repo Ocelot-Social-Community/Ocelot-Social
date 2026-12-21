@@ -21,7 +21,7 @@ exports[`CreateInvitation.vue renders 1`] = `
         >
           
     
-  
+    
         </label>
          
         <div
@@ -111,7 +111,7 @@ exports[`CreateInvitation.vue renders with disabled button 1`] = `
         >
           
     
-  
+    
         </label>
          
         <div

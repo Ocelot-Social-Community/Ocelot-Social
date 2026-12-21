@@ -1,7 +1,11 @@
 <template>
   <div class="ds-form-item" :class="stateClasses">
+    <!-- `label-append`: after the label, inside it, so a screen reader names it with the field —
+         a mark, say. This comment stays OUTSIDE the label: between its text and the slot, the
+         server and the client render the whitespace differently, and the page fails to hydrate. -->
     <label class="ds-input-label" v-show="!!label" :for="id">
       {{ label }}
+      <slot name="label-append" />
     </label>
     <div class="ds-input-wrap">
       <div v-if="resolvedIcon" class="ds-input-icon">

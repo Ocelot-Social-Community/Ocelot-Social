@@ -46,12 +46,10 @@
                fails to hydrate. -->
           <span class="perm-row__desc">
             {{ descriptionFor(permission) }}
-            <span
+            <drafted-mark
               v-if="drafted.includes(permission.key)"
               class="perm-row__drafted"
-              role="img"
-              :aria-label="draftedLabel"
-              :title="draftedLabel"
+              :title="draftedTitle"
               :data-test="`${testPrefix}drafted-${permission.key}`"
             />
           </span>
@@ -69,10 +67,11 @@
 
 <script>
 import { OsFieldset } from '@ocelot-social/ui'
+import DraftedMark from './DraftedMark.vue'
 
 export default {
   name: 'PermissionMatrix',
-  components: { OsFieldset },
+  components: { DraftedMark, OsFieldset },
   props: {
     /** The catalog entries to show: `{ key, group, description, … }`. */
     permissions: { type: Array, required: true },
@@ -103,9 +102,6 @@ export default {
     testPrefix: { type: String, default: 'perm-' },
   },
   computed: {
-    draftedLabel() {
-      return this.draftedTitle ?? this.$t('actions.unsavedChanges.title')
-    },
     // Grouped here rather than by every caller: the catalog's own `group` field is the grouping,
     // and first-seen order is the order the catalog declares.
     grouped() {
@@ -196,15 +192,9 @@ export default {
   font-size: 0.9em;
 }
 
-/* The dot of RoleTabs' .role-tab__drafted, after the text of the row. */
+/* The mark after the text of the row. */
 .perm-row__drafted {
-  display: inline-block;
-  width: 0.5em;
-  height: 0.5em;
   margin-left: 0.35em;
-  vertical-align: middle;
-  border-radius: 50%;
-  background: var(--color-warning);
 }
 
 .perm-row__key {

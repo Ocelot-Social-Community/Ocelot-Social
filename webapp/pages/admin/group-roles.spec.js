@@ -183,12 +183,13 @@ describe('admin/group-roles.vue', () => {
 
   // #11140: the matrix says which rights of the role on screen the draft changed.
   describe('unsaved rights', () => {
-    it('knows of no stored rights while no role is on screen yet', async () => {
+    it('knows of no stored rights or name while no role is on screen yet', async () => {
       const wrapper = await Wrapper()
       wrapper.setData({ activeRoleName: 'no-such-role' })
 
       expect(wrapper.vm.storedRightsOnScreen).toEqual([])
       expect(wrapper.vm.draftedRights).toEqual([])
+      expect(wrapper.vm.labelDrafted).toBe(false)
     })
 
     it('marks the rights a tick changed, the prerequisite it ticked along included', async () => {
@@ -210,6 +211,40 @@ describe('admin/group-roles.vue', () => {
       await at(wrapper, 'perm-group.read').setChecked(false)
 
       expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+    })
+  })
+
+  // The name is part of the draft as well: a renamed role is marked at its name field, as a
+  // changed right is in the matrix.
+  describe('an unsaved name', () => {
+    const nameMark = (wrapper) => at(wrapper, 'role-label-drafted')
+
+    it('is marked at the name field of its role only, and no more once it is back as stored', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'role-label').find('input').setValue('Mitglied')
+
+      expect(nameMark(wrapper).attributes('aria-label')).toBe('actions.unsavedChanges.title')
+      // The mark sits in the label, and the label names the field: a screen reader says both.
+      const field = at(wrapper, 'role-label')
+      expect(field.find('label').attributes('for')).toBe(field.find('input').attributes('id'))
+      expect(field.find('input').attributes('id')).toBeTruthy()
+
+      await at(wrapper, 'role-tab-none').trigger('click')
+      expect(nameMark(wrapper).exists()).toBe(false)
+
+      await at(wrapper, 'role-tab-usual').trigger('click')
+      expect(nameMark(wrapper).exists()).toBe(true)
+
+      await at(wrapper, 'role-label').find('input').setValue('')
+      expect(nameMark(wrapper).exists()).toBe(false)
+    })
+
+    it('is not what a changed right is marked as', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+
+      expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+      expect(nameMark(wrapper).exists()).toBe(false)
     })
   })
 
