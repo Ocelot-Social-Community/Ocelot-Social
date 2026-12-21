@@ -476,21 +476,27 @@ describe('admin/branding unreadable stylesheets', () => {
 describe('admin/branding logo preview of the available list', () => {
   const logoSources = BrandingPage.methods.logoSources
   const headerBackground = BrandingPage.methods.headerBackground
+  const slotStyle = BrandingPage.methods.slotStyle
+  const schemeOf = BrandingPage.methods.schemeOf
 
-  const withLogos = (logos) => ({ details: { acme: { logos } } })
-  const sources = (logos) => logoSources.call(withLogos(logos), { id: 'acme' })
+  const brand = { id: 'acme' }
+  const ctx = (logos, colorScheme = 'light dark') => ({
+    details: { acme: { theme: { colorScheme }, logos } },
+    schemeOf,
+  })
+  const sources = (logos, colorScheme) => logoSources.call(ctx(logos, colorScheme), brand)
 
   it('shows the plain header logo for both themes, as one image', () => {
     expect(sources({ headerPath: '/l.svg', light: {}, dark: {} })).toEqual({
-      light: '/l.svg',
-      dark: null,
+      src: '/l.svg',
+      darkSrc: null,
     })
   })
 
   it('lists the dark header logo where it differs', () => {
     expect(sources({ headerPath: '/l.svg', light: {}, dark: { headerPath: '/d.svg' } })).toEqual({
-      light: '/l.svg',
-      dark: '/d.svg',
+      src: '/l.svg',
+      darkSrc: '/d.svg',
     })
   })
 
@@ -501,15 +507,53 @@ describe('admin/branding logo preview of the available list', () => {
         light: { headerPath: '/l.svg' },
         dark: { headerPath: '/d.svg' },
       }),
-    ).toEqual({ light: '/l.svg', dark: '/d.svg' })
+    ).toEqual({ src: '/l.svg', darkSrc: '/d.svg' })
   })
 
   it('tolerates a config from before the logos of a theme', () => {
-    expect(sources({ headerPath: '/l.svg' })).toEqual({ light: '/l.svg', dark: null })
+    expect(sources({ headerPath: '/l.svg' })).toEqual({ src: '/l.svg', darkSrc: null })
   })
 
   it('has no logo for a brand whose config could not be read', () => {
-    expect(logoSources.call({ details: {} }, { id: 'acme' })).toEqual({ light: '', dark: null })
+    expect(logoSources.call({ details: {}, schemeOf }, brand)).toEqual({ src: '', darkSrc: null })
+  })
+
+  describe('a brand with one theme', () => {
+    const logos = { headerPath: '/l.svg', light: {}, dark: { headerPath: '/d.svg' } }
+
+    it('shows its light logo only, even where a dark one is named', () => {
+      expect(sources(logos, 'light')).toEqual({ src: '/l.svg', darkSrc: null })
+    })
+
+    it('shows its dark logo only, as the one image', () => {
+      expect(sources(logos, 'dark')).toEqual({ src: '/d.svg', darkSrc: null })
+    })
+
+    it('takes the theme as the color-scheme of the slot', () => {
+      const base = { ...ctx(logos, 'light'), stylesheets: {}, themeTokens: {}, headerBackground }
+      expect(slotStyle.call(base, brand).colorScheme).toBe('light')
+      expect(slotStyle.call({ ...base, ...ctx(logos, 'dark') }, brand).colorScheme).toBe('dark')
+    })
+
+    it('leaves the color-scheme to the page for a brand with both', () => {
+      const base = {
+        ...ctx(logos, 'light dark'),
+        stylesheets: {},
+        themeTokens: {},
+        headerBackground,
+      }
+      expect(slotStyle.call(base, brand).colorScheme).toBeUndefined()
+    })
+  })
+
+  describe('the framework default', () => {
+    it('has both themes, whatever its defaults name', () => {
+      expect(schemeOf.call({ details: {} }, { id: '', isVanilla: true })).toBe('light dark')
+    })
+
+    it('is read as a brand, light, without a scheme in its config', () => {
+      expect(schemeOf.call({ details: { acme: {} } }, brand)).toBe('light')
+    })
   })
 
   describe('the header colour', () => {

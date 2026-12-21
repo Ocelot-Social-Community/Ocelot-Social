@@ -209,23 +209,22 @@
       <p v-else-if="!brandings.length" class="hint">{{ $t('admin.branding.noneExtra') }}</p>
       <ul v-else class="available-list">
         <li v-for="b in brandings" :key="b.id" class="available-item">
-          <!-- The header logo on the header's colour, both of the theme that is showing. Where the dark
-               logo differs, both are listed and CSS hides the one of the other theme, as Logo.vue does. -->
-          <span
-            class="available-logo-slot"
-            :style="logoSources(b).light ? { background: headerBackground(b) } : null"
-          >
+          <!-- The header logo on the header's colour, both of the theme the brand shows in. A brand with both
+               themes follows the theme that is showing: where its dark logo differs, both are listed and
+               CSS hides the one of the other theme, as Logo.vue does. A brand with one theme shows in it,
+               whatever the visitor chose. -->
+          <span class="available-logo-slot" :style="logoSources(b).src ? slotStyle(b) : null">
             <img
-              v-if="logoSources(b).light"
+              v-if="logoSources(b).src"
               class="available-logo"
-              :class="{ 'available-logo-for-light': logoSources(b).dark }"
-              :src="logoSources(b).light"
+              :class="{ 'available-logo-for-light': logoSources(b).darkSrc }"
+              :src="logoSources(b).src"
               :alt="b.label || b.id"
             />
             <img
-              v-if="logoSources(b).dark"
+              v-if="logoSources(b).darkSrc"
               class="available-logo available-logo-for-dark"
-              :src="logoSources(b).dark"
+              :src="logoSources(b).darkSrc"
               :alt="b.label || b.id"
             />
           </span>
@@ -270,6 +269,7 @@
 import {
   BUCKET_NAMES,
   brandingDefaults,
+  colorSchemeOf,
   extractBucket,
   resolveLogos,
 } from '@ocelot-social/branding'
@@ -496,17 +496,34 @@ export default {
       this.saving = null
       this.savingComposition = false
     },
-    // The header logo of a brand for each theme (from its composed config), for the available-list
-    // preview. `dark` is only set where it differs from the light one.
+    // The themes a brand shows in: the framework default has both, a brand the one or the two it names.
+    schemeOf(b) {
+      return b.isVanilla ? 'light dark' : colorSchemeOf(this.details[b.id])
+    },
+    // The header logo of a brand (from its composed config), for the available-list preview. `src` is
+    // the one to show; `darkSrc` is the dark theme's, only for a brand with both themes and only where
+    // it differs. A brand with one theme shows the logo of that theme.
     logoSources(b) {
       const config = this.details[b.id]
       const logos = config && config.logos
-      if (!logos) return { light: '', dark: null }
+      if (!logos) return { src: '', darkSrc: null }
       // A config of a release before the logos of a theme has neither block.
       const complete = { ...logos, light: logos.light || {}, dark: logos.dark || {} }
       const light = resolveLogos(complete, 'light').headerPath || ''
       const dark = resolveLogos(complete, 'dark').headerPath || ''
-      return { light, dark: dark && dark !== light ? dark : null }
+      const scheme = this.schemeOf(b)
+      if (scheme === 'light') return { src: light, darkSrc: null }
+      if (scheme === 'dark') return { src: dark, darkSrc: null }
+      return { src: light, darkSrc: dark && dark !== light ? dark : null }
+    },
+    // The style of the logo's slot: the header colour, and for a brand with one theme that theme as the
+    // `color-scheme`, so its `light-dark()` colour settles the way the brand's pages do.
+    slotStyle(b) {
+      const scheme = this.schemeOf(b)
+      return {
+        background: this.headerBackground(b),
+        colorScheme: scheme === 'light dark' ? undefined : scheme,
+      }
     },
     // The header colour of a brand: its own `--color-header-background` where its stylesheets declare
     // one, else the framework's. Both are usually `light-dark(…)`, which the browser settles for the
