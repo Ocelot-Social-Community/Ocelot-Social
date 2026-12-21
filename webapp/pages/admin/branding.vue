@@ -209,8 +209,25 @@
       <p v-else-if="!brandings.length" class="hint">{{ $t('admin.branding.noneExtra') }}</p>
       <ul v-else class="available-list">
         <li v-for="b in brandings" :key="b.id" class="available-item">
-          <span class="available-logo-slot">
-            <img v-if="logo(b)" class="available-logo" :src="logo(b)" :alt="b.label || b.id" />
+          <!-- The header logo on the header's colour, both of the theme that is showing. Where the dark
+               logo differs, both are listed and CSS hides the one of the other theme, as Logo.vue does. -->
+          <span
+            class="available-logo-slot"
+            :style="logoSources(b).light ? { background: headerBackground(b) } : null"
+          >
+            <img
+              v-if="logoSources(b).light"
+              class="available-logo"
+              :class="{ 'available-logo-for-light': logoSources(b).dark }"
+              :src="logoSources(b).light"
+              :alt="b.label || b.id"
+            />
+            <img
+              v-if="logoSources(b).dark"
+              class="available-logo available-logo-for-dark"
+              :src="logoSources(b).dark"
+              :alt="b.label || b.id"
+            />
           </span>
           <!-- After the name, the brand this page is currently composed from, and the deployment's
                baked fallback. Both can apply to the same entry. Not between the name and the
@@ -250,13 +267,22 @@
 </template>
 
 <script>
-import { BUCKET_NAMES, brandingDefaults, extractBucket } from '@ocelot-social/branding'
+import {
+  BUCKET_NAMES,
+  brandingDefaults,
+  extractBucket,
+  resolveLogos,
+} from '@ocelot-social/branding'
 import { OsCard } from '@ocelot-social/ui'
 import {
   setActiveBrandingMutation,
   setBrandingCompositionMutation,
 } from '~/graphql/BrandingMutations'
-import { discoverThemeTokens, summarizeStylesheet } from '~/utils/themeTokens.js'
+import {
+  discoverThemeTokens,
+  resolveCustomProperties,
+  summarizeStylesheet,
+} from '~/utils/themeTokens.js'
 import { requestReload } from '~/utils/reloadGuard'
 
 /**
@@ -470,10 +496,29 @@ export default {
       this.saving = null
       this.savingComposition = false
     },
-    // Header logo of a brand (from its composed config), for the available-list preview.
-    logo(b) {
+    // The header logo of a brand for each theme (from its composed config), for the available-list
+    // preview. `dark` is only set where it differs from the light one.
+    logoSources(b) {
       const config = this.details[b.id]
-      return (config && config.logos && config.logos.headerPath) || ''
+      const logos = config && config.logos
+      if (!logos) return { light: '', dark: null }
+      // A config of a release before the logos of a theme has neither block.
+      const complete = { ...logos, light: logos.light || {}, dark: logos.dark || {} }
+      const light = resolveLogos(complete, 'light').headerPath || ''
+      const dark = resolveLogos(complete, 'dark').headerPath || ''
+      return { light, dark: dark && dark !== light ? dark : null }
+    },
+    // The header colour of a brand: its own `--color-header-background` where its stylesheets declare
+    // one, else the framework's. Both are usually `light-dark(…)`, which the browser settles for the
+    // theme that is showing. A `var()` in it is settled here with the brand's own tokens first — on
+    // the page it would take the values of the brand that is active.
+    headerBackground(b) {
+      const own = {}
+      for (const sheet of this.stylesheets[b.id] || []) {
+        Object.assign(own, sheet.customProperties || {})
+      }
+      const value = own['color-header-background'] ?? this.themeTokens['color-header-background']
+      return value ? resolveCustomProperties(value, own, this.themeTokens) : ''
     },
     toggle(bucket) {
       // Vue 2: replace the object so the template reacts to the new expanded state.
@@ -980,7 +1025,31 @@ export default {
   flex: 0 0 64px;
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   height: 24px;
+  /*  The slot takes the brand's header colour as its background, so the logo sits on the ground it is */
+  /*  made for; the padding shows it around the logo. */
+  padding: 2px 4px;
+  border-radius: var(--border-radius-base);
+}
+
+/* The theme decides between the two logos, the way theme-dark.css does: the choice on <html data-theme>,
+   else the system's. */
+:root[data-theme='light'] .available-logo-for-dark,
+:root[data-theme='dark'] .available-logo-for-light {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .available-logo-for-dark {
+    display: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .available-logo-for-light {
+    display: none;
+  }
 }
 
 .available-logo {

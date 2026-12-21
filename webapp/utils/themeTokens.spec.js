@@ -11,6 +11,7 @@ import {
   discoverThemeTokens,
   effectiveThemeValue,
   groupThemeTokens,
+  resolveCustomProperties,
   summarizeStylesheet,
 } from './themeTokens.js'
 
@@ -161,5 +162,44 @@ describe('summarizeStylesheet', () => {
   it('is safe on empty or missing input', () => {
     expect(summarizeStylesheet('')).toEqual({ customProperties: {} })
     expect(summarizeStylesheet(null)).toEqual({ customProperties: {} })
+  })
+})
+
+describe('resolveCustomProperties', () => {
+  it('leaves a value without a reference as it is', () => {
+    expect(resolveCustomProperties('rgb(1, 2, 3)', { a: 'x' })).toBe('rgb(1, 2, 3)')
+  })
+
+  it('replaces a reference with the token of the first scope that declares it', () => {
+    expect(resolveCustomProperties('var(--a)', { a: 'own' }, { a: 'framework' })).toBe('own')
+    expect(resolveCustomProperties('var(--a)', {}, { a: 'framework' })).toBe('framework')
+  })
+
+  it('replaces the references inside light-dark()', () => {
+    expect(
+      resolveCustomProperties('light-dark(var(--l), var(--d))', { l: 'white' }, { d: 'black' }),
+    ).toBe('light-dark(white, black)')
+  })
+
+  it('follows a chain of references, across the scopes', () => {
+    expect(
+      resolveCustomProperties('var(--a)', { a: 'var(--b)' }, { b: 'light-dark(red, blue)' }),
+    ).toBe('light-dark(red, blue)')
+  })
+
+  it('takes the fallback of a reference no scope declares', () => {
+    expect(resolveCustomProperties('var(--missing, tomato)', {})).toBe('tomato')
+  })
+
+  it('keeps a reference that nothing declares and that has no fallback', () => {
+    expect(resolveCustomProperties('var(--missing)', {})).toBe('var(--missing)')
+  })
+
+  it('ends for a token that refers to itself', () => {
+    expect(resolveCustomProperties('var(--a)', { a: 'var(--a)' })).toBe('var(--a)')
+  })
+
+  it('tolerates scopes that are not there', () => {
+    expect(resolveCustomProperties('var(--a)', undefined, null, { a: 'x' })).toBe('x')
   })
 })

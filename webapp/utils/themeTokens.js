@@ -70,6 +70,30 @@ export function effectiveThemeValue(name, el) {
 }
 
 /**
+ * Replaces every `var(--name)` / `var(--name, fallback)` in a value with that token's value, looked up
+ * in `scopes` in order (the first scope that declares it wins), until none is left to replace. For a
+ * value that is to be shown on its own, away from the page's own tokens: a brand's colour may be
+ * `var(--color-primary)`, and on the page that is the active brand's primary, not this brand's.
+ *
+ * A reference no scope declares and that has no fallback stays as it is, which a browser then ignores
+ * as an invalid value. The depth is bounded, so a token that refers to itself ends instead of looping.
+ */
+export function resolveCustomProperties(value, ...scopes) {
+  const reference = /var\(\s*--([\w-]+)\s*(?:,\s*([^()]*?))?\s*\)/g
+  let out = String(value)
+  for (let depth = 0; depth < 10 && out.includes('var('); depth++) {
+    const next = out.replace(reference, (whole, name, fallback) => {
+      const scope = scopes.find((tokens) => tokens && tokens[name] !== undefined)
+      if (scope) return scope[name]
+      return fallback !== undefined ? fallback : whole
+    })
+    if (next === out) break
+    out = next
+  }
+  return out
+}
+
+/**
  * Groups token names by their leading segment (`color-*`, `chat-*`, `z-index-*`, …) so ~190 rows can
  * be presented as a handful of collapsible sections instead of one flat wall.
  */

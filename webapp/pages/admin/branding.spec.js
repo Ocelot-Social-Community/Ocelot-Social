@@ -472,3 +472,88 @@ describe('admin/branding unreadable stylesheets', () => {
     )
   })
 })
+
+describe('admin/branding logo preview of the available list', () => {
+  const logoSources = BrandingPage.methods.logoSources
+  const headerBackground = BrandingPage.methods.headerBackground
+
+  const withLogos = (logos) => ({ details: { acme: { logos } } })
+  const sources = (logos) => logoSources.call(withLogos(logos), { id: 'acme' })
+
+  it('shows the plain header logo for both themes, as one image', () => {
+    expect(sources({ headerPath: '/l.svg', light: {}, dark: {} })).toEqual({
+      light: '/l.svg',
+      dark: null,
+    })
+  })
+
+  it('lists the dark header logo where it differs', () => {
+    expect(sources({ headerPath: '/l.svg', light: {}, dark: { headerPath: '/d.svg' } })).toEqual({
+      light: '/l.svg',
+      dark: '/d.svg',
+    })
+  })
+
+  it('takes the light logo of the light theme, not the plain one', () => {
+    expect(
+      sources({
+        headerPath: '/plain.svg',
+        light: { headerPath: '/l.svg' },
+        dark: { headerPath: '/d.svg' },
+      }),
+    ).toEqual({ light: '/l.svg', dark: '/d.svg' })
+  })
+
+  it('tolerates a config from before the logos of a theme', () => {
+    expect(sources({ headerPath: '/l.svg' })).toEqual({ light: '/l.svg', dark: null })
+  })
+
+  it('has no logo for a brand whose config could not be read', () => {
+    expect(logoSources.call({ details: {} }, { id: 'acme' })).toEqual({ light: '', dark: null })
+  })
+
+  describe('the header colour', () => {
+    const ctx = (customProperties, themeTokens) => ({
+      stylesheets: { acme: customProperties ? [{ href: '/a.css', customProperties }] : undefined },
+      themeTokens,
+    })
+    const framework = {
+      'color-header-background': 'light-dark(var(--color-neutral-100), var(--color-neutral-5))',
+      'color-neutral-100': 'rgb(255, 255, 255)',
+      'color-neutral-5': 'rgb(20, 20, 20)',
+    }
+
+    it("is the brand's own where its stylesheets declare one", () => {
+      expect(
+        headerBackground.call(ctx({ 'color-header-background': 'rgb(1, 2, 3)' }, framework), {
+          id: 'acme',
+        }),
+      ).toBe('rgb(1, 2, 3)')
+    })
+
+    it('is the framework default without one, with its references settled', () => {
+      expect(headerBackground.call(ctx({}, framework), { id: 'acme' })).toBe(
+        'light-dark(rgb(255, 255, 255), rgb(20, 20, 20))',
+      )
+      expect(headerBackground.call(ctx(undefined, framework), { id: 'acme' })).toBe(
+        'light-dark(rgb(255, 255, 255), rgb(20, 20, 20))',
+      )
+    })
+
+    it("settles a reference with the brand's own tokens, not the active brand's", () => {
+      expect(
+        headerBackground.call(
+          ctx(
+            { 'color-header-background': 'var(--color-primary)', 'color-primary': 'rgb(9, 9, 9)' },
+            { ...framework, 'color-primary': 'rgb(200, 0, 0)' },
+          ),
+          { id: 'acme' },
+        ),
+      ).toBe('rgb(9, 9, 9)')
+    })
+
+    it('is empty while the framework tokens are not read yet', () => {
+      expect(headerBackground.call(ctx(undefined, {}), { id: 'acme' })).toBe('')
+    })
+  })
+})
