@@ -94,6 +94,31 @@ const LOGO_KEYS = [
   'passwordResetPath',
 ] as const
 
+/**
+ * The logos of a theme the brand does not have: `logos.dark` with `theme.colorScheme: 'light'`, or
+ * `logos.light` with `'dark'`. They would never be shown, which is most likely a forgotten
+ * `colorScheme`. `logos.light.welcomePath` is left out for a brand with only a dark theme: the e-mails
+ * have no dark layout yet, so that is where such a brand gives them a logo for a light ground.
+ */
+export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
+  const scheme = config.theme.colorScheme
+  if (scheme === 'light dark') {
+    return []
+  }
+  const unused = scheme === 'light' ? 'dark' : 'light'
+  const own = config.logos[unused] as unknown as Record<string, string | null | undefined>
+  const named = LOGO_KEYS.filter(
+    (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
+  ).map((k) => `logos.${unused}.${k}`)
+  if (named.length === 0) {
+    return []
+  }
+  return [
+    `  ! ${id}: ${named.join(', ')} ${named.length === 1 ? 'is' : 'are'} never shown — ` +
+      `theme.colorScheme is '${scheme}', so the brand has no ${unused} theme`,
+  ]
+}
+
 /** Rewrite the known asset-path fields of a resolved config to the namespaced served location. The
  *  dynamic-key writes operate on loose record views (trusted, schema-fixed keys — see eslint config). */
 function namespaceConfig(
@@ -110,6 +135,16 @@ function namespaceConfig(
     const val = logos[k]
     if (val != null) {
       logos[k] = ns(val)
+    }
+  }
+  // A theme's own logos: the same places, each one optional.
+  for (const theme of ['light', 'dark'] as const) {
+    const own = c.logos[theme] as unknown as Record<string, string | null | undefined>
+    for (const k of LOGO_KEYS) {
+      const val = own[k]
+      if (val != null) {
+        own[k] = ns(val)
+      }
     }
   }
   c.metadata.ogImage = ns(c.metadata.ogImage) // ogImage is always set (merged default)
@@ -922,6 +957,7 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   // lifted out of them into the config; the declarations themselves stay in the files.
   const declaredTokens = loadThemeFromStylesheets(dir, id, config, warnings)
   warnThemeTokenTypos(declaredTokens, id, warnings)
+  warnings.push(...unusedThemeLogos(id, config))
   resolveOgImage(dir, id, config, warnings)
   // Before namespacing: this READS a brand-relative path off disk and WRITES the measured size back
   // into the config, so it has to see the authored path and be seen by the config that gets packed.

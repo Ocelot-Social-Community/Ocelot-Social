@@ -19,6 +19,7 @@ import {
   outSpecifyRoot,
   publishBrandArchive,
   singleSchemeColours,
+  unusedThemeLogos,
 } from './build-brandings.ts'
 
 const roots = []
@@ -1077,4 +1078,75 @@ test('singleSchemeColours: a named colour counts as one colour too', () => {
   assert.deepEqual(singleSchemeColours('b', 'light dark', { 'color-header-background': 'White' }), [
     '  ! b: --color-header-background is one colour for both schemes — declare it as light-dark(light, dark)',
   ])
+})
+
+test('buildBrandArchive namespaces the logos of a theme like the plain ones and packs the file', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config:
+        `export default (d) => d({ theme: { colorScheme: 'light dark' }, logos: { dark: { headerPath: 'assets/logo-dark.svg', ` +
+        `signupPath: 'HTTPS://cdn.example/dark.svg' }, light: { welcomePath: 'assets/mail.svg' } } })\n`,
+      assets: { 'logo-dark.svg': '<svg/>', 'mail.svg': '<svg/>' },
+    }),
+  )
+  const files = readTarGz(built.gz)
+  const config = composeArchive(files)
+  assert.equal(config.logos.dark.headerPath, '/branding/acme/assets/logo-dark.svg')
+  assert.equal(config.logos.dark.signupPath, 'HTTPS://cdn.example/dark.svg')
+  assert.equal(config.logos.light.welcomePath, '/branding/acme/assets/mail.svg')
+  assert.equal(config.logos.dark.logoutPath, null)
+  assert.ok(files.has('assets/logo-dark.svg'))
+  assert.ok(files.has('assets/mail.svg'))
+})
+
+test('buildBrandArchive warns when the logo of a theme is missing, as for the plain logos', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ theme: { colorScheme: 'light dark' }, logos: { dark: { headerPath: 'assets/nowhere.svg' } } })\n`,
+    }),
+  )
+  assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/nowhere\.svg/)
+})
+
+test('unusedThemeLogos: a theme the brand does not have never shows its logos', () => {
+  const config = (colorScheme, light, dark) => ({
+    theme: { colorScheme },
+    logos: {
+      light: { welcomePath: null, headerPath: null, ...light },
+      dark: { signupPath: null, ...dark },
+    },
+  })
+  // both themes: everything is used
+  assert.deepEqual(
+    unusedThemeLogos('b', config('light dark', { headerPath: 'l.svg' }, { signupPath: 'd.svg' })),
+    [],
+  )
+  // light only: the dark logos are never shown
+  assert.deepEqual(unusedThemeLogos('b', config('light', {}, { signupPath: 'd.svg' })), [
+    "  ! b: logos.dark.signupPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
+  ])
+  // dark only: the light logos are, except the one the e-mails take
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg' }, {})), [])
+  assert.deepEqual(
+    unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg', headerPath: 'l.svg' }, {})),
+    [
+      "  ! b: logos.light.headerPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+    ],
+  )
+  // several are named in one line
+  const [line] = unusedThemeLogos('b', {
+    theme: { colorScheme: 'light' },
+    logos: { light: {}, dark: { headerPath: 'a', signupPath: 'b' } },
+  })
+  assert.match(line, /logos\.dark\.headerPath, logos\.dark\.signupPath are never shown/)
+})
+
+test('buildBrandArchive reports the logos of a theme the brand does not have', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ logos: { dark: { headerPath: 'assets/dark.svg' } } })\n`,
+      assets: { 'dark.svg': '<svg/>' },
+    }),
+  )
+  assert.match(built.warnings.join('\n'), /logos\.dark\.headerPath is never shown/)
 })

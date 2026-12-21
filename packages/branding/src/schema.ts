@@ -40,6 +40,22 @@ export interface LogoClick {
 }
 
 /**
+ * The logo paths a theme may have of its own (`logos.light`, `logos.dark`). Each one is optional:
+ * `null` leaves the place to the plain `logos.<path>`, which every brand has and which is the logo of
+ * both themes unless a theme names its own. See `resolveLogos`.
+ */
+export interface ThemeLogos {
+  headerPath: string | null
+  headerTabletPath: string | null
+  headerMobilePath: string | null
+  signupPath: string | null
+  /** Also the logo of the e-mails: they use the light one, `logos.light.welcomePath` first. */
+  welcomePath: string | null
+  logoutPath: string | null
+  passwordResetPath: string | null
+}
+
+/**
  * A webapp page-layout name (a file in `webapp/layouts/`), used for the auth pages (login /
  * registration / password-reset). `error` is Nuxt's dedicated error layout, not a page choice, so it
  * is excluded. Keep in sync with the layout files if the set changes.
@@ -282,6 +298,13 @@ export interface BrandingConfig {
     welcomePath: string
     logoutPath: string
     passwordResetPath: string
+    /**
+     * Logos for the light theme and for the dark one. A place shows its logo of the theme, else the
+     * plain field above; the tablet logo without one of its own follows the header logo of the same
+     * theme. Widths and the click target are shared. E-mails use the light logos.
+     */
+    light: ThemeLogos
+    dark: ThemeLogos
   }
   headerMenu: {
     customButton: CustomButton
