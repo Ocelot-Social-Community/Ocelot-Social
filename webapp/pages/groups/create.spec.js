@@ -136,7 +136,7 @@ describe('pages/groups/create.vue', () => {
       const done = jest.fn()
       await wrapper.vm.createGroup(samplePayload, done)
       expect($toast.error).toHaveBeenCalledWith('boom')
-      expect(done).toHaveBeenCalled()
+      expect(done).toHaveBeenCalledWith(false, expect.any(Error))
       expect($router.push).not.toHaveBeenCalled()
     })
 

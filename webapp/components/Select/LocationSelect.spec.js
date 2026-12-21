@@ -393,6 +393,15 @@ describe('LocationSelect', () => {
         expect(wrapper.emitted('unpicked')).toEqual([[true], [false]])
       })
 
+      it('is not brought back when a form empties a picked place from outside', async () => {
+        await wrapper.setProps({ value: { value: '7112, Duvin', lat: 46.71, lng: 9.21 } })
+        await wrapper.setProps({ value: '' })
+
+        expect(hint().exists()).toBe(false)
+        expect(wrapper.emitted('unpicked').pop()).toEqual([false])
+        expect(wrapper.vm.$refs.select.searchString).toBe('')
+      })
+
       it('goes with the clear button', async () => {
         await wrapper.setProps({ value: { value: '7112, Duvin', lat: 46.71, lng: 9.21 } })
         await wrapper.find('button[data-test="clear-location-button"]').trigger('click')

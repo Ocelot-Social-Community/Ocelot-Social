@@ -163,6 +163,12 @@ export default {
         this.currentValue = newVal
       }
       if (!isExternalChange) return
+      // A place taken away from outside (a form putting the saved, empty one back) leaves no typed
+      // text behind: it would be taken for text nobody picked a place for.
+      if (!newVal) {
+        this.typedText = ''
+        this.$refs.select?.resetSearch()
+      }
       // Only re-resolve when the incoming value is a plain string. An object
       // means the user already selected a result from the dropdown — no
       // re-query needed.

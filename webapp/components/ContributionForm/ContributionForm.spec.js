@@ -878,6 +878,17 @@ describe('ContributionForm.vue', () => {
             expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBe(undefined)
           })
 
+          it('is put to online without a place when the map service could not check the place', async () => {
+            mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
+              graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+            })
+            await wrapper.find('form').trigger('submit')
+            await flushPromises()
+
+            expect(wrapper.vm.formData.eventLocationName).toBeFalsy()
+            expect(wrapper.vm.formData.eventIsOnline).toBe(true)
+          })
+
           describe('submit', () => {
             beforeEach(() => {
               wrapper.find('form').trigger('submit')

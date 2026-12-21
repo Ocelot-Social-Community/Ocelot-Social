@@ -960,8 +960,9 @@ export default {
           ) {
             this.formData.eventLocationName = this.savedEventLocationValue
             // Picking a place switched "online" off; without it the empty saved place would
-            // block the next save.
-            this.formData.eventIsOnline = this.savedEventIsOnline
+            // block the next save. A new event has no saved place: it can only go without one
+            // as an online event.
+            this.formData.eventIsOnline = this.savedEventIsOnline || !this.savedEventLocationValue
             this.ignoreNextLocationInput =
               typeof this.formData.eventLocationName === 'string' &&
               !!this.formData.eventLocationName
