@@ -63,18 +63,20 @@ the file is not loaded.
 ### Logos of the light and the dark theme
 
 Optional. A logo drawn for a light ground is hard to read on a dark one. `logos.light` and `logos.dark`
-name logos for their theme, with the same paths as `logos`, each one optional:
+name the logos of their theme, with the same paths as `logos`, each one optional:
 
 ```ts
 logos: {
-  headerPath: 'assets/logo.svg', // for both themes
-  dark: { headerPath: 'assets/logo-dark.svg' }, // the dark theme's own header logo
+  headerPath: 'assets/logo.svg', // the fallback, for a theme that names none
+  light: { headerPath: 'assets/logo-light.svg' }, // the light theme's logo
+  dark: { headerPath: 'assets/logo-dark.svg' }, // the dark theme's logo
 }
 ```
 
-A place shows `logos.<theme>.<path>`, else the plain `logos.<path>`. So a brand that names none keeps
-its logos, and one logo for both themes is the plain field alone. The tablet header logo that has none
-of its own follows the header logo of the same theme. Widths and the click target are shared.
+Name a logo for each theme the brand has. A place shows `logos.<theme>.<path>`, else the plain
+`logos.<path>` as the fallback. So a brand that names none keeps its logos, and one logo for both
+themes is the plain field alone. The tablet header logo that has none of its own follows the header
+logo of the same theme. Widths and the click target are shared.
 
 - **The icon of the header button** (`headerMenu.customButton.iconPath`) works the same way:
   `headerMenu.customButton.light.iconPath` and `headerMenu.customButton.dark.iconPath` name an icon for
