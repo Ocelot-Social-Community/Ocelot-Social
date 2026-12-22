@@ -1,7 +1,7 @@
 import { shallowMount } from '@vue/test-utils'
 
 import Empty from './Empty.vue'
-import OfflineIcon from './offline.svg'
+import OfflineIcon from '~/static/img/empty/offline.svg'
 
 const localVue = global.localVue
 

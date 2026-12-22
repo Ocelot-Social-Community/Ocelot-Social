@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import PostListMore, { MIN_RETRY_MS } from './PostListMore'
-import OfflineIcon from '~/components/Empty/offline.svg'
+import OfflineIcon from '~/static/img/empty/offline.svg'
 
 const localVue = global.localVue
 

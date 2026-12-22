@@ -31,7 +31,8 @@
 </template>
 
 <script>
-import OfflineIcon from './offline.svg'
+// With the other icons, but imported: rendered inline, see the template.
+import OfflineIcon from '~/static/img/empty/offline.svg'
 
 export default {
   name: 'HcEmpty',
