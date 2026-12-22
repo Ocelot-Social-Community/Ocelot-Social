@@ -23,7 +23,7 @@ import { readImage } from './imageSize.ts'
 import { loadConfig } from './load-config.ts'
 
 import type { ArchiveInstanceEntry } from '../../dist/buckets.js'
-import type { BrandingConfig } from '../../dist/index.js'
+import type { BrandingConfig, CustomButton } from '../../dist/index.js'
 
 interface TarEntry {
   name: string
@@ -94,6 +94,51 @@ const LOGO_KEYS = [
   'passwordResetPath',
 ] as const
 
+/**
+ * The logos of a theme the brand does not have: `logos.dark` (and the header button's
+ * `customButton.dark` icon) with `theme.colorScheme: 'light'`, or `light` with `'dark'`. They would
+ * never be shown, which is most likely a forgotten
+ * `colorScheme`. `logos.light.welcomePath` is left out for a brand with only a dark theme: the e-mails
+ * have no dark layout yet, so that is where such a brand gives them a logo for a light ground.
+ */
+export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
+  const scheme = config.theme.colorScheme
+  if (scheme === 'light dark') {
+    return []
+  }
+  const unused = scheme === 'light' ? 'dark' : 'light'
+  // A resolved config of an older package (a `.mjs` export) has no theme blocks: nothing named.
+  const own =
+    (config.logos[unused] as unknown as Record<string, string | null | undefined> | undefined) ?? {}
+  const named = LOGO_KEYS.filter(
+    (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
+  ).map((k) => `logos.${unused}.${k}`)
+  // The header button's icon of that theme is as unused.
+  const button = (config.headerMenu as { customButton?: CustomButton } | undefined)?.customButton
+  if (button?.[unused]?.iconPath != null) {
+    named.push(`headerMenu.customButton.${unused}.iconPath`)
+  }
+  if (named.length === 0) {
+    return []
+  }
+  return [
+    `  ! ${id}: ${named.join(', ')} ${named.length === 1 ? 'is' : 'are'} never shown — ` +
+      `theme.colorScheme is '${scheme}', so the brand has no ${unused} theme`,
+  ]
+}
+
+/**
+ * A resolved config of an older package (a `.mjs` export) has no `logos.light` and `logos.dark`. Fill
+ * them with the framework's own empty blocks, so that every reader sees them and a brand that names
+ * no logo of a theme is not taken for one that customises its logos. Explicit blocks stay unchanged.
+ */
+function withThemeLogoBlocks(config: BrandingConfig): void {
+  const logos = config.logos as Partial<Pick<BrandingConfig['logos'], 'light' | 'dark'>>
+  for (const theme of ['light', 'dark'] as const) {
+    logos[theme] ??= structuredClone(brandingDefaults.logos[theme])
+  }
+}
+
 /** Rewrite the known asset-path fields of a resolved config to the namespaced served location. The
  *  dynamic-key writes operate on loose record views (trusted, schema-fixed keys — see eslint config). */
 function namespaceConfig(
@@ -110,6 +155,16 @@ function namespaceConfig(
     const val = logos[k]
     if (val != null) {
       logos[k] = ns(val)
+    }
+  }
+  // A theme's own logos: the same places, each one optional.
+  for (const theme of ['light', 'dark'] as const) {
+    const own = c.logos[theme] as unknown as Record<string, string | null | undefined>
+    for (const k of LOGO_KEYS) {
+      const val = own[k]
+      if (val != null) {
+        own[k] = ns(val)
+      }
     }
   }
   c.metadata.ogImage = ns(c.metadata.ogImage) // ogImage is always set (merged default)
@@ -135,6 +190,13 @@ function namespaceConfig(
   const customButton = c.headerMenu.customButton as unknown as Record<string, string | undefined>
   if (customButton.iconPath != null) {
     customButton.iconPath = ns(customButton.iconPath)
+  }
+  // The icon a theme has of its own is a brand asset too.
+  for (const theme of ['light', 'dark'] as const) {
+    const own = c.headerMenu.customButton[theme]
+    if (own?.iconPath != null) {
+      own.iconPath = ns(own.iconPath)
+    }
   }
   return c
 }
@@ -913,6 +975,7 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
     throw new Error(`no brand.config.(ts|mjs) in ${dir}`)
   }
   const config = await loadConfig(configPath)
+  withThemeLogoBlocks(config)
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
@@ -922,6 +985,7 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   // lifted out of them into the config; the declarations themselves stay in the files.
   const declaredTokens = loadThemeFromStylesheets(dir, id, config, warnings)
   warnThemeTokenTypos(declaredTokens, id, warnings)
+  warnings.push(...unusedThemeLogos(id, config))
   resolveOgImage(dir, id, config, warnings)
   // Before namespacing: this READS a brand-relative path off disk and WRITES the measured size back
   // into the config, so it has to see the authored path and be seen by the config that gets packed.

@@ -22,9 +22,19 @@ export interface MenuEntry {
   target?: '_blank' | '_self'
 }
 
+/** The icon a theme may have of its own (`customButton.light`, `customButton.dark`). See `resolveCustomButtonIcon`. */
+export interface CustomButtonThemeIcon {
+  iconPath?: string
+}
+
 /** Optional custom button in the header menu. */
 export interface CustomButton {
+  /** The icon of both themes, unless a theme names its own. */
   iconPath?: string
+  /** An icon for the light theme only; the plain `iconPath` is used where it is missing. */
+  light?: CustomButtonThemeIcon
+  /** An icon for the dark theme only; the plain `iconPath` is used where it is missing. */
+  dark?: CustomButtonThemeIcon
   iconWidth?: string
   iconAltText?: string
   toolTipIdent?: string
@@ -37,6 +47,22 @@ export interface CustomButton {
 export interface LogoClick {
   externalLink: { url: string; target: '_blank' | '_self' } | null
   internalPath?: { to: { name: string }; scrollTo?: string }
+}
+
+/**
+ * The logo paths a theme may have of its own (`logos.light`, `logos.dark`). Each one is optional:
+ * `null` leaves the place to the plain `logos.<path>`, which every brand has and which is the logo of
+ * both themes unless a theme names its own. See `resolveLogos`.
+ */
+export interface ThemeLogos {
+  headerPath: string | null
+  headerTabletPath: string | null
+  headerMobilePath: string | null
+  signupPath: string | null
+  /** Also the logo of the e-mails: they use the light one, `logos.light.welcomePath` first. */
+  welcomePath: string | null
+  logoutPath: string | null
+  passwordResetPath: string | null
 }
 
 /**
@@ -282,6 +308,13 @@ export interface BrandingConfig {
     welcomePath: string
     logoutPath: string
     passwordResetPath: string
+    /**
+     * Logos for the light theme and for the dark one. A place shows its logo of the theme, else the
+     * plain field above; the tablet logo without one of its own follows the header logo of the same
+     * theme. Widths and the click target are shared. E-mails use the light logos.
+     */
+    light: ThemeLogos
+    dark: ThemeLogos
   }
   headerMenu: {
     customButton: CustomButton
