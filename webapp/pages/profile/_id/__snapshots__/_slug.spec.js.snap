@@ -415,7 +415,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -1193,7 +1193,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -1820,7 +1820,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -2526,7 +2526,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
