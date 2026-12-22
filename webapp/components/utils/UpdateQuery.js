@@ -31,7 +31,8 @@ const endOfList = (component, $state) => {
 //   apollo-client 2 rejects with "ObservableQuery with this id doesn't exist" while applying it
 //   (#10799) — leaving right after muting a user, whose reset list asks for a page at once, did
 //   that. The answer has nowhere to go then and is dropped.
-// - Any other failure (the network, the server) offers to try again, from the page that failed.
+// - Any other failure (the network, the server) offers to try again, from the page that failed,
+//   with the query no longer marked as loading.
 //
 // A list started anew meanwhile (`listGeneration`, counted up by the page's reset) is another
 // list, even at the same offset: an old failure neither rewinds it nor reaches its loader.
@@ -46,6 +47,11 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
   }
   return request.catch((error) => {
     if (component._isDestroyed || component.listGeneration !== generation) return
+    // vue-apollo's fetchMore marks the query as loading and takes that back on success only. Left
+    // so, the next try would take it for the first page of a list started anew, wait for that page
+    // (deferUntilFirstPage), and its spinner turn for good. Not for a list started anew: its first
+    // page is on its way, and takes it back itself.
+    if (query.loadingDone) query.loadingDone(error)
     // The next try asks for this page again.
     if (component.offset === variables.offset) component.offset -= component.pageSize
     // eslint-disable-next-line no-console

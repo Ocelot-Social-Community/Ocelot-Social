@@ -3,6 +3,7 @@ import { ApolloClient } from 'apollo-client'
 import { InMemoryCache } from 'apollo-cache-inmemory'
 import { ApolloLink, Observable } from 'apollo-link'
 import gql from 'graphql-tag'
+import VueApollo from 'vue-apollo'
 import UpdateQuery, { deferUntilFirstPage, fetchMorePage, noteFirstPage } from './UpdateQuery'
 
 let $state
@@ -244,6 +245,55 @@ describe('fetchMorePage', () => {
 
         expect(component.offset).toBe(0)
         expect($state.error).toHaveBeenCalled()
+      })
+
+      // A failed page leaves vue-apollo's query marked as loading: its fetchMore takes that back on
+      // success only. The retry then took that for the first page of a list started anew, waited
+      // for it (deferUntilFirstPage), and its spinner turned for good.
+      it('lets the retry through, against vue-apollo', async () => {
+        const localVue = Vue.extend()
+        Vue.use(VueApollo)
+        let requests = 0
+        const link = new ApolloLink(
+          (operation) =>
+            new Observable((observer) => {
+              if (requests++ === 0) {
+                observer.next({ data: { Post: [{ __typename: 'Post', id: 'p0' }] } })
+                observer.complete()
+              } else observer.error(new Error('Failed to fetch'))
+            }),
+        )
+        const apolloProvider = new VueApollo({
+          defaultClient: new ApolloClient({ link, cache: new InMemoryCache() }),
+        })
+        const page = new localVue({
+          apolloProvider,
+          data: () => ({ Post: [], offset: 0, pageSize: 1, hasMore: true, listGeneration: 0 }),
+          apollo: {
+            Post: {
+              query: gql`
+                query ($offset: Int) {
+                  Post(offset: $offset) {
+                    id
+                  }
+                }
+              `,
+              variables: () => ({ offset: 0 }),
+            },
+          },
+          render: (h) => h('div'),
+        }).$mount()
+        const query = page.$apollo.queries.Post
+        await query.observer.result()
+        expect(query.loading).toBe(false)
+
+        page.offset = 1
+        await fetchMorePage(page, query, { variables: { offset: 1 }, $state, pageKey: 'Post' })
+
+        expect($state.error).toHaveBeenCalled()
+        expect(query.loading).toBe(false)
+        expect(deferUntilFirstPage(page, query, jest.fn())).toBe(false)
+        page.$destroy()
       })
 
       // Started anew and grown back to the same offset: another list all the same.
