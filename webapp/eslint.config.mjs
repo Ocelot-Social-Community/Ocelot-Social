@@ -73,6 +73,60 @@ export default [
     },
   },
   {
+    // A running video call lives in this tab and ends with the page (#10354, #10478, #11263). So the
+    // page is reloaded or left only through the helpers that take care of the call:
+    // - utils/reloadGuard.js `requestReload` waits for the call (and unsaved changes) to end;
+    //   utils/reloadPage.js is its seam and nobody else's.
+    // - utils/externalLinks.js `openInNewTab` / `leaveFor` open a page or leave for it.
+    files: ['**/*.js', '**/*.vue'],
+    ignores: [
+      '**/*spec.js',
+      'test/**',
+      '**/__mocks__/**',
+      'utils/reloadPage.js',
+      'utils/externalLinks.js',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "MemberExpression[property.name=/^(reload|assign|replace)$/]:matches([object.name='location'], [object.property.name='location'])",
+          message:
+            'Would end a running video call. Reload with `requestReload` (utils/reloadGuard.js), leave with `leaveFor` (utils/externalLinks.js).',
+        },
+        {
+          selector:
+            "AssignmentExpression:matches([left.property.name='location'], [left.property.name='href'][left.object.name='location'], [left.property.name='href'][left.object.property.name='location'])",
+          message:
+            'Would end a running video call. Leave with `leaveFor` or open with `openInNewTab` (utils/externalLinks.js).',
+        },
+        {
+          selector: "CallExpression[callee.object.name='window'][callee.property.name='open']",
+          message: 'Open a page with `openInNewTab` (utils/externalLinks.js).',
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.js', '**/*.vue'],
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**', 'utils/reloadGuard.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/utils/reloadPage', '~/utils/reloadPage'],
+              message:
+                'Reload with `requestReload` (utils/reloadGuard.js): it waits for a running video call and unsaved changes.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Jest globals. The eslintrc set `env: { jest: true }` for every file; scoped here to the files
     // that actually run under Jest — a stray `jest.fn()` in app code is then an undefined variable.
     // `*spec.js` rather than `*.spec.js`: components/DateTime/spec.js is named without a prefix, and

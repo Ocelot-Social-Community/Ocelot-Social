@@ -39,7 +39,7 @@ export class PageParams {
       thisComponent.$router.push(this.internalPage.pageRoute)
     } else if (typeof window !== 'undefined') {
       if (this.externalLink.target === '_blank') {
-        window.open(this.externalLink.url, this.externalLink.target)
+        openInNewTab(this.externalLink.url)
       } else if (
         thisComponent.$store &&
         callInProgress(thisComponent.$store) &&
