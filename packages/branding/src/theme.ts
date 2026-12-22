@@ -107,56 +107,75 @@ export const BACKGROUND_COLOR_TOKEN = 'background-color-base'
 // framework default that is no literal any more.
 const VAR_REFERENCE = /var\(\s*--([\w-]+)\s*\)/g
 const MAX_DEPTH = 8
+// The same map, typed as a lookup that may miss: a reference can name a token that does not exist.
+const FRAMEWORK_LOOKUP: Record<string, string | undefined> = FRAMEWORK_TOKENS
 
-function flattenVars(value: string, depth = 0): string {
+type Scheme = 'light' | 'dark'
+interface BrandTokens {
+  tokens?: Record<string, string>
+  darkTokens?: Record<string, string>
+}
+
+/**
+ * A token's value in one scheme, down to a literal: the scheme's half of a `light-dark()` pair first,
+ * then the references in it — looked up where the stylesheet would find them, in the brand's palette
+ * before the framework's. A brand that only repaints `--color-neutral-100` thereby moves the header
+ * that inherits from it. The dark half of a brand token sits in `darkTokens` where it differs.
+ */
+function resolveScheme(
+  value: string,
+  scheme: Scheme,
+  theme: BrandTokens | undefined,
+  depth = 0,
+): string {
+  const half = scheme === 'light' ? lightOf(value) : darkOf(value)
   if (depth > MAX_DEPTH) {
-    return value
+    return half
   }
-  return value.replace(VAR_REFERENCE, (whole, name: string) => {
-    const target = FRAMEWORK_TOKENS[name] as string | undefined
-    return target === undefined ? whole : flattenVars(target, depth + 1)
+  return half.replace(VAR_REFERENCE, (whole, name: string) => {
+    // Deliberate `||`: an empty string is no colour.
+    /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
+    const own =
+      (scheme === 'dark' ? theme?.darkTokens?.[name] : undefined) ||
+      theme?.tokens?.[name] ||
+      undefined
+    /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
+    const target = own ?? FRAMEWORK_LOOKUP[name]
+    return target === undefined ? whole : resolveScheme(target, scheme, theme, depth + 1)
   })
 }
 
 /**
  * A colour token of the brand in both schemes. A token set as `light-dark(a, b)` gives `a` and `b`,
  * one set as a single literal gives it twice, and a token the brand leaves alone gives the
- * framework's own pair.
+ * framework's own pair — with whatever the brand repainted underneath it (the header inherits its
+ * colours from the neutral scale).
  *
  * The brand's value wins as a whole, like in the stylesheet: a brand that sets the token to one
  * literal on a page with both schemes has meant it for both (the build warns about that).
  */
-export function resolveColorPair(
-  theme: { tokens?: Record<string, string>; darkTokens?: Record<string, string> } | undefined,
-  token: string,
-): ColorPair {
+export function resolveColorPair(theme: BrandTokens | undefined, token: string): ColorPair {
   // Deliberate `||`, as in resolveThemeColor: an empty string is no colour.
   /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
   const own = theme?.tokens?.[token] || undefined
-  const raw = own || FRAMEWORK_TOKENS[token]
-  const flat = flattenVars(raw)
+  const light = resolveScheme(own || FRAMEWORK_TOKENS[token], 'light', theme)
   // The build stores the light half in `tokens` and, where it differs, the dark half beside it. A
   // value that still holds a whole pair (a config that never went through the build) reads either way.
-  const dark = (own && theme?.darkTokens?.[token]) || darkOf(flat)
+  const darkOwn = own && theme?.darkTokens?.[token]
+  const dark = resolveScheme(darkOwn || own || FRAMEWORK_TOKENS[token], 'dark', theme)
   /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
-  return { light: lightOf(flat), dark: flattenVars(dark) }
+  return { light, dark }
 }
 
 /**
  * The browser-chrome colour (`<meta name="theme-color">`, the PWA manifest's `theme_color`) in light
  * and in dark: the page header's background, so the bar above the page and the header read as one.
  */
-export function resolveThemeColors(theme?: {
-  tokens?: Record<string, string>
-  darkTokens?: Record<string, string>
-}): ColorPair {
+export function resolveThemeColors(theme?: BrandTokens): ColorPair {
   return resolveColorPair(theme, THEME_COLOR_TOKEN)
 }
 
 /** The page's own background in light and in dark: the manifest's `background_color`. */
-export function resolveBackgroundColors(theme?: {
-  tokens?: Record<string, string>
-  darkTokens?: Record<string, string>
-}): ColorPair {
+export function resolveBackgroundColors(theme?: BrandTokens): ColorPair {
   return resolveColorPair(theme, BACKGROUND_COLOR_TOKEN)
 }
