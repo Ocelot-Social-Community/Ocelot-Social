@@ -471,7 +471,7 @@ export default {
 
 .video-tile__pin {
   position: absolute;
-  top: var(--space-xxx-small);
+  top: calc(var(--space-xxx-small) + var(--video-tile-inset-top, 0px));
   right: var(--space-xxx-small);
   width: 24px;
   height: 24px;
@@ -557,16 +557,26 @@ export default {
 }
 
 /*  What lies at the lower edge — the name with its status, and this — gives way to a */
-/*  bar that lies over it, see-through, by fading out (VideoCall sets the opacity). */
+/*  bar that lies over it, see-through: in the parked window by fading out (VideoCall sets */
+/*  the opacity), in the maximized call on a phone and in fullscreen by moving up above the */
+/*  control bar, as the pin moves down below the header (--video-tile-inset-*, #11152). */
+/*  They move with the bars, which take 0.3s to come and go. */
 .video-tile__label,
 .video-tile__mic-starting {
   opacity: var(--video-tile-bottom-opacity, 1);
-  transition: opacity 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    bottom 0.3s ease;
+}
+
+.video-tile__pin {
+  transition: top 0.3s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .video-tile__label,
-  .video-tile__mic-starting {
+  .video-tile__mic-starting,
+  .video-tile__pin {
     transition: none;
   }
 }
@@ -574,7 +584,7 @@ export default {
 /*  Bottom right: the name sits bottom left, the pin badge top right. */
 .video-tile__mic-starting {
   position: absolute;
-  bottom: var(--space-xxx-small);
+  bottom: calc(var(--space-xxx-small) + var(--video-tile-inset-bottom, 0px));
   right: var(--space-xxx-small);
   display: flex;
   align-items: center;
@@ -601,7 +611,7 @@ export default {
 
 .video-tile__label {
   position: absolute;
-  bottom: var(--space-xxx-small);
+  bottom: calc(var(--space-xxx-small) + var(--video-tile-inset-bottom, 0px));
   left: var(--space-xxx-small);
   background: rgba(0, 0, 0, 0.6);
   color: var(--video-on-media-color);

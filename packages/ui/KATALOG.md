@@ -159,8 +159,8 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 
 ### Status-Legende
 - 📦 `ui` — generische Komponente für `@ocelot-social/ui` (18)
-- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (62)
-- 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (71)
+- 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (61)
+- 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (72)
 
 Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
@@ -204,7 +204,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 34 | CtaUnblockAuthor | `Empty/CallToAction/CtaUnblockAuthor.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as`; Nutzt OsButton (icon, as="nuxt-link") |
 | 35 | CustomButton | `CustomButton/CustomButton.vue` | 📦 `ui/ocelot` | `$t` → Props, Links → `as` |
 | 36 | DateTime | `DateTime/index.vue` | 📦 `ui` | → OsDateTime |
-| 37 | DateTimeRange | `DateTimeRange/DateTimeRange.vue` | 📦 `ui` | → OsDateTime |
+| 37 | DateTimeRange | `DateTimeRange/DateTimeRange.vue` | 📦 `ui/ocelot` | Ocelot-spezifisch, teilt den Formatter von OsDateTime |
 | 38 | DeleteData | `DeleteData/DeleteData.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
 | 39 | DeviceSelectors | `VideoCall/DeviceSelectors.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 40 | DeviceSettings | `VideoCall/DeviceSettings.vue` | 📦 `ui/ocelot` | `$t` → Props |
@@ -231,12 +231,12 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 61 | GroupDescription | `Group/GroupDescription.vue` | 📦 `ui/ocelot` | Grenze: `ContentViewer` (Webapp, tiptap) als Slot; `$t` → Props, `branding.group.descriptionCollapsedLines` → Prop, `utils/cleanCut` zieht mit |
 | 62 | GroupElevation | `Group/GroupElevation.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 63 | GroupForm | `Group/GroupForm.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin; Buttons → OsButton |
-| 64 | GroupList | `Group/GroupList.vue` | 📦 `ui/ocelot` | Grenze: `GroupTeaser` (Webapp) als Slot; ohne App-Bindung |
+| 64 | GroupList | `Group/GroupList.vue` | 🏠 Bleibt Webapp | rendert nur `GroupTeaser` (Webapp) im Raster, in der Library bliebe nur ein Slot |
 | 65 | GroupMember | `Group/GroupMember.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Button → OsButton |
 | 66 | GroupMemberList | `features/ProfileList/GroupMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 67 | GroupPageMemberList | `features/ProfileList/GroupPageMemberList.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 68 | GroupRightsSimple | `Permissions/GroupRightsSimple.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; nutzt OsToggleGroup, OsFieldset |
-| 69 | GroupStateCard | `Group/GroupStateCard.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
+| 69 | GroupStateCard | `Group/GroupStateCard.vue` | 📦 `ui` | generische auswählbare Karte; ohne App-Bindung |
 | 70 | GroupTeaser | `Group/GroupTeaser.vue` | 🏠 Bleibt Webapp | Bindung: Store über getCategoriesMixin |
 | 71 | Hashtag | `Hashtag/Hashtag.vue` | 📦 `ui/ocelot` | Links → `as`; nutzt OsBadge `shape="square"` |
 | 72 | HashtagsFilter | `HashtagsFilter/HashtagsFilter.vue` | 📦 `ui/ocelot` | `$t` → Props |
@@ -267,7 +267,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 97 | NotificationMenu | `NotificationMenu/NotificationMenu.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
 | 98 | NotificationsTable | `NotificationsTable/NotificationsTable.vue` | 📦 `ui/ocelot` | Grenze: über `UserAvatar` → `UserAvatarNonAnonymous` (Webapp), den Slot durchreichen; `$t` → Props, Links → `as`, Router → Props/Events, `$filters` → Utils, Mixins → Composables |
 | 99 | OcelotInput | `OcelotInput/OcelotInput.vue` | 📦 `ui` | → OsInput |
-| 100 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 `ui` | → OsSelect |
+| 100 | OcelotSelect | `OcelotSelect/OcelotSelect.vue` | 📦 `ui` | → OsCombobox (in allen vier Verwendungen eine asynchrone Suche) |
 | 101 | OrderByFilter | `FilterMenu/OrderByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 102 | PageFooter | `PageFooter/PageFooter.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props |
 | 103 | PageParamsLink | `_new/features/PageParamsLink/PageParamsLink.vue` | 📦 `ui/ocelot` | Links → `as` |
@@ -418,11 +418,12 @@ Siehe Status 📦 in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
 Generisch, nach `@ocelot-social/ui`:
 - OsDropdown ← Dropdown, DropdownFilter
 - OsAvatar ← AvatarImage
-- OsInput ← OcelotInput, ShowPassword; OsSelect ← OcelotSelect
+- OsInput ← OcelotInput, ShowPassword; OsCombobox ← OcelotSelect
 - OsPagination ← PaginationButtons; OsTabs ← TabNavigation
 - OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
 - OsSkeleton ← PostTeaserSkeleton; OsMasonryGrid ← MasonryGrid, MasonryGridItem
-- OsImage ← ResponsiveImage; OsDateTime ← DateTime, DateTimeRange
+- OsImage ← ResponsiveImage; OsDateTime ← DateTime (DateTimeRange bleibt Ocelot-spezifisch)
+- GroupStateCard als generische auswählbare Karte
 
 Ocelot-spezifisch, nach `@ocelot-social/ui/ocelot` (bis zur Vue-3-Migration der Webapp): alle
 übrigen Komponenten mit Status 📦 `ui/ocelot`, nach Bereichen in PLAN.md.

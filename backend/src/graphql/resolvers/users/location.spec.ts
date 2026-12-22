@@ -11,7 +11,7 @@ import { createApolloTestSetup, TEST_CONFIG } from '@root/test/helpers'
 
 import {
   attachLocationFeature,
-  createOrUpdateLocations,
+  resolveEventLocation,
   extractLocationFeature,
   resolveLocationId,
   resolveLocationInput,
@@ -35,6 +35,13 @@ let server: ApolloTestSetup['server']
 const mockJsonResponse = (body: unknown) =>
   ({
     json: async () => Promise.resolve(body),
+  }) as unknown as Response
+
+// Mapbox refusing to serve us: a bad token (401), the rate limit (429), an outage (503).
+const mockStatusResponse = (status: number) =>
+  ({
+    status,
+    json: async () => Promise.resolve({ message: 'Mapbox says no' }),
   }) as unknown as Response
 
 // Mapbox mock responses for queryLocations
@@ -304,6 +311,79 @@ describe('Location Service', () => {
     ])
   })
 
+  // #11468: not reaching Mapbox says nothing about the place, so it is no "not found" either.
+  describe('while Mapbox cannot be reached', () => {
+    it('answers LOCATION_SERVICE_UNREACHABLE when the request fails', async () => {
+      fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions).toMatchObject({
+        code: 'INTERNAL_SERVER_ERROR',
+        errorCode: 'LOCATION_SERVICE_UNREACHABLE',
+      })
+    })
+
+    it.each([401, 403, 429, 500, 503])(
+      'answers LOCATION_SERVICE_UNREACHABLE when Mapbox refuses with %i',
+      async (status) => {
+        fetchSpy.mockResolvedValue(mockStatusResponse(status))
+
+        const { errors } = await query({
+          query: queryLocations,
+          variables: { place: 'Berlin', lang: 'en' },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+      },
+    )
+
+    // Mapbox sent its headers, then stalled: the timeout runs out while the answer is read.
+    it('answers LOCATION_SERVICE_UNREACHABLE when reading the answer times out', async () => {
+      fetchSpy.mockResolvedValue({
+        status: 200,
+        json: async () =>
+          Promise.reject(new DOMException('The operation timed out.', 'TimeoutError')),
+      } as unknown as Response)
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+
+    // An error page of a proxy in between, say: an answer did arrive, but not the one asked for.
+    it('answers LOCATION_SERVICE_UNREACHABLE when the answer is no JSON', async () => {
+      fetchSpy.mockResolvedValue({
+        status: 200,
+        json: async () => Promise.reject(new SyntaxError('Unexpected token < in JSON')),
+      } as unknown as Response)
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+
+    it('answers LOCATION_SERVICE_UNREACHABLE for a reverse lookup too', async () => {
+      fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: '9.994,53.5514', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+  })
+
   it('query Location not existing', async () => {
     variables = {
       place: 'GbHtsd4sdHa',
@@ -494,7 +574,7 @@ describe('Location Service', () => {
 // with an event location, Signup) would each have to be driven with its own full fixture set to
 // arrive at the same four lines. The coordinate variant has no GraphQL entry point of its own at
 // all: it is reached only from the event-location branch of CreatePost/UpdatePost.
-describe(createOrUpdateLocations, () => {
+describe(resolveEventLocation, () => {
   const locationContext = () =>
     ({
       config: { MAPBOX_TOKEN: 'test-token', MAPBOX_API_URL: 'https://geocoder.example' },
@@ -550,12 +630,7 @@ describe(createOrUpdateLocations, () => {
     respondWith({ features: [] })
 
     await expect(
-      withSession(async (session) =>
-        createOrUpdateLocations('Post', 'event-post', 'somewhere', session, locationContext(), {
-          lat: 0,
-          lng: 0,
-        }),
-      ),
+      resolveEventLocation('somewhere', { lat: 0, lng: 0 }, locationContext()),
     ).rejects.toThrow('Location coordinates are invalid.')
 
     // One request per type, none skipped: giving up after the first empty answer would refuse
@@ -580,10 +655,7 @@ describe(createOrUpdateLocations, () => {
     // Both refuse the empty answer — what matters here is only where they asked.
     await withSession(async (session) => {
       await expect(
-        createOrUpdateLocations('Post', 'event-post', 'somewhere', session, locationContext(), {
-          lat: 0,
-          lng: 0,
-        }),
+        resolveEventLocation('somewhere', { lat: 0, lng: 0 }, locationContext()),
       ).rejects.toThrow()
       await expect(attachByName(session, 'User', 'located-user', 'Absurdistan')).rejects.toThrow()
     })
@@ -1122,6 +1194,25 @@ describe(resolveLocationInput, () => {
     expect(await located()).toEqual(['country.8738'])
     // Nothing of the place stays on the params a node is written from.
     expect(params).toEqual({ locationName: 'Schweiz' })
+  })
+
+  // #11468: a name is checked at Mapbox; not reaching it refuses the place with its own code.
+  it('refuses a name with LOCATION_SERVICE_UNREACHABLE while Mapbox cannot be reached', async () => {
+    fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+    await expect(
+      resolveLocationInput({ locationName: 'Schweiz' }, locationContext(), TYPES, 'User'),
+    ).rejects.toMatchObject({ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } })
+  })
+
+  it('needs no Mapbox for an empty name or none', async () => {
+    fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+    await expect(
+      resolveLocationInput({ locationName: '' }, locationContext(), TYPES, 'User'),
+    ).resolves.toBeDefined()
+    await expect(resolveLocationInput({}, locationContext(), TYPES, 'User')).resolves.toBeDefined()
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('clears the location for an empty name, and leaves it alone for none', async () => {

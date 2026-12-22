@@ -38,3 +38,17 @@ export const locationPayload = (value) => {
     lng: coordinates?.lng ?? null,
   }
 }
+
+/**
+ * Whether two field values are the same place: the same name, Mapbox id and coordinates. Not the
+ * name alone, since another place of the same name may be picked while a save is under way.
+ */
+export const sameLocation = (a, b) => {
+  const [x, y] = [locationPayload(a), locationPayload(b)]
+  return (
+    x.locationName === y.locationName &&
+    x.locationId === y.locationId &&
+    x.lat === y.lat &&
+    x.lng === y.lng
+  )
+}

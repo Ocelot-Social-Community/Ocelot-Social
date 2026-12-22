@@ -31,7 +31,7 @@ exports[`UserList given badges are disabled renders 1`] = `
             >
               
     
-  
+    
             </label>
              
             <div
@@ -716,7 +716,7 @@ exports[`UserList given badges are enabled renders 1`] = `
             >
               
     
-  
+    
             </label>
              
             <div

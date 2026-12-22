@@ -63,13 +63,18 @@
 
         <ocelot-input
           v-if="activeRole"
+          id="role-label"
           v-model="draftLabel"
           class="role-label"
           :label="$t('admin.groupRoles.labelField')"
           :placeholder="roleLabel({ name: activeRole.name })"
           :disabled="saving"
           data-test="role-label"
-        />
+        >
+          <template #label-append>
+            <drafted-mark v-if="labelDrafted" data-test="role-label-drafted" />
+          </template>
+        </ocelot-input>
 
         <p v-if="pendingUnreachable" class="note" data-test="pending-unreachable">
           {{ $t('group.rights.pendingUnreachable') }}
@@ -168,6 +173,7 @@ import { OsButton, OsCard, OsToggleGroup } from '@ocelot-social/ui'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import GroupRightsSimple from '~/components/Permissions/GroupRightsSimple'
 import OcelotInput from '~/components/OcelotInput/OcelotInput'
+import DraftedMark from '~/components/Permissions/DraftedMark.vue'
 import PermissionMatrix from '~/components/Permissions/PermissionMatrix'
 import RoleTabs from '~/components/Permissions/RoleTabs'
 
@@ -185,6 +191,7 @@ export default {
   components: {
     ConfirmModal,
     GroupRightsSimple,
+    DraftedMark,
     OcelotInput,
     OsButton,
     OsCard,

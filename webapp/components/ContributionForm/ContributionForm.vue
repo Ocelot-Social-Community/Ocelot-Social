@@ -314,7 +314,8 @@ import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
-import { locationCoordinates, locationName } from '~/utils/locationPayload'
+import { locationCoordinates, locationName, sameLocation } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
   mixins: [GetCategories, formValidation, blockReloadWhileUnsaved],
@@ -381,6 +382,14 @@ export default {
       locationChangedByUser: false,
       // LocationSelect holds typed text no place was picked for (its 'unpicked' event).
       locationUnpicked: false,
+      // The place and the online flag as of the last save, to tell whether this save has to send
+      // them at all (eventPlaceChanged): an event saved without them keeps its place, and so
+      // needs no Mapbox (#11468).
+      savedEventLocationName: locationName(formData.eventLocationName),
+      // The full value too, to put it back after a place that cannot be checked: the contribution
+      // prop does not follow a save, so it may hold a place that is no longer the saved one.
+      savedEventLocationValue: formData.eventLocationName,
+      savedEventIsOnline: this.contribution.eventIsOnline || false,
       imageChangedByUser: false,
       // The editor has text on its way that it reports only after its throttle.
       editorInputPending: false,
@@ -529,8 +538,9 @@ export default {
               ]
             }
             // Typed but never picked: the server takes an event's place only with the coordinates
-            // it was picked with (#7239) — a search result or a pin on the map.
-            if (!locationCoordinates(value)) {
+            // it was picked with (#7239) — a search result or a pin on the map. A place that is
+            // not sent stays as it is and needs none (#11468).
+            if (!locationCoordinates(value) && this.eventPlaceChanged) {
               return [new Error(this.$t('common.validations.eventLocationNotPicked'))]
             }
             return []
@@ -545,6 +555,17 @@ export default {
         new Date(this.formData.eventStart) < new Date()
       )
     },
+    // A new event always sends its place. An edited one only when the user picked another, or the
+    // place named differs from the saved one (a pick taken for the lookup of the saved place on
+    // mount, which never comes while Mapbox cannot be reached), or the online flag changed.
+    eventPlaceChanged() {
+      return (
+        !this.contribution.id ||
+        this.locationChangedByUser ||
+        locationName(this.formData.eventLocationName) !== this.savedEventLocationName ||
+        this.formData.eventIsOnline !== this.savedEventIsOnline
+      )
+    },
     eventInput() {
       if (this.postType === 'Event') {
         const locationValue = this.formData.eventLocationName
@@ -556,11 +577,15 @@ export default {
           eventVenue: this.formData.eventVenue,
           eventEnd: this.formData.eventEnd ? new Date(this.formData.eventEnd).toISOString() : null,
           eventIsOnline: this.formData.eventIsOnline,
-          eventLocationName: !this.formData.eventIsOnline
-            ? locationName(locationValue) || null
-            : null,
-          lat: !this.formData.eventIsOnline ? (coordinates?.lat ?? null) : null,
-          lng: !this.formData.eventIsOnline ? (coordinates?.lng ?? null) : null,
+          // Left out on an edit that did not touch the place: the backend then keeps it, and
+          // checks nothing at Mapbox (#11468).
+          ...(this.eventPlaceChanged && {
+            eventLocationName: !this.formData.eventIsOnline
+              ? locationName(locationValue) || null
+              : null,
+            lat: !this.formData.eventIsOnline ? (coordinates?.lat ?? null) : null,
+            lng: !this.formData.eventIsOnline ? (coordinates?.lng ?? null) : null,
+          }),
         }
       }
       return undefined
@@ -819,6 +844,13 @@ export default {
         return snapshot
       }, {})
       const submittedEventLocationName = JSON.stringify(this.formData.eventLocationName)
+      const submittedEventLocationValue = this.formData.eventLocationName
+      const submittedEventIsOnline = this.formData.eventIsOnline
+      // An article sends no event fields (eventInput), so what its hidden event fields hold is
+      // nothing that was saved.
+      const submittedWithEvent = !!this.eventInput
+      // Whether that request carried the place, or left it as it is (eventPlaceChanged).
+      const submittedPlaceSent = submittedWithEvent && this.eventPlaceChanged
       // The hero image isn't one field but several (image.url, the raw
       // upload, its aspect ratio/type, the blur toggle) — imageUpload is a
       // raw File, so it's compared by reference (a genuinely new pick is a
@@ -870,8 +902,24 @@ export default {
               this.$delete(this.dirtyFields, key)
             }
           })
-          if (JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName) {
+          // The place counts as unchanged only for an event: an article sent none of it.
+          if (
+            submittedWithEvent &&
+            JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName
+          ) {
             this.locationChangedByUser = false
+          }
+          // What an edit that follows (a navigation that was cancelled) has to compare with is
+          // what the request persisted, whatever was edited while it ran: the newer edits are
+          // still found by the comparison with it.
+          if (submittedWithEvent) {
+            this.savedEventIsOnline = submittedEventIsOnline
+            if (submittedPlaceSent) {
+              this.savedEventLocationValue = submittedEventIsOnline
+                ? ''
+                : submittedEventLocationValue
+              this.savedEventLocationName = locationName(this.savedEventLocationValue)
+            }
           }
           if (imageStillMatchesSubmitted()) {
             this.imageChangedByUser = false
@@ -902,6 +950,24 @@ export default {
         .catch((err) => {
           this.$toastBackendError(err)
           this.loading = false
+          // The map service could not check the new place: back to the saved one, as the message
+          // says, and the rest is saved with the next try (#11468).
+          // Only while the field still holds what was sent: a place picked while the save was
+          // under way is the user's newer choice, and stays.
+          if (
+            backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE' &&
+            sameLocation(this.formData.eventLocationName, submittedEventLocationValue)
+          ) {
+            this.formData.eventLocationName = this.savedEventLocationValue
+            // Picking a place switched "online" off; without it the empty saved place would
+            // block the next save. A new event has no saved place: it can only go without one
+            // as an online event.
+            this.formData.eventIsOnline = this.savedEventIsOnline || !this.savedEventLocationValue
+            this.ignoreNextLocationInput =
+              typeof this.formData.eventLocationName === 'string' &&
+              !!this.formData.eventLocationName
+            this.locationChangedByUser = false
+          }
         })
     },
     updateEditorContent(value) {

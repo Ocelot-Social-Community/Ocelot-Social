@@ -23,6 +23,20 @@ describe('OcelotInput', () => {
     return wrapper
   }
 
+  it('puts what the call site appends to the label inside the label, after its text', () => {
+    // Inside: a screen reader then names it with the field, as part of its label.
+    const wrapper = mount(OcelotInput, {
+      localVue,
+      propsData: { value: '', label: 'Display name' },
+      slots: { 'label-append': '<span class="mark" />' },
+    })
+    wrappers.push(wrapper)
+
+    const label = wrapper.find('label')
+    expect(label.text()).toBe('Display name')
+    expect(label.find('.mark').exists()).toBe(true)
+  })
+
   it('reports what was typed, so v-model works at the call site', () => {
     const wrapper = Wrapper({ value: '' })
 

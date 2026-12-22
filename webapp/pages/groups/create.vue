@@ -134,7 +134,8 @@ export default {
         )
       } catch (error) {
         this.$toastBackendError(error)
-        done()
+        // With the error: the form puts the place back when the map service could not check it.
+        done(false, error)
       }
     },
   },

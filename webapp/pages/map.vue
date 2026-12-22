@@ -108,6 +108,7 @@ import { MAP_STYLES, defaultMapStyleUrl, mapStyleLabel } from '~/constants/mapSt
 import { profileUserQuery } from '~/graphql/User'
 import { mapQuery } from '~/graphql/MapQuery'
 import { queryLocations } from '~/graphql/location'
+import { backendErrorCode } from '~/plugins/backend-error'
 import mapboxBlocked from '~/mixins/mapboxBlocked'
 import mobile from '~/mixins/mobile'
 import Empty from '~/components/Empty/Empty'
@@ -581,7 +582,13 @@ export default {
           if (match.id) query.locationId = match.id
         }
       } catch (error) {
-        this.$toastBackendError(error)
+        // Only a pin looked up, nothing saved: the backend's text speaks of a saved place put
+        // back (#11468), so the lookup gets its own words.
+        if (backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE') {
+          this.$toast.error(this.$t('location.lookupUnreachable'))
+        } else {
+          this.$toastBackendError(error)
+        }
       } finally {
         // The map can be gone by now (the Mapbox notice replaced it while the lookup ran).
         if (this.map) this.map.getCanvas().style.cursor = ''

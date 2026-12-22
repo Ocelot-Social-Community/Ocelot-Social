@@ -2151,6 +2151,19 @@ describe('map', () => {
         )
       })
 
+      it('says the pin could not be looked up, not that a place was not saved, and still opens the form', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        mocks.$apollo.query.mockRejectedValueOnce({
+          graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+        })
+        await wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
+
+        expect(mocks.$toast.error).toHaveBeenCalledWith('location.lookupUnreachable')
+        expect(mocks.$router.push).toHaveBeenCalledWith(
+          expect.objectContaining({ path: '/post/create/event' }),
+        )
+      })
+
       describe('when the Mapbox check fails after the map is up', () => {
         beforeEach(async () => {
           wrapper.vm.onMapLoad({ map: mapMock })

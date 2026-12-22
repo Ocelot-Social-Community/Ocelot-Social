@@ -46,8 +46,9 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
   `<OsSpinner :aria-label="$t('loading')" />`, or `aria-hidden="true"` when it is decorative.
   #11313 removes the fallbacks.
 - Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
-  `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component that supports a prop
-  supports its whole scale, not a subset.
+  `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component offers the subset of a
+  scale it needs, but only values of the shared vocabulary, and a value means the same in every
+  component.
 - 100 % unit test coverage; every component has stories, visual tests with an a11y check and a
   keyboard test. `npm run verify` checks that these files and checks exist; it runs no test. The
   tests and the coverage threshold run in `npm run test:coverage`, the visual tests in
@@ -406,7 +407,7 @@ what holds now.
 | 60     | Rounded props                  | `none` … `full`                                                                | Consistent with Tailwind                            |
 | 61     | Shadow props                   | `none` … `2xl`                                                                 | Consistent with Tailwind                            |
 | 62     | Variant props                  | Semantic                                                                       | Common UI colour variants                           |
-| 64     | Prop completeness              | The whole scale or none                                                        | Consistent API                                      |
+| 64     | Prop completeness              | A subset of the shared vocabulary, same meaning everywhere                     | Consistent API without unused variants              |
 | 65     | Defaults for custom properties | None in the library                                                            | The library is design-agnostic                      |
 | 66     | Branding hierarchy             | Webapp default, overridden per instance                                        |                                                     |
 | 67     | Validation                     | `validateCssVariables()` warns in development                                  |                                                     |

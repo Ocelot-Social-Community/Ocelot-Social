@@ -61,7 +61,7 @@
 <script>
 import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import { mapActions, mapGetters } from 'vuex'
+import { mapGetters } from 'vuex'
 import gql from 'graphql-tag'
 import { currentUserCountQuery } from '~/graphql/User'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
@@ -100,9 +100,6 @@ export default {
     },
   },
   methods: {
-    ...mapActions({
-      logout: 'auth/logout',
-    }),
     handleSubmit() {
       this.loading = true
       const resourceArgs = []
@@ -123,14 +120,12 @@ export default {
           `,
           variables: { id: this.currentUser.id, resource: resourceArgs },
         })
-        .then(async () => {
+        .then(() => {
           this.$toast.success(this.$t('settings.deleteUserAccount.success'))
-          try {
-            await this.logout()
-          } catch {
-            // Logout-Fehler ignorieren — Account ist bereits gelöscht
-          }
-          this.$router.push('/')
+          // Logged out by the logout page, as from the menu — not here: this page and its header
+          // (notifications, chat) would still be shown, and the session reset reads all their
+          // queries again as a guest, each refused with a "not allowed" toast.
+          this.$router.push('/logout')
         })
         .catch((error) => {
           this.$toastBackendError(error)
