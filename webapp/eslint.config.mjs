@@ -78,6 +78,8 @@ export default [
     // - utils/reloadGuard.js `requestReload` waits for the call (and unsaved changes) to end;
     //   utils/reloadPage.js is its seam and nobody else's.
     // - utils/externalLinks.js `openInNewTab` / `leaveFor` open a page or leave for it.
+    // The page's own `location` only — on window, document, globalThis or self, or the bare global:
+    // a data field named `location` (`this.location = …`) is no navigation.
     files: ['**/*.js', '**/*.vue'],
     ignores: [
       '**/*spec.js',
@@ -91,18 +93,19 @@ export default [
         'error',
         {
           selector:
-            "MemberExpression[property.name=/^(reload|assign|replace)$/]:matches([object.name='location'], [object.property.name='location'])",
+            "MemberExpression[property.name=/^(reload|assign|replace)$/]:matches([object.type='Identifier'][object.name='location'], [object.property.name='location'][object.object.name=/^(window|document|globalThis|self)$/])",
           message:
             'Would end a running video call. Reload with `requestReload` (utils/reloadGuard.js), leave with `leaveFor` (utils/externalLinks.js).',
         },
         {
           selector:
-            "AssignmentExpression:matches([left.property.name='location'], [left.property.name='href'][left.object.name='location'], [left.property.name='href'][left.object.property.name='location'])",
+            "AssignmentExpression:matches([left.type='Identifier'][left.name='location'], [left.property.name='location'][left.object.name=/^(window|document|globalThis|self)$/], [left.property.name='href'][left.object.type='Identifier'][left.object.name='location'], [left.property.name='href'][left.object.property.name='location'][left.object.object.name=/^(window|document|globalThis|self)$/])",
           message:
             'Would end a running video call. Leave with `leaveFor` or open with `openInNewTab` (utils/externalLinks.js).',
         },
         {
-          selector: "CallExpression[callee.object.name='window'][callee.property.name='open']",
+          selector:
+            "CallExpression[callee.object.name=/^(window|globalThis|self)$/]:matches([callee.computed=false][callee.property.name='open'], [callee.computed=true][callee.property.value='open'])",
           message: 'Open a page with `openInNewTab` (utils/externalLinks.js).',
         },
       ],
@@ -117,7 +120,8 @@ export default [
         {
           patterns: [
             {
-              group: ['**/utils/reloadPage', '~/utils/reloadPage'],
+              // Every spelling of the path: aliased, relative, with or without the extension.
+              group: ['**/reloadPage', '**/reloadPage.js'],
               message:
                 'Reload with `requestReload` (utils/reloadGuard.js): it waits for a running video call and unsaved changes.',
             },
