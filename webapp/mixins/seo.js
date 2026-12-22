@@ -1,4 +1,7 @@
+import { branding, colorSchemeOf } from '@ocelot-social/branding'
+
 import metadata from '~/constants/metadata'
+import { THEME_COOKIE, normalizeTheme, onThemeChange, pinnedTheme } from '~/utils/theme'
 
 // The Open Graph spec asks for an absolute og:image URL. Discord resolves a relative one against the
 // page, but a link preview cannot count on every crawler doing so — one that does not shows no image
@@ -14,6 +17,28 @@ export const absoluteUrl = (path, origin) => {
   }
 }
 
+// The browser-chrome colour (`<meta name="theme-color">`): the page header's background, in the scheme
+// the page is in. A visitor on 'system' gets both colours and the browser picks by its own setting;
+// one who chose light or dark in the switch, and a brand with one colour scheme, get that one colour
+// — a `media` query would follow the system and contradict the choice.
+export const themeColorTags = ({ light, dark, scheme, theme }) => {
+  const tag = (hid, content, media) => ({
+    hid,
+    name: 'theme-color',
+    content,
+    ...(media ? { media } : {}),
+  })
+  const chosen = pinnedTheme(scheme, theme)
+  if (chosen === 'light' || (chosen === 'system' && light === dark)) {
+    return [tag('theme-color', light)]
+  }
+  if (chosen === 'dark') return [tag('theme-color', dark)]
+  return [
+    tag('theme-color', light, '(prefers-color-scheme: light)'),
+    tag('theme-color-dark', dark, '(prefers-color-scheme: dark)'),
+  ]
+}
+
 // Applied to the layouts, so it runs on every page (SSR + client). Besides the html lang / body
 // class it emits the RUNTIME-branded document title + SEO / Open-Graph meta: these were baked at
 // build time in nuxt.config.js (from constants/manifest.js + metadata); reading the metadata adapter
@@ -21,6 +46,20 @@ export const absoluteUrl = (path, origin) => {
 // while staying server-rendered so crawlers / link previews still see them. The `hid`s override the
 // (now fallback) build-time tags from nuxt.config; a page's own head() title still merges on top.
 export default {
+  data() {
+    // The visitor's choice in the theme switch, from the cookie the server reads as well.
+    return { themeChoice: normalizeTheme(this.$cookies && this.$cookies.get(THEME_COOKIE)) }
+  },
+  mounted() {
+    // The switch and the system's setting change <html data-theme> / the media query without a
+    // navigation; head() runs again when the choice it reads changes.
+    this.stopWatchingTheme = onThemeChange(() => {
+      this.themeChoice = normalizeTheme(document.documentElement.getAttribute('data-theme'))
+    })
+  },
+  beforeDestroy() {
+    if (this.stopWatchingTheme) this.stopWatchingTheme()
+  },
   head() {
     const name = metadata.APPLICATION_NAME
     const description = metadata.APPLICATION_DESCRIPTION
@@ -35,8 +74,14 @@ export default {
       titleTemplate: `%s - ${name}`,
       meta: [
         { hid: 'description', name: 'description', content: description },
-        // Browser-chrome colour (also the PWA manifest theme_color) — runtime so it follows a switch.
-        { hid: 'theme-color', name: 'theme-color', content: metadata.THEME_COLOR },
+        // Browser-chrome colour (the PWA manifest's theme_color is its light one) — runtime so it
+        // follows a brand switch, and the visitor's choice of light or dark.
+        ...themeColorTags({
+          light: metadata.THEME_COLOR,
+          dark: metadata.THEME_COLOR_DARK,
+          scheme: colorSchemeOf(branding),
+          theme: this.themeChoice,
+        }),
         { hid: 'og:title', property: 'og:title', content: name },
         { hid: 'og:description', property: 'og:description', content: description },
         { hid: 'og:site_name', property: 'og:site_name', content: name },

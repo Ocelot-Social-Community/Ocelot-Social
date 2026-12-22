@@ -4,7 +4,11 @@
 // follow a live brand switch WITHOUT a rebuild. The <link rel="manifest"> href is fixed
 // (/manifest.webmanifest); only the served content is dynamic. Served no-cache so a switch is picked
 // up.
-const { getBranding, resolveThemeColor } = require('@ocelot-social/branding')
+const {
+  getBranding,
+  resolveBackgroundColors,
+  resolveThemeColors,
+} = require('@ocelot-social/branding')
 
 const { iconType } = require('../utils/iconType.js')
 
@@ -43,9 +47,11 @@ module.exports = function manifest(req, res) {
     name: metadata.applicationName,
     short_name: metadata.applicationShortName,
     description: metadata.applicationDescription,
-    // The browser-chrome colour = the brand's `color-primary` theme token (no field of its own).
-    theme_color: resolveThemeColor(branding.theme),
-    background_color: '#ffffff',
+    // The browser-chrome colour = the brand's header background (the `color-header-background` theme
+    // token, no field of its own), and the splash screen the page's own. A manifest knows ONE value
+    // for each, with no way to tell a visitor's dark mode, so it is the light one.
+    theme_color: resolveThemeColors(branding.theme).light,
+    background_color: resolveBackgroundColors(branding.theme).light,
     display: 'standalone',
     start_url: '/',
     lang: 'en',

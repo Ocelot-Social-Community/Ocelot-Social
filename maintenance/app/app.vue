@@ -57,7 +57,17 @@ useHead({
   title: pageTitle,
   meta: [
     { name: "description", content: metadata.APPLICATION_DESCRIPTION },
-    { name: "theme-color", content: metadata.THEME_COLOR },
+    // The page has no theme switch: the browser's own setting decides which of the two applies.
+    {
+      name: "theme-color",
+      media: "(prefers-color-scheme: light)",
+      content: metadata.THEME_COLOR,
+    },
+    {
+      name: "theme-color",
+      media: "(prefers-color-scheme: dark)",
+      content: metadata.THEME_COLOR_DARK,
+    },
     { property: "og:title", content: pageTitle },
     { property: "og:description", content: metadata.APPLICATION_DESCRIPTION },
     // og:image* and og:type are static, in nuxt.config.ts — they have to be in the prerendered

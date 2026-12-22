@@ -1,4 +1,4 @@
-import seo, { absoluteUrl } from './seo.js'
+import seo, { absoluteUrl, themeColorTags } from './seo.js'
 
 // Mock the metadata adapter with fixed, DISTINCT values per field so the assertions are independent of
 // the real branding proxy AND a cross-wiring bug (e.g. og:title reading the description) is caught.
@@ -9,6 +9,7 @@ jest.mock('~/constants/metadata', () => ({
     APPLICATION_NAME: 'Test Network',
     APPLICATION_DESCRIPTION: 'Test network description',
     THEME_COLOR: '#abcdef',
+    THEME_COLOR_DARK: '#123456',
     OG_IMAGE: '/test/og.png',
     OG_IMAGE_ALT: 'Test OG alt',
     OG_IMAGE_WIDTH: '1200',
@@ -36,7 +37,18 @@ describe('seo mixin', () => {
     expect(head.meta).toEqual(
       expect.arrayContaining([
         { hid: 'description', name: 'description', content: 'Test network description' },
-        { hid: 'theme-color', name: 'theme-color', content: '#abcdef' },
+        {
+          hid: 'theme-color',
+          name: 'theme-color',
+          content: '#abcdef',
+          media: '(prefers-color-scheme: light)',
+        },
+        {
+          hid: 'theme-color-dark',
+          name: 'theme-color',
+          content: '#123456',
+          media: '(prefers-color-scheme: dark)',
+        },
         { hid: 'og:title', property: 'og:title', content: 'Test Network' },
         { hid: 'og:description', property: 'og:description', content: 'Test network description' },
         { hid: 'og:site_name', property: 'og:site_name', content: 'Test Network' },
@@ -107,5 +119,64 @@ describe('absoluteUrl', () => {
     expect(absoluteUrl(undefined, 'https://network.example')).toBeUndefined()
     expect(absoluteUrl('/og.png', undefined)).toBe('/og.png')
     expect(absoluteUrl('/og.png', 'not a url')).toBe('/og.png')
+  })
+})
+
+describe('themeColorTags', () => {
+  const colors = { light: '#ffffff', dark: '#111111' }
+
+  it('offers both colours to a visitor on the system setting, the browser picks', () => {
+    expect(themeColorTags({ ...colors, scheme: 'light dark', theme: 'system' })).toEqual([
+      {
+        hid: 'theme-color',
+        name: 'theme-color',
+        content: '#ffffff',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        hid: 'theme-color-dark',
+        name: 'theme-color',
+        content: '#111111',
+        media: '(prefers-color-scheme: dark)',
+      },
+    ])
+  })
+
+  it('gives one colour, without a media query, to a visitor who chose light or dark', () => {
+    expect(themeColorTags({ ...colors, scheme: 'light dark', theme: 'light' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#ffffff' },
+    ])
+    expect(themeColorTags({ ...colors, scheme: 'light dark', theme: 'dark' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#111111' },
+    ])
+  })
+
+  it('pins a brand with one colour scheme to it, whatever the visitor chose', () => {
+    expect(themeColorTags({ ...colors, scheme: 'light', theme: 'dark' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#ffffff' },
+    ])
+    expect(themeColorTags({ ...colors, scheme: 'dark', theme: 'system' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#111111' },
+    ])
+  })
+
+  it('gives one tag when both colours are the same', () => {
+    expect(
+      themeColorTags({ light: '#ff0000', dark: '#ff0000', scheme: 'light dark', theme: 'system' }),
+    ).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#ff0000' }])
+  })
+
+  it('follows the choice the page keeps, and the cookie it starts from', () => {
+    const ctx = (themeChoice) => ({
+      $i18n: { locale: () => 'en' },
+      $route: { name: 'index' },
+      $env: {},
+      themeChoice,
+    })
+    const tags = (themeChoice) =>
+      seo.head.call(ctx(themeChoice)).meta.filter((tag) => tag.name === 'theme-color')
+    expect(tags('dark')).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#123456' }])
+    expect(tags('light')).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#abcdef' }])
+    expect(tags('system')).toHaveLength(2)
   })
 })

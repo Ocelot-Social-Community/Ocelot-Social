@@ -7,7 +7,9 @@ export default {
   APPLICATION_DESCRIPTION: "ocelot.social Community Network",
   ORGANIZATION_NAME: "ocelot.social Community",
   ORGANIZATION_JURISDICTION: "City of Angels",
-  THEME_COLOR: "rgb(23, 181, 63)",
+  // The browser-chrome colour in each scheme: the framework's page header background.
+  THEME_COLOR: "rgb(255, 255, 255)",
+  THEME_COLOR_DARK: "rgb(30, 29, 34)",
   OG_IMAGE: "/img/custom/logo-squared.png",
   OG_IMAGE_ALT: "ocelot.social Logo",
   OG_IMAGE_WIDTH: "1200",

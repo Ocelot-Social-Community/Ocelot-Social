@@ -14,6 +14,7 @@
 // where they win on specificity rather than on load order. It also RESOLVES those declarations and
 // stores them in `theme.tokens`, which is how a value gets out of CSS and into a manifest or a mail.
 import { FRAMEWORK_TOKENS } from './frameworkTokens.js'
+import { darkOf, lightOf } from './lightDark.js'
 
 import type { BrandingConfig, ColorScheme, MapStyleId } from './schema.js'
 
@@ -57,6 +58,10 @@ export const DEFAULT_COLOR_PRIMARY = FRAMEWORK_TOKENS['color-primary']
 /**
  * The browser-chrome / PWA `theme_color` — the brand's primary colour, as a literal a manifest can use.
  *
+ * SUPERSEDED by `resolveThemeColors`: the browser chrome now follows the page header's background in
+ * both colour schemes, not the accent colour. Kept for brand repositories that still call it; nothing
+ * in the webapp does.
+ *
  * Not a field of its own: it is simply the `color-primary` entry of the brand's resolved theme tokens.
  * It was a scalar (`theme.themeColor`) while `color-primary` was the only value anything needed to
  * read out of CSS; once the build could resolve the whole palette, a dedicated field for one token was
@@ -82,4 +87,76 @@ export function resolveThemeColor(theme?: {
   /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
   return theme?.tokens?.['color-primary'] || theme?.themeColor || DEFAULT_COLOR_PRIMARY
   /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
+}
+
+/** One colour in the two colour schemes, each a literal a meta tag or a manifest can use. */
+export interface ColorPair {
+  light: string
+  dark: string
+}
+
+/** The token the browser chrome follows: the page header's background — what sits right below it. */
+export const THEME_COLOR_TOKEN = 'color-header-background'
+/** The token the manifest's `background_color` (the splash screen) follows: the page itself. */
+export const BACKGROUND_COLOR_TOKEN = 'background-color-base'
+
+// `var(--name)` with no fallback — the only shape the framework's own colour tokens use. The tokens
+// a brand declares come out of the build with their references already flattened (see
+// scripts/lib/emailTheme.ts resolveTokens); the framework's snapshot is raw, and a meta tag cannot
+// read `var()`. Anything this cannot resolve is left as it stands, and theme.spec.ts fails on a
+// framework default that is no literal any more.
+const VAR_REFERENCE = /var\(\s*--([\w-]+)\s*\)/g
+const MAX_DEPTH = 8
+
+function flattenVars(value: string, depth = 0): string {
+  if (depth > MAX_DEPTH) {
+    return value
+  }
+  return value.replace(VAR_REFERENCE, (whole, name: string) => {
+    const target = FRAMEWORK_TOKENS[name] as string | undefined
+    return target === undefined ? whole : flattenVars(target, depth + 1)
+  })
+}
+
+/**
+ * A colour token of the brand in both schemes. A token set as `light-dark(a, b)` gives `a` and `b`,
+ * one set as a single literal gives it twice, and a token the brand leaves alone gives the
+ * framework's own pair.
+ *
+ * The brand's value wins as a whole, like in the stylesheet: a brand that sets the token to one
+ * literal on a page with both schemes has meant it for both (the build warns about that).
+ */
+export function resolveColorPair(
+  theme: { tokens?: Record<string, string>; darkTokens?: Record<string, string> } | undefined,
+  token: string,
+): ColorPair {
+  // Deliberate `||`, as in resolveThemeColor: an empty string is no colour.
+  /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
+  const own = theme?.tokens?.[token] || undefined
+  const raw = own || FRAMEWORK_TOKENS[token]
+  const flat = flattenVars(raw)
+  // The build stores the light half in `tokens` and, where it differs, the dark half beside it. A
+  // value that still holds a whole pair (a config that never went through the build) reads either way.
+  const dark = (own && theme?.darkTokens?.[token]) || darkOf(flat)
+  /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
+  return { light: lightOf(flat), dark: flattenVars(dark) }
+}
+
+/**
+ * The browser-chrome colour (`<meta name="theme-color">`, the PWA manifest's `theme_color`) in light
+ * and in dark: the page header's background, so the bar above the page and the header read as one.
+ */
+export function resolveThemeColors(theme?: {
+  tokens?: Record<string, string>
+  darkTokens?: Record<string, string>
+}): ColorPair {
+  return resolveColorPair(theme, THEME_COLOR_TOKEN)
+}
+
+/** The page's own background in light and in dark: the manifest's `background_color`. */
+export function resolveBackgroundColors(theme?: {
+  tokens?: Record<string, string>
+  darkTokens?: Record<string, string>
+}): ColorPair {
+  return resolveColorPair(theme, BACKGROUND_COLOR_TOKEN)
 }
