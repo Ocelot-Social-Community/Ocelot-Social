@@ -107,7 +107,9 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
     return []
   }
   const unused = scheme === 'light' ? 'dark' : 'light'
-  const own = config.logos[unused] as unknown as Record<string, string | null | undefined>
+  // A resolved config of an older package (a `.mjs` export) has no theme blocks: nothing named.
+  const own =
+    (config.logos[unused] as unknown as Record<string, string | null | undefined> | undefined) ?? {}
   const named = LOGO_KEYS.filter(
     (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
   ).map((k) => `logos.${unused}.${k}`)
@@ -145,7 +147,11 @@ function namespaceConfig(
   }
   // A theme's own logos: the same places, each one optional.
   for (const theme of ['light', 'dark'] as const) {
-    const own = c.logos[theme] as unknown as Record<string, string | null | undefined>
+    // Absent in a resolved config of an older package (a `.mjs` export): nothing to rewrite.
+    const own = c.logos[theme] as unknown as Record<string, string | null | undefined> | undefined
+    if (own == null) {
+      continue
+    }
     for (const k of LOGO_KEYS) {
       const val = own[k]
       if (val != null) {
