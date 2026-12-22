@@ -1183,6 +1183,8 @@ for (const colorScheme of ['light dark', 'light']) {
     )
     const config = composeArchive(readTarGz(built.gz))
     assert.equal(config.logos.headerPath, brandingDefaults.logos.headerPath)
+    // The brand names no logo: the archive carries no `logos` instance of its own.
+    assert.ok(!readManifest(readTarGz(built.gz)).instances.some((i) => i.type === 'logos'))
   })
 }
 

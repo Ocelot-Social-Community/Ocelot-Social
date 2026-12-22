@@ -127,6 +127,18 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
   ]
 }
 
+/**
+ * A resolved config of an older package (a `.mjs` export) has no `logos.light` and `logos.dark`. Fill
+ * them with the framework's own empty blocks, so that every reader sees them and a brand that names
+ * no logo of a theme is not taken for one that customises its logos. Explicit blocks stay unchanged.
+ */
+function withThemeLogoBlocks(config: BrandingConfig): void {
+  const logos = config.logos as Partial<Pick<BrandingConfig['logos'], 'light' | 'dark'>>
+  for (const theme of ['light', 'dark'] as const) {
+    logos[theme] ??= structuredClone(brandingDefaults.logos[theme])
+  }
+}
+
 /** Rewrite the known asset-path fields of a resolved config to the namespaced served location. The
  *  dynamic-key writes operate on loose record views (trusted, schema-fixed keys — see eslint config). */
 function namespaceConfig(
@@ -147,11 +159,7 @@ function namespaceConfig(
   }
   // A theme's own logos: the same places, each one optional.
   for (const theme of ['light', 'dark'] as const) {
-    // Absent in a resolved config of an older package (a `.mjs` export): nothing to rewrite.
-    const own = c.logos[theme] as unknown as Record<string, string | null | undefined> | undefined
-    if (own == null) {
-      continue
-    }
+    const own = c.logos[theme] as unknown as Record<string, string | null | undefined>
     for (const k of LOGO_KEYS) {
       const val = own[k]
       if (val != null) {
@@ -967,6 +975,7 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
     throw new Error(`no brand.config.(ts|mjs) in ${dir}`)
   }
   const config = await loadConfig(configPath)
+  withThemeLogoBlocks(config)
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
