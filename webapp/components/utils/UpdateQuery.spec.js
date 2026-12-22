@@ -227,7 +227,7 @@ describe('fetchMorePage', () => {
           pageKey: 'Post',
         })
 
-        expect($state.error).toHaveBeenCalled()
+        expect($state.error).toHaveBeenCalledWith(new Error('offline'))
         expect($state.complete).not.toHaveBeenCalled()
         expect(component.hasMore).toBe(true)
         // The next try asks for offset 12 again, not for the page after it.

@@ -56,7 +56,8 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
     if (component.offset === variables.offset) component.offset -= component.pageSize
     // eslint-disable-next-line no-console
     console.warn('Loading the next page failed:', error)
-    $state.error()
+    // The error goes along, so the list can say what went wrong.
+    $state.error(error)
   })
 }
 

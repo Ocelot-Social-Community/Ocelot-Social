@@ -858,7 +858,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -917,17 +917,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -1458,7 +1478,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -1517,17 +1537,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -2077,7 +2117,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -2136,17 +2176,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -2920,7 +2980,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -2979,17 +3039,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -3733,7 +3813,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -3792,17 +3872,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -4225,7 +4325,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -4284,17 +4384,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -4736,7 +4856,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -4795,17 +4915,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -5443,7 +5583,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -5502,17 +5642,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -6397,7 +6557,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -6456,17 +6616,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
@@ -7257,7 +7437,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -7316,17 +7496,37 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <p
-                  class="ds-text"
-                  data-v-644ea9c9=""
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
                 >
-                  postList.loadMoreFailed
-                </p>
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
                  
                 <button
                   class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                   data-appearance="outline"
-                  data-v-644ea9c9=""
                   data-variant="primary"
                   type="button"
                 >
