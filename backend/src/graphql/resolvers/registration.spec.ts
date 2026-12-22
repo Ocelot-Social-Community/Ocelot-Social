@@ -505,9 +505,19 @@ describe('SignupVerification', () => {
           // Signing up with a code takes two steps, and the code was accepted in the first
           // (Signup). That acceptance holds when the e-mail address is verified: a code that
           // expired, or was invalidated, in between is still redeemed for this registration.
-          // Only existing accounts get no expired code (#10887, inviteCodes.spec.ts).
-          describe('with a code that expired after it was accepted at Signup', () => {
-            const expiredCode = async (code: string, groupId?: string) => {
+          // Which code Signup accepted is not kept (#11426), so what counts is whether the code
+          // was valid when the address was signed up. Only existing accounts get no expired code
+          // (#10887, inviteCodes.spec.ts).
+          describe('with a code that is no longer valid', () => {
+            // The address was signed up two days ago.
+            beforeEach(async () => {
+              await database.write({
+                query: `MATCH (email:EmailAddress { email: 'john@example.org' })
+                        SET email.createdAt = toString(datetime() - duration('P2D'))`,
+              })
+            })
+
+            const expiredCode = async (code: string, groupId?: string, expiredAgo = 'P1D') => {
               await Factory.build('user', { id: 'invite-host', name: 'Invite Host' })
               if (groupId) {
                 await Factory.build(
@@ -524,12 +534,12 @@ describe('SignupVerification', () => {
               await database.write({
                 query: `MATCH (host:User { id: 'invite-host' })
                         MERGE (host)-[:GENERATED]->(code:InviteCode { code: $code })
-                        SET code.expiresAt = toString(datetime() - duration('P1D'))
+                        SET code.expiresAt = toString(datetime() - duration($expiredAgo))
                         WITH code
                         OPTIONAL MATCH (group:Group { id: $groupId })
                         FOREACH (_ IN CASE WHEN group IS NULL THEN [] ELSE [1] END |
                           MERGE (code)-[:INVITES_TO]->(group))`,
-                variables: { code, groupId: groupId ?? null },
+                variables: { code, groupId: groupId ?? null, expiredAgo },
               })
             }
 
@@ -551,7 +561,7 @@ describe('SignupVerification', () => {
               return records[0].toObject()
             }
 
-            it('still redeems a personal code', async () => {
+            it('still redeems a personal code that expired after Signup', async () => {
               await expiredCode('EXPPRS')
 
               expect(await signUpWith('EXPPRS')).toEqual({
@@ -561,7 +571,7 @@ describe('SignupVerification', () => {
               })
             })
 
-            it('still redeems a group code, into the group', async () => {
+            it('still redeems a group code that expired after Signup, into the group', async () => {
               await expiredCode('EXPGRP', 'expired-invite-group')
 
               expect(await signUpWith('EXPGRP')).toEqual({
@@ -570,6 +580,24 @@ describe('SignupVerification', () => {
                 member: true,
               })
             })
+
+            // A leaked link its host had closed before: sent along at verification instead of the
+            // code Signup accepted, it lets nobody in.
+            it.each([
+              ['a personal', 'OLDPRS', undefined],
+              ['a group', 'OLDGRP', 'closed-invite-group'],
+            ])(
+              'redeems no %s code that was invalidated before Signup',
+              async (_kind, code, groupId) => {
+                await expiredCode(code, groupId, 'P3D')
+
+                expect(await signUpWith(code)).toEqual({
+                  redeemed: false,
+                  invited: false,
+                  member: false,
+                })
+              },
+            )
           })
 
           it('fails hard and persists no user when the baseline "user" role is missing', async () => {

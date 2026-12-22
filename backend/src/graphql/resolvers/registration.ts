@@ -109,12 +109,13 @@ export default {
             SET user.showShoutsPublicly = true
             SET user.locationName = $locationName
             SET email.verifiedAt = toString(datetime())
-            WITH user
+            WITH user, email
             OPTIONAL MATCH (baselineRole:Role {id: 'user'})
             FOREACH (r IN CASE WHEN baselineRole IS NULL THEN [] ELSE [baselineRole] END |
               MERGE (user)-[:HAS_ROLE]->(r)
             )
-            RETURN user {.*} AS user, baselineRole IS NOT NULL AS roleAssigned
+            RETURN user {.*} AS user, baselineRole IS NOT NULL AS roleAssigned,
+              email.createdAt AS signedUpAt
           `,
           {
             args,
@@ -139,16 +140,17 @@ export default {
           )
         }
 
-        return user
+        return { user, signedUpAt: record.get('signedUpAt') as string | null }
       })
       try {
-        const user = await writeTxResultPromise
+        const { user, signedUpAt } = await writeTxResultPromise
 
         // To allow redeeming and return an User object we require a User in the context
         context.user = user
 
         if (inviteCode) {
-          await redeemInviteCode(context, inviteCode, true)
+          // Redeemed if it was valid when this address was signed up (see redeemInviteCode).
+          await redeemInviteCode(context, inviteCode, true, signedUpAt ?? undefined)
         }
 
         await location.attach(session, 'User', user.id)

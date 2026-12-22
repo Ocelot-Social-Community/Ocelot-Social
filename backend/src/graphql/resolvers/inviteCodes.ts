@@ -96,27 +96,41 @@ export const inviteCodeAllowsRegistration = async (
   inviteCode: string,
 ): Promise<boolean> => (await inviteCodeState(context, inviteCode)).allowsRegistration
 
+// A code counts while it is valid at VALID_AT: now, or, for the account just created with it, when
+// its e-mail address was signed up (see redeemInviteCode). Invalidating a code sets its expiry to
+// that moment.
+const VALID_AT = `CASE WHEN $signedUpAt IS NULL THEN datetime() ELSE datetime($signedUpAt) END`
+const CODE_IS_VALID = `(inviteCode.expiresAt IS NULL OR datetime(inviteCode.expiresAt) >= ${VALID_AT})`
+
 // `newUser`: redeemed by the account that was just created with it (SignupVerification). Signing
 // up with a code takes two steps, Signup and the verification of the e-mail address, and the code
 // was accepted in the first. That acceptance holds for the second: a code that expired, or was
-// invalidated, in between is still redeemed for this registration. Everybody else, an existing
-// account redeeming a link, only gets a code that is valid now (#10887).
-export const redeemInviteCode = async (context: Context, code, newUser = false) => {
+// invalidated, in between is still redeemed for this registration. Which code Signup accepted is
+// not kept (#11426), and the client sends it again at verification, so what holds is the time:
+// `signedUpAt`, when the e-mail address was signed up, and a code is redeemed if it was valid
+// then. A code already invalidated by then — a leaked link its host has closed — lets nobody in.
+// Everybody else, an existing account redeeming a link, only gets a code that is valid now
+// (#10887).
+export const redeemInviteCode = async (
+  context: Context,
+  code,
+  newUser = false,
+  signedUpAt?: string,
+) => {
   if (!context.user) {
     throw new Error('Missing authenticated user.')
   }
+  const validity = { signedUpAt: newUser ? (signedUpAt ?? null) : null }
   const result = (
     await context.database.query({
       // The expiry belongs to the code's own MATCH: after the OPTIONAL MATCH it would only filter
       // the group, and an expired code would come back as a personal one.
       query: `
       MATCH (inviteCode:InviteCode {code: toUpper($code)})<-[:GENERATED]-(host:User)
-      WHERE $newUser
-        OR inviteCode.expiresAt IS NULL
-        OR datetime(inviteCode.expiresAt) >= datetime()
+      WHERE ${CODE_IS_VALID}
       OPTIONAL MATCH (inviteCode)-[:INVITES_TO]->(group:Group)
       RETURN inviteCode {.*}, group {.*}, host {.*}`,
-      variables: { code, newUser },
+      variables: { code, ...validity },
     })
   ).records
 
@@ -180,6 +194,7 @@ export const redeemInviteCode = async (context: Context, code, newUser = false) 
     const { records } = await context.database.write({
       query: `
       MATCH (user:User {id: $user.id}), (group:Group)<-[:INVITES_TO]-(inviteCode:InviteCode {code: toUpper($code)})<-[:GENERATED]-(host:User)
+      WHERE ${CODE_IS_VALID}
       OPTIONAL MATCH (user)-[before:MEMBER_OF]->(group)
       WITH user, group, inviteCode, host, before.role AS roleBefore
       MERGE (user)-[:REDEEMED { createdAt: toString(datetime()) }]->(inviteCode)
@@ -203,12 +218,23 @@ export const redeemInviteCode = async (context: Context, code, newUser = false) 
           END
       RETURN group.id AS groupId, (roleBefore IS NULL OR roleBefore = $pendingRole) AS changed
       `,
-      variables: { user: context.user, code, role, pendingRole: PENDING_ROLE },
+      variables: {
+        user: context.user,
+        code,
+        role,
+        pendingRole: PENDING_ROLE,
+        ...validity,
+      },
     })
     // Somebody new, or an applicant let in: their rights changed, and open member lists of the
     // group show one more member (as after JoinGroup). A member redeeming again stays silent.
     const [record] = records
-    if (record?.get('changed')) {
+    // The code was checked above, but read apart from this write: invalidated in between, it
+    // writes nothing, and nothing was redeemed.
+    if (!record) {
+      return false
+    }
+    if (record.get('changed')) {
       const groupId = record.get('groupId') as string
       void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
         groupPermissionsChanged: { groupId },

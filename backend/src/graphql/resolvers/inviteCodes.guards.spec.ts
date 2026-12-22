@@ -213,6 +213,41 @@ describe(redeemInviteCode, () => {
       expect(records[0].get('role')).toBe('usual')
     })
 
+    // The code is read, then written apart from that read. A host invalidating it in between
+    // (as invalidateInviteCode does: the expiry set to that moment) closes it for the write too.
+    it('redeems nothing when the code is invalidated between its check and the write', async () => {
+      await database.write({
+        query: `MATCH (host:User { id: 'invite-host' })
+                MERGE (group:Group { id: 'race-group', template: 'public' })
+                MERGE (host)-[:GENERATED]->(code:InviteCode { code: 'GRP005' })
+                MERGE (code)-[:INVITES_TO]->(group)`,
+      })
+      const racing: typeof database = {
+        ...database,
+        query: async (args) => {
+          const read = await database.query(args)
+          await database.write({
+            query: `MATCH (code:InviteCode { code: 'GRP005' })
+                    SET code.expiresAt = toString(datetime() - duration('PT1S'))`,
+          })
+          return read
+        },
+      }
+      published.mockClear()
+
+      await expect(
+        redeemInviteCode({ ...contextFor('invited-user'), database: racing }, 'GRP005'),
+      ).resolves.toBe(false)
+
+      const records = await codesOf(`
+        MATCH (user:User { id: 'invited-user' })
+        RETURN exists((user)-[:REDEEMED]->(:InviteCode { code: 'GRP005' })) AS redeemed,
+               exists((user)-[:MEMBER_OF]->(:Group { id: 'race-group' })) AS member`)
+
+      expect(records[0].toObject()).toEqual({ redeemed: false, member: false })
+      expect(published).not.toHaveBeenCalled()
+    })
+
     describe('for somebody who is in the group already', () => {
       const roleAfterRedeeming = async (roleBefore: string) => {
         await database.write({
