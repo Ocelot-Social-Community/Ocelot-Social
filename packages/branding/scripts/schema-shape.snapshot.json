@@ -89,6 +89,7 @@
     "registration.nonceLength: number",
     "termsAndConditions.version: string",
     "theme.colorScheme: string",
+    "theme.darkTokens: object",
     "theme.tokens: object",
     "user.nameLengthMax: number",
     "user.nameLengthMin: number",

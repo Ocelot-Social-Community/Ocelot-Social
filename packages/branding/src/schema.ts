@@ -180,6 +180,16 @@ export interface BrandingConfig {
      */
     tokens: Record<string, string>
     /**
+     * The dark half of the tokens a brand declares as `light-dark(light, dark)`, concrete like `tokens`
+     * (which keeps the light half, as every consumer without a colour scheme reads it).
+     *
+     * Derived, never authored, and SPARSE: a token appears only where its dark half differs from its
+     * light one, so a token that is one literal for both schemes is simply absent here. Read for the
+     * browser-chrome colour in dark (`resolveThemeColors`). An archive built before this field existed
+     * has none, and its dark colours read as its light ones.
+     */
+    darkTokens: Record<string, string>
+    /**
      * Which colour schemes the brand's look is BUILT ON, in CSS `color-scheme` words: `'light'`, `'dark'`,
      * or `'light dark'` (both — the page follows the visitor's choice, the header shows the switch).
      * Not a claim that the look IS light or dark: a look in between still sits on one ground, and that
@@ -283,8 +293,8 @@ export interface BrandingConfig {
     // worked but reported "no cookie". It is the webapp's `COOKIE_NAME` deployment variable now
     // (webapp/utils/authCookie.js), settable per instance without a rebuild but NOT switchable while
     // the app runs — renaming it mid-flight would end every session.
-    // NOTE: no `themeColor` — the browser-chrome / PWA theme_color is the `color-primary` theme token
-    // (see theme.ts resolveThemeColor). It used to be a metadata field carved into the theme bucket,
+    // NOTE: no `themeColor` — the browser-chrome / PWA theme_color is the `color-header-background`
+    // theme token (see theme.ts resolveThemeColors). It used to be a metadata field carved into the theme bucket,
     // which broke for partial packages providing identity but not theme.
     /** Open Graph image (link previews). Path is asset-coupled (served from static/). */
     ogImage: string

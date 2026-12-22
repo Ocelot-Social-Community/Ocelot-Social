@@ -16,7 +16,7 @@
 // clothes of a branding fix. A declaration is therefore emitted only where the brand's resolved value
 // DIFFERS from the framework's, so a brand that overrides nothing gets no stylesheet at all and its
 // mails render exactly as before.
-import { lightOf, lightDarkAt } from '../../dist/lightDark.js'
+import { darkOf, lightOf, lightDarkAt } from '../../dist/lightDark.js'
 
 /** One e-mail rule fed by one theme token. */
 interface Mapping {
@@ -229,7 +229,10 @@ function cyclicTokens(raw: Record<string, string>): Set<string> {
  * blue when `--a` is unresolvable, which is what a browser does too — the fallback is only forfeited by
  * the tokens inside the cycle.
  */
-export function resolveTokens(raw: Record<string, string>): Record<string, string> {
+export function resolveTokens(
+  raw: Record<string, string>,
+  scheme: 'light' | 'dark' = 'light',
+): Record<string, string> {
   // Phase 1 — the graph. Every token on a cycle is invalid before a single value is looked at, which
   // is also what makes phase 2 terminate: with the cycles already short-circuited, what is left to
   // walk is a DAG, so the substitution needs no re-entry guard of its own.
@@ -281,7 +284,7 @@ export function resolveTokens(raw: Record<string, string>): Record<string, strin
       out = null
     }
     if (out !== null) {
-      out = lightOf(out)
+      out = scheme === 'dark' ? darkOf(out) : lightOf(out)
       // A light-dark() that lightOf could not read (one argument, never closed) stays in the value:
       // as stored it is a declaration a mail client discards, so the token is unresolvable and the
       // consumer falls back to its default.

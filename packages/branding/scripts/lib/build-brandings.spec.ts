@@ -517,16 +517,35 @@ test('a dark-mode override does not become the PWA colour', async () => {
   assert.equal(theme.theme.tokens['color-primary'], 'rgb(1, 2, 3)')
 })
 
-test('a --color-primary that only holds inside an at-rule is reported', async () => {
+test('a header background that only holds inside an at-rule is reported', async () => {
   const dir = brandDir({
     config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
     assets: {
-      'theme.css': '@media (prefers-color-scheme: dark) { :root { --color-primary: black } }\n',
+      'theme.css':
+        '@media (prefers-color-scheme: dark) { :root { --color-header-background: black } }\n',
     },
   })
 
   const built = await buildBrandArchive(dir)
-  assert.match(built.warnings.join('\n'), /--color-primary is only declared inside an at-rule/)
+  assert.match(
+    built.warnings.join('\n'),
+    /--color-header-background is only declared inside an at-rule/,
+  )
+})
+
+test('the dark half of a light-dark() pair is kept next to the light one, and only where it differs', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
+    assets: {
+      'theme.css':
+        ':root { --color-header-background: light-dark(rgb(1, 2, 3), rgb(4, 5, 6)); --color-primary: rgb(7, 8, 9) }\n',
+    },
+  })
+
+  const built = await buildBrandArchive(dir)
+  const { theme } = JSON.parse(readTarGz(built.gz).get('fragments/theme.default.json'))
+  assert.equal(theme.tokens['color-header-background'], 'rgb(1, 2, 3)')
+  assert.deepEqual(theme.darkTokens, { 'color-header-background': 'rgb(4, 5, 6)' })
 })
 
 test('an unparseable stylesheet is reported instead of failing the build', async () => {

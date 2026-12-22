@@ -27,7 +27,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { brandingDefaults } from '../dist/defaults.js'
 import { composeArchive } from '../dist/discover.js'
 import { readTarGz } from '../dist/tar.js'
-import { resolveThemeColor } from '../dist/theme.js'
+import { resolveThemeColors } from '../dist/theme.js'
 
 import { buildBrandArchive } from './lib/build-brandings.ts'
 
@@ -246,6 +246,7 @@ const ogImage = ogImageUrl
 // `config` is fully merged, so every field is present (the ocelot vanilla defaults when the brand
 // didn't override them) — no per-field fallbacks needed.
 const m = config.metadata
+const themeColors = resolveThemeColors(config.theme)
 writeFileSync(
   out('app/constants/metadata.brand.json'),
   `${JSON.stringify(
@@ -255,8 +256,10 @@ writeFileSync(
       APPLICATION_DESCRIPTION: m.applicationDescription,
       ORGANIZATION_NAME: m.organizationName,
       ORGANIZATION_JURISDICTION: m.organizationJurisdiction,
-      // Browser-chrome colour = the brand's primary colour (no separate metadata.themeColor field).
-      THEME_COLOR: resolveThemeColor(config.theme),
+      // Browser-chrome colour = the brand's header background, in each colour scheme (no separate
+      // metadata.themeColor field). The page offers both through `media`, as it has no switch.
+      THEME_COLOR: themeColors.light,
+      THEME_COLOR_DARK: themeColors.dark,
       // An overlay key that is present WINS, so a value the brand cannot back with a file must be
       // omitted rather than written as null — null would blank out the vanilla one. The OG fields go
       // in as a SET for the same reason: keeping the brand's dimensions while the image fell back to

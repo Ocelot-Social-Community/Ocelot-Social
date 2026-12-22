@@ -14,6 +14,7 @@ import { brandingDefaults } from '../../dist/defaults.js'
 import { FRAMEWORK_TOKENS } from '../../dist/frameworkTokens.js'
 import { deepMerge } from '../../dist/internal.js'
 import { writeTarGz } from '../../dist/tar.js'
+import { THEME_COLOR_TOKEN } from '../../dist/theme.js'
 import { SCHEMA_VERSION } from '../../dist/version.js'
 import { catalogAvailable, computeCatalog } from '../theme-catalog.ts'
 
@@ -507,19 +508,29 @@ function loadThemeFromStylesheets(
   // Resolved against the FRAMEWORK palette, then narrowed back to the brand's own keys: a brand may
   // well write `--color-primary: var(--color-neutral-0)`, which only means something with the
   // framework's map at hand — but storing what that map contributed would freeze it into the archive.
-  const resolved = resolveTokens({ ...FRAMEWORK_TOKENS, ...unconditional })
+  const merged = { ...FRAMEWORK_TOKENS, ...unconditional }
+  const resolved = resolveTokens(merged)
   config.theme.tokens = Object.fromEntries(
     Object.keys(unconditional)
       .filter((name) => Object.hasOwn(resolved, name))
       .map((name) => [name, resolved[name]]),
   )
+  // The dark halves, for what has one: `tokens` keeps the light half of a light-dark() pair, and the
+  // browser chrome in dark mode needs the other. Only where it differs — a single literal is the same
+  // in both schemes and needs no entry.
+  const resolvedDark = resolveTokens(merged, 'dark')
+  config.theme.darkTokens = Object.fromEntries(
+    Object.keys(config.theme.tokens)
+      .filter((name) => Object.hasOwn(resolvedDark, name) && resolvedDark[name] !== resolved[name])
+      .map((name) => [name, resolvedDark[name]]),
+  )
   // Unconditional only: a literal that holds just inside a media rule is the dark half of a pair the
   // brand may well have written as light-dark() on :root.
   warnings.push(...singleSchemeColours(id, config.theme.colorScheme, unconditional))
-  if (!unconditional['color-primary'] && declared['color-primary']) {
+  if (!unconditional[THEME_COLOR_TOKEN] && declared[THEME_COLOR_TOKEN]) {
     warnings.push(
-      `  ! ${id}: --color-primary is only declared inside an at-rule, so it cannot become the PWA` +
-        ` theme colour — declare it on a plain ':root' as well`,
+      `  ! ${id}: --${THEME_COLOR_TOKEN} is only declared inside an at-rule, so it cannot become the` +
+        ` browser-chrome colour — declare it on a plain ':root' as well`,
     )
   }
   return declared

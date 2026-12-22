@@ -133,7 +133,7 @@ export const BUCKET_NAMES: BucketName[] = [
 
 /** Which config paths each bucket owns. Longest matching path wins (see file header). */
 export const BUCKET_PATHS: Record<BucketName, string[]> = {
-  // The reusable LOOK: colours (incl. the browser-chrome/PWA theme_color, = the color-primary token),
+  // The reusable LOOK: colours (incl. the browser-chrome/PWA theme_color, = the color-header-background token),
   // fonts, brand stylesheet, layouts, donation-bar colour style, the default map styles. The headline unit a brand pulls.
   theme: [
     'theme',

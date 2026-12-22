@@ -10,11 +10,12 @@
 // Config → utils/authCookie.js), not a brand value: it must not change while the app is running, and
 // a lazy read here used to resolve to the branded name while the cookie itself was written under the
 // build-baked one — every login on a branded instance reported "no cookie".
-import { branding, resolveThemeColor } from '@ocelot-social/branding'
+import { branding, resolveThemeColors } from '@ocelot-social/branding'
 
-// SCREAMING_CASE consumer key -> branding.metadata camelCase key. THEME_COLOR is special: it has no
-// metadata field — the browser-chrome / PWA colour is the brand's `color-primary` theme token, read
-// out of theme.tokens (see resolveThemeColor), so it can't break for partial packages the way the old
+// SCREAMING_CASE consumer key -> branding.metadata camelCase key. THEME_COLOR and THEME_COLOR_DARK are
+// special: they have no metadata field — the browser-chrome / PWA colour is the brand's
+// `color-header-background` theme token in light and in dark, read out of theme.tokens and
+// theme.darkTokens (see resolveThemeColors), so it can't break for partial packages the way the old
 // metadata carve-out did.
 const KEY_MAP = {
   APPLICATION_NAME: 'applicationName',
@@ -29,11 +30,12 @@ const KEY_MAP = {
   OG_IMAGE_TYPE: 'ogImageType',
 }
 
-const KEYS = [...Object.keys(KEY_MAP), 'THEME_COLOR']
+const KEYS = [...Object.keys(KEY_MAP), 'THEME_COLOR', 'THEME_COLOR_DARK']
 
 // Resolve one SCREAMING_CASE key against the runtime branding config.
 function resolve(prop) {
-  if (prop === 'THEME_COLOR') return resolveThemeColor(branding.theme)
+  if (prop === 'THEME_COLOR') return resolveThemeColors(branding.theme).light
+  if (prop === 'THEME_COLOR_DARK') return resolveThemeColors(branding.theme).dark
   return prop in KEY_MAP ? branding.metadata[KEY_MAP[prop]] : undefined
 }
 
