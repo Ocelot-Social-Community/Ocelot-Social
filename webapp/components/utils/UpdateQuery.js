@@ -71,14 +71,29 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
 // the next page as soon as it is in view, which with an emptied list is at once. Asked before the
 // first page is there, the second page can arrive first and the first then replaces it, with the
 // offset already past it: those posts are skipped. So the loader's ask waits for the first page
-// (noteFirstPage takes it up again), and only for the list it was made for.
-export function deferUntilFirstPage(component, query, retry) {
-  if (!query || !query.loading) return false
+// (noteFirstPage takes it up again, noteFirstPageFailed tells its `$state` when it failed), and
+// only for the list it was made for.
+//
+// After a failed first page, the next ask — a try again — asks for that first page again, and
+// waits for it, instead of for the page after it.
+export function deferUntilFirstPage(component, query, retry, $state) {
+  if (!query) return false
   const generation = component.listGeneration
-  component._afterFirstPage = () => {
-    if (component.listGeneration === generation) retry()
-  }
+  const failed = component._firstPageFailed
+  if (failed && failed.generation === generation) {
+    component._firstPageFailed = null
+    // A failed try reaches the query's error hook, and with it noteFirstPageFailed.
+    query.refetch().catch(() => {})
+  } else if (!query.loading) return false
+  component._afterFirstPage = { generation, retry, $state }
   return true
+}
+
+// The ask held for the first page, if it was made for the list that is shown; taken, either way.
+const takeHeldAsk = (component) => {
+  const ask = component._afterFirstPage
+  component._afterFirstPage = null
+  return ask && ask.generation === component.listGeneration ? ask : null
 }
 
 // The answer to a list's first page tells whether there is a second: fewer than a page, and the
@@ -88,10 +103,21 @@ export function deferUntilFirstPage(component, query, retry) {
 export function noteFirstPage(component, { data, loading }, pageKey) {
   const page = data && data[pageKey]
   if (!loading && page && page.length < component.pageSize) component.hasMore = false
+  // vue-apollo also calls result() after a failed request, with no data (networkStatus 8): that is
+  // no first page, and taken for one, the next page was read with the first one missing.
+  if (loading || !page) return
   // The first page is there: a next page asked for meanwhile can be read now, if there is one.
-  if (!loading && component._afterFirstPage) {
-    const resume = component._afterFirstPage
-    component._afterFirstPage = null
-    if (component.hasMore) resume()
-  }
+  component._firstPageFailed = null
+  const ask = takeHeldAsk(component)
+  if (ask && component.hasMore) ask.retry()
+}
+
+// A failed first page calls no result() (vue-apollo, with errorPolicy 'none'), so noteFirstPage
+// never hears of it: the page's query error hook calls this instead. The ask held for the first
+// page hears that it failed, so its loader offers to try again instead of spinning for good; and
+// the next ask asks for the first page again (deferUntilFirstPage).
+export function noteFirstPageFailed(component, error) {
+  component._firstPageFailed = { generation: component.listGeneration }
+  const ask = takeHeldAsk(component)
+  if (ask && ask.$state) ask.$state.error(error)
 }

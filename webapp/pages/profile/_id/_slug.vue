@@ -339,7 +339,12 @@ import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
 import { profileUserQuery, updateUserMutation } from '~/graphql/User'
 import { muteUser, unmuteUser } from '~/graphql/settings/MutedUsers'
 import { blockUser, unblockUser } from '~/graphql/settings/BlockedUsers'
-import { deferUntilFirstPage, fetchMorePage, noteFirstPage } from '~/components/utils/UpdateQuery'
+import {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+} from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import SocialMedia from '~/components/SocialMedia/SocialMedia'
 import DateTime from '~/components/DateTime'
@@ -549,7 +554,8 @@ export default {
     },
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
-      if (deferUntilFirstPage(this, PostQuery, () => this.showMoreContributions($state))) return
+      const retry = () => this.showMoreContributions($state)
+      if (deferUntilFirstPage(this, PostQuery, retry, $state)) return
       this.offset += this.pageSize
 
       fetchMorePage(this, PostQuery, {
@@ -735,8 +741,10 @@ export default {
       },
       // A failed load — the first one or a refetch, from wherever it was started — calls no
       // update(): without this the list would wait for posts that never come, spinning forever.
-      error() {
+      // And its loader, waiting for the first page, offers to try again.
+      error(error) {
         if (this.posts === null) this.posts = []
+        noteFirstPageFailed(this, error)
       },
       fetchPolicy: 'cache-and-network',
     },

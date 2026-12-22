@@ -746,4 +746,15 @@ describe('the posts query', () => {
     })
     expect(ctx.hasMore).toBe(false)
   })
+
+  // The loader asked while the first page was loading, and waits for it: a failed first page
+  // calls no update(), so without this its spinner turned for good.
+  it('tells the loader waiting for the first page that it failed', () => {
+    const ctx = { hasMore: true, pageSize: 6, listGeneration: 1, posts: null }
+    const $state = { error: jest.fn() }
+    ctx._afterFirstPage = { generation: 1, retry: jest.fn(), $state }
+    const error = new Error('Failed to fetch')
+    ProfileSlug.apollo.profilePagePosts.error.call(ctx, error)
+    expect($state.error).toHaveBeenCalledWith(error)
+  })
 })

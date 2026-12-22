@@ -4,7 +4,12 @@ import { InMemoryCache } from 'apollo-cache-inmemory'
 import { ApolloLink, Observable } from 'apollo-link'
 import gql from 'graphql-tag'
 import VueApollo from 'vue-apollo'
-import UpdateQuery, { deferUntilFirstPage, fetchMorePage, noteFirstPage } from './UpdateQuery'
+import UpdateQuery, {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+} from './UpdateQuery'
 
 let $state
 let component
@@ -393,6 +398,15 @@ describe('deferUntilFirstPage', () => {
     expect(retry).toHaveBeenCalledTimes(1)
   })
 
+  // vue-apollo calls result() after a failed request too, without data: no first page.
+  it('keeps holding the ask on an answer without the list', () => {
+    deferUntilFirstPage(component, { loading: true }, retry)
+
+    noteFirstPage(component, { data: undefined, loading: false, networkStatus: 8 }, 'Post')
+
+    expect(retry).not.toHaveBeenCalled()
+  })
+
   it('drops the ask when the first page ends the list', () => {
     deferUntilFirstPage(component, { loading: true }, retry)
 
@@ -409,5 +423,158 @@ describe('deferUntilFirstPage', () => {
     noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
 
     expect(retry).not.toHaveBeenCalled()
+  })
+
+  // A failed first page calls no result() (vue-apollo, errorPolicy 'none'): the held ask would
+  // wait for good, and its spinner turn (#11418).
+  describe('when the first page fails', () => {
+    const error = new Error('offline')
+    let $state
+
+    beforeEach(() => {
+      $state = { error: jest.fn() }
+    })
+
+    it('tells the held ask, so its loader offers to try again', () => {
+      deferUntilFirstPage(component, { loading: true }, retry, $state)
+
+      noteFirstPageFailed(component, error)
+
+      expect($state.error).toHaveBeenCalledWith(error)
+      expect(retry).not.toHaveBeenCalled()
+    })
+
+    it('leaves the ask of a list started anew meanwhile alone', () => {
+      deferUntilFirstPage(component, { loading: true }, retry, $state)
+      component.listGeneration = 2
+
+      noteFirstPageFailed(component, error)
+
+      expect($state.error).not.toHaveBeenCalled()
+    })
+
+    it('is no failure for a list that never failed, without a generation', () => {
+      delete component.listGeneration
+      const query = { loading: false, refetch: jest.fn() }
+      expect(deferUntilFirstPage(component, query, retry, $state)).toBe(false)
+      expect(query.refetch).not.toHaveBeenCalled()
+    })
+
+    describe('the next ask', () => {
+      let query
+
+      beforeEach(() => {
+        query = { loading: false, refetch: jest.fn().mockResolvedValue({}) }
+        noteFirstPageFailed(component, error)
+      })
+
+      it('asks for the first page again, not for the page after it', () => {
+        expect(deferUntilFirstPage(component, query, retry, $state)).toBe(true)
+        expect(query.refetch).toHaveBeenCalledTimes(1)
+
+        noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
+        expect(retry).toHaveBeenCalledTimes(1)
+        // The first page is there: from now on the asks go on as usual.
+        expect(deferUntilFirstPage(component, query, retry, $state)).toBe(false)
+      })
+
+      it('hears of a failed try through the query, not through refetch', async () => {
+        query.refetch.mockRejectedValue(error)
+        deferUntilFirstPage(component, query, retry, $state)
+        await Promise.resolve()
+
+        noteFirstPageFailed(component, error)
+        expect($state.error).toHaveBeenCalledWith(error)
+      })
+
+      it('goes on as usual for a list started anew', () => {
+        component.listGeneration = 2
+        expect(deferUntilFirstPage(component, query, retry, $state)).toBe(false)
+        expect(query.refetch).not.toHaveBeenCalled()
+      })
+    })
+  })
+})
+
+// The whole round against vue-apollo and apollo-client: the loader asks while the first page is
+// loading, the first page fails, and a try again asks for it again before the page after it.
+describe('a list whose first page fails, against vue-apollo', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+  let page, offsets, consoleError
+
+  beforeEach(async () => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    Vue.use(VueApollo)
+    offsets = []
+    const link = new ApolloLink(
+      (operation) =>
+        new Observable((observer) => {
+          const { offset } = operation.variables
+          offsets.push(offset)
+          setTimeout(() => {
+            // The first request fails, every later one is answered.
+            if (offsets.length === 1) return observer.error(new Error('Failed to fetch'))
+            observer.next({ data: { Post: [{ __typename: 'Post', id: `p${offset}` }] } })
+            observer.complete()
+          })
+        }),
+    )
+    const apolloProvider = new VueApollo({
+      defaultClient: new ApolloClient({ link, cache: new InMemoryCache() }),
+    })
+    page = new (Vue.extend())({
+      apolloProvider,
+      data: () => ({ Post: [], offset: 0, pageSize: 1, hasMore: true, listGeneration: 0 }),
+      apollo: {
+        Post: {
+          query: gql`
+            query ($offset: Int) {
+              Post(offset: $offset) {
+                id
+              }
+            }
+          `,
+          variables: () => ({ offset: 0 }),
+          result(result) {
+            noteFirstPage(this, result, 'Post')
+          },
+          error(error) {
+            noteFirstPageFailed(this, error)
+          },
+          fetchPolicy: 'cache-and-network',
+        },
+      },
+      render: (h) => h('div'),
+    }).$mount()
+  })
+
+  afterEach(() => {
+    page.$destroy()
+    consoleError.mockRestore()
+  })
+
+  // What a page's showMoreContributions does.
+  const showMore = ($state) => {
+    const query = page.$apollo.queries.Post
+    if (deferUntilFirstPage(page, query, () => showMore($state), $state)) return
+    page.offset += page.pageSize
+    fetchMorePage(page, query, { variables: { offset: page.offset }, $state, pageKey: 'Post' })
+  }
+  const newState = () => ({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+
+  it('offers to try again, and then loads the first page before the next', async () => {
+    const asked = newState()
+    showMore(asked)
+    await flush()
+    await flush()
+    expect(asked.error).toHaveBeenCalled()
+
+    const retried = newState()
+    showMore(retried)
+    for (let i = 0; i < 5; i++) await flush()
+
+    expect(offsets).toEqual([0, 0, 1])
+    expect(page.Post.map(({ id }) => id)).toEqual(['p0', 'p1'])
+    expect(retried.loaded).toHaveBeenCalled()
   })
 })
