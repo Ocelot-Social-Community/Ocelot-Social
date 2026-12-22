@@ -102,6 +102,9 @@ export default {
     ask(build) {
       return new Promise((resolve) => {
         let answer = false
+        // A question still open from an earlier navigation counts as staying: that navigation
+        // ends, instead of waiting for an answer that never comes.
+        this.answerQuestion?.()
         this.answerQuestion = () => resolve(answer)
         this.questionCount += 1
         this.modalData = build((value) => {

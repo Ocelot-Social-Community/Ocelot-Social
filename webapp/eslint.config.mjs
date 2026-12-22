@@ -24,6 +24,18 @@ import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
 import { builtinRules } from 'eslint/use-at-your-own-risk'
 
+// ESLint's own rules under names of their own, for the logout restrictions below: a rule's options
+// do not add up across config objects, the last one for a file replaces the others, and the plain
+// names are taken by other restrictions here. One copy per restriction, so each keeps its own
+// exceptions.
+const logoutRules = {
+  rules: {
+    'no-logging-out-here': builtinRules.get('no-restricted-syntax'),
+    'no-skipping-questions': builtinRules.get('no-restricted-syntax'),
+    'no-skipping-questions-import': builtinRules.get('no-restricted-imports'),
+  },
+}
+
 export default [
   {
     // Former .eslintignore. `coverage/` is new here: it holds generated report scripts that only
@@ -77,31 +89,11 @@ export default [
     // Logging out asks first whether a running video call may end and unsaved changes may be lost
     // (components/LogoutGuard/LogoutGuard.vue). It does so on the way to the logout page, so:
     // - logging out happens on that page only — anywhere else, navigate to it;
-    // - `leaveConfirmed`, which lets a navigation through without any question, is set only where
-    //   the questions were answered or nothing is left to keep.
-    // ESLint's own rules under a name of their own: a rule's options do not add up across config
-    // objects, the last one for a file replaces the others, and the plain names are taken by other
-    // restrictions here.
     files: ['**/*.js', '**/*.vue'],
-    ignores: [
-      '**/*spec.js',
-      'test/**',
-      '**/__mocks__/**',
-      'pages/logout.vue',
-      'components/LogoutGuard/LogoutGuard.vue',
-      'components/DeleteData/DeleteData.vue',
-      'mixins/confirmLeaveIfUnsavedChanges.js',
-    ],
-    plugins: {
-      logout: {
-        rules: {
-          'no-restricted-syntax': builtinRules.get('no-restricted-syntax'),
-          'no-restricted-imports': builtinRules.get('no-restricted-imports'),
-        },
-      },
-    },
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**', 'pages/logout.vue'],
+    plugins: { logout: logoutRules },
     rules: {
-      'logout/no-restricted-syntax': [
+      'logout/no-logging-out-here': [
         'error',
         {
           selector:
@@ -109,13 +101,31 @@ export default [
           message:
             "Log out by navigating to `{ name: 'logout' }`: it asks before a call ends or changes are lost.",
         },
+      ],
+    },
+  },
+  {
+    // - `leaveConfirmed`, which lets a navigation through without any question, is set only where
+    //   the questions were answered or nothing is left to keep.
+    files: ['**/*.js', '**/*.vue'],
+    ignores: [
+      '**/*spec.js',
+      'test/**',
+      '**/__mocks__/**',
+      'components/LogoutGuard/LogoutGuard.vue',
+      'components/DeleteData/DeleteData.vue',
+    ],
+    plugins: { logout: logoutRules },
+    rules: {
+      'logout/no-skipping-questions': [
+        'error',
         {
           selector: "Property[key.name='leaveConfirmed'], Property[key.value='leaveConfirmed']",
           message:
             'Skips every question before leaving (unsaved changes, a running call). Only where they were answered or nothing is left to keep.',
         },
       ],
-      'logout/no-restricted-imports': [
+      'logout/no-skipping-questions-import': [
         'error',
         {
           patterns: [

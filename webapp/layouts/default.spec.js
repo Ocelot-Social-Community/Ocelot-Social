@@ -82,9 +82,8 @@ describe('default.vue', () => {
       expect(wrapper.classes('layout-default')).toBe(true)
     })
 
-    // Logging out asks first whether a call may end and changes may be lost; the layout is where
-    // somebody logged in always is.
-    it('holds the questions before logging out', () => {
+    // The layout is where somebody logged in always is.
+    it('has the guard that asks before logging out', () => {
       expect(wrapper.findComponent(LogoutGuard).exists()).toBe(true)
     })
 
@@ -93,6 +92,15 @@ describe('default.vue', () => {
         const requestLeave = jest.fn()
         wrapper.vm.$refs.videoCall = { requestLeave }
         wrapper.vm.leaveCallForLogout()
+
+        expect(requestLeave).toHaveBeenCalled()
+      })
+
+      // The guard's own event reaches the call: the binding in the template, not only the method.
+      it('leaves the call when the guard asks for it', () => {
+        const requestLeave = jest.fn()
+        wrapper.vm.$refs.videoCall = { requestLeave }
+        wrapper.findComponent(LogoutGuard).vm.$emit('leave-call')
 
         expect(requestLeave).toHaveBeenCalled()
       })

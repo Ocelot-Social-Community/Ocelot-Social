@@ -127,6 +127,20 @@ describe('LogoutGuard', () => {
       expect(next).toHaveBeenCalledWith()
     })
 
+    // A second logout while the first one's question is open: the first one ends as stayed, the
+    // second one asks and is answered.
+    it('ends an earlier logout as stayed when a later one asks', async () => {
+      mountGuard()
+      unsavedChanges()
+      const first = await navigate(LOGOUT)
+      const second = await navigate(LOGOUT)
+
+      expect(first).toHaveBeenCalledWith(false)
+      expect(second).not.toHaveBeenCalled()
+      await answer('confirm')
+      expect(second).toHaveBeenCalledWith()
+    })
+
     // The page's own beforeRouteLeave asked already: the same question is not asked twice.
     it('does not ask again when the page asked already', async () => {
       mountGuard()
