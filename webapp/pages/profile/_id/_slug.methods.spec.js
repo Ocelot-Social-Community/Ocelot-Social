@@ -19,6 +19,28 @@ import { profileUserQuery } from '~/graphql/User.js'
 
 const { methods, computed } = ProfileSlug
 
+// The posts query as vue-apollo runs it, with the profile's own fetch policy: a refetch asks the
+// network as 'network-only' (refetchFirstPage), and its answer comes when the test says so.
+const runningPostsQuery = () => {
+  let answer
+  const options = { fetchPolicy: ProfileSlug.apollo.profilePagePosts.fetchPolicy }
+  const observer = {
+    options,
+    setOptions: jest.fn(({ fetchPolicy }) => {
+      options.fetchPolicy = fetchPolicy
+      return fetchPolicy === 'network-only'
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve()
+    }),
+    fetchMore: jest.fn().mockResolvedValue({}),
+  }
+  return {
+    query: { loading: false, observer },
+    answer: (posts) => answer({ data: { profilePagePosts: posts } }),
+  }
+}
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 describe('pages/profile/_id/_slug.vue — methods', () => {
   describe('handleRoomUpdated', () => {
     it('is a no-op when room or room.id is missing', () => {
@@ -170,11 +192,13 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('showMoreContributions', () => {
-    it('returns early when the profilePagePosts query is undefined', () => {
-      const ctx = { $apollo: { queries: {} }, offset: 0, pageSize: 6, filter: {} }
-      // Should not throw on missing query (e.g. subpage scenario).
-      expect(() => methods.showMoreContributions.call(ctx, {})).not.toThrow()
-      expect(ctx.offset).toBe(0)
+    it('ends the list when the profilePagePosts query is undefined', () => {
+      const ctx = { $apollo: { queries: {} }, offset: 0, pageSize: 6, filter: {}, hasMore: true }
+      const $state = { complete: jest.fn() }
+      // Should not throw on missing query (e.g. subpage scenario), and stop the spinner (#11418).
+      expect(() => methods.showMoreContributions.call(ctx, $state)).not.toThrow()
+      expect($state.complete).toHaveBeenCalled()
+      expect(ctx.hasMore).toBe(false)
     })
 
     it('advances offset and triggers fetchMore on the profilePagePosts query', () => {
@@ -209,19 +233,35 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('refetchPostList', () => {
-    it('resets the list and refetches the profilePagePosts query', () => {
-      const refetch = jest.fn()
+    it('resets the list and asks for the next page only once its first page is there', async () => {
+      const posts = runningPostsQuery()
       const ctx = {
         offset: 12,
+        pageSize: 6,
+        filter: {},
         posts: [{ id: 'p1' }],
         hasMore: false,
-        $apollo: { queries: { profilePagePosts: { refetch } } },
+        listGeneration: 0,
+        $apollo: { queries: { profilePagePosts: posts.query } },
         resetPostList: methods.resetPostList,
       }
+      ctx.showMoreContributions = methods.showMoreContributions.bind(ctx)
       methods.refetchPostList.call(ctx)
       expect(ctx.offset).toBe(0)
       expect(ctx.posts).toBeNull()
-      expect(refetch).toHaveBeenCalled()
+      expect(posts.query.observer.setOptions.mock.calls).toEqual([
+        [{ fetchPolicy: 'network-only' }],
+        [{ fetchPolicy: 'cache-and-network' }],
+      ])
+
+      // The new loader asks at once, while the first page is still on its way.
+      ctx.showMoreContributions({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+      expect(posts.query.observer.fetchMore).not.toHaveBeenCalled()
+
+      posts.answer(Array(6).fill({ id: 'p' }))
+      await flushPromises()
+      expect(posts.query.observer.fetchMore).toHaveBeenCalledTimes(1)
+      expect(posts.query.observer.fetchMore.mock.calls[0][0].variables).toMatchObject({ offset: 6 })
     })
   })
 
@@ -231,7 +271,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { refetch: jest.fn() },
+          profilePagePosts: runningPostsQuery().query,
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },
@@ -255,7 +295,9 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       await methods[method].call(ctx, { id: 'u9' })
       expect(mutate).toHaveBeenCalled()
       expect(ctx.$apollo.queries.User.refetch).toHaveBeenCalled()
-      expect(ctx.$apollo.queries.profilePagePosts.refetch).toHaveBeenCalled()
+      expect(ctx.$apollo.queries.profilePagePosts.observer.setOptions).toHaveBeenCalledWith({
+        fetchPolicy: 'network-only',
+      })
       expect(ctx.offset).toBe(0)
     })
 
@@ -300,7 +342,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { refetch: jest.fn() },
+          profilePagePosts: runningPostsQuery().query,
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },
@@ -730,5 +772,29 @@ describe('the user query', () => {
     ['there is no data', { data: undefined, loading: false }],
   ])('shows the profile when %s', (_case, answer) => {
     expect(result(answer)).not.toHaveBeenCalled()
+  })
+})
+
+// #11418: the first page ends a list shorter than a page, so its infinite loader goes away instead
+// of waiting for a second page.
+describe('the posts query', () => {
+  it('ends the list after a first page shorter than a page', () => {
+    const ctx = { hasMore: true, pageSize: 6 }
+    ProfileSlug.apollo.profilePagePosts.result.call(ctx, {
+      data: { profilePagePosts: [] },
+      loading: false,
+    })
+    expect(ctx.hasMore).toBe(false)
+  })
+
+  // The loader asked while the first page was loading, and waits for it: a failed first page
+  // calls no update(), so without this its spinner turned for good.
+  it('tells the loader waiting for the first page that it failed', () => {
+    const ctx = { hasMore: true, pageSize: 6, listGeneration: 1, posts: null }
+    const $state = { error: jest.fn() }
+    ctx._afterFirstPage = { generation: 1, retry: jest.fn(), $state }
+    const error = new Error('Failed to fetch')
+    ProfileSlug.apollo.profilePagePosts.error.call(ctx, error)
+    expect($state.error).toHaveBeenCalledWith(error)
   })
 })
