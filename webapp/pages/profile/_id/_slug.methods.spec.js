@@ -19,6 +19,28 @@ import { profileUserQuery } from '~/graphql/User.js'
 
 const { methods, computed } = ProfileSlug
 
+// The posts query as vue-apollo runs it, with the profile's own fetch policy: a refetch asks the
+// network as 'network-only' (refetchFirstPage), and its answer comes when the test says so.
+const runningPostsQuery = () => {
+  let answer
+  const options = { fetchPolicy: ProfileSlug.apollo.profilePagePosts.fetchPolicy }
+  const observer = {
+    options,
+    setOptions: jest.fn(({ fetchPolicy }) => {
+      options.fetchPolicy = fetchPolicy
+      return fetchPolicy === 'network-only'
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve()
+    }),
+    fetchMore: jest.fn().mockResolvedValue({}),
+  }
+  return {
+    query: { loading: false, observer },
+    answer: (posts) => answer({ data: { profilePagePosts: posts } }),
+  }
+}
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 describe('pages/profile/_id/_slug.vue — methods', () => {
   describe('handleRoomUpdated', () => {
     it('is a no-op when room or room.id is missing', () => {
@@ -211,19 +233,35 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('refetchPostList', () => {
-    it('resets the list and refetches the profilePagePosts query', () => {
-      const refetch = jest.fn()
+    it('resets the list and asks for the next page only once its first page is there', async () => {
+      const posts = runningPostsQuery()
       const ctx = {
         offset: 12,
+        pageSize: 6,
+        filter: {},
         posts: [{ id: 'p1' }],
         hasMore: false,
-        $apollo: { queries: { profilePagePosts: { observer: { options: {}, refetch } } } },
+        listGeneration: 0,
+        $apollo: { queries: { profilePagePosts: posts.query } },
         resetPostList: methods.resetPostList,
       }
+      ctx.showMoreContributions = methods.showMoreContributions.bind(ctx)
       methods.refetchPostList.call(ctx)
       expect(ctx.offset).toBe(0)
       expect(ctx.posts).toBeNull()
-      expect(refetch).toHaveBeenCalled()
+      expect(posts.query.observer.setOptions.mock.calls).toEqual([
+        [{ fetchPolicy: 'network-only' }],
+        [{ fetchPolicy: 'cache-and-network' }],
+      ])
+
+      // The new loader asks at once, while the first page is still on its way.
+      ctx.showMoreContributions({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+      expect(posts.query.observer.fetchMore).not.toHaveBeenCalled()
+
+      posts.answer(Array(6).fill({ id: 'p' }))
+      await flushPromises()
+      expect(posts.query.observer.fetchMore).toHaveBeenCalledTimes(1)
+      expect(posts.query.observer.fetchMore.mock.calls[0][0].variables).toMatchObject({ offset: 6 })
     })
   })
 
@@ -233,7 +271,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { observer: { options: {}, refetch: jest.fn() } },
+          profilePagePosts: runningPostsQuery().query,
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },
@@ -257,7 +295,9 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       await methods[method].call(ctx, { id: 'u9' })
       expect(mutate).toHaveBeenCalled()
       expect(ctx.$apollo.queries.User.refetch).toHaveBeenCalled()
-      expect(ctx.$apollo.queries.profilePagePosts.observer.refetch).toHaveBeenCalled()
+      expect(ctx.$apollo.queries.profilePagePosts.observer.setOptions).toHaveBeenCalledWith({
+        fetchPolicy: 'network-only',
+      })
       expect(ctx.offset).toBe(0)
     })
 
@@ -302,7 +342,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { observer: { options: {}, refetch: jest.fn() } },
+          profilePagePosts: runningPostsQuery().query,
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },

@@ -579,14 +579,21 @@ describe('refetchFirstPage', () => {
     expect(retry).not.toHaveBeenCalled()
   })
 
-  // The failure reaches the query's error hook, and with it noteFirstPageFailed.
-  it('stops waiting when the first page fails', async () => {
+  // The failure reaches the query's error hook, and with it noteFirstPageFailed: the held ask
+  // hears of it there (see "against vue-apollo" below), not here, and only once.
+  it('stops waiting when the first page fails, and leaves telling the held ask to the query', async () => {
+    const $state = { error: jest.fn() }
+    const error = new Error('offline')
     refetch()
+    deferUntilFirstPage(component, { loading: false }, { retry, $state, pageKey: 'Post' })
 
-    answers[0].reject(new Error('offline'))
+    answers[0].reject(error)
     await flushPromises()
+    expect($state.error).not.toHaveBeenCalled()
 
-    expect(ask()).toBe(false)
+    noteFirstPageFailed(component, error)
+    expect($state.error).toHaveBeenCalledWith(error)
+    expect(retry).not.toHaveBeenCalled()
   })
 
   it('waits for the answer of the last refetch only', async () => {
@@ -737,6 +744,7 @@ describe('a page of the old list arriving while the new first page loads, agains
               })
               observer.complete()
             },
+            fail: () => observer.error(new Error('offline')),
           })
         }),
     )
@@ -767,6 +775,9 @@ describe('a page of the old list arriving while the new first page loads, agains
           },
           result(result) {
             noteFirstPage(this, result, 'Post')
+          },
+          error(error) {
+            noteFirstPageFailed(this, error)
           },
           fetchPolicy: 'cache-and-network',
         },
@@ -842,6 +853,30 @@ describe('a page of the old list arriving while the new first page loads, agains
     await flush()
     expect(requests).toHaveLength(3)
 
+    requests[2].answer()
+    await flush()
+    await flush()
+    expect(requests[3]).toMatchObject({ offset: 1, filter: 'a' })
+  })
+  it('tells the ask held for a refetched first page that it failed, and asks for it again', async () => {
+    page.listGeneration += 1
+    page.offset = 0
+    refetchFirstPage(page, page.$apollo.queries.Post, 'Post')
+    const $state = newState()
+    showMore($state)
+    await flush()
+    expect(requests).toHaveLength(2)
+
+    requests[1].fail()
+    await flush()
+    await flush()
+    expect($state.error).toHaveBeenCalledTimes(1)
+    expect(requests).toHaveLength(2)
+
+    // Try again: the first page, not the one after it.
+    showMore($state)
+    await flush()
+    expect(requests[2]).toMatchObject({ offset: 0, filter: 'a' })
     requests[2].answer()
     await flush()
     await flush()
