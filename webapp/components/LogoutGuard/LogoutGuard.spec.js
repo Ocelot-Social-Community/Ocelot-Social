@@ -25,6 +25,9 @@ const buildStore = (phase = 'idle') =>
     },
   })
 
+const CONFIRM = '[data-testid="os-confirm-dialog-confirm"]'
+const CANCEL = '[data-testid="os-confirm-dialog-cancel"]'
+
 const LOGOUT = { name: 'logout', params: {} }
 // A page that does not ask itself, and one with confirmLeaveIfUnsavedChanges.
 const FROM_PLAIN_PAGE = { matched: [{ instances: { default: {} } }] }
@@ -48,7 +51,7 @@ describe('LogoutGuard', () => {
       localVue,
       store,
       mocks: { $router: router, $t: (key) => key },
-      stubs: { ConfirmModal: true },
+      attachTo: document.body,
     })
   }
 
@@ -60,8 +63,9 @@ describe('LogoutGuard', () => {
     return next
   }
 
+  // Clicks a button of the open dialog, the real ConfirmModal.
   const answer = async (button) => {
-    wrapper.vm.modalData.buttons[button].callback()
+    await wrapper.find(button === 'confirm' ? CONFIRM : CANCEL).trigger('click')
     await flushPromises()
   }
 
@@ -187,6 +191,33 @@ describe('LogoutGuard', () => {
       expect(wrapper.vm.modalData.titleIdent).toBe('actions.unsavedChanges.title')
       await answer('confirm')
       expect(wrapper.vm.modalData.titleIdent).toBe('videoCall.logout.title')
+      // Shown, not only set: closing the first dialog does not take the second one with it.
+      expect(wrapper.find(CONFIRM).text()).toBe('videoCall.logout.confirm')
+
+      await answer('confirm')
+      expect(wrapper.emitted('leave-call')).toHaveLength(1)
+    })
+
+    // Nothing left to leave: logging out follows right away, and no later call end does it.
+    it('logs out right away when the call ended while the question was open', async () => {
+      mountGuard()
+      await navigate(LOGOUT)
+      store.commit('videoCall/SET_PHASE', 'idle')
+      await flushPromises()
+      await answer('confirm')
+
+      expect(wrapper.emitted('leave-call')).toBeFalsy()
+      expect(router.push).toHaveBeenCalledTimes(1)
+      expect(router.push).toHaveBeenCalledWith({
+        name: 'logout',
+        params: { [LEAVE_CONFIRMED]: true },
+      })
+
+      store.commit('videoCall/SET_PHASE', 'in-call')
+      await flushPromises()
+      store.commit('videoCall/SET_PHASE', 'idle')
+      await flushPromises()
+      expect(router.push).toHaveBeenCalledTimes(1)
     })
   })
 

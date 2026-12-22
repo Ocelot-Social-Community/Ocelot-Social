@@ -1,5 +1,10 @@
 <template>
-  <confirm-modal v-if="modalData" :modalData="modalData" @close="modalData = null" />
+  <confirm-modal
+    v-if="modalData"
+    :key="questionCount"
+    :modalData="modalData"
+    @close="questionClosed"
+  />
 </template>
 
 <script>
@@ -27,6 +32,8 @@ export default {
   data() {
     return {
       modalData: null,
+      // Counts the questions: each one is a dialog of its own, also when one follows another.
+      questionCount: 0,
       // The call is being left so that the logout can follow.
       logoutAfterCall: false,
     }
@@ -40,7 +47,7 @@ export default {
     callRunning(running) {
       if (running || !this.logoutAfterCall) return
       this.logoutAfterCall = false
-      this.$router.push({ name: 'logout', params: { [LEAVE_CONFIRMED]: true } }).catch(() => {})
+      this.logout()
     },
   },
   mounted() {
@@ -68,10 +75,17 @@ export default {
       // The navigation ends here either way: leaving the call takes a while, and may navigate on
       // its own (from the call's page to the group's). The logout follows when it is left.
       next(false)
-      if (await this.ask(this.callModal)) {
-        this.logoutAfterCall = true
-        this.$emit('leave-call')
+      if (!(await this.ask(this.callModal))) return
+      // The call ended while the question was open: there is nothing left to leave.
+      if (!this.callRunning) {
+        this.logout()
+        return
       }
+      this.logoutAfterCall = true
+      this.$emit('leave-call')
+    },
+    logout() {
+      this.$router.push({ name: 'logout', params: { [LEAVE_CONFIRMED]: true } }).catch(() => {})
     },
     // The leaving page asks about its own unsaved changes (confirmLeaveIfUnsavedChanges).
     pageAsked(from) {
@@ -82,13 +96,26 @@ export default {
     unsavedElsewhere() {
       return reloadBlockers(this.$store).some((name) => name !== CALL_BLOCKER)
     },
-    // Shows one question; resolves true for its confirm button, false for staying.
+    // Shows one question; resolves true for its confirm button, false for staying. Only once the
+    // dialog has closed: ConfirmModal runs a button's callback first and closes after it, so a
+    // question that followed right in the callback would be closed along with this one.
     ask(build) {
       return new Promise((resolve) => {
-        this.modalData = build(resolve)
+        let answer = false
+        this.answerQuestion = () => resolve(answer)
+        this.questionCount += 1
+        this.modalData = build((value) => {
+          answer = value
+        })
       })
     },
-    unsavedChangesModal(resolve) {
+    questionClosed() {
+      const answerQuestion = this.answerQuestion
+      this.answerQuestion = null
+      this.modalData = null
+      answerQuestion?.()
+    },
+    unsavedChangesModal(choose) {
       return {
         titleIdent: 'actions.unsavedChanges.title',
         messageIdent: 'actions.unsavedChanges.message',
@@ -96,13 +123,13 @@ export default {
           confirm: {
             danger: true,
             textIdent: 'actions.unsavedChanges.discard',
-            callback: () => resolve(true),
+            callback: () => choose(true),
           },
-          cancel: { textIdent: 'actions.unsavedChanges.stay', callback: () => resolve(false) },
+          cancel: { textIdent: 'actions.unsavedChanges.stay', callback: () => choose(false) },
         },
       }
     },
-    callModal(resolve) {
+    callModal(choose) {
       return {
         titleIdent: 'videoCall.logout.title',
         messageIdent: 'videoCall.logout.message',
@@ -110,9 +137,9 @@ export default {
           confirm: {
             danger: true,
             textIdent: 'videoCall.logout.confirm',
-            callback: () => resolve(true),
+            callback: () => choose(true),
           },
-          cancel: { textIdent: 'videoCall.logout.stay', callback: () => resolve(false) },
+          cancel: { textIdent: 'videoCall.logout.stay', callback: () => choose(false) },
         },
       }
     },
