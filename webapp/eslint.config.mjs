@@ -23,6 +23,22 @@ import pluginVue from 'eslint-plugin-vue'
 import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
 
+// Selectors for leaving the page (see the block that uses them below). A property in either
+// spelling, `.name` and `['name']`; `path` leads from the selected node to the member expression.
+const property = (path, name) => [
+  `[${path}computed=false][${path}property.name=${name}]`,
+  `[${path}computed=true][${path}property.value=${name}]`,
+]
+// The page's own `location`: the bare global, or on window, document, globalThis or self.
+const pageLocation = (path) => [
+  `[${path}type='Identifier'][${path}name='location']`,
+  ...property(path, "'location'").map(
+    (alternative) => `${alternative}[${path}object.name=/^(window|document|globalThis|self)$/]`,
+  ),
+]
+const both = (first, second) => first.flatMap((a) => second.map((b) => a + b))
+const anyOf = (alternatives) => `:matches(${alternatives.join(', ')})`
+
 export default [
   {
     // Former .eslintignore. `coverage/` is new here: it holds generated report scripts that only
@@ -92,20 +108,24 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
-          selector:
-            "MemberExpression[property.name=/^(reload|assign|replace)$/]:matches([object.type='Identifier'][object.name='location'], [object.property.name='location'][object.object.name=/^(window|document|globalThis|self)$/])",
+          selector: `MemberExpression${anyOf(
+            both(property('', '/^(reload|assign|replace)$/'), pageLocation('object.')),
+          )}`,
           message:
             'Would end a running video call. Reload with `requestReload` (utils/reloadGuard.js), leave with `leaveFor` (utils/externalLinks.js).',
         },
         {
-          selector:
-            "AssignmentExpression:matches([left.type='Identifier'][left.name='location'], [left.property.name='location'][left.object.name=/^(window|document|globalThis|self)$/], [left.property.name='href'][left.object.type='Identifier'][left.object.name='location'], [left.property.name='href'][left.object.property.name='location'][left.object.object.name=/^(window|document|globalThis|self)$/])",
+          selector: `AssignmentExpression${anyOf([
+            ...pageLocation('left.'),
+            ...both(property('left.', "'href'"), pageLocation('left.object.')),
+          ])}`,
           message:
             'Would end a running video call. Leave with `leaveFor` or open with `openInNewTab` (utils/externalLinks.js).',
         },
         {
-          selector:
-            "CallExpression[callee.object.name=/^(window|globalThis|self)$/]:matches([callee.computed=false][callee.property.name='open'], [callee.computed=true][callee.property.value='open'])",
+          selector: `CallExpression[callee.object.name=/^(window|globalThis|self)$/]${anyOf(
+            property('callee.', "'open'"),
+          )}`,
           message: 'Open a page with `openInNewTab` (utils/externalLinks.js).',
         },
       ],
