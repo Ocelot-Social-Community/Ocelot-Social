@@ -107,7 +107,9 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
     return []
   }
   const unused = scheme === 'light' ? 'dark' : 'light'
-  const own = config.logos[unused] as unknown as Record<string, string | null | undefined>
+  // A resolved config of an older package (a `.mjs` export) has no theme blocks: nothing named.
+  const own =
+    (config.logos[unused] as unknown as Record<string, string | null | undefined> | undefined) ?? {}
   const named = LOGO_KEYS.filter(
     (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
   ).map((k) => `logos.${unused}.${k}`)
@@ -123,6 +125,18 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
     `  ! ${id}: ${named.join(', ')} ${named.length === 1 ? 'is' : 'are'} never shown — ` +
       `theme.colorScheme is '${scheme}', so the brand has no ${unused} theme`,
   ]
+}
+
+/**
+ * A resolved config of an older package (a `.mjs` export) has no `logos.light` and `logos.dark`. Fill
+ * them with the framework's own empty blocks, so that every reader sees them and a brand that names
+ * no logo of a theme is not taken for one that customises its logos. Explicit blocks stay unchanged.
+ */
+function withThemeLogoBlocks(config: BrandingConfig): void {
+  const logos = config.logos as Partial<Pick<BrandingConfig['logos'], 'light' | 'dark'>>
+  for (const theme of ['light', 'dark'] as const) {
+    logos[theme] ??= structuredClone(brandingDefaults.logos[theme])
+  }
 }
 
 /** Rewrite the known asset-path fields of a resolved config to the namespaced served location. The
@@ -961,6 +975,7 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
     throw new Error(`no brand.config.(ts|mjs) in ${dir}`)
   }
   const config = await loadConfig(configPath)
+  withThemeLogoBlocks(config)
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)

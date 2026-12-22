@@ -5,23 +5,20 @@ import helpers from '~/storybook/helpers'
 
 helpers.init()
 
-// Two plain marks instead of files, so the stories need no brand assets: a dark one for the light
-// ground and a light one for the dark ground, the way a brand draws its logos.
-const mark = (fill, text) =>
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="80" viewBox="0 0 260 80">` +
-      `<rect width="260" height="80" rx="12" fill="${fill}"/>` +
-      `<text x="130" y="50" font-family="sans-serif" font-size="28" text-anchor="middle" fill="${text}">` +
-      `${fill === '#222' ? 'for dark' : 'for light'}</text></svg>`,
-  )
-const forLight = mark('#eee', '#222')
-const forDark = mark('#222', '#eee')
+// The ocelot.social logos, as the framework ships them (static/img/custom), and the same logos for a
+// dark ground (storybook/fixtures), recoloured: "SOCIAL" in white and "OCELOT" in a light green. That is
+// what a brand draws as the logo of its dark theme, and it is clear in the pictures which one shows.
+const horizontal = '/img/custom/logo-horizontal.svg'
+const squared = '/img/custom/logo-squared.svg'
+const horizontalDark = '/storybook-fixtures/logo-horizontal-dark.svg'
+const squaredDark = '/storybook-fixtures/logo-squared-dark.svg'
 
-// The logo reads the brand when it is created, and the brand is global: every story sets its own, so
-// none of them shows what the one before it left behind.
+// The logo reads the brand when it is created, and the brand is global: preview.js resets it before
+// every story, and a story that wants one sets it here.
 const story = (logos, logoType) => () => {
-  setBranding(defineBranding({ logos }))
+  if (logos) {
+    setBranding(defineBranding({ logos }))
+  }
   return {
     components: { Logo },
     data: () => ({ logoType }),
@@ -31,12 +28,13 @@ const story = (logos, logoType) => () => {
 
 storiesOf('Logo', module)
   .addDecorator(helpers.layout)
-  .add('one logo for both themes', story({ headerPath: forLight }, 'header'))
+  // No brand at all: the framework's own logo, one for both themes.
+  .add('one logo for both themes', story(null, 'header'))
   .add(
     'header logo for the dark theme',
-    story({ headerPath: forLight, dark: { headerPath: forDark } }, 'header'),
+    story({ headerPath: horizontal, dark: { headerPath: horizontalDark } }, 'header'),
   )
   .add(
     'logo of a page for the dark theme',
-    story({ signupPath: forLight, dark: { signupPath: forDark } }, 'signup'),
+    story({ signupPath: squared, dark: { signupPath: squaredDark } }, 'signup'),
   )

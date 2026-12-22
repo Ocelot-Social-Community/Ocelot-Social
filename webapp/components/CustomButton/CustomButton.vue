@@ -14,8 +14,9 @@
       }"
     >
       <img
+        v-if="icons.light"
         class="logo-svg"
-        :class="{ 'custom-button-for-light': icons.dark }"
+        :class="{ 'custom-button-for-light': icons.dark !== null }"
         :src="icons.light"
         :alt="settings.iconAltText"
         :style="logoWidthStyle"
@@ -43,8 +44,9 @@ export default {
     settings: { type: Object, required: true },
   },
   computed: {
-    // The icon of each theme. The dark one is only listed where it differs from the light one, so a
-    // button with one icon for both themes keeps a single image.
+    // The icon of each theme. The dark one is `null` where it is the light one, so a button with one icon
+    // for both themes keeps a single image; `undefined` where a theme has none (a brand that names an
+    // icon for one theme only), and that theme then shows nothing.
     icons() {
       const light = resolveCustomButtonIcon(this.settings, 'light')
       const dark = resolveCustomButtonIcon(this.settings, 'dark')

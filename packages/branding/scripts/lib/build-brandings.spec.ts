@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, describe, test } from 'node:test'
 
+import { brandingDefaults } from '../../dist/defaults.js'
 import { composeArchive, readManifest } from '../../dist/discover.js'
 import { readTarGz } from '../../dist/tar.js'
 
@@ -1163,6 +1164,29 @@ test('the header button icon of a theme is namespaced and checked like a logo', 
   assert.equal(customButton.dark.iconPath, '/branding/acme/assets/button-dark.svg')
   assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/missing\.svg/)
 })
+
+test('unusedThemeLogos: a resolved config without theme blocks names nothing', () => {
+  assert.deepEqual(unusedThemeLogos('b', { theme: { colorScheme: 'light' }, logos: {} }), [])
+  assert.deepEqual(unusedThemeLogos('b', { theme: { colorScheme: 'dark' }, logos: {} }), [])
+})
+
+// A `.mjs` config can export the object a branding package of an older version resolved: it has every
+// field of that version, but no `logos.light` and `logos.dark`. It still builds, with its plain logos.
+for (const colorScheme of ['light dark', 'light']) {
+  test(`buildBrandArchive builds a resolved config without theme logos (${colorScheme})`, async () => {
+    const resolved = JSON.parse(JSON.stringify(brandingDefaults))
+    delete resolved.logos.light
+    delete resolved.logos.dark
+    resolved.theme.colorScheme = colorScheme
+    const built = await buildBrandArchive(
+      brandDir({ config: `export default ${JSON.stringify(resolved)}\n` }),
+    )
+    const config = composeArchive(readTarGz(built.gz))
+    assert.equal(config.logos.headerPath, brandingDefaults.logos.headerPath)
+    // The brand names no logo: the archive carries no `logos` instance of its own.
+    assert.ok(!readManifest(readTarGz(built.gz)).instances.some((i) => i.type === 'logos'))
+  })
+}
 
 test('unusedThemeLogos: the header button icon of a theme the brand does not have is reported', () => {
   const config = (colorScheme, customButton) => ({
