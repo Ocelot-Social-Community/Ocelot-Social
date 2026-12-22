@@ -39,6 +39,21 @@ export const themeColorTags = ({ light, dark, scheme, theme }) => {
   ]
 }
 
+// vue-meta writes the tags a moment after the switch has repainted the page; iOS Safari (17.0) has been
+// seen to keep the bar's colour from when the page was loaded in dark when the tag changes that late.
+// So the tags already in the document get their value right away, in the same breath as <html
+// data-theme> (vue-meta then writes the same values again). Only what is there is touched: adding and
+// removing tags stays vue-meta's job.
+export const applyThemeColorTags = (tags, doc = document) => {
+  tags.forEach(({ hid, content, media }) => {
+    const element = doc.head.querySelector(`meta[name="theme-color"][data-hid="${hid}"]`)
+    if (!element) return
+    element.setAttribute('content', content)
+    if (media) element.setAttribute('media', media)
+    else element.removeAttribute('media')
+  })
+}
+
 // Applied to the layouts, so it runs on every page (SSR + client). Besides the html lang / body
 // class it emits the RUNTIME-branded document title + SEO / Open-Graph meta: these were baked at
 // build time in nuxt.config.js (from constants/manifest.js + metadata); reading the metadata adapter
@@ -55,10 +70,21 @@ export default {
     // navigation; head() runs again when the choice it reads changes.
     this.stopWatchingTheme = onThemeChange(() => {
       this.themeChoice = normalizeTheme(document.documentElement.getAttribute('data-theme'))
+      applyThemeColorTags(this.themeColors())
     })
   },
   beforeDestroy() {
     if (this.stopWatchingTheme) this.stopWatchingTheme()
+  },
+  methods: {
+    themeColors() {
+      return themeColorTags({
+        light: metadata.THEME_COLOR,
+        dark: metadata.THEME_COLOR_DARK,
+        scheme: colorSchemeOf(branding),
+        theme: this.themeChoice,
+      })
+    },
   },
   head() {
     const name = metadata.APPLICATION_NAME
@@ -76,12 +102,7 @@ export default {
         { hid: 'description', name: 'description', content: description },
         // Browser-chrome colour (the PWA manifest's theme_color is its light one) — runtime so it
         // follows a brand switch, and the visitor's choice of light or dark.
-        ...themeColorTags({
-          light: metadata.THEME_COLOR,
-          dark: metadata.THEME_COLOR_DARK,
-          scheme: colorSchemeOf(branding),
-          theme: this.themeChoice,
-        }),
+        ...this.themeColors(),
         { hid: 'og:title', property: 'og:title', content: name },
         { hid: 'og:description', property: 'og:description', content: description },
         { hid: 'og:site_name', property: 'og:site_name', content: name },

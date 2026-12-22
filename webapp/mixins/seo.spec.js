@@ -1,4 +1,4 @@
-import seo, { absoluteUrl, themeColorTags } from './seo.js'
+import seo, { absoluteUrl, applyThemeColorTags, themeColorTags } from './seo.js'
 
 // Mock the metadata adapter with fixed, DISTINCT values per field so the assertions are independent of
 // the real branding proxy AND a cross-wiring bug (e.g. og:title reading the description) is caught.
@@ -18,6 +18,9 @@ jest.mock('~/constants/metadata', () => ({
   },
 }))
 
+// head() reads the colours through the mixin's method, which a bare `this` lacks.
+const withMethods = (ctx) => ({ ...ctx, ...seo.methods, themeChoice: ctx.themeChoice })
+
 const mockMetadata = jest.requireMock('~/constants/metadata').default
 
 describe('seo mixin', () => {
@@ -27,7 +30,7 @@ describe('seo mixin', () => {
       $route: { name: 'profile' },
       $env: { CLIENT_URI: 'https://network.example' },
     }
-    const head = seo.head.call(ctx)
+    const head = seo.head.call(withMethods(ctx))
     expect(head.htmlAttrs).toEqual({ lang: 'de' })
     expect(head.bodyAttrs).toEqual({ class: 'page-name-profile' })
     // Title + Open-Graph come from the metadata adapter (branding.metadata); asserted against the fixed
@@ -64,7 +67,7 @@ describe('seo mixin', () => {
       $route: { name: undefined },
       $env: {},
     }
-    const head = seo.head.call(ctx)
+    const head = seo.head.call(withMethods(ctx))
     expect(head.htmlAttrs).toEqual({ lang: 'en' })
     expect(head.bodyAttrs).toEqual({ class: 'page-name-undefined' })
   })
@@ -76,7 +79,7 @@ describe('seo mixin', () => {
     mockMetadata.OG_IMAGE_WIDTH = ''
     try {
       const ctx = { $i18n: { locale: () => 'en' }, $route: { name: 'index' }, $env: {} }
-      const tag = seo.head.call(ctx).meta.find((t) => t.hid === 'og:image:width')
+      const tag = seo.head.call(withMethods(ctx)).meta.find((t) => t.hid === 'og:image:width')
       expect(tag).toEqual({
         hid: 'og:image:width',
         property: 'og:image:width',
@@ -90,7 +93,7 @@ describe('seo mixin', () => {
 
   it('leaves og:image relative when no public origin is configured', () => {
     const ctx = { $i18n: { locale: () => 'en' }, $route: { name: 'index' }, $env: {} }
-    const ogImage = seo.head.call(ctx).meta.find((tag) => tag.hid === 'og:image')
+    const ogImage = seo.head.call(withMethods(ctx)).meta.find((tag) => tag.hid === 'og:image')
     expect(ogImage.content).toBe('/test/og.png')
   })
 })
@@ -174,9 +177,39 @@ describe('themeColorTags', () => {
       themeChoice,
     })
     const tags = (themeChoice) =>
-      seo.head.call(ctx(themeChoice)).meta.filter((tag) => tag.name === 'theme-color')
+      seo.head.call(withMethods(ctx(themeChoice))).meta.filter((tag) => tag.name === 'theme-color')
     expect(tags('dark')).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#123456' }])
     expect(tags('light')).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#abcdef' }])
     expect(tags('system')).toHaveLength(2)
+  })
+})
+
+describe('applyThemeColorTags', () => {
+  const tags = [{ hid: 'theme-color', name: 'theme-color', content: '#ffffff' }]
+
+  beforeEach(() => {
+    document.head.innerHTML = ''
+  })
+
+  it('sets the colour of the tag already in the document and drops a stale media query', () => {
+    document.head.innerHTML =
+      '<meta name="theme-color" data-hid="theme-color" content="#000000" media="(prefers-color-scheme: light)">'
+    applyThemeColorTags(tags)
+    const element = document.head.querySelector('meta[name="theme-color"]')
+    expect(element.getAttribute('content')).toBe('#ffffff')
+    expect(element.hasAttribute('media')).toBe(false)
+  })
+
+  it('sets the media query where the tag carries one', () => {
+    document.head.innerHTML = '<meta name="theme-color" data-hid="theme-color" content="#000000">'
+    applyThemeColorTags([{ ...tags[0], media: '(prefers-color-scheme: light)' }])
+    expect(document.head.querySelector('meta').getAttribute('media')).toBe(
+      '(prefers-color-scheme: light)',
+    )
+  })
+
+  it('adds no tag where there is none', () => {
+    applyThemeColorTags(tags)
+    expect(document.head.querySelector('meta')).toBeNull()
   })
 })
