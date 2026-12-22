@@ -1,8 +1,11 @@
 import unionBy from 'lodash/unionBy'
 
-export default function UpdateQuery(component, { $state, pageKey }) {
+// `generation` is the list the page was asked for (see fetchMorePage): a page of a list started
+// anew meanwhile has nothing to say about the new one, neither its end nor its posts.
+export default function UpdateQuery(component, { $state, pageKey, generation }) {
   if (!pageKey) throw new Error('No key given for the graphql query { data } object')
   return (previousResult, { fetchMoreResult }) => {
+    if (generation !== undefined && component.listGeneration !== generation) return previousResult
     const oldData = (previousResult && previousResult[pageKey]) || []
     const newData = (fetchMoreResult && fetchMoreResult[pageKey]) || []
     if (newData.length < component.pageSize) {
@@ -40,7 +43,10 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
   const generation = component.listGeneration
   const request =
     query &&
-    query.fetchMore({ variables, updateQuery: UpdateQuery(component, { $state, pageKey }) })
+    query.fetchMore({
+      variables,
+      updateQuery: UpdateQuery(component, { $state, pageKey, generation }),
+    })
   if (!request) {
     endOfList(component, $state)
     return Promise.resolve()

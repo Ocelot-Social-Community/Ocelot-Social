@@ -112,6 +112,22 @@ describe('fetchMorePage', () => {
     })
   })
 
+  // A page asked for by the old list arrives after the list was started anew (a filter changed):
+  // a short one ended the new list, and its posts went into it.
+  it('leaves a list started anew alone when a page of the old one arrives', () => {
+    component = { hasMore: true, pageSize: 6, listGeneration: 1 }
+    query = { fetchMore: jest.fn(() => new Promise(() => {})) }
+    fetchMorePage(component, query, { variables: { offset: 6 }, $state, pageKey: 'Post' })
+    const [{ updateQuery }] = query.fetchMore.mock.calls[0]
+    component.listGeneration = 2
+    const newList = { Post: [{ id: 'new' }] }
+
+    expect(updateQuery(newList, { fetchMoreResult: { Post: [{ id: 'old' }] } })).toBe(newList)
+    expect(component.hasMore).toBe(true)
+    expect($state.complete).not.toHaveBeenCalled()
+    expect($state.loaded).not.toHaveBeenCalled()
+  })
+
   // Against apollo-client itself: the next page is asked for, the list's query is stopped while
   // the answer is on its way (vue-apollo does that when the page is left), then the answer comes.
   describe('when the answer comes after its query was stopped', () => {
