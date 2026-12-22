@@ -2121,6 +2121,12 @@
     "hideBars": "Hide the bars",
     "hideNotices": "Hide notices",
     "leave": "Leave call",
+    "logout": {
+      "confirm": "Leave the call and log out",
+      "message": "You are in a call. Logging out leaves it.",
+      "stay": "Stay in the call",
+      "title": "Leave the call?"
+    },
     "lowerQuality": "Lower quality",
     "maximize": "Maximize",
     "micMuted": "Microphone off",

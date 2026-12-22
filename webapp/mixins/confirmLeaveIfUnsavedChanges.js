@@ -17,6 +17,10 @@
 // A page whose changes can sit where the user no longer looks (e.g. a role tab they switched
 // away from) can also implement `unsavedChangesIn()`, the names of those places, which the
 // dialog then lists, and `revealUnsavedChanges()`, which "Stay" calls to show one of them.
+// A route param that lets a navigation leave without asking: set where the question was answered
+// already, or where nothing is left to keep — logging out (components/LogoutGuard/LogoutGuard.vue).
+export const LEAVE_CONFIRMED = 'leaveConfirmed'
+
 export default {
   data() {
     return {
@@ -68,7 +72,11 @@ export default {
       next?.(leave ? undefined : false)
     },
   },
-  beforeRouteLeave(_to, _from, next) {
+  beforeRouteLeave(to, _from, next) {
+    if (to.params?.[LEAVE_CONFIRMED]) {
+      next()
+      return
+    }
     this.confirmLeave(next)
   },
 }

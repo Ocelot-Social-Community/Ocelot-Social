@@ -2121,6 +2121,12 @@
     "hideBars": "Balken verbergen",
     "hideNotices": "Meldingen verbergen",
     "leave": "Gesprek verlaten",
+    "logout": {
+      "confirm": "Gesprek verlaten en uitloggen",
+      "message": "Je bent in een gesprek. Als je uitlogt, verlaat je het.",
+      "stay": "In het gesprek blijven",
+      "title": "Gesprek verlaten?"
+    },
     "lowerQuality": "Kwaliteit verlagen",
     "maximize": "Maximaliseren",
     "micMuted": "Microfoon uit",

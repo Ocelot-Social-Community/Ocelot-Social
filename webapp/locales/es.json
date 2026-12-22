@@ -2121,6 +2121,12 @@
     "hideBars": "Ocultar las barras",
     "hideNotices": "Ocultar avisos",
     "leave": "Salir de la llamada",
+    "logout": {
+      "confirm": "Salir de la llamada y cerrar sesión",
+      "message": "Estás en una llamada. Si cierras sesión, sales de ella.",
+      "stay": "Quedarse en la llamada",
+      "title": "¿Salir de la llamada?"
+    },
     "lowerQuality": "Bajar calidad",
     "maximize": "Maximizar",
     "micMuted": "Micrófono apagado",

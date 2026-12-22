@@ -124,7 +124,12 @@
     <client-only>
       <dock side="left" />
       <dock side="right" />
-      <video-call v-if="showVideoCall" ref="videoCall" />
+      <video-call
+        v-if="showVideoCall"
+        ref="videoCall"
+        @handover-cancelled="$refs.logoutGuard.handoverCancelled()"
+      />
+      <logout-guard ref="logoutGuard" @leave-call="leaveCallForLogout" />
     </client-only>
   </div>
 </template>
@@ -147,6 +152,7 @@ import CallParticipants from '~/components/VideoCall/CallParticipants.vue'
 import { activeCallChatTab } from '~/components/VideoCall/callChat'
 import Dock from '~/components/Dock/Dock.vue'
 import VideoCall from '~/components/VideoCall/VideoCall.vue'
+import LogoutGuard from '~/components/LogoutGuard/LogoutGuard.vue'
 import { videoCallConfigQuery } from '~/graphql/VideoCalls'
 import { CALL_BLOCKER, reloadBlockers } from '~/utils/reloadGuard'
 
@@ -171,6 +177,7 @@ export default {
     OsIcon,
     Dock,
     VideoCall,
+    LogoutGuard,
   },
   data() {
     return {
@@ -330,6 +337,12 @@ export default {
     },
   },
   methods: {
+    // Logging out was confirmed during a call (LogoutGuard): leave it the usual way, the last
+    // moderator asked who moderates next. Without the call window there is nothing to leave.
+    leaveCallForLogout() {
+      if (this.$refs.videoCall) this.$refs.videoCall.requestLeave()
+      else this.$refs.logoutGuard.handoverCancelled()
+    },
     ...mapMutations({
       showChat: 'chat/SET_OPEN_CHAT',
       setVideoCallEnabled: 'videoCall/SET_ENABLED',

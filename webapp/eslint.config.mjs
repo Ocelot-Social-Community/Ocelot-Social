@@ -179,6 +179,7 @@ export default [
             '/^settings\\.social-media\\.delete-modal\\./',
             '/^settings\\.validation\\.slug\\./',
             '/^site\\.(code-of-conduct|donate|faq|imprint|made|support)$/',
+            '/^videoCall\\.logout\\./',
           ],
         },
       ],

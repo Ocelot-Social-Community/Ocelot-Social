@@ -2121,6 +2121,12 @@
     "hideBars": "Nascondi le barre",
     "hideNotices": "Nascondi avvisi",
     "leave": "Lascia la chiamata",
+    "logout": {
+      "confirm": "Lascia la chiamata ed esci",
+      "message": "Sei in una chiamata. Se esci dall’account, la lasci.",
+      "stay": "Resta nella chiamata",
+      "title": "Lasciare la chiamata?"
+    },
     "lowerQuality": "Riduci qualità",
     "maximize": "Ingrandisci",
     "micMuted": "Microfono spento",
