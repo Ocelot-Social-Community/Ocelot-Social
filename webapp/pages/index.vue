@@ -203,6 +203,7 @@ import {
   fetchMorePage,
   noteFirstPage,
   noteFirstPageFailed,
+  refetchFirstPage,
 } from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
@@ -357,7 +358,7 @@ export default {
     showMoreContributions($state) {
       const { Post: PostQuery } = this.$apollo.queries
       const retry = () => this.showMoreContributions($state)
-      if (deferUntilFirstPage(this, PostQuery, retry, $state)) return
+      if (deferUntilFirstPage(this, PostQuery, { retry, $state, pageKey: 'Post' })) return
       this.offset += this.pageSize
       fetchMorePage(this, PostQuery, {
         variables: {
@@ -378,7 +379,7 @@ export default {
     },
     refetchPostList() {
       this.resetPostList()
-      this.$apollo.queries.Post.refetch()
+      refetchFirstPage(this, this.$apollo.queries.Post, 'Post')
     },
   },
   apollo: {

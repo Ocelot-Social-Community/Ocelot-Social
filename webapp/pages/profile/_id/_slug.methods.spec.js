@@ -217,7 +217,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         offset: 12,
         posts: [{ id: 'p1' }],
         hasMore: false,
-        $apollo: { queries: { profilePagePosts: { refetch } } },
+        $apollo: { queries: { profilePagePosts: { observer: { options: {}, refetch } } } },
         resetPostList: methods.resetPostList,
       }
       methods.refetchPostList.call(ctx)
@@ -233,7 +233,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { refetch: jest.fn() },
+          profilePagePosts: { observer: { options: {}, refetch: jest.fn() } },
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },
@@ -257,7 +257,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       await methods[method].call(ctx, { id: 'u9' })
       expect(mutate).toHaveBeenCalled()
       expect(ctx.$apollo.queries.User.refetch).toHaveBeenCalled()
-      expect(ctx.$apollo.queries.profilePagePosts.refetch).toHaveBeenCalled()
+      expect(ctx.$apollo.queries.profilePagePosts.observer.refetch).toHaveBeenCalled()
       expect(ctx.offset).toBe(0)
     })
 
@@ -302,7 +302,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { refetch: jest.fn() },
+          profilePagePosts: { observer: { options: {}, refetch: jest.fn() } },
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },

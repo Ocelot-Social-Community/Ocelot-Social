@@ -9,6 +9,7 @@ import UpdateQuery, {
   fetchMorePage,
   noteFirstPage,
   noteFirstPageFailed,
+  refetchFirstPage,
 } from './UpdateQuery'
 
 let $state
@@ -32,6 +33,8 @@ beforeEach(() => {
   fetchMoreResult = { Post: [{ id: 2, foo: 'baz' }] }
   updateQuery = () => UpdateQuery(component, { $state, pageKey })
 })
+
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('UpdateQuery', () => {
   it('throws error because no key is given', () => {
@@ -131,6 +134,15 @@ describe('fetchMorePage', () => {
     expect(component.hasMore).toBe(true)
     expect($state.complete).not.toHaveBeenCalled()
     expect($state.loaded).not.toHaveBeenCalled()
+  })
+
+  // vue-apollo's fetchMore marks the whole list as loading, also while its first page is long there.
+  it('pages through the query of a running vue-apollo query', async () => {
+    query = { fetchMore: jest.fn(), observer: { fetchMore: jest.fn().mockResolvedValue({}) } }
+    await fetchMorePage(component, query, { variables: { offset: 6 }, $state, pageKey: 'Post' })
+
+    expect(query.observer.fetchMore).toHaveBeenCalledTimes(1)
+    expect(query.fetchMore).not.toHaveBeenCalled()
   })
 
   // Against apollo-client itself: the next page is asked for, the list's query is stopped while
@@ -268,8 +280,8 @@ describe('fetchMorePage', () => {
         expect($state.error).toHaveBeenCalled()
       })
 
-      // A failed page leaves vue-apollo's query marked as loading: its fetchMore takes that back on
-      // success only. The retry then took that for the first page of a list started anew, waited
+      // vue-apollo's fetchMore marked the query as loading and took that back on success only:
+      // after a failed page the retry took that for the first page of a list started anew, waited
       // for it (deferUntilFirstPage), and its spinner turned for good.
       it('lets the retry through, against vue-apollo', async () => {
         const localVue = Vue.extend()
@@ -313,7 +325,7 @@ describe('fetchMorePage', () => {
 
         expect($state.error).toHaveBeenCalled()
         expect(query.loading).toBe(false)
-        expect(deferUntilFirstPage(page, query, jest.fn())).toBe(false)
+        expect(deferUntilFirstPage(page, query, { retry: jest.fn() })).toBe(false)
         page.$destroy()
       })
 
@@ -380,13 +392,13 @@ describe('deferUntilFirstPage', () => {
   })
 
   it('lets the ask through while no first page is loading', () => {
-    expect(deferUntilFirstPage(component, { loading: false }, retry)).toBe(false)
-    expect(deferUntilFirstPage(component, undefined, retry)).toBe(false)
+    expect(deferUntilFirstPage(component, { loading: false }, { retry })).toBe(false)
+    expect(deferUntilFirstPage(component, undefined, { retry })).toBe(false)
     expect(retry).not.toHaveBeenCalled()
   })
 
   it('holds the ask until the first page is there, then asks again', () => {
-    expect(deferUntilFirstPage(component, { loading: true }, retry)).toBe(true)
+    expect(deferUntilFirstPage(component, { loading: true }, { retry })).toBe(true)
 
     noteFirstPage(component, { data: { Post: [] }, loading: true }, 'Post')
     expect(retry).not.toHaveBeenCalled()
@@ -400,7 +412,7 @@ describe('deferUntilFirstPage', () => {
 
   // vue-apollo calls result() after a failed request too, without data: no first page.
   it('keeps holding the ask on an answer without the list', () => {
-    deferUntilFirstPage(component, { loading: true }, retry)
+    deferUntilFirstPage(component, { loading: true }, { retry })
 
     noteFirstPage(component, { data: undefined, loading: false, networkStatus: 8 }, 'Post')
 
@@ -408,7 +420,7 @@ describe('deferUntilFirstPage', () => {
   })
 
   it('drops the ask when the first page ends the list', () => {
-    deferUntilFirstPage(component, { loading: true }, retry)
+    deferUntilFirstPage(component, { loading: true }, { retry })
 
     noteFirstPage(component, { data: { Post: [{}] }, loading: false }, 'Post')
 
@@ -417,7 +429,7 @@ describe('deferUntilFirstPage', () => {
   })
 
   it('drops the ask of a list started anew meanwhile', () => {
-    deferUntilFirstPage(component, { loading: true }, retry)
+    deferUntilFirstPage(component, { loading: true }, { retry })
     component.listGeneration = 2
 
     noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
@@ -425,8 +437,8 @@ describe('deferUntilFirstPage', () => {
     expect(retry).not.toHaveBeenCalled()
   })
 
-  // A failed first page calls no result() (vue-apollo, errorPolicy 'none'): the held ask would
-  // wait for good, and its spinner turn (#11418).
+  // A failed first page reaches result() only as an answer without data (vue-apollo, errorPolicy
+  // 'none'): without being told, the held ask would wait for good, and its spinner turn (#11418).
   describe('when the first page fails', () => {
     const error = new Error('offline')
     let $state
@@ -436,7 +448,7 @@ describe('deferUntilFirstPage', () => {
     })
 
     it('tells the held ask, so its loader offers to try again', () => {
-      deferUntilFirstPage(component, { loading: true }, retry, $state)
+      deferUntilFirstPage(component, { loading: true }, { retry, $state })
 
       noteFirstPageFailed(component, error)
 
@@ -445,7 +457,7 @@ describe('deferUntilFirstPage', () => {
     })
 
     it('leaves the ask of a list started anew meanwhile alone', () => {
-      deferUntilFirstPage(component, { loading: true }, retry, $state)
+      deferUntilFirstPage(component, { loading: true }, { retry, $state })
       component.listGeneration = 2
 
       noteFirstPageFailed(component, error)
@@ -455,32 +467,33 @@ describe('deferUntilFirstPage', () => {
 
     it('is no failure for a list that never failed, without a generation', () => {
       delete component.listGeneration
-      const query = { loading: false, refetch: jest.fn() }
-      expect(deferUntilFirstPage(component, query, retry, $state)).toBe(false)
-      expect(query.refetch).not.toHaveBeenCalled()
+      const query = { loading: false, observer: { options: {}, refetch: jest.fn() } }
+      expect(deferUntilFirstPage(component, query, { retry, $state })).toBe(false)
+      expect(query.observer.refetch).not.toHaveBeenCalled()
     })
 
     describe('the next ask', () => {
       let query
 
       beforeEach(() => {
-        query = { loading: false, refetch: jest.fn().mockResolvedValue({}) }
+        query = { loading: false, observer: { options: {}, refetch: jest.fn() } }
+        query.observer.refetch.mockResolvedValue({ data: { Post: Array(6).fill({}) } })
         noteFirstPageFailed(component, error)
       })
 
-      it('asks for the first page again, not for the page after it', () => {
-        expect(deferUntilFirstPage(component, query, retry, $state)).toBe(true)
-        expect(query.refetch).toHaveBeenCalledTimes(1)
+      it('asks for the first page again, not for the page after it', async () => {
+        expect(deferUntilFirstPage(component, query, { retry, $state, pageKey: 'Post' })).toBe(true)
+        expect(query.observer.refetch).toHaveBeenCalledTimes(1)
 
-        noteFirstPage(component, { data: { Post: Array(6).fill({}) }, loading: false }, 'Post')
+        await flushPromises()
         expect(retry).toHaveBeenCalledTimes(1)
         // The first page is there: from now on the asks go on as usual.
-        expect(deferUntilFirstPage(component, query, retry, $state)).toBe(false)
+        expect(deferUntilFirstPage(component, query, { retry, $state })).toBe(false)
       })
 
       it('hears of a failed try through the query, not through refetch', async () => {
-        query.refetch.mockRejectedValue(error)
-        deferUntilFirstPage(component, query, retry, $state)
+        query.observer.refetch.mockRejectedValue(error)
+        deferUntilFirstPage(component, query, { retry, $state })
         await Promise.resolve()
 
         noteFirstPageFailed(component, error)
@@ -489,8 +502,8 @@ describe('deferUntilFirstPage', () => {
 
       it('goes on as usual for a list started anew', () => {
         component.listGeneration = 2
-        expect(deferUntilFirstPage(component, query, retry, $state)).toBe(false)
-        expect(query.refetch).not.toHaveBeenCalled()
+        expect(deferUntilFirstPage(component, query, { retry, $state })).toBe(false)
+        expect(query.observer.refetch).not.toHaveBeenCalled()
       })
     })
   })
@@ -498,6 +511,123 @@ describe('deferUntilFirstPage', () => {
 
 // The whole round against vue-apollo and apollo-client: the loader asks while the first page is
 // loading, the first page fails, and a try again asks for it again before the page after it.
+describe('refetchFirstPage', () => {
+  let component, retry, answers, query
+
+  const page = (length) => ({ data: { Post: Array(length).fill({}) } })
+  const refetch = () => refetchFirstPage(component, query, 'Post')
+  const ask = () => deferUntilFirstPage(component, { loading: false }, { retry, pageKey: 'Post' })
+
+  beforeEach(() => {
+    component = { pageSize: 6, hasMore: true, listGeneration: 1 }
+    retry = jest.fn()
+    answers = []
+    const request = () => new Promise((resolve, reject) => answers.push({ resolve, reject }))
+    query = {
+      loading: false,
+      observer: {
+        options: { fetchPolicy: 'cache-and-network' },
+        setOptions: jest.fn(({ fetchPolicy }) =>
+          fetchPolicy === 'network-only' ? request() : Promise.resolve(),
+        ),
+        refetch: jest.fn(request),
+      },
+    }
+  })
+
+  // apollo-client 2 settles a refetch of a 'cache-and-network' query from the cache, at once.
+  it('asks the network for the first page, and leaves the query its policy', () => {
+    refetch()
+
+    expect(query.observer.setOptions.mock.calls).toEqual([
+      [{ fetchPolicy: 'network-only' }],
+      [{ fetchPolicy: 'cache-and-network' }],
+    ])
+    expect(query.observer.refetch).not.toHaveBeenCalled()
+  })
+
+  it('refetches a query of any other policy', () => {
+    query.observer.options.fetchPolicy = 'network-only'
+    refetch()
+
+    expect(query.observer.refetch).toHaveBeenCalledTimes(1)
+    expect(query.observer.setOptions).not.toHaveBeenCalled()
+  })
+
+  it('holds the next ask until its own answer is there, not until any answer', async () => {
+    refetch()
+    expect(ask()).toBe(true)
+
+    // A page of the old list arriving meanwhile: apollo-client answers "ready", with the old list.
+    noteFirstPage(component, { ...page(6), loading: false }, 'Post')
+    expect(retry).not.toHaveBeenCalled()
+
+    answers[0].resolve(page(6))
+    await flushPromises()
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(ask()).toBe(false)
+  })
+
+  it('ends the list when the first page is short', async () => {
+    refetch()
+    ask()
+
+    answers[0].resolve(page(2))
+    await flushPromises()
+
+    expect(component.hasMore).toBe(false)
+    expect(retry).not.toHaveBeenCalled()
+  })
+
+  // The failure reaches the query's error hook, and with it noteFirstPageFailed.
+  it('stops waiting when the first page fails', async () => {
+    refetch()
+
+    answers[0].reject(new Error('offline'))
+    await flushPromises()
+
+    expect(ask()).toBe(false)
+  })
+
+  it('waits for the answer of the last refetch only', async () => {
+    refetch()
+    refetch()
+    ask()
+
+    answers[0].resolve(page(2))
+    await flushPromises()
+    expect(component.hasMore).toBe(true)
+    expect(ask()).toBe(true)
+
+    answers[1].resolve(page(6))
+    await flushPromises()
+    expect(retry).toHaveBeenCalled()
+  })
+
+  // A filter changed meanwhile: the query restarted, and its first page is noted as it comes.
+  it('has nothing to say about a list started anew meanwhile', async () => {
+    refetch()
+    component.listGeneration = 2
+    expect(ask()).toBe(false)
+    // The new list's ask, held while the restarted query loads its first page.
+    expect(deferUntilFirstPage(component, { loading: true }, { retry, pageKey: 'Post' })).toBe(true)
+
+    answers[0].resolve(page(2))
+    await flushPromises()
+
+    expect(component.hasMore).toBe(true)
+    expect(retry).not.toHaveBeenCalled()
+  })
+
+  // vue-apollo has no observer for a query not running (skipped, or its page left).
+  it('has nothing to wait for without a running query', async () => {
+    await refetchFirstPage(component, {}, 'Post')
+    expect(ask()).toBe(false)
+    await refetchFirstPage(component, undefined, 'Post')
+    expect(ask()).toBe(false)
+  })
+})
+
 describe('a list whose first page fails, against vue-apollo', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
   let page, offsets, consoleError
@@ -556,7 +686,10 @@ describe('a list whose first page fails, against vue-apollo', () => {
   // What a page's showMoreContributions does.
   const showMore = ($state) => {
     const query = page.$apollo.queries.Post
-    if (deferUntilFirstPage(page, query, () => showMore($state), $state)) return
+    if (
+      deferUntilFirstPage(page, query, { retry: () => showMore($state), $state, pageKey: 'Post' })
+    )
+      return
     page.offset += page.pageSize
     fetchMorePage(page, query, { variables: { offset: page.offset }, $state, pageKey: 'Post' })
   }
@@ -576,5 +709,142 @@ describe('a list whose first page fails, against vue-apollo', () => {
     expect(offsets).toEqual([0, 0, 1])
     expect(page.Post.map(({ id }) => id)).toEqual(['p0', 'p1'])
     expect(retried.loaded).toHaveBeenCalled()
+  })
+})
+
+// A list started anew while a page of the old one is on its way. vue-apollo's fetchMore marked the
+// shared query as loading and, its page arrived, as done — while the new first page of a list
+// refetched was still loading. The new loader's ask then went through, before that first page.
+describe('a page of the old list arriving while the new first page loads, against vue-apollo', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+  let page, requests, consoleError
+
+  beforeEach(async () => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    Vue.use(VueApollo)
+    requests = []
+    const link = new ApolloLink(
+      (operation) =>
+        new Observable((observer) => {
+          const { offset, filter } = operation.variables
+          // Each request is answered when the test says so.
+          requests.push({
+            offset,
+            filter,
+            answer: () => {
+              observer.next({
+                data: { Post: [{ __typename: 'Post', id: `${filter}${offset}` }] },
+              })
+              observer.complete()
+            },
+          })
+        }),
+    )
+    const apolloProvider = new VueApollo({
+      defaultClient: new ApolloClient({ link, cache: new InMemoryCache() }),
+    })
+    page = new (Vue.extend())({
+      apolloProvider,
+      data: () => ({
+        Post: [],
+        filter: 'a',
+        offset: 0,
+        pageSize: 1,
+        hasMore: true,
+        listGeneration: 0,
+      }),
+      apollo: {
+        Post: {
+          query: gql`
+            query ($offset: Int, $filter: String) {
+              Post(offset: $offset, filter: $filter) {
+                id
+              }
+            }
+          `,
+          variables() {
+            return { offset: 0, filter: this.filter }
+          },
+          result(result) {
+            noteFirstPage(this, result, 'Post')
+          },
+          fetchPolicy: 'cache-and-network',
+        },
+      },
+      render: (h) => h('div'),
+    }).$mount()
+    await flush()
+    requests[0].answer()
+    await flush()
+  })
+
+  afterEach(() => {
+    page.$destroy()
+    consoleError.mockRestore()
+  })
+
+  const showMore = ($state) => {
+    const query = page.$apollo.queries.Post
+    if (
+      deferUntilFirstPage(page, query, { retry: () => showMore($state), $state, pageKey: 'Post' })
+    )
+      return
+    page.offset += page.pageSize
+    fetchMorePage(page, query, {
+      variables: { offset: page.offset, filter: page.filter },
+      $state,
+      pageKey: 'Post',
+    })
+  }
+  const newState = () => ({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+
+  it('holds the ask of the new list until its first page is there', async () => {
+    showMore(newState())
+    await flush()
+    const oldPage = requests[1]
+    expect(oldPage).toMatchObject({ offset: 1, filter: 'a' })
+
+    // The filter changes: the list starts anew, and its first page is asked for.
+    page.listGeneration += 1
+    page.offset = 0
+    page.filter = 'b'
+    await flush()
+    expect(requests[2]).toMatchObject({ offset: 0, filter: 'b' })
+
+    oldPage.answer()
+    await flush()
+    showMore(newState())
+    await flush()
+    expect(requests).toHaveLength(3)
+
+    requests[2].answer()
+    await flush()
+    await flush()
+    expect(requests[3]).toMatchObject({ offset: 1, filter: 'b' })
+  })
+
+  // The same list asked for again (refetchPostList, e.g. after pinning a post): the same query,
+  // which the old page reaches. A filter changed restarts the query: there it never did.
+  it('holds the ask of a list refetched until its first page is there', async () => {
+    showMore(newState())
+    await flush()
+    const oldPage = requests[1]
+
+    page.listGeneration += 1
+    page.offset = 0
+    refetchFirstPage(page, page.$apollo.queries.Post, 'Post')
+    await flush()
+    expect(requests[2]).toMatchObject({ offset: 0, filter: 'a' })
+
+    oldPage.answer()
+    await flush()
+    showMore(newState())
+    await flush()
+    expect(requests).toHaveLength(3)
+
+    requests[2].answer()
+    await flush()
+    await flush()
+    expect(requests[3]).toMatchObject({ offset: 1, filter: 'a' })
   })
 })

@@ -366,6 +366,7 @@ import {
   fetchMorePage,
   noteFirstPage,
   noteFirstPageFailed,
+  refetchFirstPage,
 } from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import postListActions from '~/mixins/postListActions'
@@ -859,7 +860,8 @@ export default {
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
       const retry = () => this.showMoreContributions($state)
-      if (deferUntilFirstPage(this, PostQuery, retry, $state)) return
+      if (deferUntilFirstPage(this, PostQuery, { retry, $state, pageKey: 'profilePagePosts' }))
+        return
       this.offset += this.pageSize
 
       fetchMorePage(this, PostQuery, {
@@ -881,7 +883,7 @@ export default {
     },
     refetchPostList() {
       this.resetPostList()
-      this.$apollo.queries.profilePagePosts.refetch()
+      refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
     },
     // async muteUser(user) {
     //   try {

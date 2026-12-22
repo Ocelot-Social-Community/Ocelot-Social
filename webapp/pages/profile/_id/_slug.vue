@@ -344,6 +344,7 @@ import {
   fetchMorePage,
   noteFirstPage,
   noteFirstPageFailed,
+  refetchFirstPage,
 } from '~/components/utils/UpdateQuery'
 import PostListMore from '~/components/PostList/PostListMore'
 import SocialMedia from '~/components/SocialMedia/SocialMedia'
@@ -555,7 +556,8 @@ export default {
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
       const retry = () => this.showMoreContributions($state)
-      if (deferUntilFirstPage(this, PostQuery, retry, $state)) return
+      if (deferUntilFirstPage(this, PostQuery, { retry, $state, pageKey: 'profilePagePosts' }))
+        return
       this.offset += this.pageSize
 
       fetchMorePage(this, PostQuery, {
@@ -583,7 +585,7 @@ export default {
     },
     refetchPostList() {
       this.resetPostList()
-      this.$apollo.queries.profilePagePosts.refetch()
+      refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
     },
     // Each confirms itself (#10520), like unmuting/unblocking in the settings and muting a group:
     // the profile changes as well, but a toast says what happened, and to whom — by the name
@@ -599,7 +601,7 @@ export default {
       } finally {
         this.$apollo.queries.User.refetch()
         this.resetPostList()
-        this.$apollo.queries.profilePagePosts.refetch()
+        refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
       }
     },
     async unmuteUser(user) {
@@ -611,7 +613,7 @@ export default {
       } finally {
         this.$apollo.queries.User.refetch()
         this.resetPostList()
-        this.$apollo.queries.profilePagePosts.refetch()
+        refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
       }
     },
     async blockUser(user) {
