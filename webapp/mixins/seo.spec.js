@@ -213,3 +213,25 @@ describe('applyThemeColorTags', () => {
     expect(document.head.querySelector('meta')).toBeNull()
   })
 })
+
+describe('seo mixin: the theme choice', () => {
+  const cookies = (value) => ({ get: () => value })
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  it('starts from the page, not the cookie, in the browser', () => {
+    // Another tab has since changed the cookie; this page still shows dark.
+    document.documentElement.setAttribute('data-theme', 'dark')
+    expect(seo.data.call({ $cookies: cookies('light') })).toEqual({ themeChoice: 'dark' })
+  })
+
+  it('falls back to the cookie where the page names no theme', () => {
+    expect(seo.data.call({ $cookies: cookies('light') })).toEqual({ themeChoice: 'light' })
+  })
+
+  it('is the system setting when neither names a theme', () => {
+    expect(seo.data.call({})).toEqual({ themeChoice: 'system' })
+  })
+})

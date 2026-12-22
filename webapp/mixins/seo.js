@@ -62,8 +62,14 @@ export const applyThemeColorTags = (tags, doc = document) => {
 // (now fallback) build-time tags from nuxt.config; a page's own head() title still merges on top.
 export default {
   data() {
-    // The visitor's choice in the theme switch, from the cookie the server reads as well.
-    return { themeChoice: normalizeTheme(this.$cookies && this.$cookies.get(THEME_COOKIE)) }
+    // The visitor's choice in the theme switch. In the browser the page itself is the truth: another
+    // tab may have changed the cookie since this one was loaded, while <html data-theme> still holds
+    // what this page shows. The server has only the cookie, which it also wrote to data-theme.
+    const page =
+      typeof document === 'undefined' ? null : document.documentElement.getAttribute('data-theme')
+    return {
+      themeChoice: normalizeTheme(page || (this.$cookies && this.$cookies.get(THEME_COOKIE))),
+    }
   },
   mounted() {
     // The switch and the system's setting change <html data-theme> / the media query without a
