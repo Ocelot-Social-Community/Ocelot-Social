@@ -23,6 +23,8 @@ import pluginVue from 'eslint-plugin-vue'
 import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
 
+import unsavedChangesGuards from './eslint/unsavedChangesGuards.js'
+
 export default [
   {
     // Former .eslintignore. `coverage/` is new here: it holds generated report scripts that only
@@ -71,6 +73,12 @@ export default [
         },
       ],
     },
+  },
+  {
+    // Rules of this project's own (eslint/).
+    files: ['**/*.vue'],
+    plugins: { ocelot: { rules: { 'unsaved-changes-guards': unsavedChangesGuards } } },
+    rules: { 'ocelot/unsaved-changes-guards': 'error' },
   },
   {
     // Jest globals. The eslintrc set `env: { jest: true }` for every file; scoped here to the files

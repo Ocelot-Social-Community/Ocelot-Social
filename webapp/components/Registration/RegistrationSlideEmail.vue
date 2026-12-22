@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- a registration step, quickly filled in again -->
   <form class="enter-email" @submit.prevent novalidate>
     <p class="ds-text">
       {{ $t('components.registration.signup.form.description') }}
