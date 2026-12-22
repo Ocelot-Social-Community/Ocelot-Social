@@ -3,6 +3,7 @@ import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
 import { CALL_BLOCKER, registerReloadBlocker } from '~/utils/reloadGuard'
 import { shallowMount } from '@vue/test-utils'
 import Default from './default.vue'
+import LogoutGuard from '~/components/LogoutGuard/LogoutGuard.vue'
 
 const localVue = global.localVue
 localVue.directive('scrollTo', jest.fn())
@@ -79,6 +80,32 @@ describe('default.vue', () => {
 
     it('renders', () => {
       expect(wrapper.classes('layout-default')).toBe(true)
+    })
+
+    // Logging out asks first whether a call may end and changes may be lost; the layout is where
+    // somebody logged in always is.
+    it('holds the questions before logging out', () => {
+      expect(wrapper.findComponent(LogoutGuard).exists()).toBe(true)
+    })
+
+    describe('when logging out during a call was confirmed', () => {
+      it('leaves the call the usual way', () => {
+        const requestLeave = jest.fn()
+        wrapper.vm.$refs.videoCall = { requestLeave }
+        wrapper.vm.leaveCallForLogout()
+
+        expect(requestLeave).toHaveBeenCalled()
+      })
+
+      // No call window: nothing to leave, and nobody waits for the call to end.
+      it('calls it off without a call window', () => {
+        const handoverCancelled = jest.fn()
+        wrapper.vm.$refs.videoCall = undefined
+        wrapper.vm.$refs.logoutGuard = { handoverCancelled }
+        wrapper.vm.leaveCallForLogout()
+
+        expect(handoverCancelled).toHaveBeenCalled()
+      })
     })
 
     it('hands the own microphone and camera, switched on or off in the parked list, to the call', () => {

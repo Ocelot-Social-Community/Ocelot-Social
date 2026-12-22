@@ -22,6 +22,7 @@ import pluginVue from 'eslint-plugin-vue'
 // newer `graphql` than the webapp's 14.
 import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 
 export default [
   {
@@ -68,6 +69,63 @@ export default [
         'error',
         {
           htmlWhitespaceSensitivity: 'ignore',
+        },
+      ],
+    },
+  },
+  {
+    // Logging out asks first whether a running video call may end and unsaved changes may be lost
+    // (components/LogoutGuard/LogoutGuard.vue). It does so on the way to the logout page, so:
+    // - logging out happens on that page only — anywhere else, navigate to it;
+    // - `leaveConfirmed`, which lets a navigation through without any question, is set only where
+    //   the questions were answered or nothing is left to keep.
+    // ESLint's own rules under a name of their own: a rule's options do not add up across config
+    // objects, the last one for a file replaces the others, and the plain names are taken by other
+    // restrictions here.
+    files: ['**/*.js', '**/*.vue'],
+    ignores: [
+      '**/*spec.js',
+      'test/**',
+      '**/__mocks__/**',
+      'pages/logout.vue',
+      'components/LogoutGuard/LogoutGuard.vue',
+      'components/DeleteData/DeleteData.vue',
+      'mixins/confirmLeaveIfUnsavedChanges.js',
+    ],
+    plugins: {
+      logout: {
+        rules: {
+          'no-restricted-syntax': builtinRules.get('no-restricted-syntax'),
+          'no-restricted-imports': builtinRules.get('no-restricted-imports'),
+        },
+      },
+    },
+    rules: {
+      'logout/no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='dispatch'][arguments.0.value='auth/logout']",
+          message:
+            "Log out by navigating to `{ name: 'logout' }`: it asks before a call ends or changes are lost.",
+        },
+        {
+          selector: "Property[key.name='leaveConfirmed'], Property[key.value='leaveConfirmed']",
+          message:
+            'Skips every question before leaving (unsaved changes, a running call). Only where they were answered or nothing is left to keep.',
+        },
+      ],
+      'logout/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['~/mixins/confirmLeaveIfUnsavedChanges', '**/confirmLeaveIfUnsavedChanges'],
+              importNames: ['LEAVE_CONFIRMED'],
+              message:
+                'Skips every question before leaving (unsaved changes, a running call). Only where they were answered or nothing is left to keep.',
+            },
+          ],
         },
       ],
     },
