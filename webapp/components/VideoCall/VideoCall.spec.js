@@ -180,6 +180,7 @@ const stubs = {
       'canEnlarge',
       'canShrink',
       'videoHidden',
+      'canSwitchOff',
     ],
   }),
   Chat: Stub('Chat'),
@@ -3946,11 +3947,73 @@ describe('VideoCall', () => {
         expect(wrapper.vm.spotlightKey).toBe('bob/main')
       })
 
+      // Beside the open chat on a phone the stage shows only the one speaking: the chat goes.
+      it('closes the chat on a phone, where the stage beside it shows one tile only', () => {
+        const call = {
+          minimized: false,
+          mobileChatOpen: true,
+          spotlightKey: null,
+          closeInCallChat: jest.fn(),
+          toggleMinimize: jest.fn(),
+        }
+        VideoCall.methods.enlargeTile.call(call, { key: 'bob/main' })
+
+        expect(call.closeInCallChat).toHaveBeenCalled()
+        expect(call.toggleMinimize).not.toHaveBeenCalled()
+        expect(call.spotlightKey).toBe('bob/main')
+
+        call.mobileChatOpen = false
+        call.closeInCallChat.mockClear()
+        VideoCall.methods.enlargeTile.call(call, { key: 'anna/main' })
+        expect(call.closeInCallChat).not.toHaveBeenCalled()
+      })
+
       it('offers no step outside a call', async () => {
         const { wrapper, tile } = await connected()
         wrapper.vm.phase = 'connecting'
         expect(wrapper.vm.canEnlargeTile(tile('bob/main'))).toBe(false)
         expect(wrapper.vm.canShrinkTile(tile('bob/main'))).toBe(false)
+      })
+    })
+
+    describe("one's own camera or screen share, switched off from its tile", () => {
+      const call = (state = {}) => ({
+        phase: 'in-call',
+        cameraEnabled: true,
+        screenShareEnabled: true,
+        switchOff: jest.fn(),
+        ...state,
+      })
+      const own = { key: 'me/main', isLocal: true, isScreen: false }
+      const ownScreen = { key: 'me/screen', isLocal: true, isScreen: true }
+
+      it("is offered on one's own tiles only, while the camera is on or the screen shared", () => {
+        const can = (state, tile) => VideoCall.methods.canSwitchOffTile.call(call(state), tile)
+        expect(can({}, own)).toBe(true)
+        expect(can({}, ownScreen)).toBe(true)
+        expect(can({}, { key: 'bob/main', isLocal: false, isScreen: false })).toBe(false)
+        expect(can({ cameraEnabled: false }, own)).toBe(false)
+        expect(can({ screenShareEnabled: false }, ownScreen)).toBe(false)
+        expect(can({ phase: 'connecting' }, own)).toBe(false)
+      })
+
+      it('switches off as the control bar does', () => {
+        const state = call()
+        VideoCall.methods.switchOffTile.call(state, own)
+        VideoCall.methods.switchOffTile.call(state, ownScreen)
+        expect(state.switchOff.mock.calls).toEqual([['camera'], ['screen']])
+      })
+
+      it('reaches the call from the tile', async () => {
+        const { wrapper } = await connected()
+        wrapper.vm.phase = 'in-call'
+        await wrapper.vm.$nextTick()
+        const switchOff = jest.spyOn(wrapper.vm, 'switchOff').mockImplementation(() => {})
+        const ownTile = wrapper
+          .findAllComponents({ name: 'VideoTile' })
+          .wrappers.find((t) => t.props('tile').isLocal)
+        ownTile.vm.$emit('switch-off', ownTile.props('tile'))
+        expect(switchOff).toHaveBeenCalledWith('camera')
       })
     })
   })

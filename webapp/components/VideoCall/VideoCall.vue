@@ -421,6 +421,7 @@
               :can-enlarge="canEnlargeTile(tile)"
               :can-shrink="canShrinkTile(tile)"
               :video-hidden="!!hiddenVideos[tile.key]"
+              :can-switch-off="canSwitchOffTile(tile)"
               :data-tile-key="tile.key"
               :style="tileBarInsetStyle(tile)"
               :class="{
@@ -431,6 +432,7 @@
               @enlarge="enlargeTile"
               @shrink="shrinkTile"
               @toggle-video="toggleTileVideo"
+              @switch-off="switchOffTile"
             />
           </div>
           <aside
@@ -3910,6 +3912,9 @@ export default {
     },
     enlargeTile(tile) {
       if (this.minimized) this.toggleMinimize()
+      // On a phone the open chat or list keeps the stage to one tile, the one speaking: closed,
+      // the tile shows — as "show large" in the participant list does.
+      if (this.mobileChatOpen) this.closeInCallChat()
       this.spotlightKey = tile.key
     },
     // One step smaller: off the stage, and from the grid into the parked window. A small tile
@@ -3921,6 +3926,14 @@ export default {
     shrinkTile(tile) {
       if (this.spotlightKey === tile.key) this.spotlightKey = null
       else if (!this.minimized) this.toggleMinimize()
+    },
+    // One's own camera or screen share, switched off from its tile: as the control bar does it.
+    canSwitchOffTile(tile) {
+      if (this.phase !== 'in-call' || !tile.isLocal) return false
+      return tile.isScreen ? this.screenShareEnabled : this.cameraEnabled
+    },
+    switchOffTile(tile) {
+      this.switchOff(tile.isScreen ? 'screen' : 'camera')
     },
     showVideos() {
       this.clearQualityTimer()

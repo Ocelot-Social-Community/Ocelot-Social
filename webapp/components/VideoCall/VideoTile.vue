@@ -18,17 +18,28 @@
     <audio v-if="!tile.isLocal" ref="audioEl" autoplay />
     <!--
       Hidden by the viewer, for themselves (VideoCall's hiddenVideos): the person stays — avatar,
-      name, voice — only the picture goes. One's own screen share says what it always said.
+      name, voice — only the picture goes. One's own screen share says what it always said. The
+      crossed-out eye below shows the video again: what it says is what undoes it.
     -->
     <div
-      v-if="videoHidden && !showOwnScreenPlaceholder"
-      class="video-tile__fallback video-tile__fallback--hidden"
+      v-if="videoHidden"
+      class="video-tile__fallback"
+      :class="
+        showOwnScreenPlaceholder
+          ? 'video-tile__fallback--own-screen'
+          : 'video-tile__fallback--hidden'
+      "
       role="group"
       :aria-label="$t('videoCall.tile.videoHidden', { name: tile.name })"
       data-test="video-tile-video-hidden"
     >
-      <avatar-image :profile="tile.profile" :size="avatarSize" loading="eager" />
-      <!-- The crossed-out eye shows the video again: what it says is what undoes it. -->
+      <template v-if="showOwnScreenPlaceholder">
+        <os-icon :icon="icons.desktop" class="video-tile__fallback-icon" />
+        <span class="video-tile__fallback-text">
+          {{ $t('videoCall.youAreSharingScreen') }}
+        </span>
+      </template>
+      <avatar-image v-else :profile="tile.profile" :size="avatarSize" loading="eager" />
       <button
         v-tooltip="{ content: $t('videoCall.tile.showVideo'), placement: 'top', html: false }"
         type="button"
@@ -40,15 +51,6 @@
       >
         <os-icon :icon="icons.eyeSlash" class="video-tile__hidden-icon" />
       </button>
-    </div>
-    <div
-      v-else-if="showOwnScreenPlaceholder"
-      class="video-tile__fallback video-tile__fallback--own-screen"
-    >
-      <os-icon :icon="icons.desktop" class="video-tile__fallback-icon" />
-      <span class="video-tile__fallback-text">
-        {{ $t('videoCall.youAreSharingScreen') }}
-      </span>
     </div>
     <div
       v-else-if="!hasVideo && tile.isScreen"
@@ -285,6 +287,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // One's own camera on, or one's own screen shared: the tile switches it off for everyone.
+    canSwitchOff: {
+      type: Boolean,
+      default: false,
+    },
     // The viewer hid this tile's video for themselves.
     videoHidden: {
       type: Boolean,
@@ -299,7 +306,7 @@ export default {
       validator: (value) => !value || /^(small|large)$/.test(value),
     },
   },
-  emits: ['select', 'enlarge', 'shrink', 'toggle-video'],
+  emits: ['select', 'enlarge', 'shrink', 'toggle-video', 'switch-off'],
   data() {
     return {
       attachedVideo: null,
@@ -401,6 +408,20 @@ export default {
           : action('hide-video', this.$t('videoCall.tile.hideVideo'), this.icons.eyeSlash, () =>
               this.$emit('toggle-video', this.tile),
             ),
+        this.canSwitchOff &&
+          (this.tile.isScreen
+            ? action(
+                'stop-sharing',
+                this.$t('videoCall.participants.stopSharing'),
+                this.icons.desktopSlash,
+                () => this.$emit('switch-off', this.tile),
+              )
+            : action(
+                'camera-off',
+                this.$t('videoCall.participants.cameraOffAction'),
+                this.icons.videoCameraSlash,
+                () => this.$emit('switch-off', this.tile),
+              )),
       ].filter(Boolean)
     },
   },

@@ -635,6 +635,33 @@ describe('VideoTile', () => {
       expect(wrapper.emitted('toggle-video')).toHaveLength(1)
       expect(wrapper.emitted('select')).toBeFalsy()
     })
+
+    it("switch off one's own camera, or stop sharing one's own screen", async () => {
+      const camera = factory({
+        controls: true,
+        canSwitchOff: true,
+        tile: buildTile({ isLocal: true }),
+      })
+      expect(button(camera, 'camera-off').attributes('aria-label')).toBe(
+        'videoCall.participants.cameraOffAction',
+      )
+      expect(button(camera, 'stop-sharing').exists()).toBe(false)
+      await button(camera, 'camera-off').trigger('click')
+      expect(camera.emitted('switch-off')[0]).toEqual([camera.props('tile')])
+
+      const screen = factory({
+        controls: true,
+        canSwitchOff: true,
+        tile: buildTile({ isLocal: true, isScreen: true }),
+      })
+      expect(button(screen, 'stop-sharing').attributes('aria-label')).toBe(
+        'videoCall.participants.stopSharing',
+      )
+      await screen.find('[data-test="video-tile-menu-stop-sharing"]').trigger('click')
+      expect(screen.emitted('switch-off')).toHaveLength(1)
+
+      expect(button(factory({ controls: true }), 'camera-off').exists()).toBe(false)
+    })
   })
 
   describe('a video hidden by the viewer', () => {
@@ -663,6 +690,17 @@ describe('VideoTile', () => {
       factory({ tile: buildTile({ videoTrack }), videoHidden: true })
       await new Promise((resolve) => setTimeout(resolve))
       expect(videoTrack.attach).not.toHaveBeenCalled()
+    })
+
+    // One's own screen share, hidden: the placeholder of before, and the eye below it.
+    it("is shown again from one's own hidden screen share as well", async () => {
+      const wrapper = factory({
+        tile: buildTile({ isScreen: true, isLocal: true, videoTrack: buildTrack() }),
+        videoHidden: true,
+      })
+      expect(wrapper.find(HIDDEN).text()).toContain('videoCall.youAreSharingScreen')
+      await wrapper.find('[data-test="video-tile-show-video-eye"]').trigger('click')
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
     })
 
     it('is also a hidden screen share of somebody else', () => {
