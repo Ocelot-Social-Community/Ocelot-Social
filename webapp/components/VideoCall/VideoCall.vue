@@ -1988,9 +1988,9 @@ export default {
     this.observeStage()
     this.measureControls()
     this.measureTileBarInsets()
-    // On a touch screen every tile shows its three dots all the time: the names are measured
-    // against them after every render — the tiles, the layout or the bars may have moved.
-    if (!this.pointsWithMouse()) this.updateSpeakersPlace()
+    // The names of who speaks, measured again after every render: the tiles, the layout or the
+    // bars may have moved — under a mouse that stays where it is, too.
+    this.updateSpeakersPlace()
   },
   beforeDestroy() {
     document.removeEventListener('fullscreenchange', this.onFullscreenChange)
@@ -3581,14 +3581,17 @@ export default {
       collect(room.localParticipant, true)
       for (const p of room.remoteParticipants.values()) collect(p, false)
       this.tiles = tiles
-      // A screen share that ended goes from the hidden ones: the next one is new to see. One
-      // asked for again is shown once its picture is there.
+      // A screen share that ended goes from the hidden ones: the next one is new to see. Ended
+      // means its sharer is there without it — gone altogether, they may be back from a
+      // reconnect with it, still hidden. One asked for again is shown once its picture is there.
       const screens = new Map(tiles.filter((t) => t.isScreen).map((t) => [t.key, t]))
+      const present = new Set(tiles.map((t) => t.identity))
       const done = Object.keys(this.hiddenVideos).filter(
         (key) =>
           key.endsWith('/screen') &&
-          (!screens.has(key) ||
-            (this.hiddenVideos[key] === 'showing' && screens.get(key).videoTrack)),
+          (screens.has(key)
+            ? this.hiddenVideos[key] === 'showing' && !!screens.get(key).videoTrack
+            : present.has(key.slice(0, -'/screen'.length))),
       )
       if (done.length) {
         const hidden = { ...this.hiddenVideos }
@@ -3945,7 +3948,9 @@ export default {
     toggleTileVideo(tile) {
       const hidden = { ...this.hiddenVideos }
       // Somebody else's screen share has no tile without its track: it stays hidden until the
-      // picture is received again (refreshTiles), rather than going away meanwhile.
+      // picture is received again (refreshTiles), rather than going away meanwhile. Asked for
+      // again while it is on its way — the button still says "show" — it stays on its way.
+      if (hidden[tile.key] === 'showing') return
       if (hidden[tile.key] === true) {
         if (tile.isScreen && !tile.isLocal) hidden[tile.key] = 'showing'
         else delete hidden[tile.key]

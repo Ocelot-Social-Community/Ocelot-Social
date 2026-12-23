@@ -3874,6 +3874,20 @@ describe('VideoCall', () => {
       expect(wrapper.vm.hiddenVideos).toEqual({})
     })
 
+    // A reconnect may take somebody out of the call for a moment: back with their share, it is
+    // still hidden.
+    it('keeps a screen share hidden while its sharer is away for a moment', async () => {
+      const { wrapper, room, bob, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      room.remoteParticipants.delete('bob')
+      wrapper.vm.refreshTiles()
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+
+      room.remoteParticipants.set('bob', bob)
+      wrapper.vm.refreshTiles()
+      expect(tile('bob/screen').videoTrack).toBe(null)
+    })
+
     // Between asking for it again and receiving it, the share has no track: its tile would go,
     // and a spotlight on it with it.
     it('keeps a screen share shown again hidden until its picture is there', async () => {
@@ -3897,14 +3911,15 @@ describe('VideoCall', () => {
       expect(tile('bob/screen').videoTrack).toBe(screen.track)
       expect(wrapper.vm.hiddenVideos).toEqual({})
 
-      // Hidden while still on its way: hidden again.
+      // Asked for again while still on its way — the button still says "show": it stays so.
       wrapper.vm.toggleTileVideo(tile('bob/screen'))
       screen.track = null
       wrapper.vm.refreshTiles()
       wrapper.vm.toggleTileVideo(tile('bob/screen'))
       expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
       wrapper.vm.toggleTileVideo(tile('bob/screen'))
-      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      expect(screen.setSubscribed).toHaveBeenLastCalledWith(true)
     })
 
     it('unsubscribes again what is published or subscribed after the tile was hidden', async () => {
@@ -4141,6 +4156,16 @@ describe('VideoCall', () => {
         expect(vm.focusTileEl).toBe(leftTop)
         VideoCall.methods.onStageFocus.call(vm, { type: 'focusout', relatedTarget: null })
         expect(vm.focusTileEl).toBe(null)
+      })
+
+      // A tile may move under a mouse that stays where it is: larger, smaller, the window resized.
+      it('measure again after every render, with a mouse too', async () => {
+        const { wrapper } = await connected()
+        const update = jest.spyOn(wrapper.vm, 'updateSpeakersPlace')
+        wrapper.vm.spotlightKey = 'bob/main'
+        await wrapper.vm.$nextTick()
+        expect(window.matchMedia().matches).toBe(true)
+        expect(update).toHaveBeenCalled()
       })
 
       it('measure again when other names make the row wider or narrower', async () => {
