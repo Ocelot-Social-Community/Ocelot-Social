@@ -435,11 +435,7 @@ export interface BrandingConfig {
 
 /** A recursive partial — a brand override is sparse, supplying only the keys it changes. */
 export type DeepPartial<T> = {
-  [P in keyof T]?: T[P] extends Array<infer U>
-    ? Array<U>
-    : T[P] extends object
-      ? DeepPartial<T[P]>
-      : T[P]
+  [P in keyof T]?: T[P] extends (infer U)[] ? U[] : T[P] extends object ? DeepPartial<T[P]> : T[P]
 }
 
 export type BrandingOverrides = DeepPartial<BrandingConfig>
