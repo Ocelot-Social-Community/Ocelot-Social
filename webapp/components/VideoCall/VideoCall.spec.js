@@ -4001,6 +4001,96 @@ describe('VideoCall', () => {
       })
     })
 
+    describe('the names of who speaks, over the buttons of a tile', () => {
+      const rect = (left, top, width, height) => ({
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+        height,
+      })
+      // Names centred at the top of a stage 1000px wide; tiles in two columns, buttons 26px high.
+      const names = { getBoundingClientRect: () => rect(400, 8, 200, 24) }
+      const tileWithButtonsAt = (left, top) => ({
+        isConnected: true,
+        querySelector: () => ({ getBoundingClientRect: () => rect(left, top, 60, 26) }),
+      })
+      const leftTop = tileWithButtonsAt(430, 4)
+      const rightTop = tileWithButtonsAt(935, 4)
+      const leftBelow = tileWithButtonsAt(430, 504)
+      const call = (state = {}) => ({
+        $refs: { speakersEl: names },
+        pointerTileEl: null,
+        focusTileEl: null,
+        speakersBelowControls: false,
+        ...state,
+      })
+      const place = (state) => {
+        const vm = call(state)
+        VideoCall.methods.updateSpeakersPlace.call(vm)
+        return vm.speakersBelowControls
+      }
+      let matchMedia
+      beforeEach(() => {
+        matchMedia = window.matchMedia
+        window.matchMedia = jest.fn(() => ({ matches: true }))
+      })
+      afterEach(() => {
+        window.matchMedia = matchMedia
+      })
+
+      it('move down where they lie on the buttons of the tile pointed at or focused', () => {
+        expect(place({ pointerTileEl: leftTop })).toBe(true)
+        expect(place({ focusTileEl: leftTop })).toBe(true)
+      })
+
+      it('stay where the buttons are elsewhere: beside them, or in a row further down', () => {
+        expect(place({ pointerTileEl: rightTop })).toBe(false)
+        expect(place({ pointerTileEl: leftBelow })).toBe(false)
+        expect(place({})).toBe(false)
+        expect(place({ pointerTileEl: { ...leftTop, isConnected: false } })).toBe(false)
+        expect(place({ $refs: {}, pointerTileEl: leftTop })).toBe(false)
+      })
+
+      it('stay on a touch screen, where the three dots are there all the time', () => {
+        window.matchMedia = jest.fn(() => ({ matches: false }))
+        expect(place({ pointerTileEl: leftTop })).toBe(false)
+      })
+
+      it('follow the mouse from tile to tile and off the videos', () => {
+        const vm = call({ updateSpeakersPlace: jest.fn() })
+        const target = { closest: () => leftTop }
+        VideoCall.methods.onStagePointer.call(vm, { target })
+        expect(vm.pointerTileEl).toBe(leftTop)
+        // Still on the same tile: nothing to measure again.
+        VideoCall.methods.onStagePointer.call(vm, { target })
+        expect(vm.updateSpeakersPlace).toHaveBeenCalledTimes(1)
+        VideoCall.methods.onStagePointer.call(vm, null)
+        expect(vm.pointerTileEl).toBe(null)
+        expect(vm.updateSpeakersPlace).toHaveBeenCalledTimes(2)
+      })
+
+      it('follow the focus to where it goes next', () => {
+        const vm = call({ updateSpeakersPlace: jest.fn() })
+        VideoCall.methods.onStageFocus.call(vm, {
+          type: 'focusin',
+          target: { closest: () => leftTop },
+        })
+        expect(vm.focusTileEl).toBe(leftTop)
+        VideoCall.methods.onStageFocus.call(vm, { type: 'focusout', relatedTarget: null })
+        expect(vm.focusTileEl).toBe(null)
+      })
+
+      it('measure again when other names make the row wider or narrower', async () => {
+        const { wrapper } = await connected()
+        const update = jest.spyOn(wrapper.vm, 'updateSpeakersPlace')
+        wrapper.vm.activeSpeakerIds = ['bob']
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        expect(update).toHaveBeenCalled()
+      })
+    })
+
     describe("one's own camera or screen share, switched off from its tile", () => {
       const call = (state = {}) => ({
         phase: 'in-call',

@@ -232,6 +232,10 @@
             ref="stageEl"
             :class="['video-call__stage', stageLayoutClass]"
             :style="gridStyleConditional"
+            @mouseover="onStagePointer"
+            @mouseleave="onStagePointer(null)"
+            @focusin="onStageFocus"
+            @focusout="onStageFocus"
           >
             <!--
               Inside the stage, so that it is centred over the videos alone, not over the chat or
@@ -239,7 +243,11 @@
             -->
             <div
               v-if="isMaximized && !mobileChatOpen && activeSpeakers.length"
-              class="video-call__speakers"
+              ref="speakersEl"
+              :class="[
+                'video-call__speakers',
+                { 'video-call__speakers--below-controls': speakersBelowControls },
+              ]"
               :aria-label="$t('videoCall.activeSpeakers')"
             >
               <span
@@ -1019,6 +1027,8 @@ export default {
       VideoQuality: null,
       activeSpeakerIds: [],
       spotlightKey: null,
+      // The names of who speaks moved below the buttons of the tile pointed at, which they covered.
+      speakersBelowControls: false,
       // The tile made smaller into the parked window: shown there until the call comes back up.
       parkedKey: null,
       stageWidth: 0,
@@ -1857,6 +1867,10 @@ export default {
         this.setShowChat(callChatTarget('call', this))
       }
     },
+    // Other names make the row wider or narrower: whether it covers the buttons may change.
+    activeSpeakers() {
+      this.$nextTick(this.updateSpeakersPlace)
+    },
     tiles(newTiles) {
       // Clear the spotlight if the pinned tile no longer exists (participant
       // left, camera toggled and the key changed from cam→audio etc.).
@@ -1900,6 +1914,9 @@ export default {
   },
   created() {
     this.icons = iconRegistry
+    // The tiles under the mouse and holding the focus (updateSpeakersPlace): only measured.
+    this.pointerTileEl = null
+    this.focusTileEl = null
     // Non-reactive bookkeeping: identity -> timestamp of the last report from
     // LiveKit. Insertion order doubles as a stable display order, so a speaker
     // who keeps talking never jumps around the chip row.
@@ -3944,6 +3961,45 @@ export default {
         this.toggleMinimize()
       }
     },
+    // The mouse over the videos: on which tile, if any.
+    onStagePointer(event) {
+      const tileEl = event?.target?.closest?.('.video-tile') || null
+      if (event && tileEl === this.pointerTileEl) return
+      this.pointerTileEl = tileEl
+      this.updateSpeakersPlace()
+    },
+    // The focus in the videos: on which tile, if any — after a focusout where it went next.
+    onStageFocus(event) {
+      const target = event.type === 'focusout' ? event.relatedTarget : event.target
+      this.focusTileEl = target?.closest?.('.video-tile') || null
+      this.updateSpeakersPlace()
+    },
+    // A tile shows its buttons at its top right while the mouse is on it or it holds the focus.
+    // Where the names of who speaks lie on them, the names move a row of buttons lower meanwhile
+    // (CSS: .video-call__speakers--below-controls); elsewhere they stay. With a mouse only: on a
+    // touch screen the three dots are there all the time and the names do not move for them.
+    updateSpeakersPlace() {
+      const names = this.$refs.speakersEl
+      const hovers =
+        typeof window !== 'undefined' && (window.matchMedia?.('(hover: hover)')?.matches ?? true)
+      const covers = (tileEl) => {
+        const controls = tileEl?.isConnected && tileEl.querySelector('.video-tile__controls')
+        if (!controls) return false
+        const row = names.getBoundingClientRect()
+        const buttons = controls.getBoundingClientRect()
+        // Measured wherever the names are just now, moved down or on their way: a row of buttons
+        // up or down still counts, so that moving them does not end what made them move.
+        const reach = buttons.height
+        return (
+          buttons.left < row.right &&
+          buttons.right > row.left &&
+          buttons.top < row.bottom + reach &&
+          buttons.bottom > row.top - reach
+        )
+      }
+      this.speakersBelowControls =
+        !!names && hovers && (covers(this.pointerTileEl) || covers(this.focusTileEl))
+    },
     // One's own camera or screen share, switched off from its tile: as the control bar does it.
     canSwitchOffTile(tile) {
       if (this.phase !== 'in-call' || !tile.isLocal) return false
@@ -5021,17 +5077,10 @@ export default {
   z-index: 2;
 }
 
-/*  With a mouse, a tile shows its buttons while it is hovered or focused: the names move a row of */
-/*  them lower meanwhile (VideoTile's controls: 26px high, half a small space from the top), so the */
-/*  buttons of the tile beneath stay in sight. On a touch screen the three dots stay at the side. */
-@media (hover: hover) {
-  .video-call__stage:has(
-      .video-tile:hover .video-tile__controls,
-      .video-tile:focus-within .video-tile__controls
-    )
-    .video-call__speakers {
-    --video-call-speakers-shift: calc(26px + var(--space-x-small) / 2);
-  }
+/*  Where the names lie on the buttons of the tile hovered or focused (updateSpeakersPlace): a row */
+/*  of them lower meanwhile (VideoTile's controls: 26px high, half a small space from the top). */
+.video-call__speakers--below-controls {
+  --video-call-speakers-shift: calc(26px + var(--space-x-small) / 2);
 }
 
 .video-call__speaker-chip {
