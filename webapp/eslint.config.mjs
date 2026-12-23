@@ -129,6 +129,14 @@ export default [
           )}`,
           message: 'Open a page with `openInNewTab` (utils/externalLinks.js).',
         },
+        {
+          // The dynamic import, which no-restricted-imports below does not see. Here rather than in
+          // a block of its own: a second no-restricted-syntax entry would replace these options.
+          // utils/reloadGuard.js, the one allowed to import it, does so statically.
+          selector: 'ImportExpression[source.value=/(^|\\/)reloadPage(\\.js)?$/]',
+          message:
+            'Reload with `requestReload` (utils/reloadGuard.js): it waits for a running video call and unsaved changes.',
+        },
       ],
     },
   },
