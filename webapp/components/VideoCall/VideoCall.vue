@@ -1983,6 +1983,9 @@ export default {
     this.observeStage()
     this.measureControls()
     this.measureTileBarInsets()
+    // On a touch screen every tile shows its three dots all the time: the names are measured
+    // against them after every render — the tiles, the layout or the bars may have moved.
+    if (!this.pointsWithMouse()) this.updateSpeakersPlace()
   },
   beforeDestroy() {
     document.removeEventListener('fullscreenchange', this.onFullscreenChange)
@@ -3974,14 +3977,20 @@ export default {
       this.focusTileEl = target?.closest?.('.video-tile') || null
       this.updateSpeakersPlace()
     },
-    // A tile shows its buttons at its top right while the mouse is on it or it holds the focus.
-    // Where the names of who speaks lie on them, the names move a row of buttons lower meanwhile
-    // (CSS: .video-call__speakers--below-controls); elsewhere they stay. With a mouse only: on a
-    // touch screen the three dots are there all the time and the names do not move for them.
+    pointsWithMouse() {
+      return (
+        typeof window !== 'undefined' && (window.matchMedia?.('(hover: hover)')?.matches ?? true)
+      )
+    },
+    // With a mouse a tile shows its buttons at its top right while the mouse is on it or it holds
+    // the focus; on a touch screen every tile shows its three dots there all the time. Where the
+    // names of who speaks lie on them, the names move a row of buttons lower meanwhile (CSS:
+    // .video-call__speakers--below-controls); elsewhere they stay.
     updateSpeakersPlace() {
       const names = this.$refs.speakersEl
-      const hovers =
-        typeof window !== 'undefined' && (window.matchMedia?.('(hover: hover)')?.matches ?? true)
+      const tileEls = this.pointsWithMouse()
+        ? [this.pointerTileEl, this.focusTileEl]
+        : [...(this.$refs.stageEl?.querySelectorAll?.('.video-tile') ?? [])]
       const covers = (tileEl) => {
         const controls = tileEl?.isConnected && tileEl.querySelector('.video-tile__controls')
         if (!controls) return false
@@ -3997,8 +4006,7 @@ export default {
           buttons.bottom > row.top - reach
         )
       }
-      this.speakersBelowControls =
-        !!names && hovers && (covers(this.pointerTileEl) || covers(this.focusTileEl))
+      this.speakersBelowControls = !!names && tileEls.some(covers)
     },
     // One's own camera or screen share, switched off from its tile: as the control bar does it.
     canSwitchOffTile(tile) {

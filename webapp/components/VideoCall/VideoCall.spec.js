@@ -4023,6 +4023,7 @@ describe('VideoCall', () => {
         pointerTileEl: null,
         focusTileEl: null,
         speakersBelowControls: false,
+        pointsWithMouse: VideoCall.methods.pointsWithMouse,
         ...state,
       })
       const place = (state) => {
@@ -4052,8 +4053,17 @@ describe('VideoCall', () => {
         expect(place({ $refs: {}, pointerTileEl: leftTop })).toBe(false)
       })
 
-      it('stay on a touch screen, where the three dots are there all the time', () => {
+      // On a touch screen the three dots are there all the time, on every tile.
+      it('move down on a touch screen where they lie on the three dots of any tile', () => {
         window.matchMedia = jest.fn(() => ({ matches: false }))
+        const stage = (...tiles) => ({ querySelectorAll: () => tiles })
+        expect(place({ $refs: { speakersEl: names, stageEl: stage(rightTop, leftTop) } })).toBe(
+          true,
+        )
+        expect(place({ $refs: { speakersEl: names, stageEl: stage(rightTop, leftBelow) } })).toBe(
+          false,
+        )
+        // Not the tile last tapped: a touch screen keeps it as hovered.
         expect(place({ pointerTileEl: leftTop })).toBe(false)
       })
 
