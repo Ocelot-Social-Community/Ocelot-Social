@@ -5003,13 +5003,13 @@ export default {
   grid-column: 2;
 }
 
-/*  A row of the tiles' buttons lower (VideoTile's controls: 26px high, half a small space from the */
-/*  top): the buttons of the tile below them stay in sight, on a phone and while hovering alike. */
 .video-call__speakers {
-  --video-call-speakers-below-controls: calc(var(--space-x-small) + 26px);
+  /*  How far the row moves down while a tile shows its buttons, see below. */
+  --video-call-speakers-shift: 0px;
 
   position: absolute;
-  top: var(--video-call-speakers-below-controls);
+  top: calc(var(--space-x-small) + var(--video-call-speakers-shift));
+  transition: top 0.3s ease;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -5019,6 +5019,19 @@ export default {
   max-width: calc(100% - var(--space-base));
   pointer-events: none;
   z-index: 2;
+}
+
+/*  With a mouse, a tile shows its buttons while it is hovered or focused: the names move a row of */
+/*  them lower meanwhile (VideoTile's controls: 26px high, half a small space from the top), so the */
+/*  buttons of the tile beneath stay in sight. On a touch screen the three dots stay at the side. */
+@media (hover: hover) {
+  .video-call__stage:has(
+      .video-tile:hover .video-tile__controls,
+      .video-tile:focus-within .video-tile__controls
+    )
+    .video-call__speakers {
+    --video-call-speakers-shift: calc(26px + var(--space-x-small) / 2);
+  }
 }
 
 .video-call__speaker-chip {
@@ -5502,7 +5515,7 @@ export default {
 }
 
 .video-call--bars-overlay .video-call__speakers {
-  top: calc(var(--video-call-bars-top) + var(--video-call-speakers-below-controls));
+  top: calc(var(--video-call-bars-top) + var(--space-x-small) + var(--video-call-speakers-shift));
   transition: top 0.3s ease;
 }
 
@@ -5539,6 +5552,7 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .video-call--bars-overlay .video-call__header,
   .video-call--bars-overlay .video-call__controls,
+  .video-call__speakers,
   .video-call--bars-overlay .video-call__speakers,
   .video-call--bars-overlay .video-call__notices,
   .video-call--bars-overlay .video-call__sidebar {
