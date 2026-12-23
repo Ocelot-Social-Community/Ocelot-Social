@@ -907,7 +907,7 @@ describe('GroupProfileSlug', () => {
       })
     })
 
-    it('refetches the group when its rights change', () => {
+    it('reads the group again when its rights change', () => {
       const capturedCallbacks = []
       subscribeMock = jest.fn().mockImplementation(({ query }) => ({
         subscribe: jest.fn().mockImplementation((callbacks) => {
@@ -915,7 +915,7 @@ describe('GroupProfileSlug', () => {
           return { unsubscribe: jest.fn() }
         }),
       }))
-      const refetch = jest.fn()
+      const readGroup = jest.fn().mockResolvedValue({})
       currentUserMock.mockReturnValue(peterLustig)
       mount(GroupProfileSlug, {
         localVue,
@@ -934,7 +934,8 @@ describe('GroupProfileSlug', () => {
             loading: false,
             mutate: jest.fn().mockResolvedValue(),
             subscribe: subscribeMock,
-            queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+            query: readGroup,
+            queries: { chatRoom: { refetch: jest.fn() } },
           },
         },
         data: () => ({ group: { ...yogaPractice, ...groupRights('usual') } }),
@@ -946,7 +947,7 @@ describe('GroupProfileSlug', () => {
       expect(entry).toBeDefined()
       entry.callbacks.next({})
 
-      expect(refetch).toHaveBeenCalled()
+      expect(readGroup).toHaveBeenCalled()
     })
 
     // #10483: a join, leave, removal or role change elsewhere reaches the member list.
@@ -1018,7 +1019,7 @@ describe('GroupProfileSlug', () => {
       // Real state behind the getter, so the rights change in the store the way they do in the
       // app — on a permissionsChanged signal — and the page's watcher fires on its own.
       const mountWithPermissions = (permissions) => {
-        const refetch = jest.fn()
+        const readGroup = jest.fn().mockResolvedValue({})
         currentUserMock.mockReturnValue(peterLustig)
         const permissionStore = new Vuex.Store({
           state: { permissions },
@@ -1050,20 +1051,21 @@ describe('GroupProfileSlug', () => {
               subscribe: jest.fn().mockReturnValue({
                 subscribe: jest.fn().mockReturnValue({ unsubscribe: jest.fn() }),
               }),
-              queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+              query: readGroup,
+              queries: { chatRoom: { refetch: jest.fn() } },
             },
           },
           data: () => ({ group: { ...yogaPractice, ...groupRights('usual') } }),
         })
         const reloadGroup = jest.spyOn(wrapper.vm, 'reloadGroup')
-        return { wrapper, refetch, reloadGroup }
+        return { wrapper, readGroup, reloadGroup }
       }
 
-      it('refetches the group when they change', async () => {
-        const { wrapper, refetch, reloadGroup } = mountWithPermissions([
+      it('reads the group again when they change', async () => {
+        const { wrapper, readGroup, reloadGroup } = mountWithPermissions([
           { key: 'videoCall.create_open', group: 'communication' },
         ])
-        expect(refetch).not.toHaveBeenCalled()
+        expect(readGroup).not.toHaveBeenCalled()
 
         wrapper.vm.$store.commit('SET_PERMISSIONS', [
           { key: 'videoCall.create_open', group: 'communication' },
@@ -1072,11 +1074,11 @@ describe('GroupProfileSlug', () => {
         await Vue.nextTick()
 
         expect(reloadGroup).toHaveBeenCalledTimes(1)
-        expect(refetch).toHaveBeenCalledTimes(1)
+        expect(readGroup).toHaveBeenCalledTimes(1)
       })
 
       it('leaves the group alone when the same rights arrive again', async () => {
-        const { wrapper, refetch } = mountWithPermissions([
+        const { wrapper, readGroup } = mountWithPermissions([
           { key: 'videoCall.create_open', group: 'communication' },
         ])
 
@@ -1087,7 +1089,7 @@ describe('GroupProfileSlug', () => {
         ])
         await Vue.nextTick()
 
-        expect(refetch).not.toHaveBeenCalled()
+        expect(readGroup).not.toHaveBeenCalled()
       })
 
       it('count as changed when a right is gained or lost', () => {
@@ -1120,7 +1122,7 @@ describe('GroupProfileSlug', () => {
           return { unsubscribe: jest.fn() }
         }),
       }))
-      const refetch = jest.fn()
+      const readGroup = jest.fn().mockResolvedValue({})
       currentUserMock.mockReturnValue(peterLustig)
       const wrapper = mount(GroupProfileSlug, {
         localVue,
@@ -1139,7 +1141,8 @@ describe('GroupProfileSlug', () => {
             loading: false,
             mutate: jest.fn().mockResolvedValue(),
             subscribe: subscribeMock,
-            queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+            query: readGroup,
+            queries: { chatRoom: { refetch: jest.fn() } },
           },
         },
         data: () => ({ group: { ...yogaPractice, ...groupRights(null) } }),
@@ -1152,25 +1155,33 @@ describe('GroupProfileSlug', () => {
         // Several saves in a row: one read, a little later.
         entry.callbacks.next({})
         entry.callbacks.next({})
-        expect(refetch).not.toHaveBeenCalled()
+        expect(readGroup).not.toHaveBeenCalled()
         jest.advanceTimersByTime(2000)
 
-        expect(refetch).toHaveBeenCalledTimes(1)
+        expect(readGroup).toHaveBeenCalledTimes(1)
 
         // Left while a read waits: nothing is read any more.
         entry.callbacks.next({})
         wrapper.destroy()
         jest.advanceTimersByTime(2000)
-        expect(refetch).toHaveBeenCalledTimes(1)
+        expect(readGroup).toHaveBeenCalledTimes(1)
       } finally {
         jest.useRealTimers()
       }
     })
 
-    // An edit that arrives while the group is being read may not be in that read's answer:
-    // `refetch()` under `cache-and-network` can resolve from the cache before the network answer
-    // is in, and a second identical read is handed the one on its way (#11450 review).
+    // An edit that arrives while the group is being read may not be in that read's answer: asked
+    // again while an answer is on its way, Apollo hands back that same one (#11450 review).
     describe('an edit while the group is being read', () => {
+      const deferred = () => {
+        let resolve
+        const promise = new Promise((resolvePromise) => (resolve = resolvePromise))
+        return { promise, resolve }
+      }
+      const flush = async () => {
+        // The read → reloadGroup → the bundling's own bookkeeping: a few microtasks.
+        for (let i = 0; i < 10; i++) await Promise.resolve()
+      }
       const mountForUpdates = (mixins = []) => {
         const captured = []
         subscribeMock = jest.fn().mockImplementation(({ query }) => ({
@@ -1179,8 +1190,8 @@ describe('GroupProfileSlug', () => {
             return { unsubscribe: jest.fn() }
           }),
         }))
-        // Resolves at once, as from the cache: only watchLoading knows the network answer is due.
-        const refetch = jest.fn().mockResolvedValue()
+        const readGroup = jest.fn().mockResolvedValue({})
+        const toastBackendError = jest.fn()
         currentUserMock.mockReturnValue(peterLustig)
         const wrapper = mount(GroupProfileSlug, {
           localVue,
@@ -1196,11 +1207,13 @@ describe('GroupProfileSlug', () => {
           },
           mocks: {
             ...mocks,
+            $toastBackendError: toastBackendError,
             $apollo: {
               loading: false,
               mutate: jest.fn().mockResolvedValue(),
               subscribe: subscribeMock,
-              queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+              query: readGroup,
+              queries: { chatRoom: { refetch: jest.fn() } },
             },
           },
           data: () => ({ group: { ...yogaPractice, ...groupRights(null) } }),
@@ -1208,44 +1221,76 @@ describe('GroupProfileSlug', () => {
         const edited = () =>
           captured.find(({ query }) => query === groupUpdatedSubscription()).callbacks.next({})
         const { watchLoading } = GroupProfileSlug.apollo.Group
-        return { wrapper, refetch, edited, watchLoading }
+        return { wrapper, readGroup, toastBackendError, edited, watchLoading }
       }
 
       beforeEach(() => jest.useFakeTimers())
       afterEach(() => jest.useRealTimers())
 
-      it('reads once more after a read of its own whose network answer was still due', async () => {
-        const { wrapper, refetch, edited, watchLoading } = mountForUpdates()
+      it('reads straight from the server, and once more when an edit came before its answer', async () => {
+        const { readGroup, edited } = mountForUpdates()
+        const answer = deferred()
+        readGroup.mockReturnValueOnce(answer.promise)
         edited()
         jest.advanceTimersByTime(2000)
-        expect(refetch).toHaveBeenCalledTimes(1)
-        watchLoading.call(wrapper.vm, true)
-        // refetch → reloadGroup → the bundling's own bookkeeping: a few microtasks.
-        for (let i = 0; i < 10; i++) await Promise.resolve()
+        expect(readGroup).toHaveBeenCalledTimes(1)
+        expect(readGroup).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: { id: 'g1' }, fetchPolicy: 'network-only' }),
+        )
 
-        // The refetch has resolved from the cache, its network answer is still due.
         edited()
         jest.advanceTimersByTime(5000)
-        expect(refetch).toHaveBeenCalledTimes(1)
+        expect(readGroup).toHaveBeenCalledTimes(1)
 
-        watchLoading.call(wrapper.vm, false)
+        answer.resolve({})
+        await flush()
         jest.advanceTimersByTime(2000)
-        expect(refetch).toHaveBeenCalledTimes(2)
+        expect(readGroup).toHaveBeenCalledTimes(2)
+      })
+
+      it('waits for a read the page starts itself, a change of rights say', async () => {
+        const { wrapper, readGroup, edited } = mountForUpdates()
+        const answer = deferred()
+        readGroup.mockReturnValueOnce(answer.promise)
+        wrapper.vm.reloadGroup()
+
+        edited()
+        jest.advanceTimersByTime(5000)
+        expect(readGroup).toHaveBeenCalledTimes(1)
+
+        answer.resolve({})
+        await flush()
+        jest.advanceTimersByTime(2000)
+        expect(readGroup).toHaveBeenCalledTimes(2)
+      })
+
+      it('reports a failed read and goes on reading edits', async () => {
+        const { readGroup, toastBackendError, edited } = mountForUpdates()
+        const error = new Error('Ouch!')
+        readGroup.mockRejectedValueOnce(error)
+        edited()
+        jest.advanceTimersByTime(2000)
+        await flush()
+        expect(toastBackendError).toHaveBeenCalledWith(error)
+
+        edited()
+        jest.advanceTimersByTime(2000)
+        expect(readGroup).toHaveBeenCalledTimes(2)
       })
 
       it('reads nothing more when no edit came during the read', () => {
-        const { wrapper, refetch, watchLoading } = mountForUpdates()
+        const { wrapper, readGroup, watchLoading } = mountForUpdates()
         watchLoading.call(wrapper.vm, true)
         watchLoading.call(wrapper.vm, false)
         jest.advanceTimersByTime(5000)
 
-        expect(refetch).not.toHaveBeenCalled()
+        expect(readGroup).not.toHaveBeenCalled()
       })
 
       // In the order vue-apollo runs it: the query starts in a `created` hook that runs before the
       // page's own — its first `watchLoading(true)` comes before the page's `created`.
       it('is told of the first read even when it starts before the page is created', () => {
-        const { wrapper, refetch, edited, watchLoading } = mountForUpdates([
+        const { wrapper, readGroup, edited, watchLoading } = mountForUpdates([
           {
             created() {
               this.$options.apollo?.Group?.watchLoading.call(this, true)
@@ -1255,11 +1300,11 @@ describe('GroupProfileSlug', () => {
 
         edited()
         jest.advanceTimersByTime(5000)
-        expect(refetch).not.toHaveBeenCalled()
+        expect(readGroup).not.toHaveBeenCalled()
 
         watchLoading.call(wrapper.vm, false)
         jest.advanceTimersByTime(2000)
-        expect(refetch).toHaveBeenCalledTimes(1)
+        expect(readGroup).toHaveBeenCalledTimes(1)
       })
     })
 

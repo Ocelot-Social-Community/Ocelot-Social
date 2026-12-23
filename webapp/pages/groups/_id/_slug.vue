@@ -635,7 +635,21 @@ export default {
      * `$nuxt.refresh()` does not touch it, which is why only a browser reload showed the change.
      */
     async reloadGroup() {
-      await this.$apollo.queries.Group.refetch()
+      // Straight from the server, not `refetch()`: under `cache-and-network` that resolves from
+      // the cache while its network answer is still on its way, and so would the bundling's wait
+      // for it (#11450 review). The answer lands in the cache, and the Group query shows it.
+      this._groupRefresh?.begin()
+      try {
+        await this.$apollo.query({
+          query: groupQuery(this.$i18n),
+          variables: { id: this.$route.params.id },
+          fetchPolicy: 'network-only',
+        })
+      } catch (error) {
+        this.$toastBackendError(error)
+      } finally {
+        this._groupRefresh?.end()
+      }
     },
     // Reading a group's content on a network right waits for the elevation (#10506): starting
     // it opens the posts, ending it — or its running out — closes them again. The member list
@@ -1021,10 +1035,9 @@ export default {
         this.$toastBackendError(error)
       },
       fetchPolicy: 'cache-and-network',
-      // The group's own reads, the first one above all, are told to the bundling: an edit arriving
-      // meanwhile is read once they are done. `refetch()` under `cache-and-network` can resolve from
-      // the cache before its network answer is in, and asked again while that answer is on its way,
-      // Apollo hands back the same one, from before the edit (#11450 review).
+      // The query's own reads, its first one above all, are told to the bundling: an edit arriving
+      // meanwhile is read once they are done. Asked again while an answer is on its way, Apollo
+      // hands back that same one, from before the edit (#11450 review).
       watchLoading(isLoading) {
         if (isLoading) this._groupRefresh?.begin()
         else this._groupRefresh?.end()

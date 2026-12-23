@@ -232,6 +232,31 @@ describe('coalescedRefresh', () => {
       expect(refresh).not.toHaveBeenCalled()
     })
 
+    it('waits until the last of overlapping reads of the page is done', () => {
+      const coalesced = create()
+      coalesced.begin()
+      coalesced.begin()
+      coalesced.request()
+
+      coalesced.end()
+      jest.advanceTimersByTime(5000)
+      expect(refresh).not.toHaveBeenCalled()
+
+      coalesced.end()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('is not thrown off by an end without a begin', () => {
+      const coalesced = create()
+      coalesced.end()
+      coalesced.begin()
+      coalesced.request()
+      jest.advanceTimersByTime(5000)
+
+      expect(refresh).not.toHaveBeenCalled()
+    })
+
     it('waits for both when its own read and one of the page overlap', async () => {
       refresh = slowRefresh()
       const coalesced = create()
