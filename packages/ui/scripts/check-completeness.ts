@@ -29,8 +29,6 @@ import {
   forEachChild,
   getLeadingCommentRanges,
   getTrailingCommentRanges,
-  isConditionalExpression,
-  isExpressionStatement,
   isIfStatement,
   ScriptTarget,
   SyntaxKind,
@@ -363,7 +361,7 @@ function commentsOf(code: SourceFile): CommentRange[] {
 
 /**
  * The lines a bare `next`, `if` or `else` hint hides: the provider ignores the AST node after the
- * hint (for `if`/`else` the branch of the following `if` or conditional), whatever count it carries.
+ * hint, whatever count it carries; `if`/`else` only the branch of a following `if` statement.
  */
 function hiddenLines(code: SourceFile, kind: string, after: number): number {
   let found: Node | undefined
@@ -383,22 +381,16 @@ function hiddenLines(code: SourceFile, kind: string, after: number): number {
     return 0
   }
   let hidden: Node = found
-  if (isExpressionStatement(found) && isConditionalExpression(found.expression)) {
-    hidden = found.expression
-  }
-  if (kind === 'else' && isIfStatement(hidden) && !hidden.elseStatement) {
-    // Nothing to hide: the provider skips only an existing else branch
-    return 0
-  }
-  if (kind !== 'next' && (isIfStatement(hidden) || isConditionalExpression(hidden))) {
-    const branch = isIfStatement(hidden)
-      ? kind === 'if'
-        ? hidden.thenStatement
-        : hidden.elseStatement
-      : kind === 'if'
-        ? hidden.whenTrue
-        : hidden.whenFalse
-    hidden = branch ?? hidden
+  if (kind !== 'next') {
+    // The provider applies if/else only to an if statement, and else only to an existing branch
+    if (!isIfStatement(found)) {
+      return 0
+    }
+    const branch = kind === 'if' ? found.thenStatement : found.elseStatement
+    if (!branch) {
+      return 0
+    }
+    hidden = branch
   }
   const first = code.getLineAndCharacterOfPosition(hidden.getStart(code)).line
   const last = code.getLineAndCharacterOfPosition(hidden.end).line
@@ -434,9 +426,10 @@ for (const file of ignoreFiles.sort()) {
       )
     }
     if (kind === 'stop') {
-      if (openedAt !== null && index - openedAt > MAX_IGNORED_LINES) {
+      // The provider hides both boundary lines as well
+      if (openedAt !== null && index - openedAt + 1 > MAX_IGNORED_LINES) {
         errors.push(
-          `${tool} ignore block of ${String(index - openedAt)} lines at ${file}:${String(openedAt + 1)} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
+          `${tool} ignore block of ${String(index - openedAt + 1)} lines at ${file}:${String(openedAt + 1)} — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
         )
       }
       openedAt = null
