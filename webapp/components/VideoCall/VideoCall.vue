@@ -648,7 +648,7 @@
         <os-button
           v-tooltip="controlTooltip(participantsAction)"
           data-test="video-call-participants-toggle"
-          :variant="participantsShown ? 'primary' : 'default'"
+          :variant="participantsVisible ? 'primary' : 'default'"
           appearance="outline"
           :size="parked ? 'sm' : 'md'"
           :circle="iconOnly"
@@ -1182,11 +1182,16 @@ export default {
     participantsShown() {
       return this.showChatSidebar && this.participantsOpen
     },
+    // On screen anywhere: in the call's sidebar, or beside the parked call in the floating window
+    // (layouts/default.vue, participantsInWindow).
+    participantsVisible() {
+      return this.participantsShown || (this.participantsOpen && this.parked)
+    },
     participantsLabel() {
       return this.$t('videoCall.controls.participants')
     },
     participantsAction() {
-      return this.participantsShown
+      return this.participantsVisible
         ? this.$t('videoCall.participants.close')
         : this.$t('videoCall.participants.open')
     },
@@ -2235,7 +2240,7 @@ export default {
       }
     },
     toggleChat() {
-      if (this.participantsShown || (this.participantsOpen && this.parked)) {
+      if (this.participantsVisible) {
         // The sidebar, or beside the parked call the floating window, is open on the
         // participants: the button brings the chat there.
         this.setParticipantsOpen(false)
@@ -2259,7 +2264,7 @@ export default {
       this.setShowChat({ showChat: false, chatUserId: null, groupId: null })
     },
     toggleParticipants() {
-      if (this.participantsShown) {
+      if (this.participantsVisible) {
         this.closeInCallChat()
         return
       }
@@ -2267,9 +2272,9 @@ export default {
     },
     openParticipants() {
       this.setParticipantsOpen(true)
-      // In the parked window and the bar on a phone there is no sidebar: the list needs the call
-      // maximized.
-      if (this.minimized) this.toggleMinimize()
+      // The parked call stays parked: its list opens in the floating window beside it, where its
+      // chat opens too. The bar on a phone has no such window: the list needs the call maximized.
+      if (this.minimized && !this.parked) this.toggleMinimize()
     },
     // Shows that person large, as a click on their tile does — in the call brought up from the
     // corner, where it was parked.

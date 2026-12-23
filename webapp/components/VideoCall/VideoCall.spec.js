@@ -8390,7 +8390,8 @@ describe('VideoCall — the people in the call and their moderation', () => {
   })
 
   describe('the sidebar on the participants', () => {
-    it('opens the participants, maximizing a parked call', () => {
+    // There, beside the parked call, the floating window shows the list (layouts/default.vue).
+    it('opens the participants beside a parked call, which stays parked', async () => {
       const { wrapper, setParticipantsOpen, setMinimized } = factory({
         show: true,
         minimized: true,
@@ -8399,7 +8400,30 @@ describe('VideoCall — the people in the call and their moderation', () => {
       expect(wrapper.vm.participantsAction).toBe('videoCall.participants.open')
       wrapper.vm.toggleParticipants()
       expect(setParticipantsOpen).toHaveBeenLastCalledWith(expect.anything(), true)
-      expect(setMinimized).toHaveBeenCalled()
+      expect(setMinimized).not.toHaveBeenCalled()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.participantsVisible).toBe(true)
+      expect(wrapper.vm.participantsAction).toBe('videoCall.participants.close')
+      expect(
+        wrapper.find('[data-test="video-call-participants-toggle"]').attributes('variant'),
+      ).toBe('primary')
+
+      // Again: closed, the call still parked.
+      wrapper.vm.toggleParticipants()
+      expect(setParticipantsOpen).toHaveBeenLastCalledWith(expect.anything(), false)
+      expect(setMinimized).not.toHaveBeenCalled()
+    })
+
+    it('opens the participants beside a parked call from the count in its header too', async () => {
+      const { wrapper, setParticipantsOpen, setMinimized } = factory({
+        show: true,
+        minimized: true,
+      })
+      wrapper.setData({ phase: 'in-call' })
+      await wrapper.vm.$nextTick()
+      await wrapper.find('[data-test="video-call-participants"]').trigger('click')
+      expect(setParticipantsOpen).toHaveBeenLastCalledWith(expect.anything(), true)
+      expect(setMinimized).not.toHaveBeenCalled()
     })
 
     it('closes the participants when they are on screen', () => {
