@@ -1192,6 +1192,7 @@ describe('GroupProfileSlug', () => {
         }))
         const readGroup = jest.fn().mockResolvedValue({})
         const groupRefetch = jest.fn().mockResolvedValue({})
+        const resetQueryStoreErrors = jest.fn()
         const toastBackendError = jest.fn()
         currentUserMock.mockReturnValue(peterLustig)
         const wrapper = mount(GroupProfileSlug, {
@@ -1214,7 +1215,10 @@ describe('GroupProfileSlug', () => {
               mutate: jest.fn().mockResolvedValue(),
               subscribe: subscribeMock,
               query: readGroup,
-              queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch: groupRefetch } },
+              queries: {
+                chatRoom: { refetch: jest.fn() },
+                Group: { refetch: groupRefetch, observer: { resetQueryStoreErrors } },
+              },
             },
           },
           data: () => ({ group: { ...yogaPractice, ...groupRights(role) } }),
@@ -1230,6 +1234,7 @@ describe('GroupProfileSlug', () => {
           wrapper,
           readGroup,
           groupRefetch,
+          resetQueryStoreErrors,
           toastBackendError,
           edited,
           showMembersChanged,
@@ -1315,31 +1320,36 @@ describe('GroupProfileSlug', () => {
         expect(groupRefetch).not.toHaveBeenCalled()
       })
 
-      // After a failed read Apollo keeps the error on the Group query, which then shows no answer
-      // from the cache until it reads again itself (#11450 review).
+      // After a failed read Apollo keeps the error on the Group query and hands it every answer
+      // reaching the cache as that error again, until it is cleared (#11450 review).
       describe('after the group query failed', () => {
         const { error, update } = GroupProfileSlug.apollo.Group
 
-        it('lets the group query read again once a read succeeds', async () => {
-          const { wrapper, readGroup, groupRefetch, edited } = mountForUpdates()
+        it('clears the error before reading, without a read of its own', () => {
+          const { wrapper, readGroup, groupRefetch, resetQueryStoreErrors, edited } =
+            mountForUpdates()
+          const order = []
+          resetQueryStoreErrors.mockImplementation(() => order.push('clear'))
+          readGroup.mockImplementation(() => {
+            order.push('read')
+            return Promise.resolve({})
+          })
           error.call(wrapper.vm, new Error('Network down'))
           edited()
           jest.advanceTimersByTime(2000)
-          await flush()
 
-          expect(readGroup).toHaveBeenCalledTimes(1)
-          expect(groupRefetch).toHaveBeenCalledTimes(1)
+          expect(order).toEqual(['clear', 'read'])
+          expect(groupRefetch).not.toHaveBeenCalled()
         })
 
-        it('leaves the group query alone once it has an answer again', async () => {
-          const { wrapper, groupRefetch, edited } = mountForUpdates()
+        it('leaves the group query alone once it has an answer again', () => {
+          const { wrapper, resetQueryStoreErrors, edited } = mountForUpdates()
           error.call(wrapper.vm, new Error('Network down'))
           update.call(wrapper.vm, { Group: [yogaPractice] })
           edited()
           jest.advanceTimersByTime(2000)
-          await flush()
 
-          expect(groupRefetch).not.toHaveBeenCalled()
+          expect(resetQueryStoreErrors).not.toHaveBeenCalled()
         })
       })
 

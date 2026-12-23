@@ -639,15 +639,15 @@ export default {
       // the cache while its network answer is still on its way, and so would the bundling's wait
       // for it (#11450 review). The answer lands in the cache, and the Group query shows it.
       this._groupRefresh?.begin()
+      // After a failed read Apollo keeps the error on the Group query, and hands it every answer
+      // reaching the cache as that error again; cleared, it shows the answer of this read.
+      if (this._groupFailed) this.$apollo.queries.Group.observer?.resetQueryStoreErrors()
       try {
         await this.$apollo.query({
           query: groupQuery(this.$i18n),
           variables: { id: this.$route.params.id },
           fetchPolicy: 'network-only',
         })
-        // After a failed read the Group query keeps its error and shows no answer from the cache
-        // until it reads again itself; the cache holds the fresh group by now.
-        if (this._groupFailed) this.$apollo.queries.Group.refetch()
       } catch (error) {
         this.$toastBackendError(error)
       } finally {
