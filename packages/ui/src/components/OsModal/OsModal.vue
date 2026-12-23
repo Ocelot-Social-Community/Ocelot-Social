@@ -1,7 +1,16 @@
 <script lang="ts">
-  import { computed, defineComponent, getCurrentInstance, h, isVue2, ref, watch } from 'vue-demi'
+  import {
+    computed,
+    defineComponent,
+    getCurrentInstance,
+    h,
+    isVue2,
+    ref,
+    warn,
+    watch,
+  } from 'vue-demi'
 
-  import { cn, devWarn } from '#src/utils'
+  import { cn } from '#src/utils'
   import { renderCloseButton } from '#src/utils/closeButton'
   import { trapFocus, useBodyScrollLock, useDialogFocus, useEscapeKey } from '#src/utils/dialog'
   import { elementData } from '#src/utils/elementData'
@@ -96,7 +105,7 @@
       function warnWithoutName() {
         if (!warned) {
           warned = true
-          devWarn('OsModal', 'a modal without `title` needs `ariaLabel`')
+          warn('OsModal: a modal without `title` needs `ariaLabel`')
         }
       }
 

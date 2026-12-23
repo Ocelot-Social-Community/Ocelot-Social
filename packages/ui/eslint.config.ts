@@ -60,7 +60,7 @@ export default [
       'vue/require-default-prop': 'error',
       'vue/require-explicit-emits': 'error',
       // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
-      // replace. A text a configuration needs warns through devWarn instead of falling back.
+      // replace. A text a configuration needs warns through Vue's warn() instead of falling back.
       'no-restricted-syntax': [
         'error',
         {

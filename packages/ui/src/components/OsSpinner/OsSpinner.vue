@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { defineComponent, getCurrentInstance, h, isVue2 } from 'vue-demi'
+  import { defineComponent, getCurrentInstance, h, isVue2, warn } from 'vue-demi'
 
-  import { cn, devWarn } from '#src/utils'
+  import { cn } from '#src/utils'
 
   import { SPINNER_SIZES } from './spinner.variants'
 
@@ -71,9 +71,8 @@
       function warnWithoutLabel(isDecorative: boolean) {
         if (!isDecorative && !props.ariaLabel && !warned) {
           warned = true
-          devWarn(
-            'OsSpinner',
-            'a semantic spinner needs `aria-label`; pass `aria-hidden="true"` if it is decorative',
+          warn(
+            'OsSpinner: a semantic spinner needs `aria-label`; pass `aria-hidden="true"` if it is decorative',
           )
         }
       }

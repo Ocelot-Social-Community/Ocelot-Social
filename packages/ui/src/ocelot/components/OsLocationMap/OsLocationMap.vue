@@ -9,11 +9,12 @@
     onBeforeUnmount,
     onMounted,
     ref,
+    warn,
     watch,
   } from 'vue-demi'
 
   import { IconClose } from '#src/components/OsIcon'
-  import { cn, devWarn } from '#src/utils'
+  import { cn } from '#src/utils'
   import { elementData } from '#src/utils/elementData'
 
   import type { PropType } from 'vue-demi'
@@ -219,7 +220,7 @@
         ] as const
       ).filter(([shown, text]) => shown && !text)
       for (const [, , label, option] of missingLabels) {
-        devWarn('OsLocationMap', `\`${option}\` needs \`${label}\``)
+        warn(`OsLocationMap: \`${option}\` needs \`${label}\``)
       }
 
       /* v8 ignore start -- Vue 2 only */
@@ -889,10 +890,7 @@
 
         if (unavailable.value) {
           if (!props.unavailableLabel) {
-            devWarn(
-              'OsLocationMap',
-              'the map cannot be drawn here and `unavailableLabel` is missing',
-            )
+            warn('OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing')
           }
           children.push(
             h(

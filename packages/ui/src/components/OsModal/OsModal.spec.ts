@@ -22,23 +22,18 @@ describe('osModal', () => {
     })
 
     it('warns once in development when it has neither title nor ariaLabel', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const wrapper = mountModal({ props: { open: true, ariaLabel: undefined } })
       await wrapper.setProps({ size: 'lg' })
 
-      expect(warn).toHaveBeenCalledTimes(1)
-      expect(warn.mock.calls[0][0]).toContain('ariaLabel')
-
-      warn.mockRestore()
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsModal: a modal without `title` needs `ariaLabel`',
+      ])
     })
 
     it('does not warn with a title', () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       mountModal({ props: { open: true, title: 'T', ariaLabel: undefined } })
 
-      expect(warn).not.toHaveBeenCalled()
-
-      warn.mockRestore()
+      expect(takeVueWarnings()).toStrictEqual([])
     })
   })
 
