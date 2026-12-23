@@ -23,6 +23,7 @@ import pluginVue from 'eslint-plugin-vue'
 import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
 import { builtinRules } from 'eslint/use-at-your-own-risk'
+import unsavedChangesGuards from './eslint/unsavedChangesGuards.js'
 
 // ESLint's own rules under names of their own, for the logout restrictions below: a rule's options
 // do not add up across config objects, the last one for a file replaces the others, and the plain
@@ -139,6 +140,12 @@ export default [
         },
       ],
     },
+  },
+  {
+    // Rules of this project's own (eslint/).
+    files: ['**/*.vue'],
+    plugins: { ocelot: { rules: { 'unsaved-changes-guards': unsavedChangesGuards } } },
+    rules: { 'ocelot/unsaved-changes-guards': 'error' },
   },
   {
     // Jest globals. The eslintrc set `env: { jest: true }` for every file; scoped here to the files

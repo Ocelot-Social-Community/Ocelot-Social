@@ -140,6 +140,59 @@ describe('PostIndex', () => {
       wrapper = Wrapper()
     })
 
+    // A list started anew (a filter changed, say) gets a loader of its own: the old one may
+    // still show that loading its next page failed.
+    it('starts a new list with a new loader', async () => {
+      wrapper = mount(PostIndex, {
+        store,
+        mocks,
+        localVue,
+        stubs: {
+          ...stubs,
+          'client-only': { template: '<div><slot /></div>' },
+          'post-list-more': { name: 'PostListMore', template: '<div class="loader" />' },
+        },
+      })
+      const loader = () => wrapper.findComponent({ name: 'PostListMore' }).vm
+      const before = loader()
+
+      wrapper.vm.resetPostList()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.listGeneration).toBe(1)
+      expect(loader()).not.toBe(before)
+    })
+
+    // The new loader of a list started anew asks at once; the next page waits for the first.
+    it('asks for the next page only once the first page of the list is there', () => {
+      const fetchMore = jest.fn().mockResolvedValue()
+      const ctx = {
+        offset: 0,
+        pageSize: 12,
+        listGeneration: 1,
+        hasMore: true,
+        finalFilters: {},
+        orderBy: 'createdAt_desc',
+        $apollo: { queries: { Post: { loading: true, fetchMore } } },
+      }
+      ctx.showMoreContributions = (state) =>
+        PostIndex.methods.showMoreContributions.call(ctx, state)
+
+      ctx.showMoreContributions({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+      expect(fetchMore).not.toHaveBeenCalled()
+      expect(ctx.offset).toBe(0)
+
+      ctx.$apollo.queries.Post.loading = false
+      PostIndex.apollo.Post.result.call(ctx, {
+        data: { Post: Array(12).fill({ id: 'p' }) },
+        loading: false,
+      })
+
+      expect(fetchMore).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: expect.objectContaining({ offset: 12 }) }),
+      )
+    })
+
     describe('donation-info', () => {
       it('hides donation-info on default', () => {
         wrapper = Wrapper()
@@ -205,5 +258,26 @@ describe('PostIndex', () => {
         tags_some: { id: 'h1' },
       })
     })
+  })
+})
+
+// #11418: the first page ends a list shorter than a page, so its infinite loader goes away instead
+// of waiting for a second page.
+describe('the posts query', () => {
+  it('ends the list after a first page shorter than a page', () => {
+    const ctx = { hasMore: true, pageSize: 6 }
+    PostIndex.apollo.Post.result.call(ctx, { data: { Post: [] }, loading: false })
+    expect(ctx.hasMore).toBe(false)
+  })
+
+  // The loader asked while the first page was loading, and waits for it: a failed first page
+  // calls no update(), so without this its spinner turned for good.
+  it('tells the loader waiting for the first page that it failed', () => {
+    const ctx = { hasMore: true, pageSize: 6, listGeneration: 1, posts: null }
+    const $state = { error: jest.fn() }
+    ctx._afterFirstPage = { generation: 1, retry: jest.fn(), $state }
+    const error = new Error('Failed to fetch')
+    PostIndex.apollo.Post.error.call(ctx, error)
+    expect($state.error).toHaveBeenCalledWith(error)
   })
 })

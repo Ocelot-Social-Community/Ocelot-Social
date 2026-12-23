@@ -1,5 +1,6 @@
 <template>
   <div class="ds-mt-base ds-mb-xxx-small">
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- reached from the password reset email, with nothing but the new password -->
     <password-form v-if="!changePasswordResult" ref="form" @submit="handleSubmit" />
     <div v-else class="ds-mb-large">
       <template v-if="changePasswordResult === 'success'">

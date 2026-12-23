@@ -1587,6 +1587,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "No se pudieron cargar más contribuciones.",
+    "retry": "Reintentar"
+  },
   "profile": {
     "avatar": {
       "submitted": "Carga con éxito"

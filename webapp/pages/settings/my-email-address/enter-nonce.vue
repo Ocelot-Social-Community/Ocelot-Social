@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only the code from the email, quickly typed again -->
   <form @submit.prevent="onSubmit" novalidate>
     <os-card>
       <h2 class="title">{{ $t('settings.email.name') }}</h2>

@@ -6,7 +6,7 @@ helpers.init()
 
 storiesOf('Empty', module)
   .addDecorator(helpers.layout)
-  // Possible icons include 'messages', 'events', 'alert', 'tasks', 'docs', and 'file'
+  // Possible icons include 'messages', 'events', 'alert', 'tasks', 'docs', 'file', and 'offline'
   .add('tasks icon with message', () => ({
     components: { HcEmpty },
     template: '<hc-empty icon="tasks" message="Sorry, there are no ... available." />',

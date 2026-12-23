@@ -1587,6 +1587,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "Weitere Beiträge konnten nicht geladen werden.",
+    "retry": "Erneut versuchen"
+  },
   "profile": {
     "avatar": {
       "submitted": "Erfolgreich hochgeladen!"

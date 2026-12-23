@@ -144,3 +144,27 @@ describe('pages/groups/_id/_slug.vue — methods', () => {
     })
   })
 })
+
+// #11418: the first page ends a list shorter than a page, so its infinite loader goes away instead
+// of waiting for a second page.
+describe('the posts query', () => {
+  it('ends the list after a first page shorter than a page', () => {
+    const ctx = { hasMore: true, pageSize: 6 }
+    GroupsSlug.apollo.profilePagePosts.result.call(ctx, {
+      data: { profilePagePosts: [] },
+      loading: false,
+    })
+    expect(ctx.hasMore).toBe(false)
+  })
+
+  // The loader asked while the first page was loading, and waits for it: a failed first page
+  // calls no update(), so without this its spinner turned for good.
+  it('tells the loader waiting for the first page that it failed', () => {
+    const ctx = { hasMore: true, pageSize: 6, listGeneration: 1, posts: null }
+    const $state = { error: jest.fn() }
+    ctx._afterFirstPage = { generation: 1, retry: jest.fn(), $state }
+    const error = new Error('Failed to fetch')
+    GroupsSlug.apollo.profilePagePosts.error.call(ctx, error)
+    expect($state.error).toHaveBeenCalledWith(error)
+  })
+})

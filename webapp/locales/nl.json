@@ -1587,6 +1587,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "Er konden geen verdere bijdragen worden geladen.",
+    "retry": "Opnieuw proberen"
+  },
   "profile": {
     "avatar": {
       "submitted": "Upload geslaagd!"

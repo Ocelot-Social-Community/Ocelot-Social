@@ -32,6 +32,7 @@
     <div class="ds-my-xxx-small"></div>
   </div>
   <div v-else class="create-account-card">
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- a registration step, quickly filled in again -->
     <form class="create-user-account" novalidate>
       <template>
         <email-display-and-verify :email="sliderData.collectedInputData.email" />

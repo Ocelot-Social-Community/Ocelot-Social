@@ -3,6 +3,7 @@
     <h2 class="title">{{ $t('admin.groups.title') }}</h2>
     <p class="description">{{ $t('admin.groups.description') }}</p>
 
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only a search -->
     <form class="filters" @submit.prevent="reload">
       <input
         v-model="searchInput"

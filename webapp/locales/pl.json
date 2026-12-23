@@ -1587,6 +1587,10 @@
       }
     }
   },
+  "postList": {
+    "loadMoreFailed": "Nie udało się wczytać kolejnych wpisów.",
+    "retry": "Spróbuj ponownie"
+  },
   "profile": {
     "avatar": {
       "submitted": "Przesłano pomyślnie"
