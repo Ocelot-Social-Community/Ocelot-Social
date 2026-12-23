@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import { trapFocus, useBodyScrollLock, useEscapeKey } from './dialog'
+import { lockBodyScroll, trapFocus, useBodyScrollLock, useEscapeKey } from './dialog'
 
 // One component that uses both composables, as a dialog does.
 const Dialog = defineComponent({
@@ -115,6 +115,60 @@ describe(useBodyScrollLock, () => {
     closed.unmount()
 
     expect(document.body.style.overflow).toBe('hidden')
+  })
+
+  // One dialog follows another right away: the next one opens before the first has let go.
+  it('gives the page back once the last of two overlapping dialogs closes, in either order', async () => {
+    for (const closeFirstOneFirst of [true, false]) {
+      document.body.style.overflow = 'auto'
+      const first = mount(Dialog, { props: { open: true } })
+      const second = mount(Dialog, { props: { open: true } })
+      const [earlier, later] = closeFirstOneFirst ? [first, second] : [second, first]
+
+      await earlier.setProps({ open: false })
+
+      expect(document.body.style.overflow).toBe('hidden')
+
+      await later.setProps({ open: false })
+
+      expect(document.body.style.overflow).toBe('auto')
+
+      first.unmount()
+      second.unmount()
+    }
+  })
+
+  // Vue replaces a dialog by the next one (a new key) by mounting the new one first.
+  it('gives the page back when a dialog unmounts after the next one has opened', async () => {
+    const first = mount(Dialog, { props: { open: true } })
+    const second = mount(Dialog, { props: { open: true } })
+    first.unmount()
+    await second.setProps({ open: false })
+
+    expect(document.body.style.overflow).toBe('')
+
+    second.unmount()
+  })
+})
+
+describe(lockBodyScroll, () => {
+  afterEach(() => {
+    document.body.style.overflow = ''
+  })
+
+  it('shares the lock with the dialogs, and releases only once', async () => {
+    const release = lockBodyScroll()
+    const dialog = mount(Dialog, { props: { open: true } })
+    release()
+    release()
+
+    expect(document.body.style.overflow).toBe('hidden')
+
+    await dialog.setProps({ open: false })
+
+    expect(document.body.style.overflow).toBe('')
+
+    dialog.unmount()
   })
 })
 
