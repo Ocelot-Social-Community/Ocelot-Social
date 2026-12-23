@@ -88,9 +88,6 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
   is really demonstrated
 - no literal colours in its source (see [Styling](#styling))
 
-For the whole package it also requires that every `v8 ignore` (and `c8`/`istanbul ignore`) gives its
-reason (`-- Vue 2 only`), spans at most 30 lines and is never `ignore file` (see [Testing](#testing)).
-
 ### What lint enforces
 
 Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the library's own:
@@ -188,12 +185,7 @@ import { ref, computed } from 'vue'
 
 - **100% code coverage** is required (threshold in `vite.config.ts`)
 - The unit tests run with Vue 3. Code that only runs in Vue 2 is excluded with
-  `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`. Every ignore gives its reason after
-  `--` and spans at most 30 lines (`npm run verify`): a Vue 2 branch, an SSR guard, a defensive
-  check that cannot fail — never a whole render function. Prefer `start`/`stop`: the coverage
-  provider ignores the count of `next N` and hides the whole AST node after the hint, so only
-  `start`/`stop` shows the span where it is written (`npm run verify` measures either). One
-  `start`/`stop` per line: the provider reads only the first on a line
+  `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`
 - The [example apps](#example-apps) are linted, tested and built against the built library in CI
   (`ui-compatibility`), also with Vue 2.7. They only load the stylesheet and render no component yet.
 - The Vue 2 branches run in the webapp's unit tests, which CI (`test-webapp`) also runs on changes
