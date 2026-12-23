@@ -98,9 +98,9 @@ export default {
       disabled: true,
       data: null,
       error: null,
-    }
-
-  },
+    },
+  }
+  
   computed: {
     submitMessage() {
       const { email } = this.data.Signup
