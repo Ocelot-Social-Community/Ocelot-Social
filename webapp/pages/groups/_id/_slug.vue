@@ -562,6 +562,12 @@ export default {
     //   ]
     // },
   },
+  beforeCreate() {
+    // As early as this: vue-apollo starts the group's first read in a global `created` hook, before
+    // the page's own `created`, and that read must already be told to the bundling (watchLoading).
+    // Bundled: several saves in a row are one read of the group (coalescedRefresh).
+    this._groupRefresh = coalescedRefresh(() => this.reloadGroup())
+  },
   created() {
     this.icons = iconRegistry
   },
@@ -732,8 +738,6 @@ export default {
         variables: { groupId },
         fetchPolicy: 'no-cache',
       })
-      // Bundled: several saves in a row are one read of the group (coalescedRefresh).
-      this._groupRefresh = coalescedRefresh(() => this.reloadGroup())
       this._groupUpdatedSub = observer.subscribe({
         next: () => {
           this._groupRefresh.request()
@@ -1017,6 +1021,14 @@ export default {
         this.$toastBackendError(error)
       },
       fetchPolicy: 'cache-and-network',
+      // The group's own reads, the first one above all, are told to the bundling: an edit arriving
+      // meanwhile is read once they are done. `refetch()` under `cache-and-network` can resolve from
+      // the cache before its network answer is in, and asked again while that answer is on its way,
+      // Apollo hands back the same one, from before the edit (#11450 review).
+      watchLoading(isLoading) {
+        if (isLoading) this._groupRefresh?.begin()
+        else this._groupRefresh?.end()
+      },
     },
     chatRoom: {
       query() {

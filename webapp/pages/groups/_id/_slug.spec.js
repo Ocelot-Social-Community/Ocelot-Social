@@ -1167,6 +1167,102 @@ describe('GroupProfileSlug', () => {
       }
     })
 
+    // An edit that arrives while the group is being read may not be in that read's answer:
+    // `refetch()` under `cache-and-network` can resolve from the cache before the network answer
+    // is in, and a second identical read is handed the one on its way (#11450 review).
+    describe('an edit while the group is being read', () => {
+      const mountForUpdates = (mixins = []) => {
+        const captured = []
+        subscribeMock = jest.fn().mockImplementation(({ query }) => ({
+          subscribe: jest.fn().mockImplementation((cb) => {
+            captured.push({ query, callbacks: cb })
+            return { unsubscribe: jest.fn() }
+          }),
+        }))
+        // Resolves at once, as from the cache: only watchLoading knows the network answer is due.
+        const refetch = jest.fn().mockResolvedValue()
+        currentUserMock.mockReturnValue(peterLustig)
+        const wrapper = mount(GroupProfileSlug, {
+          localVue,
+          mixins,
+          store,
+          stubs: {
+            ...stubs,
+            'infinite-loading': true,
+            'masonry-grid': true,
+            'masonry-grid-item': true,
+            'post-teaser': true,
+            'content-viewer': true,
+          },
+          mocks: {
+            ...mocks,
+            $apollo: {
+              loading: false,
+              mutate: jest.fn().mockResolvedValue(),
+              subscribe: subscribeMock,
+              queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch } },
+            },
+          },
+          data: () => ({ group: { ...yogaPractice, ...groupRights(null) } }),
+        })
+        const edited = () =>
+          captured.find(({ query }) => query === groupUpdatedSubscription()).callbacks.next({})
+        const { watchLoading } = GroupProfileSlug.apollo.Group
+        return { wrapper, refetch, edited, watchLoading }
+      }
+
+      beforeEach(() => jest.useFakeTimers())
+      afterEach(() => jest.useRealTimers())
+
+      it('reads once more after a read of its own whose network answer was still due', async () => {
+        const { wrapper, refetch, edited, watchLoading } = mountForUpdates()
+        edited()
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+        watchLoading.call(wrapper.vm, true)
+        // refetch → reloadGroup → the bundling's own bookkeeping: a few microtasks.
+        for (let i = 0; i < 10; i++) await Promise.resolve()
+
+        // The refetch has resolved from the cache, its network answer is still due.
+        edited()
+        jest.advanceTimersByTime(5000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+
+        watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(2)
+      })
+
+      it('reads nothing more when no edit came during the read', () => {
+        const { wrapper, refetch, watchLoading } = mountForUpdates()
+        watchLoading.call(wrapper.vm, true)
+        watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(5000)
+
+        expect(refetch).not.toHaveBeenCalled()
+      })
+
+      // In the order vue-apollo runs it: the query starts in a `created` hook that runs before the
+      // page's own — its first `watchLoading(true)` comes before the page's `created`.
+      it('is told of the first read even when it starts before the page is created', () => {
+        const { wrapper, refetch, edited, watchLoading } = mountForUpdates([
+          {
+            created() {
+              this.$options.apollo?.Group?.watchLoading.call(this, true)
+            },
+          },
+        ])
+
+        edited()
+        jest.advanceTimersByTime(5000)
+        expect(refetch).not.toHaveBeenCalled()
+
+        watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
+    })
+
     it('logs errors from the groupPermissionsChanged subscription', () => {
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
       const capturedCallbacks = []
