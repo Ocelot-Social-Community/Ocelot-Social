@@ -224,6 +224,10 @@ type GroupMembersChanged {
   groupId: ID!
 }
 
+type GroupUpdated {
+  groupId: ID!
+}
+
 type Subscription {
   "Fires when a user changes which group memberships are visible on their profile."
   groupMembershipVisibilityChanged(userId: ID!): GroupMembershipVisibilityChanged!
@@ -231,4 +235,6 @@ type Subscription {
   groupShowMembersChanged(groupId: ID!): GroupShowMembersChanged!
   "Fires when somebody joins, leaves, is removed from or changes role in the group. Only to viewers who may read its member list."
   groupMembersChanged(groupId: ID!): GroupMembersChanged!
+  "Fires when the group was edited: its name, description, picture, location and the like. Only to viewers who may see the group."
+  groupUpdated(groupId: ID!): GroupUpdated!
 }

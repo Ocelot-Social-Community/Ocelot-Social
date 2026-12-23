@@ -352,6 +352,7 @@ import {
   groupQuery,
   groupMembersChangedSubscription,
   groupShowMembersChangedSubscription,
+  groupUpdatedSubscription,
 } from '~/graphql/groups'
 import { coalescedRefresh } from '~/utils/coalescedRefresh'
 import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
@@ -569,6 +570,12 @@ export default {
     //   ]
     // },
   },
+  beforeCreate() {
+    // As early as this: vue-apollo starts the group's first read in a global `created` hook, before
+    // the page's own `created`, and that read must already be told to the bundling (watchLoading).
+    // Bundled: several saves in a row are one read of the group (coalescedRefresh).
+    this._groupRefresh = coalescedRefresh(() => this.reloadGroup())
+  },
   created() {
     this.icons = iconRegistry
   },
@@ -581,19 +588,25 @@ export default {
     this._groupShowMembersSub = null
     this._groupPermissionsSub = null
     this._groupMembersSub = null
+    this._groupUpdatedSub = null
     if (this.canParticipateInChat) this.setupRoomUpdatedSubscription()
     if (this.canShowVideoCallButton) this.setupVideoCallCountSubscription()
     if (this.group?.myGroupRole) this.setupGroupShowMembersSubscription()
     this.setupGroupPermissionsSubscription()
     this.setupGroupMembersSubscription()
+    this.setupGroupUpdatedSubscription()
   },
   beforeDestroy() {
+    // A read still on its way settles after this: its failure is no news on the next page.
+    this._pageLeft = true
     this._roomUpdatedSub?.unsubscribe()
     this._videoCallCountSub?.unsubscribe()
     this._groupShowMembersSub?.unsubscribe()
     this._groupPermissionsSub?.unsubscribe()
     this._groupMembersSub?.unsubscribe()
     this._membersRefresh?.cancel()
+    this._groupUpdatedSub?.unsubscribe()
+    this._groupRefresh?.cancel()
   },
   watch: {
     // What the viewer may do in this group comes with the group, already capped by their
@@ -632,7 +645,24 @@ export default {
      * `$nuxt.refresh()` does not touch it, which is why only a browser reload showed the change.
      */
     async reloadGroup() {
-      await this.$apollo.queries.Group.refetch()
+      // Straight from the server, not `refetch()`: under `cache-and-network` that resolves from
+      // the cache while its network answer is still on its way, and so would the bundling's wait
+      // for it (#11450 review). The answer lands in the cache, and the Group query shows it.
+      this._groupRefresh?.begin()
+      // After a failed read Apollo keeps the error on the Group query, and hands it every answer
+      // reaching the cache as that error again; cleared, it shows the answer of this read.
+      if (this._groupFailed) this.$apollo.queries.Group.observer?.resetQueryStoreErrors()
+      try {
+        await this.$apollo.query({
+          query: groupQuery(this.$i18n),
+          variables: { id: this.$route.params.id },
+          fetchPolicy: 'network-only',
+        })
+      } catch (error) {
+        if (!this._pageLeft) this.$toastBackendError(error)
+      } finally {
+        this._groupRefresh?.end()
+      }
     },
     // Reading a group's content on a network right waits for the elevation (#10506): starting
     // it opens the posts, ending it — or its running out — closes them again. The member list
@@ -659,7 +689,7 @@ export default {
       })
       this._groupShowMembersSub = observer.subscribe({
         next: () => {
-          this.$apollo.queries.Group.refetch()
+          this.reloadGroup()
         },
         error: (err) => {
           // eslint-disable-next-line no-console
@@ -718,6 +748,30 @@ export default {
         error: (err) => {
           // eslint-disable-next-line no-console
           console.error('groupMembersChanged subscription error:', err)
+        },
+      })
+    },
+    /**
+     * Somebody edited the group — a new picture, name, description, location (#10681): the page
+     * reads it again, instead of showing what it looked like when it was opened. The server
+     * tells only viewers who may see the group.
+     */
+    setupGroupUpdatedSubscription() {
+      if (this._groupUpdatedSub) return
+      const groupId = this.$route.params.id
+      if (!groupId) return
+      const observer = this.$apollo.subscribe({
+        query: groupUpdatedSubscription(),
+        variables: { groupId },
+        fetchPolicy: 'no-cache',
+      })
+      this._groupUpdatedSub = observer.subscribe({
+        next: () => {
+          this._groupRefresh.request()
+        },
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('groupUpdated subscription error:', err)
         },
       })
     },
@@ -955,7 +1009,7 @@ export default {
     //   this.user.followedBy = followedBy
     // },
     async updateJoinLeave() {
-      await this.$apollo.queries.Group.refetch()
+      await this.reloadGroup()
     },
   },
   apollo: {
@@ -996,12 +1050,21 @@ export default {
         }
       },
       update({ Group }) {
+        this._groupFailed = false
         this.group = Group && Group[0] ? Group[0] : {}
       },
       error(error) {
+        this._groupFailed = true
         this.$toastBackendError(error)
       },
       fetchPolicy: 'cache-and-network',
+      // The query's own reads, its first one above all, are told to the bundling: an edit arriving
+      // meanwhile is read once they are done. Asked again while an answer is on its way, Apollo
+      // hands back that same one, from before the edit (#11450 review).
+      watchLoading(isLoading) {
+        if (isLoading) this._groupRefresh?.begin()
+        else this._groupRefresh?.end()
+      },
     },
     chatRoom: {
       query() {
