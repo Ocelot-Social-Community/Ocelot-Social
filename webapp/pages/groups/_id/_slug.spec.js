@@ -1114,7 +1114,7 @@ describe('GroupProfileSlug', () => {
     })
 
     // #10681: a new picture, name or description, made by somebody else, reaches the page.
-    it('reads the group again when it was edited elsewhere, membership or not', () => {
+    it('reads the group again when it was edited elsewhere, membership or not', async () => {
       const captured = []
       subscribeMock = jest.fn().mockImplementation(({ query, variables, fetchPolicy }) => ({
         subscribe: jest.fn().mockImplementation((callbacks) => {
@@ -1160,8 +1160,11 @@ describe('GroupProfileSlug', () => {
 
         expect(readGroup).toHaveBeenCalledTimes(1)
 
-        // Left while a read waits: nothing is read any more.
+        // Left while a read waits for its turn: nothing is read any more. The first read is done
+        // by then, so the next edit sets the timer that leaving has to clear.
+        for (let i = 0; i < 10; i++) await Promise.resolve()
         entry.callbacks.next({})
+        expect(jest.getTimerCount()).toBe(1)
         wrapper.destroy()
         jest.advanceTimersByTime(2000)
         expect(readGroup).toHaveBeenCalledTimes(1)
@@ -1351,6 +1354,19 @@ describe('GroupProfileSlug', () => {
 
           expect(resetQueryStoreErrors).not.toHaveBeenCalled()
         })
+      })
+
+      it('shows no error for a read that fails after the page was left', async () => {
+        const { wrapper, readGroup, toastBackendError, edited } = mountForUpdates()
+        let fail
+        readGroup.mockReturnValueOnce(new Promise((resolve, reject) => (fail = reject)))
+        edited()
+        jest.advanceTimersByTime(2000)
+        wrapper.destroy()
+
+        fail(new Error('Ouch!'))
+        await flush()
+        expect(toastBackendError).not.toHaveBeenCalled()
       })
 
       it('reads nothing more when no edit came during the read', () => {

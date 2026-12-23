@@ -589,6 +589,8 @@ export default {
     this.setupGroupUpdatedSubscription()
   },
   beforeDestroy() {
+    // A read still on its way settles after this: its failure is no news on the next page.
+    this._pageLeft = true
     this._roomUpdatedSub?.unsubscribe()
     this._videoCallCountSub?.unsubscribe()
     this._groupShowMembersSub?.unsubscribe()
@@ -649,7 +651,7 @@ export default {
           fetchPolicy: 'network-only',
         })
       } catch (error) {
-        this.$toastBackendError(error)
+        if (!this._pageLeft) this.$toastBackendError(error)
       } finally {
         this._groupRefresh?.end()
       }
