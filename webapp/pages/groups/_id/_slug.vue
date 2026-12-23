@@ -645,6 +645,9 @@ export default {
           variables: { id: this.$route.params.id },
           fetchPolicy: 'network-only',
         })
+        // After a failed read the Group query keeps its error and shows no answer from the cache
+        // until it reads again itself; the cache holds the fresh group by now.
+        if (this._groupFailed) this.$apollo.queries.Group.refetch()
       } catch (error) {
         this.$toastBackendError(error)
       } finally {
@@ -676,7 +679,7 @@ export default {
       })
       this._groupShowMembersSub = observer.subscribe({
         next: () => {
-          this.$apollo.queries.Group.refetch()
+          this.reloadGroup()
         },
         error: (err) => {
           // eslint-disable-next-line no-console
@@ -993,7 +996,7 @@ export default {
     //   this.user.followedBy = followedBy
     // },
     async updateJoinLeave() {
-      await this.$apollo.queries.Group.refetch()
+      await this.reloadGroup()
     },
   },
   apollo: {
@@ -1029,9 +1032,11 @@ export default {
         }
       },
       update({ Group }) {
+        this._groupFailed = false
         this.group = Group && Group[0] ? Group[0] : {}
       },
       error(error) {
+        this._groupFailed = true
         this.$toastBackendError(error)
       },
       fetchPolicy: 'cache-and-network',

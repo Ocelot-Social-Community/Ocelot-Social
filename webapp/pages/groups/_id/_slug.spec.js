@@ -1182,7 +1182,7 @@ describe('GroupProfileSlug', () => {
         // The read → reloadGroup → the bundling's own bookkeeping: a few microtasks.
         for (let i = 0; i < 10; i++) await Promise.resolve()
       }
-      const mountForUpdates = (mixins = []) => {
+      const mountForUpdates = (mixins = [], role = null) => {
         const captured = []
         subscribeMock = jest.fn().mockImplementation(({ query }) => ({
           subscribe: jest.fn().mockImplementation((cb) => {
@@ -1191,6 +1191,7 @@ describe('GroupProfileSlug', () => {
           }),
         }))
         const readGroup = jest.fn().mockResolvedValue({})
+        const groupRefetch = jest.fn().mockResolvedValue({})
         const toastBackendError = jest.fn()
         currentUserMock.mockReturnValue(peterLustig)
         const wrapper = mount(GroupProfileSlug, {
@@ -1213,15 +1214,27 @@ describe('GroupProfileSlug', () => {
               mutate: jest.fn().mockResolvedValue(),
               subscribe: subscribeMock,
               query: readGroup,
-              queries: { chatRoom: { refetch: jest.fn() } },
+              queries: { chatRoom: { refetch: jest.fn() }, Group: { refetch: groupRefetch } },
             },
           },
-          data: () => ({ group: { ...yogaPractice, ...groupRights(null) } }),
+          data: () => ({ group: { ...yogaPractice, ...groupRights(role) } }),
         })
         const edited = () =>
           captured.find(({ query }) => query === groupUpdatedSubscription()).callbacks.next({})
         const { watchLoading } = GroupProfileSlug.apollo.Group
-        return { wrapper, readGroup, toastBackendError, edited, watchLoading }
+        const showMembersChanged = () =>
+          captured
+            .find(({ query }) => query === groupShowMembersChangedSubscription())
+            .callbacks.next({})
+        return {
+          wrapper,
+          readGroup,
+          groupRefetch,
+          toastBackendError,
+          edited,
+          showMembersChanged,
+          watchLoading,
+        }
       }
 
       beforeEach(() => jest.useFakeTimers())
@@ -1276,6 +1289,58 @@ describe('GroupProfileSlug', () => {
         edited()
         jest.advanceTimersByTime(2000)
         expect(readGroup).toHaveBeenCalledTimes(2)
+      })
+
+      it('waits for the read after joining or leaving as well', async () => {
+        const { wrapper, readGroup, edited } = mountForUpdates()
+        const answer = deferred()
+        readGroup.mockReturnValueOnce(answer.promise)
+        wrapper.vm.updateJoinLeave()
+
+        edited()
+        jest.advanceTimersByTime(5000)
+        expect(readGroup).toHaveBeenCalledTimes(1)
+
+        answer.resolve({})
+        await flush()
+        jest.advanceTimersByTime(2000)
+        expect(readGroup).toHaveBeenCalledTimes(2)
+      })
+
+      it('reads the group the same way when who sees the members changes', () => {
+        const { readGroup, groupRefetch, showMembersChanged } = mountForUpdates([], 'usual')
+        showMembersChanged()
+
+        expect(readGroup).toHaveBeenCalledTimes(1)
+        expect(groupRefetch).not.toHaveBeenCalled()
+      })
+
+      // After a failed read Apollo keeps the error on the Group query, which then shows no answer
+      // from the cache until it reads again itself (#11450 review).
+      describe('after the group query failed', () => {
+        const { error, update } = GroupProfileSlug.apollo.Group
+
+        it('lets the group query read again once a read succeeds', async () => {
+          const { wrapper, readGroup, groupRefetch, edited } = mountForUpdates()
+          error.call(wrapper.vm, new Error('Network down'))
+          edited()
+          jest.advanceTimersByTime(2000)
+          await flush()
+
+          expect(readGroup).toHaveBeenCalledTimes(1)
+          expect(groupRefetch).toHaveBeenCalledTimes(1)
+        })
+
+        it('leaves the group query alone once it has an answer again', async () => {
+          const { wrapper, groupRefetch, edited } = mountForUpdates()
+          error.call(wrapper.vm, new Error('Network down'))
+          update.call(wrapper.vm, { Group: [yogaPractice] })
+          edited()
+          jest.advanceTimersByTime(2000)
+          await flush()
+
+          expect(groupRefetch).not.toHaveBeenCalled()
+        })
       })
 
       it('reads nothing more when no edit came during the read', () => {

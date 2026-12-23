@@ -40,6 +40,11 @@ export function coalescedRefresh(
   const hidden = () => !!doc && doc.visibilityState === 'hidden'
 
   const read = () => {
+    // The page started a read of its own while this one waited: it follows that one.
+    if (pageReading > 0) {
+      changedWhileReading = true
+      return
+    }
     const result = refresh()
     // A read that is done at once (no promise) leaves nothing to wait for.
     if (!result || typeof result.then !== 'function') return
