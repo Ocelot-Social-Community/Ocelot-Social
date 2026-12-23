@@ -223,10 +223,47 @@ describe('coalescedRefresh', () => {
       expect(refresh).toHaveBeenCalledTimes(1)
     })
 
+    it('lets a read of the page that starts while it waits go first, and reads after it', () => {
+      const coalesced = create()
+      coalesced.request()
+      coalesced.begin()
+      jest.advanceTimersByTime(5000)
+      expect(refresh).not.toHaveBeenCalled()
+
+      coalesced.end()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
     it('reads nothing after a read of the page when no event came during it', () => {
       const coalesced = create()
       coalesced.begin()
       coalesced.end()
+      jest.advanceTimersByTime(5000)
+
+      expect(refresh).not.toHaveBeenCalled()
+    })
+
+    it('waits until the last of overlapping reads of the page is done', () => {
+      const coalesced = create()
+      coalesced.begin()
+      coalesced.begin()
+      coalesced.request()
+
+      coalesced.end()
+      jest.advanceTimersByTime(5000)
+      expect(refresh).not.toHaveBeenCalled()
+
+      coalesced.end()
+      jest.advanceTimersByTime(1500)
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+
+    it('is not thrown off by an end without a begin', () => {
+      const coalesced = create()
+      coalesced.end()
+      coalesced.begin()
+      coalesced.request()
       jest.advanceTimersByTime(5000)
 
       expect(refresh).not.toHaveBeenCalled()

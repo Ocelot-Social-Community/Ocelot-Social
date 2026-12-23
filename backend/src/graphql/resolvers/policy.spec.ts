@@ -35,7 +35,7 @@ const asUser = (role: string) => ({ id: `${role}-1`, roleName: role }) as unknow
 // The policy / policyDefaults queries return a key/value list (value JSON-encoded);
 // fold it back into a key→value map for the assertions. Mirrors the frontend store's
 // normalize(): a null value (key not visible / unset) stays null.
-const asMap = (entries: Array<{ key: string; value: string | null }>) =>
+const asMap = (entries: { key: string; value: string | null }[]) =>
   Object.fromEntries(
     entries.map(({ key, value }) => [key, value === null ? null : JSON.parse(value)]),
   )
@@ -105,7 +105,7 @@ describe('Query.policy', () => {
 
       const { data } = await query({ query: policyQuery })
 
-      const entries = data.policy as Array<{ key: string; requiresPolicy: string[] }>
+      const entries = data.policy as { key: string; requiresPolicy: string[] }[]
       const byKey = Object.fromEntries(entries.map((entry) => [entry.key, entry.requiresPolicy]))
 
       // The one policy→policy edge in the schema: the layout toggle depends on the feature.
@@ -267,7 +267,7 @@ describe('PolicyKey enum (schema-derived contract)', () => {
 
     expect(errors).toBeUndefined()
 
-    const enumValues = data.__type.enumValues as Array<{ name: string }>
+    const enumValues = data.__type.enumValues as { name: string }[]
     const names = enumValues.map((v) => v.name).sort()
 
     expect(names).toEqual([...allKeys()].sort())
@@ -296,7 +296,7 @@ describe('PolicyKey enum (schema-derived contract)', () => {
 
     expect(errors).toBeUndefined()
 
-    const keys = (data.policy as Array<{ key: string }>).map((entry) => entry.key).sort()
+    const keys = (data.policy as { key: string }[]).map((entry) => entry.key).sort()
 
     expect(keys).toEqual([...allKeys()].sort())
   })

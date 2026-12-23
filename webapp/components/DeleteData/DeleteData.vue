@@ -65,6 +65,7 @@ import { mapGetters } from 'vuex'
 import gql from 'graphql-tag'
 import { currentUserCountQuery } from '~/graphql/User'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
+import { LEAVE_CONFIRMED } from '~/mixins/confirmLeaveIfUnsavedChanges'
 
 export default {
   name: 'DeleteData',
@@ -124,8 +125,9 @@ export default {
           this.$toast.success(this.$t('settings.deleteUserAccount.success'))
           // Logged out by the logout page, as from the menu — not here: this page and its header
           // (notifications, chat) would still be shown, and the session reset reads all their
-          // queries again as a guest, each refused with a "not allowed" toast.
-          this.$router.push('/logout')
+          // queries again as a guest, each refused with a "not allowed" toast. Without asking
+          // first: the account is gone, there is nothing left to keep.
+          this.$router.push({ name: 'logout', params: { [LEAVE_CONFIRMED]: true } })
         })
         .catch((error) => {
           this.$toastBackendError(error)

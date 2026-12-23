@@ -2125,6 +2125,12 @@
     "hideBars": "Fshih shiritat",
     "hideNotices": "Fshih njoftimet",
     "leave": "Largohu nga telefonata",
+    "logout": {
+      "confirm": "Largohu nga thirrja dhe dil",
+      "message": "Je në një thirrje. Nëse del nga llogaria, largohesh prej saj.",
+      "stay": "Qëndro në thirrje",
+      "title": "Të largohesh nga thirrja?"
+    },
     "lowerQuality": "Ul cilësinë",
     "maximize": "Maksimizo",
     "micMuted": "Mikrofoni fikur",

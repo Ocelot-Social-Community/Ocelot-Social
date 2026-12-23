@@ -16,6 +16,7 @@ import {
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
   GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
+  GROUP_UPDATED,
 } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
 import ChangeGroupMemberRole from '@graphql/queries/groups/ChangeGroupMemberRole.gql'
@@ -4113,6 +4114,21 @@ describe('in mode', () => {
               })
             })
 
+            // #10681: a new picture, name or description reaches whoever has the group open.
+            it('tells whoever has the group open that it changed', async () => {
+              published.mockClear()
+
+              const { errors } = await mutate({
+                mutation: UpdateGroup,
+                variables: { id: 'my-group', name: 'Renamed for the others' },
+              })
+
+              expect(errors).toBeUndefined()
+              expect(published).toHaveBeenCalledWith(GROUP_UPDATED, {
+                groupUpdated: { groupId: 'my-group' },
+              })
+            })
+
             describe('showMembers', () => {
               it('publishes groupShowMembersChanged event when showMembers is updated', async () => {
                 await expect(
@@ -4857,8 +4873,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0 },
         })
-        const groups: Array<{ id: string; myRole: string | null }> =
-          result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string; myRole: string | null }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(2)
         // shared group must come first
@@ -4874,8 +4889,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user' },
         })
-        const groups: Array<{ id: string; myRole: string | null }> =
-          result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string; myRole: string | null }[] = result.data?.User?.[0]?.groups ?? []
         const notShared = groups.find((g) => g.id === 'group-not-shared')
 
         expect(notShared?.myRole).toBeNull()
@@ -4911,7 +4925,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: '' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4921,7 +4935,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'alp' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(1)
         expect(groups[0].id).toBe('group-alpha')
@@ -4932,7 +4946,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'Group' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4942,7 +4956,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'XYZ' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(0)
       })
@@ -4958,7 +4972,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: '' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4974,7 +4988,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'bet' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(1)
         expect(groups[0].id).toBe('group-beta')
@@ -5072,11 +5086,11 @@ describe('in mode', () => {
         const firstPage = await query({ query: GroupPage, variables: { first: 2, offset: 0 } })
         const secondPage = await query({ query: GroupPage, variables: { first: 2, offset: 2 } })
 
-        expect((firstPage.data.Group as Array<{ id: string }>).map((group) => group.id)).toEqual([
+        expect((firstPage.data.Group as { id: string }[]).map((group) => group.id)).toEqual([
           'page-group-1',
           'page-group-2',
         ])
-        expect((secondPage.data.Group as Array<{ id: string }>).map((group) => group.id)).toEqual([
+        expect((secondPage.data.Group as { id: string }[]).map((group) => group.id)).toEqual([
           'page-group-3',
         ])
       })
@@ -5126,7 +5140,7 @@ describe('in mode', () => {
           policy: createInMemoryPolicyService({ categoriesActive: false }),
         }) as unknown as Context
 
-      const anonymousCalls: Array<[string, (context: Context) => Promise<void>]> = [
+      const anonymousCalls: [string, (context: Context) => Promise<void>][] = [
         [
           'Query.Group',
           async (context) => {
@@ -5237,7 +5251,7 @@ describe('in mode', () => {
           { id: 'anon-members-group' },
           context,
           null,
-        )) as Array<{ user: { id: string } }>
+        )) as { user: { id: string } }[]
 
         expect(members.map((member) => member.user.id)).toEqual(['current-user'])
       })
@@ -5334,7 +5348,7 @@ describe('in mode', () => {
     })
 
     describe('Group field resolvers without a parent id', () => {
-      const fieldResolverCalls: Array<[string, (context: Context) => Promise<void>]> = [
+      const fieldResolverCalls: [string, (context: Context) => Promise<void>][] = [
         [
           'myRole',
           async (context) => {
@@ -5542,6 +5556,74 @@ describe('Subscription.groupMembersChanged filter', () => {
   it.each([
     ['without group.members.read', { rights: ['group.read'] }],
     ['without group.read', { rights: ['group.members.read'] }],
+    ['without any standing in the group', { authorization: null }],
+    ['while groupsEnabled is off', { groupsEnabled: false }],
+    ['for an unauthenticated subscriber', { user: null }],
+  ])('drops the event %s', async (_case, options) => {
+    const { iterator, next, publish } = subscribe(options)
+    await publish('g1')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+
+    await iterator.return?.()
+  })
+})
+
+// #10681: whoever has a group open hears that it was edited, and only who may see it.
+describe('Subscription.groupUpdated filter', () => {
+  const subscribe = ({
+    user = { id: 'u1' },
+    groupsEnabled = true,
+    rights = ['group.read'],
+    authorization = { has: (key: string) => rights.includes(key) },
+  }: {
+    user?: { id: string } | null
+    groupsEnabled?: boolean
+    rights?: string[]
+    authorization?: unknown
+  } = {}) => {
+    const pubsub = new PubSub()
+    const forGroup = vi.fn().mockResolvedValue(authorization)
+    const context = {
+      pubsub,
+      policy: createInMemoryPolicyService({ groupsEnabled }),
+      user,
+      groupAuthorization: { forGroup },
+    } as unknown as Context
+    const iterator = groupsResolver.Subscription.groupUpdated.subscribe(
+      null,
+      { groupId: 'g1' },
+      context,
+      null,
+    )
+    const next = iterator.next()
+    const publish = async (groupId: string) =>
+      pubsub.publish(GROUP_UPDATED, { groupUpdated: { groupId } })
+    return { iterator, next, publish, forGroup }
+  }
+
+  it('passes the event to a viewer who may see the group', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g1')
+
+    expect((await next).value).toEqual({ groupUpdated: { groupId: 'g1' } })
+    expect(forGroup).toHaveBeenCalledWith('g1')
+
+    await iterator.return?.()
+  })
+
+  it('drops events of another group, without asking for any rights', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g2')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+    expect(forGroup).not.toHaveBeenCalled()
+
+    await iterator.return?.()
+  })
+
+  it.each([
+    ['without group.read', { rights: [] }],
     ['without any standing in the group', { authorization: null }],
     ['while groupsEnabled is off', { groupsEnabled: false }],
     ['for an unauthenticated subscriber', { user: null }],

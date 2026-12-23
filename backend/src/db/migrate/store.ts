@@ -123,7 +123,8 @@ class Store {
         console.log(
           "No migrations found in database. If it's the first time you run migrations, then this is normal.",
         )
-        return next(null, {})
+        next(null, {})
+        return
       }
       const [{ title: lastRun }] = migrations
       next(null, { lastRun, migrations })

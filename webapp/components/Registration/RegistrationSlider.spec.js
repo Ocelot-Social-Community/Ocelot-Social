@@ -207,4 +207,27 @@ describe('RegistrationSlider', () => {
       expect(wrapper.vm.sliderData.sliderIndex).toBe(0)
     })
   })
+
+  // #10889: the mail link of a group invitation skips the invite slide; its answer is handed in,
+  // for the last slide to take the new account into the group.
+  describe('slideResponses', () => {
+    const answer = { validateInviteCode: { invitedTo: { slug: 'yoga', visibility: 'public' } } }
+
+    it('gives a skipped slide the answer it would have stored', () => {
+      propsData = {
+        registrationType: 'invite-code',
+        activePage: 'enter-nonce',
+        slideResponses: { 'enter-invite': answer },
+      }
+      const { sliders } = Wrapper().vm.sliderData
+      expect(sliders[0].data).toEqual({ request: null, response: answer })
+      expect(sliders[2].data.response).toEqual({ VerifyNonce: false })
+    })
+
+    it('ignores an answer for a slide the registration has not', () => {
+      propsData = { registrationType: 'invite-mail', slideResponses: { 'enter-invite': answer } }
+      const { sliders } = Wrapper().vm.sliderData
+      expect(sliders.map(({ data }) => data.response)).toEqual([{ VerifyNonce: false }, null])
+    })
+  })
 })

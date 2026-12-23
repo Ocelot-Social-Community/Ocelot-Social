@@ -8720,6 +8720,16 @@ describe('VideoCall — the people in the call and their moderation', () => {
       expect(others.some((el) => el.hasAttribute('inert'))).toBe(false)
     })
 
+    // Whoever waits for the call to be left (logging out, components/LogoutGuard) is told.
+    it('says so when the question is called off, and only then', async () => {
+      const { wrapper } = inCall({ moderators: ['u1'], everyone: false, speakers: [] })
+      wrapper.vm.cancelHandover()
+      expect(wrapper.emitted('handover-cancelled')).toBeFalsy()
+      await wrapper.vm.requestLeave()
+      wrapper.vm.cancelHandover()
+      expect(wrapper.emitted('handover-cancelled')).toHaveLength(1)
+    })
+
     it('neither asks nor leaves again once the call is being left meanwhile', async () => {
       for (const teardown of [{ leaving: true }, { closingRoom: { name: 'room' } }]) {
         const { wrapper, leave } = inCall({ moderators: ['u1'], everyone: false, speakers: [] })

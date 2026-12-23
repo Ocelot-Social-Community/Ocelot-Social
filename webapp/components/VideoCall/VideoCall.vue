@@ -2547,7 +2547,10 @@ export default {
     },
     trapFocus,
     cancelHandover() {
-      if (this.handover && !this.handover.busy) this.handover = null
+      if (!this.handover || this.handover.busy) return
+      this.handover = null
+      // Staying after all: whoever waits for the call to be left (LogoutGuard) waits no more.
+      this.$emit('handover-cancelled')
     },
     async leaveAfterHandover(choice) {
       if (!this.handover || this.handover.busy) return

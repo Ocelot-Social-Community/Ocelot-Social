@@ -205,7 +205,7 @@ describe('groups feature gate (groupsEnabled)', () => {
       const result = await query({ query: RoomQuery, variables: {} })
 
       expect(result.errors).toBeUndefined()
-      expect((result.data!.Room as Array<{ id: string }>).map((r) => r.id)).not.toContain(roomId)
+      expect((result.data!.Room as { id: string }[]).map((r) => r.id)).not.toContain(roomId)
     })
 
     it('does not fetch the group room by groupId', async () => {
@@ -275,9 +275,7 @@ describe('groups feature gate (groupsEnabled)', () => {
         const result = await query({ query: RoomQuery, variables: { id: dmRoomId } })
 
         expect(result.errors).toBeUndefined()
-        expect((result.data!.Room as Array<{ id: string }>).map((room) => room.id)).toEqual([
-          dmRoomId,
-        ])
+        expect((result.data!.Room as { id: string }[]).map((room) => room.id)).toEqual([dmRoomId])
       })
 
       it('still serves the messages in the direct message room', async () => {
@@ -285,7 +283,7 @@ describe('groups feature gate (groupsEnabled)', () => {
         const result = await query({ query: MessageQuery, variables: { roomId: dmRoomId } })
 
         expect(result.errors).toBeUndefined()
-        expect((result.data!.Message as Array<{ content: string }>).map((m) => m.content)).toEqual([
+        expect((result.data!.Message as { content: string }[]).map((m) => m.content)).toEqual([
           'hello directly',
         ])
       })

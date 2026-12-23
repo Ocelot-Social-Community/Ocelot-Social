@@ -153,7 +153,7 @@ describe('Query xss middleware', () => {
       {},
       {},
       info('Post'),
-    )) as Array<{ content: string }>
+    )) as { content: string }[]
 
     expect(result).toEqual([{ content: 'text' }, { content: 'plain' }])
   })

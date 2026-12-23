@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import confirmLeaveIfUnsavedChanges from './confirmLeaveIfUnsavedChanges'
+import confirmLeaveIfUnsavedChanges, { LEAVE_CONFIRMED } from './confirmLeaveIfUnsavedChanges'
 
 const localVue = global.localVue
 
@@ -39,6 +39,23 @@ describe('confirmLeaveIfUnsavedChanges', () => {
     // The page embedding this mixin must implement its own hasUnsavedChanges
     // — a page that never got around to it should still navigate (fail
     // open, not silently block every navigation).
+    // Answered already, or nothing left to keep: logging out after its own questions, or after the
+    // account was deleted (components/LogoutGuard).
+    it('navigates straight through when the leave was confirmed already', () => {
+      const wrapper = Wrapper(() => true)
+      const next = jest.fn()
+
+      wrapper.vm.$options.beforeRouteLeave.call(
+        wrapper.vm,
+        { params: { [LEAVE_CONFIRMED]: true } },
+        {},
+        next,
+      )
+
+      expect(next).toHaveBeenCalledWith()
+      expect(wrapper.vm.showLeaveConfirmModal).toBe(false)
+    })
+
     it('navigates straight through if the host page never implemented hasUnsavedChanges', () => {
       const wrapper = mount(
         { mixins: [confirmLeaveIfUnsavedChanges], render: (h) => h('div') },

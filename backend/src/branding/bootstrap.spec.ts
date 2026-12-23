@@ -139,9 +139,10 @@ describe('branding bootstrap', () => {
       readArchiveConfig: vi.fn(() => ({ metadata: {} })),
       readArchive: vi.fn(() => files),
     })
-    const calls = overlayBrandRuntimeFiles.mock.calls as Array<
-      [Map<string, Buffer>, { emailsDir: string }]
-    >
+    const calls = overlayBrandRuntimeFiles.mock.calls as [
+      Map<string, Buffer>,
+      { emailsDir: string },
+    ][]
 
     expect(calls).toHaveLength(1)
     expect(calls[0][0]).toBe(files)

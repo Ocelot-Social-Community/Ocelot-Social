@@ -20,9 +20,7 @@ import type { EntityDefinition } from '@db/schema/types'
 // since the resolvers stopped using neode. This exists so that replacing an ORM does not turn
 // into rewriting every test in the repository.
 
-export interface NodeProperties {
-  [property: string]: unknown
-}
+export type NodeProperties = Record<string, unknown>
 
 export class TestNode {
   /**
