@@ -724,7 +724,7 @@ export default {
   &:hover,
   &:focus-visible {
     background: var(--color-primary-hover);
-    color: var(--color-primary-contrast, #fff);
+    color: var(--color-primary-contrast);
   }
 
   &:focus-visible {
