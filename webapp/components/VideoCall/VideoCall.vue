@@ -429,7 +429,7 @@
               :avatar-size="tileAvatarSize(tile)"
               :quality-limit="qualityLimitOf(tile)"
               :clickable="isMaximized && !mobileChatOpen"
-              :controls="phase === 'in-call'"
+              :controls="phase === 'in-call' && isMaximized"
               :can-enlarge="canEnlargeTile(tile)"
               :can-shrink="canShrinkTile(tile)"
               :video-hidden="!!hiddenVideos[tile.key]"
@@ -1876,6 +1876,11 @@ export default {
       // left, camera toggled and the key changed from cam→audio etc.).
       if (this.spotlightKey && !newTiles.some((t) => t.key === this.spotlightKey)) {
         this.spotlightKey = null
+      }
+      // The tile shown in the parked window is the viewer's choice until it is gone — not while
+      // reconnecting, which drops a tile only until its track is received again.
+      if (this.parkedKey && !this.reconnecting && !newTiles.some((t) => t.key === this.parkedKey)) {
+        this.parkedKey = null
       }
     },
     async $route(to) {
@@ -3521,7 +3526,9 @@ export default {
         const cameraShown = !!cameraPub && cameraPub.isDesired !== false
         // A screen share hidden by the viewer is not received, and has no track then: its tile
         // stays all the same, to show it again from.
-        const screenHidden = !isLocal && !!this.hiddenVideos[`${participant.identity}/screen`]
+        // true: hidden; 'showing': asked for again, its tile still hidden until the picture is
+        // there — without a track meanwhile it would go, and with it a spotlight on it.
+        const screenState = !isLocal && this.hiddenVideos[`${participant.identity}/screen`]
         const hiddenScreenPub = () => {
           for (const pub of participant.videoTrackPublications.values()) {
             if (pub.source === Track.Source.ScreenShare) return pub
@@ -3531,7 +3538,7 @@ export default {
         const screenPub =
           Track && participant.isScreenShareEnabled
             ? findVideoPub(participant, Track.Source.ScreenShare) ||
-              (screenHidden ? hiddenScreenPub() : null)
+              (screenState ? hiddenScreenPub() : null)
             : null
         // Camera and mic share a single tile/key regardless of whether the camera is
         // currently on — the avatar fallback covers the no-video case. Giving the
@@ -3560,7 +3567,7 @@ export default {
             identity: participant.identity,
             name: participant.name || participant.identity,
             profile,
-            videoTrack: (!screenHidden && screenPub.track) || null,
+            videoTrack: (screenState !== true && screenPub.track) || null,
             // The sound of the shared tab or screen plays from this tile, as long
             // as the share runs. Whether there is any is the sharer's choice in
             // the browser's share dialog; browsers that cannot capture it publish
@@ -3574,14 +3581,18 @@ export default {
       collect(room.localParticipant, true)
       for (const p of room.remoteParticipants.values()) collect(p, false)
       this.tiles = tiles
-      // A screen share that ended goes from the hidden ones: the next one is new to see.
-      const screens = new Set(tiles.filter((t) => t.isScreen).map((t) => t.key))
-      const ended = Object.keys(this.hiddenVideos).filter(
-        (key) => key.endsWith('/screen') && !screens.has(key),
+      // A screen share that ended goes from the hidden ones: the next one is new to see. One
+      // asked for again is shown once its picture is there.
+      const screens = new Map(tiles.filter((t) => t.isScreen).map((t) => [t.key, t]))
+      const done = Object.keys(this.hiddenVideos).filter(
+        (key) =>
+          key.endsWith('/screen') &&
+          (!screens.has(key) ||
+            (this.hiddenVideos[key] === 'showing' && screens.get(key).videoTrack)),
       )
-      if (ended.length) {
+      if (done.length) {
         const hidden = { ...this.hiddenVideos }
-        ended.forEach((key) => delete hidden[key])
+        done.forEach((key) => delete hidden[key])
         this.hiddenVideos = hidden
       }
       // Somebody muted for the viewer may have come in on another device.
@@ -3921,7 +3932,7 @@ export default {
           if (pub.source === Track.Source.Camera) {
             wanted = !this.videosOff && !this.hiddenVideos[`${participant.identity}/main`]
           } else if (pub.source === Track.Source.ScreenShare) {
-            wanted = !this.hiddenVideos[`${participant.identity}/screen`]
+            wanted = this.hiddenVideos[`${participant.identity}/screen`] !== true
           } else continue
           if (pub.isDesired !== wanted) pub.setSubscribed(wanted)
         }
@@ -3933,19 +3944,23 @@ export default {
     // own is not shown back (one's own screen share: the endless mirror).
     toggleTileVideo(tile) {
       const hidden = { ...this.hiddenVideos }
-      if (hidden[tile.key]) delete hidden[tile.key]
-      else hidden[tile.key] = true
+      // Somebody else's screen share has no tile without its track: it stays hidden until the
+      // picture is received again (refreshTiles), rather than going away meanwhile.
+      if (hidden[tile.key] === true) {
+        if (tile.isScreen && !tile.isLocal) hidden[tile.key] = 'showing'
+        else delete hidden[tile.key]
+      } else hidden[tile.key] = true
       this.hiddenVideos = hidden
       this.applyVideoSubscriptions()
     },
-    // One step larger: from the parked window into the large one, there from the grid onto the
-    // stage. The tile that is spotlighted is as large as it gets.
+    // One step larger: from the grid onto the stage. The tile that is spotlighted is as large as
+    // it gets. The parked window has no controls on its tiles: its header, which comes with the
+    // mouse, lies over them, and brings the call up itself.
     canEnlargeTile(tile) {
-      if (this.phase !== 'in-call') return false
-      return this.minimized || this.spotlightKey !== tile.key
+      if (this.phase !== 'in-call' || this.minimized) return false
+      return this.spotlightKey !== tile.key
     },
     enlargeTile(tile) {
-      if (this.minimized) this.toggleMinimize()
       // On a phone the open chat or list keeps the stage to one tile, the one speaking: closed,
       // the tile shows — as "show large" in the participant list does.
       if (this.mobileChatOpen) this.closeInCallChat()

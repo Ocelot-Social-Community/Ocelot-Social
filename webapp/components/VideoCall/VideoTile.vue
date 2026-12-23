@@ -790,16 +790,6 @@ export default {
   transition: top 0.3s ease;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .video-tile__label,
-  .video-tile__mic-starting,
-  .video-tile__pin,
-  .video-tile__controls,
-  .video-tile__buttons {
-    transition: none;
-  }
-}
-
 /*  Top right, where the pin badge was, down below the header with it (--video-tile-inset-top). */
 .video-tile__controls {
   position: absolute;
@@ -818,8 +808,19 @@ export default {
 }
 
 .video-tile:hover .video-tile__buttons,
-.video-tile__controls:focus-within .video-tile__buttons {
+.video-tile:focus-within .video-tile__buttons {
   opacity: 1;
+}
+
+/*  After the rules it undoes: of the same weight, the later one wins. */
+@media (prefers-reduced-motion: reduce) {
+  .video-tile__label,
+  .video-tile__mic-starting,
+  .video-tile__pin,
+  .video-tile__controls,
+  .video-tile__buttons {
+    transition: none;
+  }
 }
 
 /*  On a touch screen there is nothing to hover: three dots, always there, open the same. */

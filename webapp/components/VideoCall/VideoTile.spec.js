@@ -13,9 +13,15 @@ const stubs = {
   // The menu behind the three dots, opened: its trigger and its entries side by side.
   Dropdown: {
     name: 'Dropdown',
-    methods: { toggle: jest.fn() },
+    // Open and closed as the real one: the popover is there only while open.
+    data: () => ({ open: false }),
+    methods: {
+      toggle() {
+        this.open = !this.open
+      },
+    },
     template:
-      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot name="popover" :toggleMenu="toggle" /></div>',
+      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot v-if="open" name="popover" :toggleMenu="toggle" /></div>',
   },
   OsMenu: {
     name: 'OsMenu',
@@ -625,11 +631,19 @@ describe('VideoTile', () => {
     // On a touch screen, with nothing to hover: the same behind three dots.
     it('offer the same in the menu behind three dots', async () => {
       const wrapper = factory({ controls: true, canEnlarge: true })
-      expect(wrapper.find('[data-test="video-tile-menu"]').attributes('aria-label')).toBe(
-        'videoCall.participants.actionsFor',
-      )
+      const trigger = wrapper.find('[data-test="video-tile-menu"]')
+      const POPOVER = '.video-tile__menu-popover'
+      expect(trigger.attributes('aria-label')).toBe('videoCall.participants.actionsFor')
+      expect(wrapper.find(POPOVER).exists()).toBe(false)
+
+      // Each entry closes the menu again.
+      await trigger.trigger('click')
+      expect(wrapper.find(POPOVER).exists()).toBe(true)
       await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+      expect(wrapper.find(POPOVER).exists()).toBe(false)
+      await trigger.trigger('click')
       await wrapper.find('[data-test="video-tile-menu-hide-video"]').trigger('click')
+      expect(wrapper.find(POPOVER).exists()).toBe(false)
 
       expect(wrapper.emitted('enlarge')).toHaveLength(1)
       expect(wrapper.emitted('toggle-video')).toHaveLength(1)
@@ -657,6 +671,7 @@ describe('VideoTile', () => {
       expect(button(screen, 'stop-sharing').attributes('aria-label')).toBe(
         'videoCall.participants.stopSharing',
       )
+      await screen.find('[data-test="video-tile-menu"]').trigger('click')
       await screen.find('[data-test="video-tile-menu-stop-sharing"]').trigger('click')
       expect(screen.emitted('switch-off')).toHaveLength(1)
 
@@ -670,6 +685,15 @@ describe('VideoTile', () => {
     it('leaves the avatar and says whose video is hidden', () => {
       const wrapper = factory({ tile: buildTile({ videoTrack: buildTrack() }), videoHidden: true })
       expect(wrapper.find(HIDDEN).attributes('aria-label')).toBe('videoCall.tile.videoHidden')
+      // With the name filled in: without it the placeholder would be read out as it is.
+      const $t = jest.fn((key) => key)
+      mount(VideoTile, {
+        propsData: { tile: buildTile(), videoHidden: true },
+        localVue,
+        stubs,
+        mocks: { $t },
+      })
+      expect($t).toHaveBeenCalledWith('videoCall.tile.videoHidden', { name: 'Alice' })
       expect(wrapper.find(`${HIDDEN} .avatarimage`).exists()).toBe(true)
       expect(wrapper.find('video').isVisible()).toBe(false)
     })

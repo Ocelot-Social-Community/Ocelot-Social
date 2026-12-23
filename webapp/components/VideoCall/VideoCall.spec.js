@@ -3874,6 +3874,39 @@ describe('VideoCall', () => {
       expect(wrapper.vm.hiddenVideos).toEqual({})
     })
 
+    // Between asking for it again and receiving it, the share has no track: its tile would go,
+    // and a spotlight on it with it.
+    it('keeps a screen share shown again hidden until its picture is there', async () => {
+      const { wrapper, screen, tile } = await connected({ minimized: false })
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      wrapper.vm.spotlightKey = 'bob/screen'
+
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(screen.setSubscribed).toHaveBeenLastCalledWith(true)
+      expect(tile('bob/screen')).toBeDefined()
+      expect(tile('bob/screen').videoTrack).toBe(null)
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.spotlightKey).toBe('bob/screen')
+
+      // Received: shown, and no longer hidden.
+      screen.track = { sid: 'screen_share' }
+      wrapper.vm.applyVideoSubscriptions()
+      expect(tile('bob/screen').videoTrack).toBe(screen.track)
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+
+      // Hidden while still on its way: hidden again.
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+    })
+
     it('unsubscribes again what is published or subscribed after the tile was hidden', async () => {
       const { wrapper, room, camera, tile } = await connected()
       wrapper.vm.toggleTileVideo(tile('bob/main'))
@@ -3961,15 +3994,34 @@ describe('VideoCall', () => {
         expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
       })
 
-      it('brings the parked call up with the tile on the stage', async () => {
+      // The parked window's header, which comes with the mouse, lies over a tile's controls and
+      // brings the call up itself.
+      it('gives the tiles of the parked window no controls', async () => {
         const { wrapper, tile } = await connected({ minimized: true })
         wrapper.vm.phase = 'in-call'
-        const bob = tile('bob/main')
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.canEnlargeTile(tile('bob/main'))).toBe(false)
+        expect(wrapper.vm.canShrinkTile(tile('bob/main'))).toBe(false)
+        const tiles = wrapper.findAllComponents({ name: 'VideoTile' }).wrappers
+        expect(tiles.length).toBeGreaterThan(0)
+        tiles.forEach((t) => expect(t.props('controls')).toBe(false))
+      })
 
-        expect(wrapper.vm.canEnlargeTile(bob)).toBe(true)
-        wrapper.vm.enlargeTile(bob)
-        expect(wrapper.vm.minimized).toBe(false)
-        expect(wrapper.vm.spotlightKey).toBe('bob/main')
+      it('forgets the tile chosen for the parked window once it is gone, but not on a reconnect', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        wrapper.vm.shrinkTile(tile('bob/main'))
+        const all = wrapper.vm.tiles
+
+        wrapper.vm.reconnecting = true
+        wrapper.vm.tiles = all.filter((t) => t.key !== 'bob/main')
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.parkedKey).toBe('bob/main')
+
+        wrapper.vm.reconnecting = false
+        wrapper.vm.tiles = all.filter((t) => t.key !== 'bob/main')
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.parkedKey).toBe(null)
       })
 
       // Beside the open chat on a phone the stage shows only the one speaking: the chat goes.
