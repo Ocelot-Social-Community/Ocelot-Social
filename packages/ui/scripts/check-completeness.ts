@@ -327,9 +327,11 @@ const MAX_IGNORED_LINES = 30
 const ignoreFiles = await glob(['src/**/*.{vue,ts}', 'scripts/literal-colours.ts'], {
   ignore: ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/**/*.d.ts'],
 })
-// Every hint the coverage provider applies: v8, c8 and istanbul, with any whitespace between the
-// words, line breaks included. The reason has to stand on the line of the hint.
-const IGNORE_HINT = /\b(v8|c8|istanbul)\s+ignore\s+(start|stop|next|if|else|file)\b([^\n]*)/g
+// Every hint the coverage provider applies: v8, c8, istanbul and node:coverage, with any whitespace
+// between the words, line breaks included. The reason has to stand on the line of the hint, and
+// ends where a further hint on that line begins, so that one is checked on its own.
+const IGNORE_HINT = /\b(v8|c8|istanbul|node:coverage)\s+ignore\s+(start|stop|next|if|else|file)\b/g
+const HINT_START = /\b(?:v8|c8|istanbul|node:coverage)\s+ignore\b/
 
 /**
  * The lines a bare `next`, `if` or `else` hint hides: the provider ignores the AST node after the
@@ -387,7 +389,15 @@ for (const file of ignoreFiles.sort()) {
   const errors: string[] = []
   let openedAt: number | null = null
   for (const match of text.matchAll(IGNORE_HINT)) {
-    const [hint, tool, kind, rest] = match
+    const [head, tool, kind] = match
+    const after = match.index + head.length
+    const lineEnd = text.indexOf('\n', after)
+    let rest = text.slice(after, lineEnd === -1 ? undefined : lineEnd)
+    const further = HINT_START.exec(rest)
+    if (further) {
+      rest = rest.slice(0, further.index)
+    }
+    const hint = head + rest
     const index = lineOf(match.index)
     const where = `${file}:${String(index + 1)}`
     if (kind === 'stop') {

@@ -190,8 +190,9 @@ import { ref, computed } from 'vue'
 - The unit tests run with Vue 3. Code that only runs in Vue 2 is excluded with
   `/* v8 ignore start -- Vue 2 only */` … `/* v8 ignore stop */`. Every ignore gives its reason after
   `--` and spans at most 30 lines (`npm run verify`): a Vue 2 branch, an SSR guard, a defensive
-  check that cannot fail — never a whole render function. In a `.vue` file use `start`/`stop`;
-  `next N` does not survive the SFC compilation
+  check that cannot fail — never a whole render function. Prefer `start`/`stop`: the coverage
+  provider ignores the count of `next N` and hides the whole AST node after the hint, so only
+  `start`/`stop` shows the span where it is written (`npm run verify` measures either)
 - The [example apps](#example-apps) are linted, tested and built against the built library in CI
   (`ui-compatibility`), also with Vue 2.7. They only load the stylesheet and render no component yet.
 - The Vue 2 branches run in the webapp's unit tests, which CI (`test-webapp`) also runs on changes
