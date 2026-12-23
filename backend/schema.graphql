@@ -1030,9 +1030,9 @@ type Mutation {
   CreateGroupRoom(groupId: ID!): Room
 
   """
-  Send a message to a room (by `roomId`) or to a user (by `userId`, opening a direct room). `draftFiles` names files of the sender's draft in the room by URL (AddRoomDraftFile): they are attached without another upload, and the rest of the draft is removed — unless `endsDraft` is false, as for a message sent again after failing, written before the draft there now. Requires authentication.
+  Send a message to a room (by `roomId`) or to a user (by `userId`, opening a direct room). `draftFiles` names files of the sender's draft in the room by URL (AddRoomDraftFile): they are attached without another upload, and the rest of the draft is removed — unless `endsDraft` is false, as for a message sent again after failing, written before the draft there now. Files named in `keepDraftFiles` stay in the draft when it ends: they belong to messages that failed and wait to be sent again. Requires authentication.
   """
-  CreateMessage(content: String, draftFiles: [ID], endsDraft: Boolean = true, files: [FileInput], roomId: ID, userId: ID): Message
+  CreateMessage(content: String, draftFiles: [ID], endsDraft: Boolean = true, files: [FileInput], keepDraftFiles: [ID], roomId: ID, userId: ID): Message
 
   """
   Create a post. Requires authentication and the `post.create` permission; posting into a group additionally requires membership of that group.

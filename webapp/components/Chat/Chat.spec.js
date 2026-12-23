@@ -3327,6 +3327,105 @@ describe('Chat.vue', () => {
           files: [{ name: 'fresh', extension: 'txt', type: 'text/plain' }],
         })
       })
+
+      // #11068: another message ends the draft, which took the failed message's draft file
+      // along; sent again, it found nothing at that address.
+      describe('while another message is sent in its room', () => {
+        const draftFile = {
+          name: 'kept',
+          extension: 'txt',
+          type: 'text/plain',
+          draftUrl: 'https://s3/kept.txt',
+        }
+
+        beforeEach(async () => {
+          await wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Failed', files: [draftFile] })
+          mocks.$apollo.mutate.mockResolvedValue({ data: { CreateMessage: null } })
+        })
+
+        it('keeps its draft files in the draft that message ends', async () => {
+          await wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Another' })
+          expect(sent()[1]).toMatchObject({
+            content: 'Another',
+            keepDraftFiles: ['https://s3/kept.txt'],
+          })
+        })
+
+        it('keeps none of them for a message in another room', async () => {
+          await wrapper.vm.sendMessage({ roomId: 'room-2', content: 'Elsewhere' })
+          expect(sent()[1]).not.toHaveProperty('keepDraftFiles')
+        })
+
+        // A send queued under a direct conversation's first id, which a message sent before it
+        // turned into a real room meanwhile — the failed message moved there with it.
+        it('keeps them for a send that still names the conversation by its first id', () => {
+          const [entry] = Object.values(wrapper.vm._unsent)
+          entry.roomId = 'room-real'
+          wrapper.vm._realRoomOf['virtual-1'] = 'room-real'
+
+          expect(wrapper.vm.unsentDraftFilesIn('virtual-1')).toEqual(['https://s3/kept.txt'])
+          expect(wrapper.vm.unsentDraftFilesIn('room-real')).toEqual(['https://s3/kept.txt'])
+          expect(wrapper.vm.unsentDraftFilesIn('virtual-2')).toEqual([])
+        })
+
+        // The send waits behind a draft save in its room (queueDraftSave). What waits to be sent
+        // again can change meanwhile, both ways (#11445 review).
+        describe('when the send waits behind a draft save', () => {
+          let release
+          const holdTheRoom = () =>
+            wrapper.vm.queueDraftSave('room-1', () => new Promise((resolve) => (release = resolve)))
+
+          it('keeps the file of a message sent again before the send runs', async () => {
+            const failed = wrapper.vm.messages[wrapper.vm.messages.length - 1]
+            holdTheRoom()
+            const another = wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Another' })
+            const again = wrapper.vm.sendAgain({ message: failed })
+
+            release()
+            await another
+            await again
+
+            expect(sent().find((variables) => variables.content === 'Another')).toMatchObject({
+              keepDraftFiles: ['https://s3/kept.txt'],
+            })
+          })
+
+          it('keeps the file of a message that failed before the send runs', async () => {
+            const later = { ...draftFile, name: 'later', draftUrl: 'https://s3/later.txt' }
+            mocks.$apollo.mutate.mockImplementation(({ variables }) =>
+              variables.content === 'Fails later'
+                ? Promise.reject(new Error('Offline'))
+                : Promise.resolve({ data: { CreateMessage: null } }),
+            )
+            holdTheRoom()
+            const failing = wrapper.vm.sendMessage({
+              roomId: 'room-1',
+              content: 'Fails later',
+              files: [later],
+            })
+            const another = wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Another' })
+
+            release()
+            await failing
+            await another
+
+            expect(sent().find((variables) => variables.content === 'Another')).toMatchObject({
+              keepDraftFiles: expect.arrayContaining([
+                'https://s3/kept.txt',
+                'https://s3/later.txt',
+              ]),
+            })
+          })
+        })
+
+        it('keeps none once it was sent again', async () => {
+          const failed = wrapper.vm.messages[wrapper.vm.messages.length - 1]
+          await wrapper.vm.sendAgain({ message: failed })
+          await wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Another' })
+          expect(sent()[1]).not.toHaveProperty('keepDraftFiles')
+          expect(sent()[2]).not.toHaveProperty('keepDraftFiles')
+        })
+      })
     })
 
     // vue-advanced-chat keeps the mentions picked and the files attached inside its field;

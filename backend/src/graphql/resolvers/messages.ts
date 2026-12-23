@@ -186,6 +186,13 @@ export default {
       // only an explicit false keeps from it.
       const draftFiles: string[] = params.draftFiles ?? []
       const endsDraft = params.endsDraft !== false
+      // Files of the draft that stay when it ends: they belong to messages the client still holds
+      // to send again after failing, which name them by their address (#11068).
+      // A null in the list would make `NOT file.url IN $keepDraftFiles` null for every other file,
+      // which then kept them all: nulls name no file, so they go.
+      const keepDraftFiles: string[] = (params.keepDraftFiles ?? []).filter(
+        (url: string | null) => url != null,
+      )
       const {
         user: { id: currentUserId },
       } = context
@@ -363,15 +370,18 @@ export default {
                 `
                   MATCH (:Message { id: $messageId })-[:INSIDE]->(room:Room)
                   MATCH (:User { id: $currentUserId })-[:DRAFT_FILE]->(file:File)-[:DRAFT_FILE_IN]->(room)
+                  WHERE NOT file.url IN $keepDraftFiles
                   WITH file, file.url AS url
                   DETACH DELETE file
                   RETURN url
                 `,
-                { messageId: message.id, currentUserId },
+                { messageId: message.id, currentUserId, keepDraftFiles },
               )
             : { records: [] }
-          if (!endsDraft && moved.records.length) {
-            // A draft that goes on may have lost its last file to the message.
+          // A draft that goes on may have lost its last file to the message; one that ended but
+          // kept the files of messages waiting to be sent again is still a draft, and the chat
+          // list shows it only with its marker.
+          if ((!endsDraft && moved.records.length) || (endsDraft && keepDraftFiles.length)) {
             await transaction.run(
               `
                 MATCH (:Message { id: $messageId })-[:INSIDE]->(room:Room)

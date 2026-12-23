@@ -5,6 +5,7 @@ mutation CreateMessage(
   $files: [FileInput]
   $draftFiles: [ID]
   $endsDraft: Boolean
+  $keepDraftFiles: [ID]
 ) {
   CreateMessage(
     roomId: $roomId
@@ -13,6 +14,7 @@ mutation CreateMessage(
     files: $files
     draftFiles: $draftFiles
     endsDraft: $endsDraft
+    keepDraftFiles: $keepDraftFiles
   ) {
     id
     content
