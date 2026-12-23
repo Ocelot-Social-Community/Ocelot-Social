@@ -573,7 +573,7 @@
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsIcon, lockBodyScroll } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import find from 'lodash/find'
@@ -796,10 +796,13 @@ export default {
     toggleMobileMenuView() {
       this.toggleMobileMenu = !this.toggleMobileMenu
       this.$nextTick(() => this.updateHeaderOffset())
+      // The same lock as the dialogs': setting the page's overflow by hand let a dialog open over
+      // the menu (logging out from it asks first) lose its lock, or keep the page locked for good.
       if (this.toggleMobileMenu) {
-        document.body.style.overflow = 'hidden'
+        this.releaseBodyScroll = lockBodyScroll()
       } else {
-        document.body.style.overflow = ''
+        this.releaseBodyScroll?.()
+        this.releaseBodyScroll = null
         this.mobileAvatarMenuToggled = null
         this.mobileMoreMenuToggled = null
         this.mobileFilterMenuOpen = false
@@ -841,7 +844,7 @@ export default {
   },
   beforeDestroy() {
     this.resizeObserver?.disconnect()
-    document.body.style.overflow = ''
+    this.releaseBodyScroll?.()
     window.removeEventListener('scroll', this.handleScroll)
     document.removeEventListener('mousemove', this.throttledMouseMove)
     this.throttledMouseMove.cancel()

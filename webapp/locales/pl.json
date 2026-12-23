@@ -2125,6 +2125,12 @@
     "hideBars": "Ukryj paski",
     "hideNotices": "Ukryj komunikaty",
     "leave": "Opuść rozmowę",
+    "logout": {
+      "confirm": "Opuść rozmowę i wyloguj się",
+      "message": "Jesteś w rozmowie. Jeśli się wylogujesz, opuścisz ją.",
+      "stay": "Zostań w rozmowie",
+      "title": "Opuścić rozmowę?"
+    },
     "lowerQuality": "Obniż jakość",
     "maximize": "Maksymalizuj",
     "micMuted": "Mikrofon wyłączony",

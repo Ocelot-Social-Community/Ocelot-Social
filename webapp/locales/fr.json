@@ -2125,6 +2125,12 @@
     "hideBars": "Masquer les barres",
     "hideNotices": "Masquer les avis",
     "leave": "Quitter l'appel",
+    "logout": {
+      "confirm": "Quitter l'appel et se déconnecter",
+      "message": "Tu es dans un appel. Si tu te déconnectes, tu le quittes.",
+      "stay": "Rester dans l'appel",
+      "title": "Quitter l'appel ?"
+    },
     "lowerQuality": "Réduire la qualité",
     "maximize": "Agrandir",
     "micMuted": "Microphone désactivé",

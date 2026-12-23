@@ -99,8 +99,8 @@ const buildEmptyDraft = () => ({
 
 // Module-level draft cache. Nuxt remounts this page when the :type param
 // changes, which would normally wipe the draft. Hoisting it to module scope
-// lets the same object survive the remount. It is reset in beforeRouteLeave
-// when the user navigates out of /post/create/*.
+// lets the same object survive the remount. It is reset in destroyed once the
+// user has really left /post/create/* (see leftTheFlow).
 //
 // SSR NOTE: this module lives inside the Node.js process that serves all
 // requests. Caching across requests on the server would leak draft state
@@ -117,7 +117,7 @@ let sharedDraft = null
 // Without this, "edit a field → switch type → try to leave" would silently
 // discard the draft: hasUnsavedChanges() below would read false from the
 // fresh instance, confirmLeaveIfUnsavedChanges wouldn't ask, and
-// beforeRouteLeave would clear sharedDraft right along with it. Kept in
+// leaving would clear sharedDraft right along with it. Kept in
 // sync via ContributionForm's own has-unsaved-changes-change event (see the
 // template) — switching type on its own does NOT set this directly (unlike
 // pages/post/edit/_id.vue's identical switch): nothing is saved yet here,
@@ -157,12 +157,14 @@ export const __resetSharedDraftForTests = () => {
 // (see switchPostType), which Nuxt remounts this page for, and
 // beforeRouteEnter does not re-fire for that (same matched route, only the
 // :type param changes) — a plain data() value would be wiped by the
-// remount. Reset in beforeRouteLeave when actually leaving the flow.
+// remount. Reset in destroyed when actually leaving the flow.
 let cancelReturnPath = null
 
 export const __resetCancelReturnPathForTests = () => {
   cancelReturnPath = null
 }
+
+const leftTheFlow = (route) => !route?.path?.startsWith('/post/create/')
 
 export default {
   mixins: [confirmLeaveIfUnsavedChanges],
@@ -257,13 +259,14 @@ export default {
     cancelReturnPath = from.fullPath || '/'
     next()
   },
-  beforeRouteLeave(to, _from, next) {
-    if (!to.path || !to.path.startsWith('/post/create/')) {
-      sharedDraft = null
-      sharedDraftState.isDirty = false
-      cancelReturnPath = null
-    }
-    next()
+  // Not in beforeRouteLeave: a later guard may still call the navigation off (logging out, when
+  // the user stays in a running video call), and the page — with its draft — stays then. Once it
+  // is destroyed, the route is the one it was left for: a type switch stays in the flow.
+  destroyed() {
+    if (!leftTheFlow(this.$route)) return
+    sharedDraft = null
+    sharedDraftState.isDirty = false
+    cancelReturnPath = null
   },
   created() {
     this.icons = iconRegistry

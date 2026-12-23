@@ -1,5 +1,6 @@
 import Vuex from 'vuex'
 import { shallowMount } from '@vue/test-utils'
+import { lockBodyScroll } from '@ocelot-social/ui'
 import HeaderMenu from './HeaderMenu.vue'
 import { defineBranding, setBranding } from '@ocelot-social/branding'
 
@@ -361,6 +362,19 @@ describe('HeaderMenu', () => {
       expect(wrapper.vm.mobileAvatarMenuToggled).toBeNull()
     })
 
+    // A dialog over the menu (logging out from it asks first) holds the page still on its own:
+    // closing the menu does not let the page scroll behind the dialog.
+    it('leaves the page still while a dialog holds it too', () => {
+      const wrapper = Wrapper()
+      wrapper.vm.toggleMobileMenuView()
+      const releaseDialog = lockBodyScroll()
+      wrapper.vm.toggleMobileMenuView()
+      expect(document.body.style.overflow).toBe('hidden')
+
+      releaseDialog()
+      expect(document.body.style.overflow).toBe('')
+    })
+
     it('handleClickOutside closes the menu when clicking outside it', () => {
       const wrapper = Wrapper()
       const spy = jest.spyOn(wrapper.vm, 'toggleMobileMenuView')
@@ -409,6 +423,8 @@ describe('HeaderMenu', () => {
   describe('lifecycle', () => {
     it('removes listeners and restores body scroll on destroy', () => {
       const wrapper = Wrapper()
+      wrapper.vm.toggleMobileMenuView()
+      expect(document.body.style.overflow).toBe('hidden')
       const removeWin = jest.spyOn(window, 'removeEventListener')
       wrapper.destroy()
       expect(document.body.style.overflow).toBe('')
