@@ -87,7 +87,7 @@ describe('Query', () => {
     it('returns the oEmbed provider list', async () => {
       const result = (await query({ query: embedProviders, variables: {} })) as {
         errors?: unknown
-        data?: { embedProviders: Array<{ name: string; url: string }> }
+        data?: { embedProviders: { name: string; url: string }[] }
       }
 
       expect(result.errors).toBeUndefined()

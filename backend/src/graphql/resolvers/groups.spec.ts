@@ -4857,8 +4857,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0 },
         })
-        const groups: Array<{ id: string; myRole: string | null }> =
-          result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string; myRole: string | null }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(2)
         // shared group must come first
@@ -4874,8 +4873,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user' },
         })
-        const groups: Array<{ id: string; myRole: string | null }> =
-          result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string; myRole: string | null }[] = result.data?.User?.[0]?.groups ?? []
         const notShared = groups.find((g) => g.id === 'group-not-shared')
 
         expect(notShared?.myRole).toBeNull()
@@ -4911,7 +4909,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: '' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4921,7 +4919,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'alp' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(1)
         expect(groups[0].id).toBe('group-alpha')
@@ -4932,7 +4930,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'Group' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4942,7 +4940,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'XYZ' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(0)
       })
@@ -4958,7 +4956,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: '' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4974,7 +4972,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'bet' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(1)
         expect(groups[0].id).toBe('group-beta')
@@ -5072,11 +5070,11 @@ describe('in mode', () => {
         const firstPage = await query({ query: GroupPage, variables: { first: 2, offset: 0 } })
         const secondPage = await query({ query: GroupPage, variables: { first: 2, offset: 2 } })
 
-        expect((firstPage.data.Group as Array<{ id: string }>).map((group) => group.id)).toEqual([
+        expect((firstPage.data.Group as { id: string }[]).map((group) => group.id)).toEqual([
           'page-group-1',
           'page-group-2',
         ])
-        expect((secondPage.data.Group as Array<{ id: string }>).map((group) => group.id)).toEqual([
+        expect((secondPage.data.Group as { id: string }[]).map((group) => group.id)).toEqual([
           'page-group-3',
         ])
       })
@@ -5126,7 +5124,7 @@ describe('in mode', () => {
           policy: createInMemoryPolicyService({ categoriesActive: false }),
         }) as unknown as Context
 
-      const anonymousCalls: Array<[string, (context: Context) => Promise<void>]> = [
+      const anonymousCalls: [string, (context: Context) => Promise<void>][] = [
         [
           'Query.Group',
           async (context) => {
@@ -5237,7 +5235,7 @@ describe('in mode', () => {
           { id: 'anon-members-group' },
           context,
           null,
-        )) as Array<{ user: { id: string } }>
+        )) as { user: { id: string } }[]
 
         expect(members.map((member) => member.user.id)).toEqual(['current-user'])
       })
@@ -5334,7 +5332,7 @@ describe('in mode', () => {
     })
 
     describe('Group field resolvers without a parent id', () => {
-      const fieldResolverCalls: Array<[string, (context: Context) => Promise<void>]> = [
+      const fieldResolverCalls: [string, (context: Context) => Promise<void>][] = [
         [
           'myRole',
           async (context) => {

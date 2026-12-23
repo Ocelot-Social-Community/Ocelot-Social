@@ -49,7 +49,7 @@ export const images = (config: S3Config) => {
     opts = {},
   ) => {
     if (typeof imageInput === 'undefined') {
-      return
+      return undefined
     }
     if (imageInput === null) {
       return deleteImage(resource, relationshipType, opts)

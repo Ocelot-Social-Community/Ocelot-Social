@@ -62,14 +62,15 @@ export const roleAssignmentRefusal = async (
   })
 }
 
+// A Record rather than a switch: `satisfies` makes the compiler insist on one entry per refusal,
+// and there is no fall-off-the-end path for consistent-return to object to.
+const ASSIGNMENT_ERRORS = {
+  notOutranked: Errors.ROLE_ASSIGNMENT_TARGET_NOT_OUTRANKED,
+  ownerOnly: Errors.ROLE_ASSIGNMENT_OWNER_ROLE_REQUIRES_OWNER,
+  notCovered: Errors.ROLE_ASSIGNMENT_NOT_COVERED,
+} satisfies Record<NetworkRoleRefusal, ConstructorParameters<typeof AppError>[0]>
+
 /** The refusal of an assignment as the error the shield answers with. */
-export const assignmentError = (refusal: NetworkRoleRefusal): AppError => {
-  switch (refusal) {
-    case 'notOutranked':
-      return new AppError(Errors.ROLE_ASSIGNMENT_TARGET_NOT_OUTRANKED)
-    case 'ownerOnly':
-      return new AppError(Errors.ROLE_ASSIGNMENT_OWNER_ROLE_REQUIRES_OWNER)
-    case 'notCovered':
-      return new AppError(Errors.ROLE_ASSIGNMENT_NOT_COVERED)
-  }
-}
+export const assignmentError = (refusal: NetworkRoleRefusal): AppError =>
+  // eslint-disable-next-line security/detect-object-injection -- refusal is a closed union, not user input
+  new AppError(ASSIGNMENT_ERRORS[refusal])

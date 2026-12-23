@@ -90,6 +90,8 @@ export default async function scrape(url) {
     if (isArray(objValue)) {
       return objValue.concat(srcValue)
     }
+    // undefined lets mergeWith fall back to its default merge for everything but arrays
+    return undefined
   })
 
   // No NOT_FOUND branch here any more. It could not fire: `fetchResource` stamps

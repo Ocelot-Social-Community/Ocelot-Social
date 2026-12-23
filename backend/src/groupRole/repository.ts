@@ -23,7 +23,7 @@ import type { GroupRoleDefinition, GroupRoleTemplates } from './types'
 type Statement = (args: {
   query: string
   variables?: Record<string, unknown>
-}) => Promise<{ records: Array<{ get: (key: string) => unknown }> }>
+}) => Promise<{ records: { get: (key: string) => unknown }[] }>
 
 /**
  * What this module needs of the database: a statement to read with and one to write with.
@@ -45,7 +45,7 @@ export interface RoleSeedTransaction {
   run: (
     query: string,
     parameters?: Record<string, unknown>,
-  ) => Promise<{ records: Array<{ get: (key: string) => unknown }> }>
+  ) => Promise<{ records: { get: (key: string) => unknown }[] }>
 }
 
 // Shared by both node types: the stored row, before the permission list is parsed.

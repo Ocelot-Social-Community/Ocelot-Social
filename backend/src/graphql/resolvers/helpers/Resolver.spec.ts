@@ -25,9 +25,9 @@ type FieldResolver = (
 const makeContext = ({
   rows = [],
 }: {
-  rows?: Array<{ __id: unknown; __value: unknown }>
+  rows?: { __id: unknown; __value: unknown }[]
 } = {}) => {
-  const statements: Array<{ cypher: string; params: Record<string, unknown> }> = []
+  const statements: { cypher: string; params: Record<string, unknown> }[] = []
   const fields: string[] = []
 
   const session = {

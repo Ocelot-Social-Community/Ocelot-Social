@@ -214,11 +214,11 @@ describe('role management', () => {
       // undefined (a resolver returning undefined for a nullable field is a GraphQL error).
       expect(errors).toBeUndefined()
 
-      const catalog = data.permissionCatalog as Array<{
+      const catalog = data.permissionCatalog as {
         key: string
         gatedBy: string | null
         available: boolean
-      }>
+      }[]
       const byKey = new Map(catalog.map((p) => [p.key, p] as const))
 
       expect(byKey.get('post.create')).toMatchObject({ gatedBy: null, available: true })
@@ -308,7 +308,7 @@ describe('role management', () => {
       await Factory.build('user', { id: 'm', role: 'user' }, { email: 'm@e.org', password: '1234' })
       await asAdmin() // admin-id, admin edge
       const { data } = await query({ query: ROLES })
-      const roleList = data.roles as Array<{ name: string; memberCount: number }>
+      const roleList = data.roles as { name: string; memberCount: number }[]
       const byName: Record<string, number> = Object.fromEntries(
         roleList.map((r) => [r.name, r.memberCount]),
       )
