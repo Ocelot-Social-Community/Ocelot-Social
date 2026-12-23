@@ -679,6 +679,9 @@ describe('VideoTile', () => {
       const wrapper = factory({ videoHidden: true, clickable: true })
       const eye = wrapper.find('[data-test="video-tile-show-video-eye"]')
       expect(eye.attributes('aria-label')).toBe('videoCall.tile.showVideo')
+      // Crossed out at rest, open when pointed at (CSS).
+      expect(eye.find('.video-tile__hidden-icon').exists()).toBe(true)
+      expect(eye.find('.video-tile__show-icon').exists()).toBe(true)
       await eye.trigger('click')
 
       expect(wrapper.emitted('toggle-video')).toHaveLength(1)

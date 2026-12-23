@@ -49,7 +49,10 @@
         @click.stop="$emit('toggle-video', tile)"
         @keydown.stop
       >
-        <os-icon :icon="icons.eyeSlash" class="video-tile__hidden-icon" />
+        <!-- Pointed at, the green button with the open eye says what a click does. -->
+        <!-- Plain wrappers: the scoped CSS reaches them, not always OsIcon's own root. -->
+        <span class="video-tile__hidden-icon"><os-icon :icon="icons.eyeSlash" /></span>
+        <span class="video-tile__show-icon"><os-icon :icon="icons.eye" /></span>
       </button>
     </div>
     <div
@@ -690,7 +693,9 @@ export default {
 .video-tile__show-video {
   /* The fallback lets clicks through to the tile; this takes them back. */
   pointer-events: auto;
-  display: inline-flex;
+  /* Both eyes in one cell, one above the other: switching shows the other at the same size. */
+  display: inline-grid;
+  place-items: center;
   padding: var(--space-xx-small);
   border: none;
   border-radius: 50%;
@@ -698,13 +703,33 @@ export default {
   color: inherit;
   cursor: pointer;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.12);
+  /* Coloured as the filled primary OsButton above, the one with the same open eye. */
+  &:hover,
+  &:focus-visible {
+    background: var(--color-primary-hover);
+    color: var(--color-primary-contrast, #fff);
   }
 
   &:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  .video-tile__hidden-icon,
+  .video-tile__show-icon {
+    grid-area: 1 / 1;
+    display: inline-flex;
+  }
+
+  .video-tile__show-icon,
+  &:hover .video-tile__hidden-icon,
+  &:focus-visible .video-tile__hidden-icon {
+    visibility: hidden;
+  }
+
+  &:hover .video-tile__show-icon,
+  &:focus-visible .video-tile__show-icon {
+    visibility: visible;
   }
 }
 
