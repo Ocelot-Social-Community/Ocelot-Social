@@ -229,26 +229,30 @@
         </div>
         <template v-else>
           <div
-            v-if="isMaximized && !mobileChatOpen && activeSpeakers.length"
-            class="video-call__speakers"
-            :aria-label="$t('videoCall.activeSpeakers')"
-          >
-            <span
-              v-for="speaker in activeSpeakers"
-              :key="speaker.identity"
-              class="video-call__speaker-chip"
-            >
-              {{ speaker.name }}
-              <span v-if="speaker.isLocal" class="video-call__speaker-chip-self">
-                ({{ $t('videoCall.you') }})
-              </span>
-            </span>
-          </div>
-          <div
             ref="stageEl"
             :class="['video-call__stage', stageLayoutClass]"
             :style="gridStyleConditional"
           >
+            <!--
+              Inside the stage, so that it is centred over the videos alone, not over the chat or
+              the list beside them as well.
+            -->
+            <div
+              v-if="isMaximized && !mobileChatOpen && activeSpeakers.length"
+              class="video-call__speakers"
+              :aria-label="$t('videoCall.activeSpeakers')"
+            >
+              <span
+                v-for="speaker in activeSpeakers"
+                :key="speaker.identity"
+                class="video-call__speaker-chip"
+              >
+                {{ speaker.name }}
+                <span v-if="speaker.isLocal" class="video-call__speaker-chip-self">
+                  ({{ $t('videoCall.you') }})
+                </span>
+              </span>
+            </div>
             <!--
               The bars moved away on purpose: this alone stays, where the header's buttons
               were, to bring them back. In a wrapper of its own: OsButton's root carries no
@@ -4999,9 +5003,13 @@ export default {
   grid-column: 2;
 }
 
+/*  A row of the tiles' buttons lower (VideoTile's controls: 26px high, half a small space from the */
+/*  top): the buttons of the tile below them stay in sight, on a phone and while hovering alike. */
 .video-call__speakers {
+  --video-call-speakers-below-controls: calc(var(--space-x-small) + 26px);
+
   position: absolute;
-  top: var(--space-x-small);
+  top: var(--video-call-speakers-below-controls);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -5494,7 +5502,7 @@ export default {
 }
 
 .video-call--bars-overlay .video-call__speakers {
-  top: calc(var(--video-call-bars-top) + var(--space-x-small));
+  top: calc(var(--video-call-bars-top) + var(--video-call-speakers-below-controls));
   transition: top 0.3s ease;
 }
 
