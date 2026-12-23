@@ -1683,6 +1683,10 @@ export default {
         // outlive what was sent, and a file being uploaded for it is taken over, not uploaded a
         // second time — and those asked for while it is sent wait for it, as ending the draft
         // would take them away.
+        // The draft files of messages waiting here to be sent again, taken now as well as when the
+        // send runs: one sent again meanwhile has left the list by then, and one that failed
+        // meanwhile was not on it yet — either would lose its file to this send (#11068).
+        const waitingWhenSent = again ? [] : this.unsentDraftFilesIn(roomId)
         const createdMessage = await this.queueDraftSave(roomId, async (target) => {
           if (!again) this.$set(this.draftFiles, roomId, [])
 
@@ -1697,7 +1701,9 @@ export default {
           if (again) mutationVariables.endsDraft = false
           // Ending the draft takes its files along — also those of messages here that failed
           // and wait to be sent again, which hold no more than their address: they stay (#11068).
-          const waiting = again ? [] : this.unsentDraftFilesIn(roomId)
+          const waiting = again
+            ? []
+            : [...new Set([...waitingWhenSent, ...this.unsentDraftFilesIn(roomId)])]
           if (waiting.length) mutationVariables.keepDraftFiles = waiting
 
           const { data } = await this.$apollo.mutate({

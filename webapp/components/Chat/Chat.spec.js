@@ -3368,6 +3368,56 @@ describe('Chat.vue', () => {
           expect(wrapper.vm.unsentDraftFilesIn('virtual-2')).toEqual([])
         })
 
+        // The send waits behind a draft save in its room (queueDraftSave). What waits to be sent
+        // again can change meanwhile, both ways (#11445 review).
+        describe('when the send waits behind a draft save', () => {
+          let release
+          const holdTheRoom = () =>
+            wrapper.vm.queueDraftSave('room-1', () => new Promise((resolve) => (release = resolve)))
+
+          it('keeps the file of a message sent again before the send runs', async () => {
+            const failed = wrapper.vm.messages[wrapper.vm.messages.length - 1]
+            holdTheRoom()
+            const another = wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Another' })
+            const again = wrapper.vm.sendAgain({ message: failed })
+
+            release()
+            await another
+            await again
+
+            expect(sent().find((variables) => variables.content === 'Another')).toMatchObject({
+              keepDraftFiles: ['https://s3/kept.txt'],
+            })
+          })
+
+          it('keeps the file of a message that failed before the send runs', async () => {
+            const later = { ...draftFile, name: 'later', draftUrl: 'https://s3/later.txt' }
+            mocks.$apollo.mutate.mockImplementation(({ variables }) =>
+              variables.content === 'Fails later'
+                ? Promise.reject(new Error('Offline'))
+                : Promise.resolve({ data: { CreateMessage: null } }),
+            )
+            holdTheRoom()
+            const failing = wrapper.vm.sendMessage({
+              roomId: 'room-1',
+              content: 'Fails later',
+              files: [later],
+            })
+            const another = wrapper.vm.sendMessage({ roomId: 'room-1', content: 'Another' })
+
+            release()
+            await failing
+            await another
+
+            expect(sent().find((variables) => variables.content === 'Another')).toMatchObject({
+              keepDraftFiles: expect.arrayContaining([
+                'https://s3/kept.txt',
+                'https://s3/later.txt',
+              ]),
+            })
+          })
+        })
+
         it('keeps none once it was sent again', async () => {
           const failed = wrapper.vm.messages[wrapper.vm.messages.length - 1]
           await wrapper.vm.sendAgain({ message: failed })
