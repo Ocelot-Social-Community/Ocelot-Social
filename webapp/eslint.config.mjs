@@ -37,6 +37,61 @@ const logoutRules = {
   },
 }
 
+// Selectors for leaving the page (see the block that uses them below). A property in either
+// spelling, `.name` and `['name']`; `path` leads from the selected node to the member expression.
+const property = (path, name) => [
+  `[${path}computed=false][${path}property.name=${name}]`,
+  `[${path}computed=true][${path}property.value=${name}]`,
+]
+// The page's own `location`: the bare global, or on window, document, globalThis or self — or on
+// `top` and `parent`, bare or on one of those, which are the page itself when it is not framed.
+const pageLocation = (path) => [
+  `[${path}type='Identifier'][${path}name='location']`,
+  ...property(path, "'location'").flatMap((alternative) => [
+    `${alternative}[${path}object.name=/^(window|document|globalThis|self|top|parent)$/]`,
+    `${alternative}[${path}object.type='MemberExpression'][${path}object.object.name=/^(window|globalThis|self)$/][${path}object.property.name=/^(top|parent)$/]`,
+  ]),
+]
+const both = (first, second) => first.flatMap((a) => second.map((b) => a + b))
+const anyOf = (alternatives) => `:matches(${alternatives.join(', ')})`
+
+const RELOAD_MESSAGE =
+  'Reload with `requestReload` (utils/reloadGuard.js): it waits for a running video call and unsaved changes.'
+// Reloading or leaving the page, or opening another.
+const leavingThePage = [
+  {
+    selector: `MemberExpression${anyOf(
+      both(property('', '/^(reload|assign|replace)$/'), pageLocation('object.')),
+    )}`,
+    message:
+      'Would end a running video call. Reload with `requestReload` (utils/reloadGuard.js), leave with `leaveFor` (utils/externalLinks.js).',
+  },
+  {
+    selector: `AssignmentExpression${anyOf([
+      ...pageLocation('left.'),
+      ...both(property('left.', "'href'"), pageLocation('left.object.')),
+    ])}`,
+    message:
+      'Would end a running video call. Leave with `leaveFor` or open with `openInNewTab` (utils/externalLinks.js).',
+  },
+  {
+    selector: `CallExpression[callee.object.name=/^(window|globalThis|self)$/]${anyOf(
+      property('callee.', "'open'"),
+    )}`,
+    message: 'Open a page with `openInNewTab` (utils/externalLinks.js).',
+  },
+]
+// utils/reloadPage.js loaded as a dynamic import or with require(), which no-restricted-imports
+// (static imports only) does not see.
+const RELOAD_PAGE_PATH = '/(^|\\/)reloadPage(\\.js)?$/'
+const loadingReloadPage = [
+  { selector: `ImportExpression[source.value=${RELOAD_PAGE_PATH}]`, message: RELOAD_MESSAGE },
+  {
+    selector: `CallExpression[callee.name='require'][arguments.0.value=${RELOAD_PAGE_PATH}]`,
+    message: RELOAD_MESSAGE,
+  },
+]
+
 export default [
   {
     // Former .eslintignore. `coverage/` is new here: it holds generated report scripts that only
@@ -82,6 +137,48 @@ export default [
         'error',
         {
           htmlWhitespaceSensitivity: 'ignore',
+        },
+      ],
+    },
+  },
+  // A running video call lives in this tab and ends with the page (#10354, #10478, #11263). So the
+  // page is reloaded or left only through the helpers that take care of the call:
+  // - utils/reloadGuard.js `requestReload` waits for the call (and unsaved changes) to end;
+  //   utils/reloadPage.js is its seam and nobody else's.
+  // - utils/externalLinks.js `openInNewTab` / `leaveFor` open a page or leave for it.
+  // The page's own `location` only — on window, document, globalThis or self, or the bare global:
+  // a data field named `location` (`this.location = …`) is no navigation.
+  // Two lists, so that each helper is spared only its own: a file's later block replaces the
+  // options of an earlier one for no-restricted-syntax, it does not add to them.
+  {
+    files: ['**/*.js', '**/*.vue'],
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**'],
+    rules: { 'no-restricted-syntax': ['error', ...leavingThePage, ...loadingReloadPage] },
+  },
+  {
+    // The helpers that leave or reload: they may, but load the reload primitive no other way.
+    files: ['utils/reloadPage.js', 'utils/externalLinks.js'],
+    rules: { 'no-restricted-syntax': ['error', ...loadingReloadPage] },
+  },
+  {
+    // The one allowed to load the reload primitive: it may not leave the page by itself.
+    files: ['utils/reloadGuard.js'],
+    rules: { 'no-restricted-syntax': ['error', ...leavingThePage] },
+  },
+  {
+    files: ['**/*.js', '**/*.vue'],
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**', 'utils/reloadGuard.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Every spelling of the path: aliased, relative, with or without the extension.
+              group: ['**/reloadPage', '**/reloadPage.js'],
+              message: RELOAD_MESSAGE,
+            },
+          ],
         },
       ],
     },
