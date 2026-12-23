@@ -282,8 +282,8 @@ describe(RoleService, () => {
     })
 
     const makeService = () => {
-      const writes: Array<{ query: string; variables?: object }> = []
-      const published: Array<{ channel: string; payload: { roleChanged: RoleChangeEvent } }> = []
+      const writes: { query: string; variables?: object }[] = []
+      const published: { channel: string; payload: { roleChanged: RoleChangeEvent } }[] = []
       const fakeDb = {
         // Return the seeded defaults: a non-empty DB (established install), so
         // init() ensures the mandatory roles and its boot invariant is satisfied.
@@ -393,7 +393,7 @@ describe(RoleService, () => {
     })
 
     it('seeds the full default set on a fresh (empty) install', async () => {
-      const writes: Array<{ variables?: { name?: string } }> = []
+      const writes: { variables?: { name?: string } }[] = []
       let queryCalls = 0
       const fakeDb = {
         query: async () => {
@@ -418,7 +418,7 @@ describe(RoleService, () => {
     })
 
     it('writes nothing on an established install where all roles already exist', async () => {
-      const writes: Array<{ variables?: { name?: string } }> = []
+      const writes: { variables?: { name?: string } }[] = []
       const fakeDb = {
         query: async () => Promise.resolve({ records: DEFAULT_ROLES.map(roleRecord) }), // all present
         write: async (statement: { variables?: { name?: string } }) => {
@@ -537,7 +537,7 @@ describe(RoleService, () => {
 
     it('self-heals only the missing mandatory role (not admin/moderator) and warns', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      const writes: Array<{ variables?: { name?: string } }> = []
+      const writes: { variables?: { name?: string } }[] = []
       let queryCalls = 0
       const fakeDb = {
         query: async () => {

@@ -86,13 +86,13 @@ export function networkPrerequisiteTemplateFor(
 // The full catalog as a flat list — the shape the group rights UI / GraphQL resolver
 // projects. `gatedBy` is normalised to a list. Returns fresh objects so callers can't
 // mutate the singleton.
-export function groupPermissionCatalog(): Array<{
+export function groupPermissionCatalog(): {
   key: GroupPermissionKey
   group: GroupPermissionGroup
   gatedBy: GroupPermissionGate[]
   requiresNetworkPermission: NetworkPrerequisiteTemplate | null
   description: string
-}> {
+}[] {
   return allGroupPermissionKeys().map((key) => ({
     key,
     group: groupFor(key),

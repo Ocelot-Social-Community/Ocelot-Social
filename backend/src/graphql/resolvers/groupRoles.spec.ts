@@ -110,13 +110,13 @@ interface ContextOptions {
     outranksMembers?: boolean
     callDoor?: 'open' | 'restricted'
   } | null
-  queryRecords?: Array<ReturnType<typeof record>>
-  writeRecords?: Array<ReturnType<typeof record>>
+  queryRecords?: ReturnType<typeof record>[]
+  writeRecords?: ReturnType<typeof record>[]
 }
 
 const contextFor = (options: ContextOptions = {}) => {
-  const queries: Array<{ query: string; variables?: Record<string, unknown> }> = []
-  const published: Array<{ event: string; payload: unknown }> = []
+  const queries: { query: string; variables?: Record<string, unknown> }[] = []
+  const published: { event: string; payload: unknown }[] = []
   const authorization =
     options.authorization === null
       ? null

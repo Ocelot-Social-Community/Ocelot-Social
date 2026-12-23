@@ -131,10 +131,10 @@ beforeEach(async () => {
   authenticatedUser = null
 })
 
-const postsOfGroup = async (): Promise<{ posts: Array<{ id: string }>; postsCount: number }> => {
+const postsOfGroup = async (): Promise<{ posts: { id: string }[]; postsCount: number }> => {
   authenticatedUser = await owner.toJson()
   const { data } = await query({ query: GroupPosts, variables: { id: 'closed-group' } })
-  return data.Group[0] as { posts: Array<{ id: string }>; postsCount: number }
+  return data.Group[0] as { posts: { id: string }[]; postsCount: number }
 }
 
 const notificationsOf = async (userId: string) => {

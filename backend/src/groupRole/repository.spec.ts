@@ -42,7 +42,7 @@ const runnerForTest = (db: never) => ({
 // possible without a database — and the fallback below is the part worth testing, because a
 // test database has no templates at all.
 const fakeTransaction = (copiedNames: string[], storedNonMemberPermissions?: string) => {
-  const runs: Array<{ query: string; parameters?: Record<string, unknown> }> = []
+  const runs: { query: string; parameters?: Record<string, unknown> }[] = []
   const run = vi.fn(async (query: string, parameters?: Record<string, unknown>) => {
     runs.push({ query, parameters })
     // Two statements return something: the template copy, and the read-back of the seeded
@@ -59,7 +59,7 @@ const fakeTransaction = (copiedNames: string[], storedNonMemberPermissions?: str
 }
 
 // The statements that keep the derived non-member columns in step (see ./nonMemberAccess.ts).
-const accessRuns = (runs: Array<{ query: string }>) =>
+const accessRuns = (runs: { query: string }[]) =>
   runs.filter(
     (statement) =>
       statement.query.includes('RETURN r.permissions AS permissions') ||
@@ -118,7 +118,7 @@ describe(seedRolesForNewGroup, () => {
     // runs[0] records the template, runs[1] tries the stored copy, runs[2] is the fallback.
     expect(runs[2].query).toContain('UNWIND $roles AS role')
 
-    const roles = runs[2].parameters?.roles as Array<{ name: string; permissions: string }>
+    const roles = runs[2].parameters?.roles as { name: string; permissions: string }[]
 
     expect(roles.map((role) => role.name)).toEqual(
       DEFAULT_GROUP_ROLE_TEMPLATES.public.map((role) => role.name),
@@ -136,7 +136,7 @@ describe(seedRolesForNewGroup, () => {
   it('falls back to the code defaults when the copy statement answers nothing at all', async () => {
     // An empty result rather than a row with an empty list: the same situation (no templates),
     // reached when the MATCH finds no template node to collect from.
-    const runs: Array<{ query: string; parameters?: Record<string, unknown> }> = []
+    const runs: { query: string; parameters?: Record<string, unknown> }[] = []
     const transaction = {
       run: vi.fn(async (query: string, parameters?: Record<string, unknown>) => {
         runs.push({ query, parameters })
@@ -170,10 +170,8 @@ const roleRecord = (values: Record<string, unknown>) => {
   return { get: (key: string) => columns.get(key) }
 }
 
-const fakeDb = (
-  records: (statement: string) => Array<ReturnType<typeof roleRecord>> = () => [],
-) => {
-  const sent: Array<{ query: string; variables?: Record<string, unknown> }> = []
+const fakeDb = (records: (statement: string) => ReturnType<typeof roleRecord>[] = () => []) => {
+  const sent: { query: string; variables?: Record<string, unknown> }[] = []
   const answer = async ({
     query,
     variables,
@@ -538,11 +536,11 @@ describe(untouchedGroupIdsByTemplate, () => {
 // The boot repair. A fake db context rather than a database: what matters is which groups it
 // picks up and which statements it sends for each, and both are visible here.
 const fakeDatabase = (
-  groups: Array<{ groupId: string; template: string; showMembers?: boolean }>,
+  groups: { groupId: string; template: string; showMembers?: boolean }[],
   // What the group's non-member role holds once seeded — what the member-list carry-over reads.
   seededNonMember: string[] = ['group.read'],
 ) => {
-  const statements: Array<{ query: string; variables?: Record<string, unknown> }> = []
+  const statements: { query: string; variables?: Record<string, unknown> }[] = []
   const rowsFor = (query: string) => {
     if (query.includes('ORDER BY r.name')) {
       return [
@@ -677,7 +675,7 @@ describe(seedRolesForGroupsWithoutRoles, () => {
 
   describe('a member list opened before the rights existed', () => {
     // `showMembers` was the setting; the right on the non-member role is what decides now.
-    const memberListWrites = (statements: Array<{ variables?: Record<string, unknown> }>) =>
+    const memberListWrites = (statements: { variables?: Record<string, unknown> }[]) =>
       statements.filter((statement) =>
         ((statement.variables?.permissions as string | undefined) ?? '').includes(
           'group.members.read',

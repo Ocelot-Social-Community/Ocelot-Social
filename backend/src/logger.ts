@@ -39,7 +39,7 @@ const minLevel = logLevelsMap[LOG_LEVEL] // eslint-disable-line security/detect-
 //
 // `mask.keys` keeps what tslog 4 did by default: a logged object's `password` is printed as
 // `[***]`. tslog 5 masks nothing unless told to, which would put plaintext passwords in the log.
-const logger: Logger<ILogObj> = new Logger({
+const logger = new Logger<ILogObj>({
   minLevel,
   name: 'mainLogger',
   mask: { keys: ['password'] },

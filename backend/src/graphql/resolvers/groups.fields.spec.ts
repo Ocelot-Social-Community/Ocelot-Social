@@ -30,13 +30,13 @@ const record = (values: Record<string, unknown>) => ({
 const contextFor = (
   options: {
     effective?: string[] | null
-    records?: Array<ReturnType<typeof record>>
+    records?: ReturnType<typeof record>[]
     sessionCount?: number
     withoutScope?: boolean
     user?: { id: string } | null
   } = {},
 ) => {
-  const queries: Array<{ query: string; variables?: Record<string, unknown> }> = []
+  const queries: { query: string; variables?: Record<string, unknown> }[] = []
   const effective = new Set(options.effective ?? [])
   return {
     queries,

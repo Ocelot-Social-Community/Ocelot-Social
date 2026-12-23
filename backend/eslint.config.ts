@@ -95,6 +95,10 @@ export default [
     rules: {
       // TypeORM compatibility: joined tables can be null but are not defined as nullable
       '@typescript-eslint/no-unnecessary-condition': 'off',
+      // TODO: eslint-config-it4c 0.16 enables this (via stylistic-type-checked) next to
+      // no-non-null-assertion. It rewrites `x as T` into `x!`, which the other rule forbids, so
+      // the two cannot both hold. Remove once the shared config turns it off.
+      '@typescript-eslint/non-nullable-type-assertion-style': 'off',
       // Allow string.match(regex) instead of regex.exec(string)
       '@typescript-eslint/prefer-regexp-exec': 'off',
       // TODO: gradually add return types to exported functions, then remove this override
