@@ -3936,6 +3936,31 @@ describe('VideoCall', () => {
         expect(wrapper.vm.canShrinkTile(bob)).toBe(false)
       })
 
+      it('shows the tile made smaller in the parked window, until the call comes back up', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        // Without a choice the parked window would show the screen share.
+        expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
+
+        wrapper.vm.shrinkTile(tile('bob/main'))
+        expect(wrapper.vm.minimized).toBe(true)
+        expect(wrapper.vm.primaryTile.key).toBe('bob/main')
+
+        await wrapper.vm.$nextTick()
+        wrapper.vm.toggleMinimize()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.parkedKey).toBe(null)
+        expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
+      })
+
+      it('falls back to what the parked window shows anyway once that tile is gone', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        wrapper.vm.shrinkTile(tile('bob/main'))
+        wrapper.vm.tiles = wrapper.vm.tiles.filter((t) => t.key !== 'bob/main')
+        expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
+      })
+
       it('brings the parked call up with the tile on the stage', async () => {
         const { wrapper, tile } = await connected({ minimized: true })
         wrapper.vm.phase = 'in-call'

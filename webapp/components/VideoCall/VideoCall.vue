@@ -1015,6 +1015,8 @@ export default {
       VideoQuality: null,
       activeSpeakerIds: [],
       spotlightKey: null,
+      // The tile made smaller into the parked window: shown there until the call comes back up.
+      parkedKey: null,
       stageWidth: 0,
       stageHeight: 0,
       // The browser refused to start remote audio without a fresh user gesture
@@ -1634,6 +1636,9 @@ export default {
       // A tile pinned in the large window stays the one shown when the call is parked: the pin
       // outlives minimizing (spotlightKey), so it is what the user asked to see (#10678).
       if (this.spotlightTile) return this.spotlightTile
+      // The tile the viewer made smaller into the parked window is the one they want to see there.
+      const parked = this.minimized && this.tiles.find((t) => t.key === this.parkedKey)
+      if (parked) return parked
       // Active screen-share takes priority (own or remote) — that's the most
       // important content to surface in the minimized window.
       const anyScreen = this.tiles.find((t) => t.isScreen && t.videoTrack)
@@ -1695,6 +1700,10 @@ export default {
     },
   },
   watch: {
+    // Back up, the call forgets which tile went into the parked window with it.
+    minimized(minimized) {
+      if (!minimized) this.parkedKey = null
+    },
     // The group's chat, opened on a phone while the call is the bar below the header, lives in
     // the call (layouts/default.vue, chatLivesInVideoSidebar), which is out of sight: the call
     // comes back to show it, as a tap on the bar would. Counted openings, so that opening it
@@ -3058,6 +3067,7 @@ export default {
       this.moderation = { moderators: [], everyone: false, speakers: [] }
       this.locallyMuted = {}
       this.hiddenVideos = {}
+      this.parkedKey = null
       this.removalTold = false
       this.handover = null
       this.audioBlocked = false
@@ -3925,7 +3935,10 @@ export default {
     },
     shrinkTile(tile) {
       if (this.spotlightKey === tile.key) this.spotlightKey = null
-      else if (!this.minimized) this.toggleMinimize()
+      else if (!this.minimized) {
+        this.parkedKey = tile.key
+        this.toggleMinimize()
+      }
     },
     // One's own camera or screen share, switched off from its tile: as the control bar does it.
     canSwitchOffTile(tile) {
