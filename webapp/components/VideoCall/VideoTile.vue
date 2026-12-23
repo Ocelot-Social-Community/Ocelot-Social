@@ -178,7 +178,7 @@
       <div class="video-tile__buttons">
         <os-button
           v-for="action in actions"
-          :key="action.name"
+          :key="action.key"
           v-tooltip="{ content: action.label, placement: 'top', html: false }"
           :data-test="'video-tile-' + action.name"
           class="video-tile__button"
@@ -394,7 +394,16 @@ export default {
       return this.showsVideo && !this.videoEnded
     },
     actions() {
-      const action = (name, label, icon, callback) => ({ name, label, icon, callback })
+      // key: the button's identity for Vue. Hide and show share one, so that the button holding
+      // the keyboard's focus stays when it turns into the other — a new one would drop the focus,
+      // and with it the bar shown for it.
+      const action = (name, label, icon, callback, key = name) => ({
+        name,
+        label,
+        icon,
+        callback,
+        key,
+      })
       return [
         this.canEnlarge &&
           action('enlarge', this.$t('videoCall.tile.enlarge'), this.icons.expand, () =>
@@ -405,11 +414,19 @@ export default {
             this.$emit('shrink', this.tile),
           ),
         this.videoHidden
-          ? action('show-video', this.$t('videoCall.tile.showVideo'), this.icons.eye, () =>
-              this.$emit('toggle-video', this.tile),
+          ? action(
+              'show-video',
+              this.$t('videoCall.tile.showVideo'),
+              this.icons.eye,
+              () => this.$emit('toggle-video', this.tile),
+              'toggle-video',
             )
-          : action('hide-video', this.$t('videoCall.tile.hideVideo'), this.icons.eyeSlash, () =>
-              this.$emit('toggle-video', this.tile),
+          : action(
+              'hide-video',
+              this.$t('videoCall.tile.hideVideo'),
+              this.icons.eyeSlash,
+              () => this.$emit('toggle-video', this.tile),
+              'toggle-video',
             ),
         this.canSwitchOff &&
           (this.tile.isScreen

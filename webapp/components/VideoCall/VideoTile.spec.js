@@ -628,6 +628,14 @@ describe('VideoTile', () => {
       )
     })
 
+    // A new button would drop the keyboard's focus, and with it the bar shown for it.
+    it('keep the same button when hiding turns into showing, for the focus on it', async () => {
+      const wrapper = factory({ controls: true })
+      const hide = button(wrapper, 'hide-video').element
+      await wrapper.setProps({ videoHidden: true })
+      expect(button(wrapper, 'show-video').element).toBe(hide)
+    })
+
     // On a touch screen, with nothing to hover: the same behind three dots.
     it('offer the same in the menu behind three dots', async () => {
       const wrapper = factory({ controls: true, canEnlarge: true })
