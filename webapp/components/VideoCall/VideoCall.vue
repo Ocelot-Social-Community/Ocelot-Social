@@ -417,6 +417,10 @@
               :avatar-size="tileAvatarSize(tile)"
               :quality-limit="qualityLimitOf(tile)"
               :clickable="isMaximized && !mobileChatOpen"
+              :controls="phase === 'in-call'"
+              :can-enlarge="canEnlargeTile(tile)"
+              :can-shrink="canShrinkTile(tile)"
+              :video-hidden="!!hiddenVideos[tile.key]"
               :data-tile-key="tile.key"
               :style="tileBarInsetStyle(tile)"
               :class="{
@@ -424,6 +428,9 @@
                 'video-tile--spotlighted': !!(spotlightTile && tile.key === spotlightTile.key),
               }"
               @select="onTileSelect"
+              @enlarge="enlargeTile"
+              @shrink="shrinkTile"
+              @toggle-video="toggleTileVideo"
             />
           </div>
           <aside
@@ -1102,6 +1109,10 @@ export default {
       mayTakeOverModeration: false,
       // The people muted for the viewer alone: userId -> true.
       locallyMuted: {},
+      // The tiles whose video the viewer hid for themselves, for this call: tile key -> true. A
+      // tile, not a person: somebody in the call on two devices has a camera on each, and a
+      // screen share is a tile of its own.
+      hiddenVideos: {},
       // The question who moderates on, while the last moderator hangs up.
       handover: null,
       // How wide the sidebar is beside the videos, and how high below them on a phone. Null
@@ -1129,6 +1140,9 @@ export default {
     // The remote cameras are off: our connection is weak, or the user wants sound only.
     videosOff() {
       return this.audioOnly || this.receiveQuality === 'audio'
+    },
+    anyVideoHidden() {
+      return Object.keys(this.hiddenVideos).length > 0
     },
     dtx() {
       if (this.dtxPreference !== null) return this.dtxPreference
@@ -2047,6 +2061,15 @@ export default {
     onBarTouch(event) {
       this.lastTouchAt = Date.now()
       this.swallowTileSelect = false
+      // A tile's own controls, and the menu they open, act alone: the bars coming in on them
+      // would lie over the controls of the top tile, and catch the tap meant for them.
+      if (
+        event.target?.closest?.(
+          '.video-tile__controls, .video-tile__menu-popover, .video-tile__show-video',
+        )
+      ) {
+        return
+      }
       const onStage = event.target?.closest?.('.video-call__stage')
       if (this.barsHidden) {
         this.barsHidden = false
@@ -3032,6 +3055,7 @@ export default {
       // Each call starts without moderation known, nobody muted for us, nothing told.
       this.moderation = { moderators: [], everyone: false, speakers: [] }
       this.locallyMuted = {}
+      this.hiddenVideos = {}
       this.removalTold = false
       this.handover = null
       this.audioBlocked = false
@@ -3114,8 +3138,8 @@ export default {
         room.on(RoomEvent.ParticipantConnected, onAny)
         room.on(RoomEvent.ParticipantDisconnected, onAny)
         room.on(RoomEvent.TrackSubscribed, (_track, pub) => {
-          // Subscribed before the unsubscribe of audio-only mode took hold.
-          if (this.videosOff) this.applyAudioOnly()
+          // Subscribed before the unsubscribe of audio-only mode, or of a hidden tile, took hold.
+          if (this.videosOff || this.anyVideoHidden) this.applyVideoSubscriptions()
           // Also one whose cap changed while audio-only mode had it unsubscribed, out of reach.
           this.applyReceiveCap(pub)
           onAny()
@@ -3147,7 +3171,7 @@ export default {
         // A camera published while we are in audio-only mode would otherwise
         // be auto-subscribed and eat the bandwidth we just freed.
         room.on(RoomEvent.TrackPublished, () => {
-          if (this.videosOff) this.applyAudioOnly()
+          if (this.videosOff || this.anyVideoHidden) this.applyVideoSubscriptions()
         })
         // Every tile shows a warning while its owner's connection is weak, our
         // own included — which tells at a glance whose line is the problem.
@@ -3456,12 +3480,22 @@ export default {
           Track && participant.isCameraEnabled
             ? findVideoPub(participant, Track.Source.Camera)
             : null
-        // Unsubscribed by us (see applyAudioOnly): LiveKit keeps the track until the server
+        // Unsubscribed by us (see applyVideoSubscriptions): LiveKit keeps the track until the server
         // confirms, which on a weak line takes long — the tile would stay black meanwhile.
         const cameraShown = !!cameraPub && cameraPub.isDesired !== false
+        // A screen share hidden by the viewer is not received, and has no track then: its tile
+        // stays all the same, to show it again from.
+        const screenHidden = !isLocal && !!this.hiddenVideos[`${participant.identity}/screen`]
+        const hiddenScreenPub = () => {
+          for (const pub of participant.videoTrackPublications.values()) {
+            if (pub.source === Track.Source.ScreenShare) return pub
+          }
+          return null
+        }
         const screenPub =
           Track && participant.isScreenShareEnabled
-            ? findVideoPub(participant, Track.Source.ScreenShare)
+            ? findVideoPub(participant, Track.Source.ScreenShare) ||
+              (screenHidden ? hiddenScreenPub() : null)
             : null
         // Camera and mic share a single tile/key regardless of whether the camera is
         // currently on — the avatar fallback covers the no-video case. Giving the
@@ -3480,7 +3514,8 @@ export default {
           isScreen: false,
           micEnabled,
           connectionQuality: participant.connectionQuality || 'unknown',
-          // On at the other end, but not received here: unsubscribed by us (see applyAudioOnly).
+          // On at the other end, but not received here: unsubscribed by us (see
+          // applyVideoSubscriptions).
           cameraHidden: !isLocal && !!participant.isCameraEnabled && !cameraShown,
         })
         if (screenPub) {
@@ -3489,7 +3524,7 @@ export default {
             identity: participant.identity,
             name: participant.name || participant.identity,
             profile,
-            videoTrack: screenPub.track,
+            videoTrack: (!screenHidden && screenPub.track) || null,
             // The sound of the shared tab or screen plays from this tile, as long
             // as the share runs. Whether there is any is the sharer's choice in
             // the browser's share dialog; browsers that cannot capture it publish
@@ -3503,6 +3538,16 @@ export default {
       collect(room.localParticipant, true)
       for (const p of room.remoteParticipants.values()) collect(p, false)
       this.tiles = tiles
+      // A screen share that ended goes from the hidden ones: the next one is new to see.
+      const screens = new Set(tiles.filter((t) => t.isScreen).map((t) => t.key))
+      const ended = Object.keys(this.hiddenVideos).filter(
+        (key) => key.endsWith('/screen') && !screens.has(key),
+      )
+      if (ended.length) {
+        const hidden = { ...this.hiddenVideos }
+        ended.forEach((key) => delete hidden[key])
+        this.hiddenVideos = hidden
+      }
       // Somebody muted for the viewer may have come in on another device.
       if (Object.keys(this.locallyMuted).length) this.applyLocalVolumes()
       this.setParticipantCount(new Set(tiles.map((t) => t.identity)).size)
@@ -3820,27 +3865,62 @@ export default {
     setAudioOnly(on) {
       this.qualityTimer = null
       this.audioOnly = on
-      this.applyAudioOnly()
+      this.applyVideoSubscriptions()
     },
-    applyAudioOnly() {
+    // Which of the others' videos we receive: a camera while sound only is off and its tile is
+    // not hidden, a screen share while its tile is not hidden.
+    applyVideoSubscriptions() {
       const room = this.room
       const Track = this.Track
       if (!room || !Track) return
       // Unsubscribing (rather than setEnabled(false)) hands the track back to
       // adaptiveStream untouched once it is subscribed again. Screen shares
-      // stay: they are usually what the call is about, and mostly static.
+      // stay with sound only: they are usually what the call is about, and mostly static.
       // setSubscribed() signals the server on every call, changed or not, and
       // this runs on each published/subscribed track — so only touch the ones
       // whose wish actually differs, sparing a weak line the chatter.
-      const wanted = !this.videosOff
       for (const participant of room.remoteParticipants.values()) {
         for (const pub of participant.videoTrackPublications.values()) {
-          if (pub.source === Track.Source.Camera && pub.isDesired !== wanted) {
-            pub.setSubscribed(wanted)
-          }
+          let wanted
+          if (pub.source === Track.Source.Camera) {
+            wanted = !this.videosOff && !this.hiddenVideos[`${participant.identity}/main`]
+          } else if (pub.source === Track.Source.ScreenShare) {
+            wanted = !this.hiddenVideos[`${participant.identity}/screen`]
+          } else continue
+          if (pub.isDesired !== wanted) pub.setSubscribed(wanted)
         }
       }
       this.refreshTiles()
+    },
+    // Hides a tile's video for the viewer, or shows it again. A remote one is no longer
+    // received at all — the bandwidth is what it is about as often as the distraction; one's
+    // own is not shown back (one's own screen share: the endless mirror).
+    toggleTileVideo(tile) {
+      const hidden = { ...this.hiddenVideos }
+      if (hidden[tile.key]) delete hidden[tile.key]
+      else hidden[tile.key] = true
+      this.hiddenVideos = hidden
+      this.applyVideoSubscriptions()
+    },
+    // One step larger: from the parked window into the large one, there from the grid onto the
+    // stage. The tile that is spotlighted is as large as it gets.
+    canEnlargeTile(tile) {
+      if (this.phase !== 'in-call') return false
+      return this.minimized || this.spotlightKey !== tile.key
+    },
+    enlargeTile(tile) {
+      if (this.minimized) this.toggleMinimize()
+      this.spotlightKey = tile.key
+    },
+    // One step smaller: off the stage, and from the grid into the parked window. A small tile
+    // beside the spotlighted one has no step of its own to go down.
+    canShrinkTile(tile) {
+      if (this.phase !== 'in-call' || this.minimized) return false
+      return !this.spotlightKey || this.spotlightKey === tile.key
+    },
+    shrinkTile(tile) {
+      if (this.spotlightKey === tile.key) this.spotlightKey = null
+      else if (!this.minimized) this.toggleMinimize()
     },
     showVideos() {
       this.clearQualityTimer()
@@ -3909,7 +3989,7 @@ export default {
         this.audioOnly = false
       }
       if (!this.room || !this.Track) return
-      if (this.videosOff !== wereOff) this.applyAudioOnly()
+      if (this.videosOff !== wereOff) this.applyVideoSubscriptions()
       // Back from sound only onto a line that is still weak: LiveKit reports only changes,
       // so the grace period starts now, not with a report that may never come.
       if (wereOff && !this.videosOff && this.qualityClass === 'weak' && !this.audioOnlyDismissed) {

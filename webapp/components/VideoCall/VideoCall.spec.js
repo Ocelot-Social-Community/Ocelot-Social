@@ -171,7 +171,16 @@ const stubs = {
     ],
   }),
   VideoTile: Stub('VideoTile', {
-    props: ['tile', 'cameraStarting', 'micStarting', 'qualityLimit'],
+    props: [
+      'tile',
+      'cameraStarting',
+      'micStarting',
+      'qualityLimit',
+      'controls',
+      'canEnlarge',
+      'canShrink',
+      'videoHidden',
+    ],
   }),
   Chat: Stub('Chat'),
   ClientOnly: Stub('ClientOnly'),
@@ -3788,6 +3797,164 @@ describe('VideoCall', () => {
     })
   })
 
+  describe('tiles the viewer hides, enlarges or shrinks', () => {
+    const remoteParticipant = (identity, pubs = []) => ({
+      identity,
+      name: identity,
+      connectionQuality: 'excellent',
+      isCameraEnabled: true,
+      isScreenShareEnabled: true,
+      audioTrackPublications: new Map(),
+      videoTrackPublications: new Map(pubs.map((pub, i) => [`${identity}-${i}`, pub])),
+    })
+    // isDesired mirrors LiveKit: true until setSubscribed(false), then whatever was asked.
+    const videoPub = (source) => {
+      const pub = { source, track: { sid: source }, isDesired: true }
+      pub.setSubscribed = jest.fn((subscribed) => {
+        pub.isDesired = subscribed
+      })
+      return pub
+    }
+
+    const connected = async (state = {}) => {
+      const built = factory({ show: true, groupId: 'g1', groupSlug: 'yoga', ...state })
+      built.wrapper.vm.$apollo = {
+        mutate: jest
+          .fn()
+          .mockResolvedValue({ data: { joinGroupVideoCall: { url: 'ws://lk', token: 'tok' } } }),
+      }
+      await built.wrapper.vm.connect()
+      const room = built.wrapper.vm.room
+      const camera = videoPub('camera')
+      const screen = videoPub('screen_share')
+      const bob = remoteParticipant('bob', [camera, screen])
+      room.remoteParticipants.set('bob', bob)
+      built.wrapper.vm.refreshTiles()
+      const tile = (key) => built.wrapper.vm.tiles.find((t) => t.key === key)
+      return { ...built, room, bob, camera, screen, tile }
+    }
+
+    it("hides somebody's camera for the viewer alone, and no longer receives it", async () => {
+      const { wrapper, camera, screen, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+
+      expect(camera.setSubscribed).toHaveBeenCalledWith(false)
+      expect(screen.setSubscribed).not.toHaveBeenCalled()
+      expect(tile('bob/main').videoTrack).toBe(null)
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/main': true })
+
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      expect(camera.setSubscribed).toHaveBeenLastCalledWith(true)
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    it('keeps a hidden camera hidden when sound only goes off again', async () => {
+      const { wrapper, camera, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      wrapper.vm.setAudioOnly(true)
+      wrapper.vm.setAudioOnly(false)
+
+      expect(camera.isDesired).toBe(false)
+    })
+
+    it('hides a screen share, keeps its tile without a picture, and forgets it once it ends', async () => {
+      const { wrapper, bob, screen, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(screen.setSubscribed).toHaveBeenCalledWith(false)
+
+      // LiveKit drops the track of a publication unsubscribed: the tile stays, to show it again.
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      expect(tile('bob/screen').videoTrack).toBe(null)
+
+      bob.isScreenShareEnabled = false
+      wrapper.vm.refreshTiles()
+      expect(tile('bob/screen')).toBeUndefined()
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    it('unsubscribes again what is published or subscribed after the tile was hidden', async () => {
+      const { wrapper, room, camera, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      // Published anew, and auto-subscribed.
+      camera.isDesired = true
+      room.handlers.TrackPublished()
+      expect(camera.isDesired).toBe(false)
+
+      camera.isDesired = true
+      room.handlers.TrackSubscribed({}, camera)
+      expect(camera.isDesired).toBe(false)
+    })
+
+    it('starts every call with everything shown', async () => {
+      const { wrapper, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      await wrapper.vm.connect()
+
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    it('hands the tile what is hidden and which steps it has', async () => {
+      const { wrapper, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      wrapper.vm.phase = 'in-call'
+      await wrapper.vm.$nextTick()
+      const bobTile = wrapper
+        .findAllComponents({ name: 'VideoTile' })
+        .wrappers.find((t) => t.props('tile').key === 'bob/main')
+
+      expect(bobTile.props('videoHidden')).toBe(true)
+      expect(bobTile.props('controls')).toBe(true)
+      expect(bobTile.props('canEnlarge')).toBe(true)
+
+      bobTile.vm.$emit('toggle-video', bobTile.props('tile'))
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    describe('one step larger or smaller', () => {
+      it('goes from the grid onto the stage and back, and from the grid into the parked window', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        const bob = tile('bob/main')
+
+        expect(wrapper.vm.canEnlargeTile(bob)).toBe(true)
+        expect(wrapper.vm.canShrinkTile(bob)).toBe(true)
+        wrapper.vm.enlargeTile(bob)
+        expect(wrapper.vm.spotlightKey).toBe('bob/main')
+        expect(wrapper.vm.canEnlargeTile(bob)).toBe(false)
+
+        // A small tile beside the spotlighted one has no step of its own to go down.
+        expect(wrapper.vm.canShrinkTile(tile('bob/screen'))).toBe(false)
+
+        wrapper.vm.shrinkTile(bob)
+        expect(wrapper.vm.spotlightKey).toBe(null)
+        expect(wrapper.vm.minimized).toBe(false)
+
+        wrapper.vm.shrinkTile(bob)
+        expect(wrapper.vm.minimized).toBe(true)
+        expect(wrapper.vm.canShrinkTile(bob)).toBe(false)
+      })
+
+      it('brings the parked call up with the tile on the stage', async () => {
+        const { wrapper, tile } = await connected({ minimized: true })
+        wrapper.vm.phase = 'in-call'
+        const bob = tile('bob/main')
+
+        expect(wrapper.vm.canEnlargeTile(bob)).toBe(true)
+        wrapper.vm.enlargeTile(bob)
+        expect(wrapper.vm.minimized).toBe(false)
+        expect(wrapper.vm.spotlightKey).toBe('bob/main')
+      })
+
+      it('offers no step outside a call', async () => {
+        const { wrapper, tile } = await connected()
+        wrapper.vm.phase = 'connecting'
+        expect(wrapper.vm.canEnlargeTile(tile('bob/main'))).toBe(false)
+        expect(wrapper.vm.canShrinkTile(tile('bob/main'))).toBe(false)
+      })
+    })
+  })
+
   describe('connection quality', () => {
     const remoteParticipant = (identity, pubs = []) => ({
       identity,
@@ -3986,9 +4153,9 @@ describe('VideoCall', () => {
       expect(untouched.setSubscribed).not.toHaveBeenCalled()
     })
 
-    it('applyAudioOnly is a no-op without a room', () => {
+    it('applyVideoSubscriptions is a no-op without a room', () => {
       const { wrapper } = factory({ show: true })
-      expect(() => wrapper.vm.applyAudioOnly()).not.toThrow()
+      expect(() => wrapper.vm.applyVideoSubscriptions()).not.toThrow()
     })
 
     it('starts every call with videos on', async () => {
@@ -6816,6 +6983,30 @@ describe('VideoCall', () => {
             tap(target)
             expect(wrapper.vm.barsHidden).toBe(false)
           })
+        })
+
+        // The bars coming in would lie over the controls of the top tile, and catch the tap.
+        it("stay as they are at a tap on a tile's controls or the menu they open", () => {
+          const controls = document.createElement('div')
+          controls.className = 'video-tile__controls'
+          tile.appendChild(controls)
+          const menu = document.createElement('div')
+          menu.className = 'video-tile__menu-popover'
+          document.body.appendChild(menu)
+          const eye = document.createElement('button')
+          eye.className = 'video-tile__show-video'
+          tile.appendChild(eye)
+
+          jest.advanceTimersByTime(4000)
+          tap(controls)
+          tap(menu)
+          tap(eye)
+          expect(wrapper.vm.barsHidden).toBe(true)
+
+          tap(stage)
+          tap(controls)
+          expect(wrapper.vm.barsHidden).toBe(false)
+          menu.remove()
         })
 
         it('stay at a tap on a tile, which is spotlighted as ever', () => {

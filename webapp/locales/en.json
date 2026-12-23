@@ -2272,6 +2272,13 @@
     "showNotices": "Show notices",
     "showVideos": "Show videos",
     "spotlightExit": "Exit spotlight",
+    "tile": {
+      "enlarge": "Show larger",
+      "hideVideo": "Hide video",
+      "showVideo": "Show video",
+      "shrink": "Show smaller",
+      "videoHidden": "Video of {name} hidden"
+    },
     "title": "Group video call",
     "you": "you",
     "youAreSharingScreen": "You are sharing your screen"

@@ -10,6 +10,24 @@ const stubs = {
   OsIcon: Stub('OsIcon'),
   OsSpinner: Stub('OsSpinner'),
   AvatarImage: Stub('AvatarImage'),
+  // The menu behind the three dots, opened: its trigger and its entries side by side.
+  Dropdown: {
+    name: 'Dropdown',
+    methods: { toggle: jest.fn() },
+    template:
+      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot name="popover" :toggleMenu="toggle" /></div>',
+  },
+  OsMenu: {
+    name: 'OsMenu',
+    props: ['routes'],
+    template:
+      '<div><template v-for="route in routes"><slot name="menuitem" :route="route" :parents="[]" /></template></div>',
+  },
+  OsMenuItem: {
+    name: 'OsMenuItem',
+    props: ['route', 'parents'],
+    template: '<button @click="$emit(\'click\', $event)"><slot /></button>',
+  },
 }
 
 const buildTrack = () => {
@@ -105,9 +123,12 @@ describe('VideoTile', () => {
       expect(wrapper.html()).toContain('videoCall.screenShare')
     })
 
-    it('renders the own-screen placeholder for local screen shares only', () => {
-      const wrapper = factory({ tile: buildTile({ isScreen: true, isLocal: true }) })
-      expect(wrapper.html()).toContain('videoCall.youAreSharingScreen')
+    // Live by default, the mirror included when the shared surface holds the call; hidden, the
+    // placeholder of before.
+    it('renders the own-screen placeholder once the own screen share is hidden', () => {
+      const tile = buildTile({ isScreen: true, isLocal: true, videoTrack: buildTrack() })
+      expect(factory({ tile }).html()).not.toContain('videoCall.youAreSharingScreen')
+      expect(factory({ tile, videoHidden: true }).html()).toContain('videoCall.youAreSharingScreen')
     })
 
     it('renders the avatar fallback when no video track is attached', () => {
@@ -134,6 +155,12 @@ describe('VideoTile', () => {
     it('renders the spotlight marker when isSpotlighted', () => {
       const wrapper = factory({ isSpotlighted: true })
       expect(wrapper.find('.video-tile__pin').exists()).toBe(true)
+    })
+
+    // In a call the tile has controls, and "show smaller" there says what the marker said.
+    it('leaves the spotlight marker out where the tile has controls', () => {
+      const wrapper = factory({ isSpotlighted: true, controls: true })
+      expect(wrapper.find('.video-tile__pin').exists()).toBe(false)
     })
 
     it('does not render the audio element for the local participant', () => {
@@ -397,13 +424,33 @@ describe('VideoTile', () => {
       expect(newTrack.attach).toHaveBeenCalled()
     })
 
-    it('does not attach video for the own-screen placeholder', async () => {
-      const videoTrack = buildTrack()
-      const wrapper = factory({
-        tile: buildTile({ videoTrack, isScreen: true, isLocal: true }),
+    it("attaches one's own screen share, and not once it is hidden", async () => {
+      const shown = buildTrack()
+      factory({ tile: buildTile({ videoTrack: shown, isScreen: true, isLocal: true }) })
+      const hidden = buildTrack()
+      factory({
+        tile: buildTile({ videoTrack: hidden, isScreen: true, isLocal: true }),
+        videoHidden: true,
       })
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(shown.attach).toHaveBeenCalled()
+      expect(hidden.attach).not.toHaveBeenCalled()
+    })
+
+    // Hidden while shown: the same track must not keep painting; shown again, it is back.
+    it('detaches a video once it is hidden, and attaches it again when shown', async () => {
+      const videoTrack = buildTrack()
+      const wrapper = factory({ tile: buildTile({ videoTrack, isLocal: true }) })
       await wrapper.vm.$nextTick()
-      expect(videoTrack.attach).not.toHaveBeenCalled()
+      expect(videoTrack.attach).toHaveBeenCalledTimes(1)
+
+      await wrapper.setProps({ videoHidden: true })
+      await wrapper.vm.$nextTick()
+      expect(videoTrack.detach).toHaveBeenCalled()
+
+      await wrapper.setProps({ videoHidden: false })
+      await wrapper.vm.$nextTick()
+      expect(videoTrack.attach).toHaveBeenCalledTimes(2)
     })
 
     it('swallows attach errors gracefully', async () => {
@@ -527,6 +574,101 @@ describe('VideoTile', () => {
       const wrapper = factory({ sinkId: 'speaker-1' })
       wrapper.vm.$refs.audioEl.setSinkId = jest.fn().mockRejectedValue(new Error('nope'))
       await expect(wrapper.vm.applySinkId()).resolves.toBeUndefined()
+    })
+  })
+
+  describe("the viewer's controls", () => {
+    const CONTROLS = '[data-test="video-tile-controls"]'
+    const button = (wrapper, name) => wrapper.find(`[data-test="video-tile-${name}"]`)
+
+    it('are there only in a call', () => {
+      expect(factory().find(CONTROLS).exists()).toBe(false)
+      expect(factory({ controls: true }).find(CONTROLS).exists()).toBe(true)
+    })
+
+    it('offer larger and smaller only where there is a step to go', () => {
+      const none = factory({ controls: true })
+      expect(button(none, 'enlarge').exists()).toBe(false)
+      expect(button(none, 'shrink').exists()).toBe(false)
+      expect(button(none, 'hide-video').exists()).toBe(true)
+
+      const both = factory({ controls: true, canEnlarge: true, canShrink: true })
+      expect(button(both, 'enlarge').exists()).toBe(true)
+      expect(button(both, 'shrink').exists()).toBe(true)
+    })
+
+    it('ask for each step, and do not select the tile on the way', async () => {
+      const wrapper = factory({
+        controls: true,
+        canEnlarge: true,
+        canShrink: true,
+        clickable: true,
+      })
+      await button(wrapper, 'enlarge').trigger('click')
+      await button(wrapper, 'shrink').trigger('click')
+      await button(wrapper, 'hide-video').trigger('click')
+
+      expect(wrapper.emitted('enlarge')[0]).toEqual([wrapper.props('tile')])
+      expect(wrapper.emitted('shrink')).toHaveLength(1)
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
+    it('show the video again with the open eye', () => {
+      const wrapper = factory({ controls: true, videoHidden: true })
+      expect(button(wrapper, 'hide-video').exists()).toBe(false)
+      expect(button(wrapper, 'show-video').attributes('aria-label')).toBe(
+        'videoCall.tile.showVideo',
+      )
+    })
+
+    // On a touch screen, with nothing to hover: the same behind three dots.
+    it('offer the same in the menu behind three dots', async () => {
+      const wrapper = factory({ controls: true, canEnlarge: true })
+      expect(wrapper.find('[data-test="video-tile-menu"]').attributes('aria-label')).toBe(
+        'videoCall.participants.actionsFor',
+      )
+      await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+      await wrapper.find('[data-test="video-tile-menu-hide-video"]').trigger('click')
+
+      expect(wrapper.emitted('enlarge')).toHaveLength(1)
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+  })
+
+  describe('a video hidden by the viewer', () => {
+    const HIDDEN = '[data-test="video-tile-video-hidden"]'
+
+    it('leaves the avatar and says whose video is hidden', () => {
+      const wrapper = factory({ tile: buildTile({ videoTrack: buildTrack() }), videoHidden: true })
+      expect(wrapper.find(HIDDEN).attributes('aria-label')).toBe('videoCall.tile.videoHidden')
+      expect(wrapper.find(`${HIDDEN} .avatarimage`).exists()).toBe(true)
+      expect(wrapper.find('video').isVisible()).toBe(false)
+    })
+
+    // The crossed-out eye on it undoes what it says — without selecting the tile.
+    it('is shown again by a click on its crossed-out eye', async () => {
+      const wrapper = factory({ videoHidden: true, clickable: true })
+      const eye = wrapper.find('[data-test="video-tile-show-video-eye"]')
+      expect(eye.attributes('aria-label')).toBe('videoCall.tile.showVideo')
+      await eye.trigger('click')
+
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
+    it('is not attached at all', async () => {
+      const videoTrack = buildTrack()
+      factory({ tile: buildTile({ videoTrack }), videoHidden: true })
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(videoTrack.attach).not.toHaveBeenCalled()
+    })
+
+    it('is also a hidden screen share of somebody else', () => {
+      const wrapper = factory({ tile: buildTile({ isScreen: true }), videoHidden: true })
+      expect(wrapper.find(HIDDEN).exists()).toBe(true)
+      expect(wrapper.html()).not.toContain('videoCall.screenShareEnded')
     })
   })
 })
