@@ -56,15 +56,6 @@ export default [
     },
   },
   {
-    files: ['**/*.{ts,tsx,mts,cts,vue}'],
-    rules: {
-      // TODO: eslint-config-it4c 0.16 enables this (via stylistic-type-checked) next to
-      // no-non-null-assertion. It rewrites `x as T` into `x!`, which the other rule forbids, so
-      // the two cannot both hold. Remove once the shared config turns it off.
-      '@typescript-eslint/non-nullable-type-assertion-style': 'off',
-    },
-  },
-  {
     // Allow .svg?icon imports (custom Vite plugin)
     files: ['src/**/icons/index.ts'],
     rules: {

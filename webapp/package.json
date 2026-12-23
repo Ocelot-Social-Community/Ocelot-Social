@@ -104,7 +104,7 @@
     "core-js": "~2.6.10",
     "css-loader": "^4.2.0",
     "eslint": "^10.17.0",
-    "eslint-config-it4c": "^0.16.0",
+    "eslint-config-it4c": "^0.16.1",
     "eslint-config-prettier": "~10.2.0",
     "eslint-plugin-jest": "^29.18.2",
     "eslint-plugin-prettier": "^5.5.7",

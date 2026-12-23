@@ -19,7 +19,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^10.17.0",
-    "eslint-config-it4c": "^0.16.0",
+    "eslint-config-it4c": "^0.16.1",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4",
