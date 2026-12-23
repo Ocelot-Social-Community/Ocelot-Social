@@ -43,6 +43,7 @@
       <button
         v-tooltip="{ content: $t('videoCall.tile.showVideo'), placement: 'top', html: false }"
         type="button"
+        ref="showVideoEye"
         class="video-tile__show-video"
         :aria-label="$t('videoCall.tile.showVideo')"
         data-test="video-tile-show-video-eye"
@@ -464,7 +465,15 @@ export default {
     sinkId() {
       this.applySinkId()
     },
-    videoHidden() {
+    // Run before the render that takes the eye away: whether it holds the focus is still to see.
+    videoHidden(hidden) {
+      if (
+        !hidden &&
+        this.$refs.showVideoEye &&
+        this.$refs.showVideoEye === document.activeElement
+      ) {
+        this.$nextTick(this.keepFocusAfterEye)
+      }
       this.$nextTick(this.attachVideo)
     },
   },
@@ -472,6 +481,22 @@ export default {
     this.detachAll()
   },
   methods: {
+    // The eye went with the video it showed again: the keyboard's focus goes on to what hides it
+    // again, else to the three dots, else to the tile — rather than back to the top of the page.
+    // What is not to see (display: none) takes no focus, so the next one is tried.
+    keepFocusAfterEye() {
+      if (!this.$el?.isConnected) return
+      const candidates = [
+        this.$el.querySelector('[data-test="video-tile-hide-video"]'),
+        this.$el.querySelector('[data-test="video-tile-menu"]'),
+        this.clickable ? this.$el : null,
+      ]
+      for (const el of candidates) {
+        if (!el) continue
+        el.focus()
+        if (document.activeElement === el) return
+      }
+    },
     runFromMenu(action, toggleMenu) {
       toggleMenu()
       action.callback()
@@ -852,6 +877,15 @@ export default {
 
   .video-tile__menu {
     display: block;
+  }
+
+  /*  A finger is broader than the 26px dots: a tap just beside them opens the menu all the same,
+      rather than reaching the tile and enlarging it. 44px in all, as far as it is the button's
+      own; nothing of it to see, nor to measure (the names of who speak go by the controls). */
+  .video-tile__menu :deep(.video-tile__button)::before {
+    content: '';
+    position: absolute;
+    inset: -9px;
   }
 }
 

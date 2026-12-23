@@ -432,7 +432,7 @@
               :controls="phase === 'in-call' && isMaximized"
               :can-enlarge="canEnlargeTile(tile)"
               :can-shrink="canShrinkTile(tile)"
-              :video-hidden="!!hiddenVideos[tile.key]"
+              :video-hidden="tileVideoHidden(tile)"
               :can-switch-off="canSwitchOffTile(tile)"
               :data-tile-key="tile.key"
               :style="tileBarInsetStyle(tile)"
@@ -3176,9 +3176,26 @@ export default {
         this.room = room
 
         const onAny = () => this.refreshTiles()
-        room.on(RoomEvent.ParticipantConnected, onAny)
+        // LiveKit tells of a participant before it knows what they publish (getOrCreateParticipant
+        // fills that in right after): looked at a tick later, a returning sharer still shares — and
+        // keeps a screen share hidden by the viewer hidden.
+        room.on(RoomEvent.ParticipantConnected, () => {
+          this.$nextTick(onAny)
+        })
         room.on(RoomEvent.ParticipantDisconnected, onAny)
-        room.on(RoomEvent.TrackSubscribed, (_track, pub) => {
+        room.on(RoomEvent.TrackSubscribed, (_track, pub, participant) => {
+          // A screen share asked for again: its picture is here, fresh — not one LiveKit still
+          // held from before it was hidden.
+          const screenKey = participant && `${participant.identity}/screen`
+          if (
+            Track &&
+            pub?.source === Track.Source.ScreenShare &&
+            this.hiddenVideos[screenKey] === 'showing'
+          ) {
+            const hidden = { ...this.hiddenVideos }
+            delete hidden[screenKey]
+            this.hiddenVideos = hidden
+          }
           // Subscribed before the unsubscribe of audio-only mode, or of a hidden tile, took hold.
           if (this.videosOff || this.anyVideoHidden) this.applyVideoSubscriptions()
           // Also one whose cap changed while audio-only mode had it unsubscribed, out of reach.
@@ -3583,15 +3600,15 @@ export default {
       this.tiles = tiles
       // A screen share that ended goes from the hidden ones: the next one is new to see. Ended
       // means its sharer is there without it — gone altogether, they may be back from a
-      // reconnect with it, still hidden. One asked for again is shown once its picture is there.
-      const screens = new Map(tiles.filter((t) => t.isScreen).map((t) => [t.key, t]))
+      // reconnect with it, still hidden. One asked for again is shown once its picture is
+      // received (TrackSubscribed).
+      const screens = new Set(tiles.filter((t) => t.isScreen).map((t) => t.key))
       const present = new Set(tiles.map((t) => t.identity))
       const done = Object.keys(this.hiddenVideos).filter(
         (key) =>
           key.endsWith('/screen') &&
-          (screens.has(key)
-            ? this.hiddenVideos[key] === 'showing' && !!screens.get(key).videoTrack
-            : present.has(key.slice(0, -'/screen'.length))),
+          !screens.has(key) &&
+          present.has(key.slice(0, -'/screen'.length)),
       )
       if (done.length) {
         const hidden = { ...this.hiddenVideos }
@@ -3942,15 +3959,22 @@ export default {
       }
       this.refreshTiles()
     },
+    // Hidden for the viewer. A screen share asked for again ('showing') shows what LiveKit still
+    // holds of it — the unsubscribe not yet through, it still comes — and is hidden only without.
+    tileVideoHidden(tile) {
+      const state = this.hiddenVideos[tile.key]
+      return state === true || (state === 'showing' && !tile.videoTrack)
+    },
     // Hides a tile's video for the viewer, or shows it again. A remote one is no longer
     // received at all — the bandwidth is what it is about as often as the distraction; one's
     // own is not shown back (one's own screen share: the endless mirror).
     toggleTileVideo(tile) {
       const hidden = { ...this.hiddenVideos }
       // Somebody else's screen share has no tile without its track: it stays hidden until the
-      // picture is received again (refreshTiles), rather than going away meanwhile. Asked for
-      // again while it is on its way — the button still says "show" — it stays on its way.
-      if (hidden[tile.key] === 'showing') return
+      // picture is received again (TrackSubscribed), rather than going away meanwhile. Asked for
+      // again while it is on its way — the button still says "show" — it stays on its way; with
+      // a picture meanwhile, it is hidden again.
+      if (hidden[tile.key] === 'showing' && !tile.videoTrack) return
       if (hidden[tile.key] === true) {
         if (tile.isScreen && !tile.isLocal) hidden[tile.key] = 'showing'
         else delete hidden[tile.key]

@@ -636,6 +636,45 @@ describe('VideoTile', () => {
       expect(button(wrapper, 'show-video').element).toBe(hide)
     })
 
+    // The eye goes with the video it showed again: the focus must not fall back to the page.
+    describe('hand the focus on when the eye that holds it goes', () => {
+      const mountIn = (props) =>
+        mount(VideoTile, {
+          propsData: { tile: buildTile(), videoHidden: true, ...props },
+          localVue,
+          stubs,
+          mocks: { $t: (k) => k },
+          attachTo: document.body,
+        })
+      const showAgain = async (wrapper) => {
+        wrapper.find('[data-test="video-tile-show-video-eye"]').element.focus()
+        await wrapper.setProps({ videoHidden: false })
+        await wrapper.vm.$nextTick()
+      }
+
+      it('to the button that hides it again', async () => {
+        const wrapper = mountIn({ controls: true })
+        await showAgain(wrapper)
+        expect(document.activeElement).toBe(button(wrapper, 'hide-video').element)
+        wrapper.destroy()
+      })
+
+      it('to the tile, where it has no controls', async () => {
+        const wrapper = mountIn({ clickable: true })
+        await showAgain(wrapper)
+        expect(document.activeElement).toBe(wrapper.element)
+        wrapper.destroy()
+      })
+
+      it('not while the focus is elsewhere', async () => {
+        const wrapper = mountIn({ controls: true })
+        await wrapper.setProps({ videoHidden: false })
+        await wrapper.vm.$nextTick()
+        expect(document.activeElement).toBe(document.body)
+        wrapper.destroy()
+      })
+    })
+
     // On a touch screen, with nothing to hover: the same behind three dots.
     it('offer the same in the menu behind three dots', async () => {
       const wrapper = factory({ controls: true, canEnlarge: true })

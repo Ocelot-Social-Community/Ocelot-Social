@@ -3891,7 +3891,7 @@ describe('VideoCall', () => {
     // Between asking for it again and receiving it, the share has no track: its tile would go,
     // and a spotlight on it with it.
     it('keeps a screen share shown again hidden until its picture is there', async () => {
-      const { wrapper, screen, tile } = await connected({ minimized: false })
+      const { wrapper, room, bob, screen, tile } = await connected({ minimized: false })
       wrapper.vm.toggleTileVideo(tile('bob/screen'))
       screen.track = null
       wrapper.vm.refreshTiles()
@@ -3907,7 +3907,7 @@ describe('VideoCall', () => {
 
       // Received: shown, and no longer hidden.
       screen.track = { sid: 'screen_share' }
-      wrapper.vm.applyVideoSubscriptions()
+      room.handlers.TrackSubscribed(screen.track, screen, bob)
       expect(tile('bob/screen').videoTrack).toBe(screen.track)
       expect(wrapper.vm.hiddenVideos).toEqual({})
 
@@ -3920,6 +3920,74 @@ describe('VideoCall', () => {
       wrapper.vm.toggleTileVideo(tile('bob/screen'))
       expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
       expect(screen.setSubscribed).toHaveBeenLastCalledWith(true)
+    })
+
+    // LiveKit holds the track of a publication unsubscribed until the server confirms: shown again
+    // before that, the share shows what still comes, and its tile stays when it is taken away.
+    it('keeps a screen share shown again before its unsubscribe was through', async () => {
+      const { wrapper, room, bob, screen, tile } = await connected({ minimized: false })
+      const held = screen.track
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      expect(tile('bob/screen').videoTrack).toBe(held)
+      expect(wrapper.vm.tileVideoHidden(tile('bob/screen'))).toBe(false)
+      wrapper.vm.spotlightKey = 'bob/screen'
+
+      // The unsubscribe comes through after all: the tile stays, hidden, until the picture is back.
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      await wrapper.vm.$nextTick()
+      expect(tile('bob/screen')).toBeDefined()
+      expect(wrapper.vm.tileVideoHidden(tile('bob/screen'))).toBe(true)
+      expect(wrapper.vm.spotlightKey).toBe('bob/screen')
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+
+      screen.track = { sid: 'fresh' }
+      room.handlers.TrackSubscribed(screen.track, screen, bob)
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+      expect(tile('bob/screen').videoTrack).toBe(screen.track)
+    })
+
+    it('hides again a screen share shown again whose picture still comes', async () => {
+      const { wrapper, screen, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+      expect(screen.setSubscribed).toHaveBeenLastCalledWith(false)
+    })
+
+    // LiveKit tells of a participant before it fills in what they publish.
+    it('keeps a screen share hidden when its sharer is told of before what they publish', async () => {
+      const { wrapper, room, bob, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      room.remoteParticipants.delete('bob')
+      wrapper.vm.refreshTiles()
+
+      bob.isScreenShareEnabled = false
+      room.remoteParticipants.set('bob', bob)
+      room.handlers.ParticipantConnected(bob)
+      bob.isScreenShareEnabled = true
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+      expect(tile('bob/screen').videoTrack).toBe(null)
+    })
+
+    it('forgets a hidden screen share whose sharer is back without it', async () => {
+      const { wrapper, room, bob, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      room.remoteParticipants.delete('bob')
+      wrapper.vm.refreshTiles()
+
+      bob.isScreenShareEnabled = false
+      room.remoteParticipants.set('bob', bob)
+      room.handlers.ParticipantConnected(bob)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.hiddenVideos).toEqual({})
     })
 
     it('unsubscribes again what is published or subscribed after the tile was hidden', async () => {
