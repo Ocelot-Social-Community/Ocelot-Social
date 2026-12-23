@@ -708,9 +708,9 @@ export default {
   }
 }
 
+/* No width or height of its own: OsIcon's height class outranks this CSS, and a width here alone
+   only widened the box beside the icon, which then sat off centre. */
 .video-tile__hidden-icon {
-  width: 24px;
-  height: 24px;
   opacity: 0.8;
 }
 
@@ -720,8 +720,6 @@ export default {
 }
 
 .video-tile__fallback-icon {
-  width: 48px;
-  height: 48px;
   opacity: 0.7;
 }
 
