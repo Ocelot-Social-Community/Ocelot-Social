@@ -12,6 +12,7 @@
       </aside>
       <section class="content-column">
         <h2 class="title">{{ $t('login.login') }}</h2>
+        <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only email and password, nothing worth keeping -->
         <form :disabled="pending" @submit.prevent="onSubmit">
           <ocelot-input
             v-model="form.email"

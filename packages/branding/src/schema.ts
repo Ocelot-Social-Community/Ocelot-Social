@@ -22,9 +22,19 @@ export interface MenuEntry {
   target?: '_blank' | '_self'
 }
 
+/** The icon a theme may have of its own (`customButton.light`, `customButton.dark`). See `resolveCustomButtonIcon`. */
+export interface CustomButtonThemeIcon {
+  iconPath?: string
+}
+
 /** Optional custom button in the header menu. */
 export interface CustomButton {
+  /** The icon of both themes, unless a theme names its own. */
   iconPath?: string
+  /** An icon for the light theme only; the plain `iconPath` is used where it is missing. */
+  light?: CustomButtonThemeIcon
+  /** An icon for the dark theme only; the plain `iconPath` is used where it is missing. */
+  dark?: CustomButtonThemeIcon
   iconWidth?: string
   iconAltText?: string
   toolTipIdent?: string
@@ -37,6 +47,22 @@ export interface CustomButton {
 export interface LogoClick {
   externalLink: { url: string; target: '_blank' | '_self' } | null
   internalPath?: { to: { name: string }; scrollTo?: string }
+}
+
+/**
+ * The logo paths a theme may have of its own (`logos.light`, `logos.dark`). Each one is optional:
+ * `null` leaves the place to the plain `logos.<path>`, which every brand has and which is the logo of
+ * both themes unless a theme names its own. See `resolveLogos`.
+ */
+export interface ThemeLogos {
+  headerPath: string | null
+  headerTabletPath: string | null
+  headerMobilePath: string | null
+  signupPath: string | null
+  /** Also the logo of the e-mails: they use the light one, `logos.light.welcomePath` first. */
+  welcomePath: string | null
+  logoutPath: string | null
+  passwordResetPath: string | null
 }
 
 /**
@@ -154,6 +180,16 @@ export interface BrandingConfig {
      */
     tokens: Record<string, string>
     /**
+     * The dark half of the tokens a brand declares as `light-dark(light, dark)`, concrete like `tokens`
+     * (which keeps the light half, as every consumer without a colour scheme reads it).
+     *
+     * Derived, never authored, and SPARSE: a token appears only where its dark half differs from its
+     * light one, so a token that is one literal for both schemes is simply absent here. Read for the
+     * browser-chrome colour in dark (`resolveThemeColors`). An archive built before this field existed
+     * has none, and its dark colours read as its light ones.
+     */
+    darkTokens: Record<string, string>
+    /**
      * Which colour schemes the brand's look is BUILT ON, in CSS `color-scheme` words: `'light'`, `'dark'`,
      * or `'light dark'` (both — the page follows the visitor's choice, the header shows the switch).
      * Not a claim that the look IS light or dark: a look in between still sits on one ground, and that
@@ -257,8 +293,8 @@ export interface BrandingConfig {
     // worked but reported "no cookie". It is the webapp's `COOKIE_NAME` deployment variable now
     // (webapp/utils/authCookie.js), settable per instance without a rebuild but NOT switchable while
     // the app runs — renaming it mid-flight would end every session.
-    // NOTE: no `themeColor` — the browser-chrome / PWA theme_color is the `color-primary` theme token
-    // (see theme.ts resolveThemeColor). It used to be a metadata field carved into the theme bucket,
+    // NOTE: no `themeColor` — the browser-chrome / PWA theme_color is the `color-header-background`
+    // theme token (see theme.ts resolveThemeColors). It used to be a metadata field carved into the theme bucket,
     // which broke for partial packages providing identity but not theme.
     /** Open Graph image (link previews). Path is asset-coupled (served from static/). */
     ogImage: string
@@ -282,6 +318,13 @@ export interface BrandingConfig {
     welcomePath: string
     logoutPath: string
     passwordResetPath: string
+    /**
+     * Logos for the light theme and for the dark one. A place shows its logo of the theme, else the
+     * plain field above; the tablet logo without one of its own follows the header logo of the same
+     * theme. Widths and the click target are shared. E-mails use the light logos.
+     */
+    light: ThemeLogos
+    dark: ThemeLogos
   }
   headerMenu: {
     customButton: CustomButton

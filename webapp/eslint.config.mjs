@@ -22,6 +22,7 @@ import pluginVue from 'eslint-plugin-vue'
 // newer `graphql` than the webapp's 14.
 import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
+import unsavedChangesGuards from './eslint/unsavedChangesGuards.js'
 
 // Selectors for leaving the page (see the block that uses them below). A property in either
 // spelling, `.name` and `['name']`; `path` leads from the selected node to the member expression.
@@ -149,6 +150,12 @@ export default [
         },
       ],
     },
+  },
+  {
+    // Rules of this project's own (eslint/).
+    files: ['**/*.vue'],
+    plugins: { ocelot: { rules: { 'unsaved-changes-guards': unsavedChangesGuards } } },
+    rules: { 'ocelot/unsaved-changes-guards': 'error' },
   },
   {
     // Jest globals. The eslintrc set `env: { jest: true }` for every file; scoped here to the files

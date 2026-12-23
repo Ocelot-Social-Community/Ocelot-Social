@@ -87,7 +87,7 @@ function brandDir(): string {
     join(dir, 'assets/brand.css'),
     [
       "@font-face { font-family: 'Acme Sans'; src: url('fonts/acme.woff2') format('woff2'); font-weight: 400; }",
-      ":root { --color-primary: rebeccapurple; --font-family-text: 'Acme Sans', sans-serif; }",
+      ":root { --color-primary: rebeccapurple; --color-header-background: light-dark(rgb(1, 2, 3), rgb(4, 5, 6)); --font-family-text: 'Acme Sans', sans-serif; }",
     ].join('\n'),
   )
   write(
@@ -284,10 +284,12 @@ describe('build-maintenance-branding', () => {
     assert.equal(readText(to, 'public/brand/logo-squared.svg'), '<svg id="brand"/>')
     assert.equal(meta.LOGO, '/brand/logo-squared.svg')
     assert.equal(meta.APPLICATION_NAME, 'Acme')
-    // The one DERIVED value in the overlay: the browser-chrome colour is the brand's primary token,
-    // there being no metadata.themeColor field. resolveThemeColor is unit-tested elsewhere; what is
-    // only observable here is that its result actually reaches the overlay.
-    assert.equal(meta.THEME_COLOR, 'rebeccapurple')
+    // The DERIVED values in the overlay: the browser-chrome colour is the brand's header background
+    // in each colour scheme (not its accent colour), there being no metadata.themeColor field.
+    // resolveThemeColors is unit-tested elsewhere; what is only observable here is that its two
+    // results actually reach the overlay.
+    assert.equal(meta.THEME_COLOR, 'rgb(1, 2, 3)')
+    assert.equal(meta.THEME_COLOR_DARK, 'rgb(4, 5, 6)')
     // An SVG logo does not stand in as OG image — link previews render none — so the page keeps its
     // vanilla one: the key is absent, not pointed at the logo.
     assert.ok(!('OG_IMAGE' in meta))
