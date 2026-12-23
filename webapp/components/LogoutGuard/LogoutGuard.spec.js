@@ -45,7 +45,8 @@ describe('LogoutGuard', () => {
         guard = hook
         return jest.fn()
       }),
-      push: jest.fn(() => Promise.resolve()),
+      // Like Nuxt's push: it takes callbacks and returns nothing.
+      push: jest.fn(() => undefined),
     }
     wrapper = mount(LogoutGuard, {
       localVue,
@@ -179,10 +180,39 @@ describe('LogoutGuard', () => {
 
       store.commit('videoCall/SET_PHASE', 'idle')
       await flushPromises()
-      expect(router.push).toHaveBeenCalledWith({
-        name: 'logout',
-        params: { [LEAVE_CONFIRMED]: true },
-      })
+      expect(router.push).toHaveBeenCalledWith(
+        { name: 'logout', params: { [LEAVE_CONFIRMED]: true } },
+        expect.any(Function),
+        expect.any(Function),
+      )
+    })
+
+    // Logging out again while the call is being left for the first logout: no second question,
+    // whose answer could not take the first one back. The logout still follows the call.
+    it('does not ask again while the call is being left for a logout', async () => {
+      mountGuard()
+      await navigate(LOGOUT)
+      await answer('confirm')
+      const again = await navigate(LOGOUT)
+
+      expect(again).toHaveBeenCalledWith(false)
+      expect(wrapper.vm.modalData).toBeNull()
+      expect(wrapper.emitted('leave-call')).toHaveLength(1)
+
+      store.commit('videoCall/SET_PHASE', 'idle')
+      await flushPromises()
+      expect(router.push).toHaveBeenCalledTimes(1)
+    })
+
+    // Once leaving was called off, a later logout asks again.
+    it('asks again after leaving the call was called off', async () => {
+      mountGuard()
+      await navigate(LOGOUT)
+      await answer('confirm')
+      wrapper.vm.handoverCancelled()
+      await navigate(LOGOUT)
+
+      expect(wrapper.vm.modalData.titleIdent).toBe('videoCall.logout.title')
     })
 
     // The last moderator closed the question who moderates next: still in the call, still logged in.
@@ -222,10 +252,11 @@ describe('LogoutGuard', () => {
 
       expect(wrapper.emitted('leave-call')).toBeFalsy()
       expect(router.push).toHaveBeenCalledTimes(1)
-      expect(router.push).toHaveBeenCalledWith({
-        name: 'logout',
-        params: { [LEAVE_CONFIRMED]: true },
-      })
+      expect(router.push).toHaveBeenCalledWith(
+        { name: 'logout', params: { [LEAVE_CONFIRMED]: true } },
+        expect.any(Function),
+        expect.any(Function),
+      )
 
       store.commit('videoCall/SET_PHASE', 'in-call')
       await flushPromises()

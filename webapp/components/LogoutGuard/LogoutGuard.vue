@@ -62,6 +62,13 @@ export default {
         next()
         return
       }
+      // The call is being left for an earlier logout already, and the logout follows it. Asking
+      // again would get a second answer the first one cannot take back: changing one's mind is
+      // closing the question who moderates next.
+      if (this.logoutAfterCall) {
+        next(false)
+        return
+      }
       if (!this.pageAsked(from) && this.unsavedElsewhere()) {
         if (!(await this.ask(this.unsavedChangesModal))) {
           next(false)
@@ -84,8 +91,14 @@ export default {
       this.logoutAfterCall = true
       this.$emit('leave-call')
     },
+    // Callbacks, not a promise: Nuxt's push hands its own callbacks to the router and returns
+    // nothing, so a `.catch()` on it would throw.
     logout() {
-      this.$router.push({ name: 'logout', params: { [LEAVE_CONFIRMED]: true } }).catch(() => {})
+      this.$router.push(
+        { name: 'logout', params: { [LEAVE_CONFIRMED]: true } },
+        () => {},
+        () => {},
+      )
     },
     // The leaving page asks about its own unsaved changes (confirmLeaveIfUnsavedChanges).
     pageAsked(from) {
