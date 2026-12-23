@@ -192,7 +192,8 @@ import { ref, computed } from 'vue'
   `--` and spans at most 30 lines (`npm run verify`): a Vue 2 branch, an SSR guard, a defensive
   check that cannot fail — never a whole render function. Prefer `start`/`stop`: the coverage
   provider ignores the count of `next N` and hides the whole AST node after the hint, so only
-  `start`/`stop` shows the span where it is written (`npm run verify` measures either)
+  `start`/`stop` shows the span where it is written (`npm run verify` measures either). One
+  `start`/`stop` per line: the provider reads only the first on a line
 - The [example apps](#example-apps) are linted, tested and built against the built library in CI
   (`ui-compatibility`), also with Vue 2.7. They only load the stylesheet and render no component yet.
 - The Vue 2 branches run in the webapp's unit tests, which CI (`test-webapp`) also runs on changes

@@ -14,7 +14,7 @@
  *    skips it: it only recognises `defineComponent` from `vue`, ours comes from `vue-demi` (lint)
  * 9. Visual tests use the shared `checkA11y` of `src/test/visual.ts`, so every component is
  *    checked with the same axe configuration (quality)
- * 10. Every `v8`/`c8`/`istanbul ignore` gives its reason, spans at most 30 lines and never a whole file: a Vue 2 branch, an SSR
+ * 10. Every `v8`/`c8`/`istanbul`/`node:coverage ignore` gives its reason, spans at most 30 lines and never a whole file: a Vue 2 branch, an SSR
  *     guard, a defensive check — not a whole render function (coverage)
  *
  * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
@@ -27,15 +27,18 @@ import { glob } from 'glob'
 import {
   createSourceFile,
   forEachChild,
+  getLeadingCommentRanges,
+  getTrailingCommentRanges,
   isConditionalExpression,
   isExpressionStatement,
   isIfStatement,
   ScriptTarget,
+  SyntaxKind,
 } from 'typescript'
 
 import { findLiteralColours } from './literal-colours'
 
-import type { Node, SourceFile } from 'typescript'
+import type { CommentRange, Node, SourceFile } from 'typescript'
 
 /**
  * Convert PascalCase to kebab-case (e.g., "AllVariants" -> "all-variants")
@@ -327,11 +330,36 @@ const MAX_IGNORED_LINES = 30
 const ignoreFiles = await glob(['src/**/*.{vue,ts}', 'scripts/literal-colours.ts'], {
   ignore: ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/**/*.d.ts'],
 })
-// Every hint the coverage provider applies: v8, c8, istanbul and node:coverage, with any whitespace
-// between the words, line breaks included. The reason has to stand on the line of the hint, and
-// ends where a further hint on that line begins, so that one is checked on its own.
-const IGNORE_HINT = /\b(v8|c8|istanbul|node:coverage)\s+ignore\s+(start|stop|next|if|else|file)\b/g
-const HINT_START = /\b(?:v8|c8|istanbul|node:coverage)\s+ignore\b/
+// The hints as the coverage provider (ast-v8-to-istanbul) reads them. A start/stop boundary can
+// stand anywhere on a source line, in a comment or not, and only the first one on a line counts.
+const BOUNDARY = /(v8|c8|istanbul|node:coverage)\s+ignore\s+(start|stop)(?=\W|$)/g
+// A next/if/else/file hint is a comment that begins with it; text later in a comment is no hint.
+const NODE_HINT = /^\s*(v8|c8|istanbul|node:coverage)\s+ignore\s+(if|else|next|file)(?=\W|$)/
+
+/** The reason of a hint is the text after "--" on its line, without "@preserve" and comment closers */
+function hasReason(rest: string): boolean {
+  const reason = (rest.split('\n')[0] ?? '').replace(/(\*\/|-->).*$/, '').replace(/@preserve\b/, '')
+  return /--\s*\S/.test(reason)
+}
+
+/** Every comment of the code: the trivia before each token and after it on its line */
+function commentsOf(code: SourceFile): CommentRange[] {
+  const comments = new Map<number, CommentRange>()
+  const visit = (node: Node): void => {
+    if (node.kind >= SyntaxKind.FirstJSDocNode && node.kind <= SyntaxKind.LastJSDocNode) {
+      return
+    }
+    for (const range of [
+      ...(getLeadingCommentRanges(code.text, node.pos) ?? []),
+      ...(getTrailingCommentRanges(code.text, node.end) ?? []),
+    ]) {
+      comments.set(range.pos, range)
+    }
+    node.getChildren(code).forEach(visit)
+  }
+  visit(code)
+  return [...comments.values()].sort((one, other) => one.pos - other.pos)
+}
 
 /**
  * The lines a bare `next`, `if` or `else` hint hides: the provider ignores the AST node after the
@@ -357,6 +385,10 @@ function hiddenLines(code: SourceFile, kind: string, after: number): number {
   let hidden: Node = found
   if (isExpressionStatement(found) && isConditionalExpression(found.expression)) {
     hidden = found.expression
+  }
+  if (kind === 'else' && isIfStatement(hidden) && !hidden.elseStatement) {
+    // Nothing to hide: the provider skips only an existing else branch
+    return 0
   }
   if (kind !== 'next' && (isIfStatement(hidden) || isConditionalExpression(hidden))) {
     const branch = isIfStatement(hidden)
@@ -388,18 +420,19 @@ for (const file of ignoreFiles.sort()) {
   const lineOf = (offset: number): number => text.slice(0, offset).split('\n').length - 1
   const errors: string[] = []
   let openedAt: number | null = null
-  for (const match of text.matchAll(IGNORE_HINT)) {
-    const [head, tool, kind] = match
-    const after = match.index + head.length
-    const lineEnd = text.indexOf('\n', after)
-    let rest = text.slice(after, lineEnd === -1 ? undefined : lineEnd)
-    const further = HINT_START.exec(rest)
-    if (further) {
-      rest = rest.slice(0, further.index)
+  for (const [index, line] of text.split('\n').entries()) {
+    const boundaries = [...line.matchAll(BOUNDARY)]
+    if (boundaries.length === 0) {
+      continue
     }
-    const hint = head + rest
-    const index = lineOf(match.index)
+    const [first] = boundaries
+    const [head, tool, kind] = first
     const where = `${file}:${String(index + 1)}`
+    if (boundaries.length > 1) {
+      errors.push(
+        `${String(boundaries.length)} ignore start/stop hints on line ${where} — the coverage provider reads only the first; one per line`,
+      )
+    }
     if (kind === 'stop') {
       if (openedAt !== null && index - openedAt > MAX_IGNORED_LINES) {
         errors.push(
@@ -409,32 +442,35 @@ for (const file of ignoreFiles.sort()) {
       openedAt = null
       continue
     }
+    if (!hasReason(line.slice(first.index + head.length))) {
+      errors.push(`${tool} ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
+    }
+    if (openedAt === null) {
+      openedAt = index
+    } else {
+      errors.push(
+        `${tool} ignore start at ${where} inside the block opened at line ${String(openedAt + 1)} — close that one first`,
+      )
+    }
+  }
+  for (const comment of commentsOf(code)) {
+    const body = source.slice(comment.pos, comment.end).replace(/^\/\*\*?|^\/\/|\*\/$/g, '')
+    const hint = NODE_HINT.exec(body)
+    if (!hint) {
+      continue
+    }
+    const [head, tool, kind] = hint
+    const where = `${file}:${String(lineOf(comment.pos) + 1)}`
     if (kind === 'file') {
       errors.push(
         `${tool} ignore file at ${where} — it hides the whole file; test the code instead`,
       )
       continue
     }
-    // The reason is the text after "--", without a comment closer ("*/", "-->") and without the
-    // "@preserve" that only keeps the comment through the build
-    const reason = rest.replace(/(\*\/|-->).*$/, '').replace(/@preserve\b/, '')
-    if (!/--\s*\S/.test(reason)) {
+    if (!hasReason(body.slice(head.length))) {
       errors.push(`${tool} ignore without a reason at ${where} — add "-- <why it cannot run here>"`)
     }
-    if (kind === 'start') {
-      if (openedAt === null) {
-        openedAt = index
-      } else {
-        errors.push(
-          `${tool} ignore start at ${where} inside the block opened at line ${String(openedAt + 1)} — close that one first`,
-        )
-      }
-      continue
-    }
-    // The hidden code starts after the comment, which can close before the end of the line
-    const closer = /\*\/|-->/.exec(rest)
-    const commentEnd = match.index + hint.length - (closer ? rest.length - closer.index : 0)
-    const hidden = hiddenLines(code, kind, commentEnd)
+    const hidden = hiddenLines(code, kind, comment.end)
     if (hidden > MAX_IGNORED_LINES) {
       errors.push(
         `${tool} ignore ${kind} at ${where} hides ${String(hidden)} lines — at most ${String(MAX_IGNORED_LINES)}; test the code instead`,
