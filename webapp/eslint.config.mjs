@@ -131,7 +131,8 @@ export default [
         {
           patterns: [
             {
-              group: ['~/mixins/confirmLeaveIfUnsavedChanges', '**/confirmLeaveIfUnsavedChanges'],
+              // Every spelling of the path: aliased, relative, with or without the extension.
+              group: ['**/confirmLeaveIfUnsavedChanges', '**/confirmLeaveIfUnsavedChanges.js'],
               importNames: ['LEAVE_CONFIRMED'],
               message:
                 'Skips every question before leaving (unsaved changes, a running call). Only where they were answered or nothing is left to keep.',
