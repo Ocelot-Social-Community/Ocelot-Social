@@ -63,6 +63,7 @@
         default: 'auto',
       },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['select', 'hover'],
     setup(props, { slots, attrs, emit }) {
       const root = ref<HTMLElement | null>(null)
@@ -105,6 +106,7 @@
 
       // A disabled option never gets here: its button takes no click, and the arrow keys skip it.
       function pick(option: ToggleGroupOption) {
+        // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
         emit('select', option.value)
       }
 

@@ -37,6 +37,7 @@
         default: null,
       },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
     setup(props, { slots, attrs }) {
       const instance = /* v8 ignore next -- Vue 2 only */ isVue2 ? getCurrentInstance() : null
@@ -221,6 +222,7 @@
     },
     methods: {
       handleClick(event: Event) {
+        // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
         this.$emit('click', event, this.route)
         const menu = this.$parentMenu as Record<string, unknown> | null
         if (menu && typeof menu.handleNavigate === 'function') {

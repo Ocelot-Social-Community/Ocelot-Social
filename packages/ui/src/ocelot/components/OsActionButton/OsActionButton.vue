@@ -37,6 +37,7 @@
       /** Shows loading spinner */
       loading: { type: Boolean, default: false },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
     setup(props, { slots, emit }) {
       return () => {
@@ -63,6 +64,7 @@
                   circle: true,
                 },
                 attrs: { 'aria-label': props.ariaLabel },
+                // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 on: { click: () => emit('click') },
               }
             : /* v8 ignore stop */ {
@@ -73,6 +75,7 @@
                 disabled: props.disabled,
                 circle: true,
                 'aria-label': props.ariaLabel,
+                // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 onClick: () => emit('click'),
               },
           /* v8 ignore next -- Vue 2 */ isVue2 ? iconSlot : { icon: () => iconSlot },

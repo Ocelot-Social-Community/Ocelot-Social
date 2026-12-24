@@ -23,6 +23,7 @@
       /** Whether the button appears filled (active state) */
       filled: { type: Boolean, default: false },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
     setup(props, { slots, emit }) {
       return () => {
@@ -46,6 +47,7 @@
                   circle: true,
                 },
                 attrs: { 'aria-label': props.label },
+                // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 on: { click: (e: Event) => emit('click', e) },
               }
             : /* v8 ignore stop */ {
@@ -53,6 +55,7 @@
                 appearance: props.filled ? 'filled' : 'outline',
                 circle: true,
                 'aria-label': props.label,
+                // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 onClick: (e: Event) => emit('click', e),
               },
           /* v8 ignore next -- Vue 2 */ isVue2 ? iconSlot : { icon: () => iconSlot },
