@@ -3,11 +3,12 @@ Feature: Register and recover an account
   I want to sign up, confirm my e-mail address, and get back in
   So that I can take part
 
-  # The codes the server mails are read from the database instead of the mailbox: a test that
-  # waits for a mail would only be slower and flakier (the notification features are the ones
-  # that read maildev, since the mail is what they are about). What is tested
-  # is everything around it — the slides the network's policies choose, the code check, the
-  # account creation and the login that follows.
+  # The codes are read from the mails the server sends (maildev), as the user would: the code
+  # comes from the link in the mail, and the mail-link scenario opens that very link. Reading them
+  # from the database instead raced the request still on its way — the step after a click looked
+  # before the server had stored the code. A mail in the box means the code is stored. What is
+  # tested around it: the slides the network's policies choose, the code check, the account
+  # creation and the login that follows.
 
   # Optional fields of the last slide, off so every scenario fills the same form — the policy cache
   # survives the database wipe between scenarios, so they are set rather than assumed.

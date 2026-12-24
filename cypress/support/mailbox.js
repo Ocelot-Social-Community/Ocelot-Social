@@ -42,6 +42,37 @@ export const waitForMails = (address, subject, startedAt = Date.now()) =>
     return waitForMails(address, subject, startedAt)
   })
 
+// The links of a mail, as written in its HTML.
+const linksOf = (mail) =>
+  [...new DOMParser().parseFromString(mail.html, 'text/html').querySelectorAll('a[href]')].map(
+    (anchor) => anchor.getAttribute('href'),
+  )
+
+// The link to `pathname` in the newest mail to `address` that has one, as soon as there is such a
+// mail — a URL, so the caller can read its parameters. The server writes its own CLIENT_URI as
+// the host (http://webapp:3000 in the test stack, unreachable from the browser), so callers visit
+// `pathname + search`, not the whole URL. Newest, because a slide may have asked twice.
+export const waitForMailLink = (address, pathname, startedAt = Date.now()) =>
+  allMails().then((mails) => {
+    const link = mails
+      .filter((mail) => isTo(mail, address))
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .flatMap(linksOf)
+      .map((href) => new URL(href, 'http://mail.invalid'))
+      .find((url) => url.pathname === pathname)
+    if (link) {
+      return link
+    }
+    if (Date.now() - startedAt > MAIL_TIMEOUT) {
+      throw new Error(
+        `No e-mail to ${address} with a link to ${pathname} within ${MAIL_TIMEOUT} ms. ` +
+          `The mailbox holds:\n${summary(mails)}`,
+      )
+    }
+    cy.wait(POLL_INTERVAL, { log: false })
+    return waitForMailLink(address, pathname, startedAt)
+  })
+
 // All mails, once their number has not changed for MAIL_SETTLE ms.
 export const settledMails = (previousCount = -1, stableSince = Date.now()) =>
   allMails().then((mails) => {
