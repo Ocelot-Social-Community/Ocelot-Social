@@ -271,6 +271,7 @@
               <os-button
                 v-tooltip="$t('videoCall.showBars')"
                 data-test="video-call-show-bars"
+                class="video-call__show-bars-button"
                 variant="primary"
                 appearance="filled"
                 size="sm"
@@ -4011,11 +4012,16 @@ export default {
       if (this.phase !== 'in-call' || this.minimized) return false
       return !this.spotlightKey || this.spotlightKey === tile.key
     },
+    // On a phone the parked call is the bar below the header, and the tile out of sight with the
+    // rest: the focus it held goes on to the bar. The corner window shows the tile, which hands
+    // its focus on itself.
     shrinkTile(tile) {
       if (this.spotlightKey === tile.key) this.spotlightKey = null
       else if (!this.minimized) {
+        const held = this.tileHoldsFocus(tile)
         this.parkedKey = tile.key
         this.toggleMinimize()
+        if (held) this.$nextTick(() => this.focusIfLost('.video-call__dock-info', this.docked))
       }
     },
     // The mouse over the videos: on which tile, if any.
@@ -4070,20 +4076,41 @@ export default {
     // The shared screen goes with its tile, and with it the focus its button or menu held: the
     // focus goes on to the button below that shares the screen again — unless it has gone on to
     // something else meanwhile. The camera's tile stays, and hands its focus on itself.
+    // With the bars folded away that button is out of sight: the one that brings them back.
     async switchOffTile(tile) {
       if (!tile.isScreen) return this.switchOff('camera')
-      const active = typeof document !== 'undefined' ? document.activeElement : null
-      const tileEl = [...(this.$el?.querySelectorAll?.('[data-tile-key]') || [])].find(
-        (el) => el.getAttribute('data-tile-key') === tile.key,
-      )
-      const held =
-        !!active && (tileEl?.contains(active) || !!active.closest?.('.video-tile__menu-popover'))
+      const held = this.tileHoldsFocus(tile)
       await this.switchOff('screen')
       if (!held) return
       await this.$nextTick()
+      this.focusIfLost(
+        this.barsManual && this.barsCollapsed
+          ? '.video-call__show-bars-button'
+          : '.video-call__control--screen',
+      )
+    },
+    // Whether the keyboard's focus is on the tile, or in the menu of its three dots, which lies
+    // outside it.
+    tileHoldsFocus(tile) {
+      const active = typeof document !== 'undefined' ? document.activeElement : null
+      if (!active) return false
+      const tileEl = [...(this.$el?.querySelectorAll?.('[data-tile-key]') || [])].find(
+        (el) => el.getAttribute('data-tile-key') === tile.key,
+      )
+      return !!tileEl?.contains(active) || !!active.closest?.('.video-tile__menu-popover')
+    },
+    // Focuses what the selector finds — unless the focus has gone on to something else meanwhile.
+    // In the corner window the tile hands its focus on itself (when = false).
+    focusIfLost(selector, when = true) {
+      if (!when) return
       const now = document.activeElement
-      if (now && now !== document.body && now.isConnected) return
-      this.$el?.querySelector?.('.video-call__control--screen')?.focus()
+      if (now && now !== document.body && now.isConnected && !this.tileGone(now)) return
+      this.$el?.querySelector?.(selector)?.focus()
+    },
+    // A focus still in a tile out of sight (the docked call's) or in a closed menu is a lost one.
+    tileGone(el) {
+      if (el.closest?.('.video-tile__menu-popover')) return true
+      return this.docked && !!el.closest?.('.video-tile')
     },
     showVideos() {
       this.clearQualityTimer()

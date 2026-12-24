@@ -562,12 +562,14 @@ export default {
       action.callback()
       if (held) this.$nextTick(() => this.keepFocusInTile(['.video-tile__menu-trigger']))
     },
-    // After the render that the action brought: only if the focus left the tile, or is still in
-    // the menu, which closed but may stay there hidden.
+    // After the render that the action brought: only if the focus was lost, or is still in the
+    // menu, which closed but may stay there hidden. Not where it is still in the tile, nor where
+    // the call took it on (to the bar of a call parked on a phone).
     keepFocusInTile(first) {
       if (!this.$el?.isConnected) return
       const active = document.activeElement
-      if (this.$el.contains(active) && !active.closest('.video-tile__menu-popover')) return
+      const lost = !active || active === document.body
+      if (!lost && !active.closest('.video-tile__menu-popover')) return
       this.handFocusOn(first.filter(Boolean))
     },
     onSelect() {

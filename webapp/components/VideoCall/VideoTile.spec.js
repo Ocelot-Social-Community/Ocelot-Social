@@ -1,6 +1,7 @@
 import { mount, createLocalVue } from '@vue/test-utils'
 import VTooltip from 'v-tooltip'
 import VideoTile from './VideoTile.vue'
+import VideoCall from './VideoCall.vue'
 
 const localVue = createLocalVue()
 localVue.use(VTooltip)
@@ -821,6 +822,48 @@ describe('VideoTile', () => {
         expect(document.activeElement).toBe(
           wrapper.find('.video-tile__button--toggle-video').element,
         )
+      })
+
+      // The whole way, with the call's own hand-over: the menu's entry stops the share, the call
+      // takes the tile away, the focus goes to the button below that shares the screen again.
+      it('from stopping a screen share in the menu, to the button below, once the tile is gone', async () => {
+        const { switchOffTile, tileHoldsFocus, focusIfLost, tileGone } = VideoCall.methods
+        const Call = {
+          components: { VideoTile },
+          data: () => ({
+            sharing: true,
+            screenShareEnabled: true,
+            barsManual: false,
+            barsCollapsed: false,
+            docked: false,
+            tile: buildTile({ key: 'me/screen', isLocal: true, isScreen: true }),
+          }),
+          methods: {
+            switchOffTile,
+            tileHoldsFocus,
+            focusIfLost,
+            tileGone,
+            switchOff() {
+              return Promise.resolve().then(() => {
+                this.sharing = false
+              })
+            },
+          },
+          template: `<div>
+            <video-tile v-if="sharing" :tile="tile" :data-tile-key="tile.key" controls can-switch-off @switch-off="switchOffTile" />
+            <button class="video-call__control--screen" />
+          </div>`,
+        }
+        wrapper = mount(Call, { localVue, stubs, mocks: { $t: (k) => k }, attachTo: document.body })
+        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        const entry = wrapper.find('[data-test="video-tile-menu-stop-sharing"]')
+        entry.element.focus()
+        dropTestIds()
+        await entry.trigger('click')
+        for (let i = 0; i < 5; i++) await wrapper.vm.$nextTick()
+
+        expect(wrapper.findComponent(VideoTile).exists()).toBe(false)
+        expect(document.activeElement).toBe(wrapper.find('.video-call__control--screen').element)
       })
 
       it('not after a click that gave the focus to nothing', async () => {

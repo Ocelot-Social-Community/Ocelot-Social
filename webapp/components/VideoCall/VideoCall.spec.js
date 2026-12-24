@@ -4258,8 +4258,56 @@ describe('VideoCall', () => {
       })
     })
 
+    const { tileHoldsFocus, focusIfLost, tileGone } = VideoCall.methods
+    const focusMethods = { tileHoldsFocus, focusIfLost, tileGone }
+
+    // On a phone the parked call is the bar below the header, the tile out of sight with the rest.
+    describe('a tile made smaller into the parked call, from the keyboard', () => {
+      let root
+      const setUp = (docked) => {
+        root = document.createElement('div')
+        root.innerHTML =
+          '<div class="video-tile" data-tile-key="bob/main"><button class="shrink"></button></div>' +
+          '<button class="video-call__dock-info"></button>'
+        document.body.appendChild(root)
+        const state = {
+          ...focusMethods,
+          $el: root,
+          spotlightKey: null,
+          minimized: false,
+          docked: false,
+          parkedKey: null,
+          $nextTick: (fn) => Promise.resolve().then(fn),
+        }
+        state.toggleMinimize = jest.fn(() => {
+          state.minimized = true
+          state.docked = docked
+        })
+        root.querySelector('.shrink').focus()
+        return state
+      }
+      const flush = () => new Promise((resolve) => setTimeout(resolve))
+      afterEach(() => root.remove())
+
+      it('hands the focus on to the bar on a phone', async () => {
+        const state = setUp(true)
+        VideoCall.methods.shrinkTile.call(state, { key: 'bob/main' })
+        await flush()
+        expect(state.parkedKey).toBe('bob/main')
+        expect(document.activeElement).toBe(root.querySelector('.video-call__dock-info'))
+      })
+
+      it('leaves it to the tile in the corner window', async () => {
+        const state = setUp(false)
+        VideoCall.methods.shrinkTile.call(state, { key: 'bob/main' })
+        await flush()
+        expect(document.activeElement).toBe(root.querySelector('.shrink'))
+      })
+    })
+
     describe("one's own camera or screen share, switched off from its tile", () => {
       const call = (state = {}) => ({
+        ...focusMethods,
         phase: 'in-call',
         cameraEnabled: true,
         screenShareEnabled: true,
@@ -4293,7 +4341,8 @@ describe('VideoCall', () => {
           root = document.createElement('div')
           root.innerHTML =
             '<div data-tile-key="me/screen"><button class="stop"></button></div>' +
-            '<button class="video-call__control--screen"></button><input class="elsewhere" />'
+            '<button class="video-call__control--screen"></button><input class="elsewhere" />' +
+            '<button class="video-call__show-bars-button"></button>'
           document.body.appendChild(root)
           return call({
             $el: root,
@@ -4309,6 +4358,15 @@ describe('VideoCall', () => {
           await VideoCall.methods.switchOffTile.call(state, ownScreen)
           expect(state.switchOff).toHaveBeenCalledWith('screen')
           expect(document.activeElement).toBe(root.querySelector('.video-call__control--screen'))
+        })
+
+        // With the bars folded away the screen's button is out of sight.
+        it('or to the one that brings the bars back, when they are folded away', async () => {
+          const state = setUp()
+          Object.assign(state, { barsManual: true, barsCollapsed: true })
+          root.querySelector('.stop').focus()
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(document.activeElement).toBe(root.querySelector('.video-call__show-bars-button'))
         })
 
         it('not when it went on elsewhere meanwhile', async () => {
