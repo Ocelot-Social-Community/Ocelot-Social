@@ -1,8 +1,15 @@
 <script lang="ts">
-  import { computed, defineComponent, getCurrentInstance, h, isVue2, ref, watch } from 'vue-demi'
+  import {
+    computed,
+    defineComponent,
+    getCurrentInstance,
+    h,
+    isVue2,
+    ref,
+    warn,
+    watch,
+  } from 'vue-demi'
 
-  import OsButton from '#src/components/OsButton/OsButton.vue'
-  import { IconCheck, IconClose } from '#src/components/OsIcon'
   import { cn } from '#src/utils'
   import { renderCloseButton } from '#src/utils/closeButton'
   import { trapFocus, useBodyScrollLock, useDialogFocus, useEscapeKey } from '#src/utils/dialog'
@@ -20,12 +27,11 @@
    * otherwise to the panel itself), stays trapped inside while open, and returns to the
    * previously focused element on close.
    *
-   * All user-visible strings are props; the English defaults are only a fallback, the
-   * library ships no translations.
+   * All texts are props, the library ships no translations: `closeLabel` always, `ariaLabel` when
+   * there is no `title` (a development warning names the omission).
    *
-   * Supports two modes:
-   * - **Custom footer** via the `footer` scoped slot (receives `{ confirm, cancel }`)
-   * - **Built-in buttons** using `cancelLabel` / `confirmLabel` props
+   * The `footer` scoped slot holds the actions and receives `{ confirm, cancel }`; without it the
+   * modal has no footer. For a plain yes/no question use `OsConfirmDialog`.
    *
    * Vue 2: `<os-modal :open.sync="show" />`
    * Vue 3: `<os-modal v-model:open="show" />`
@@ -48,30 +54,20 @@
         type: String,
         default: null,
       },
-      /** Accessible label for the dialog when no visible title is provided */
+      /** Accessible name of the dialog; needed when there is no visible `title` */
       ariaLabel: {
         type: String,
-        default: 'Dialog',
-      },
-      /** Label for the built-in cancel button */
-      cancelLabel: {
-        type: String,
-        default: 'Cancel',
+        default: undefined,
       },
       /** Accessible label of the close button */
       closeLabel: {
         type: String,
-        default: 'Close',
+        required: true,
       },
-      /** Maximum panel width: sm (400px), md (500px), lg (700px) */
+      /** Maximum panel width in rem, so it follows the root font: sm (25rem), md (31.25rem), lg (43.75rem); 400/500/700px at a 16px root */
       size: {
         type: String as PropType<ModalSize>,
         default: 'md',
-      },
-      /** Label for the built-in confirm button */
-      confirmLabel: {
-        type: String,
-        default: 'Confirm',
       },
     },
     emits: ['update:open', 'confirm', 'cancel', 'close', 'opened'],
@@ -103,6 +99,14 @@
           result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
         }
         return result
+      }
+
+      let warned = false
+      function warnWithoutName() {
+        if (!warned) {
+          warned = true
+          warn('OsModal: a modal without `title` needs `ariaLabel`')
+        }
       }
 
       // --- Scroll tracking for top fade ---
@@ -197,7 +201,7 @@
           headerChildren.push(
             h('div', {
               class:
-                'absolute bottom-0 left-0 w-[calc(100%-10px)] h-[30px] translate-y-full bg-gradient-to-b from-[var(--background-color-base,white)] to-transparent pointer-events-none z-10',
+                'absolute bottom-0 left-0 w-[calc(100%-10px)] h-7.5 translate-y-full bg-linear-to-b from-[var(--background-color-base,white)] to-transparent pointer-events-none z-10',
             }),
           )
         }
@@ -219,85 +223,24 @@
           slots.default?.(),
         )
 
-        // --- Footer ---
-        let footerContent: ReturnType<typeof h>[] | undefined
-
-        if (slots.footer) {
-          footerContent = slots.footer({ confirm, cancel })
-        } else {
-          /* v8 ignore start -- Vue 2 branch: must use VNode data format for component props */
-          if (isVue2) {
-            footerContent = [
-              h(
-                OsButton,
-                {
-                  props: { appearance: 'ghost' },
-                  attrs: { 'data-testid': 'os-modal-cancel' },
-                  on: { click: () => cancel('cancel') },
-                },
-                [
-                  h('template', { slot: 'icon' }, [IconClose(createElement, true)]),
-                  props.cancelLabel,
-                ],
-              ),
-              h(
-                OsButton,
-                {
-                  props: { variant: 'primary' },
-                  attrs: { 'data-testid': 'os-modal-confirm' },
-                  on: { click: () => confirm() },
-                },
-                [
-                  h('template', { slot: 'icon' }, [IconCheck(createElement, true)]),
-                  props.confirmLabel,
-                ],
-              ),
-            ]
-          } else {
-            /* v8 ignore stop */
-            footerContent = [
-              h(
-                OsButton,
-                {
-                  appearance: 'ghost',
-                  'data-testid': 'os-modal-cancel',
-                  onClick: () => cancel('cancel'),
-                },
-                {
-                  icon: () => [IconClose(createElement, false)],
-                  default: () => [props.cancelLabel],
-                },
-              ),
-              h(
-                OsButton,
-                {
-                  variant: 'primary',
-                  'data-testid': 'os-modal-confirm',
-                  onClick: () => confirm(),
-                },
-                {
-                  icon: () => [IconCheck(createElement, false)],
-                  default: () => [props.confirmLabel],
-                },
-              ),
-            ]
-          }
-        }
-
-        const footer = h(
-          'footer',
-          {
-            class:
-              'os-modal__footer bg-[var(--background-color-softer,#f5f5f5)] px-3 py-3 flex justify-end gap-2 rounded-b-lg shadow-[0_-20px_15px_-10px_var(--background-color-base,rgba(255,255,255,0.9))]',
-          },
-          footerContent,
-        )
+        // --- Footer: only with actions from the slot ---
+        const footer = slots.footer
+          ? h(
+              'footer',
+              {
+                class:
+                  'os-modal__footer bg-[var(--background-color-softer,#f5f5f5)] p-3 flex justify-end gap-2 rounded-b-lg shadow-[0_-20px_15px_-10px_var(--background-color-base,rgba(255,255,255,0.9))]',
+              },
+              // No parameters: `@click="cancel"` must not pass the click event as the close type
+              slots.footer({ confirm: () => confirm(), cancel: () => cancel() }),
+            )
+          : null
 
         // --- Backdrop (click-to-close is handled on the overlay wrapper below) ---
         const backdrop = h(
           'div',
           elementData({
-            class: 'os-modal__backdrop fixed inset-0 bg-black/70 z-[9998]',
+            class: 'os-modal__backdrop fixed inset-0 bg-black/70 z-9998',
             'data-testid': 'os-modal-backdrop',
           }),
         )
@@ -319,14 +262,21 @@
         if (props.title) {
           panelProps['aria-labelledby'] = titleId
         } else {
+          if (!props.ariaLabel) {
+            warnWithoutName()
+          }
           panelProps['aria-label'] = props.ariaLabel
         }
 
-        const panel = h('div', elementData(panelProps), [header, content, footer])
+        const panel = h(
+          'div',
+          elementData(panelProps),
+          footer ? [header, content, footer] : [header, content],
+        )
 
         // --- Overlay: captures clicks outside the panel to close ---
         const overlayProps: Record<string, unknown> = {
-          class: 'os-modal__overlay fixed inset-0 z-[9999] flex items-center justify-center',
+          class: 'os-modal__overlay fixed inset-0 z-9999 flex items-center justify-center',
           ...eventProps({
             click: () => cancel('backdrop'),
           }),

@@ -43,12 +43,12 @@
       /** Accessible name of the drawer */
       ariaLabel: {
         type: String,
-        default: 'Drawer',
+        required: true,
       },
       /** Accessible label of the close button */
       closeLabel: {
         type: String,
-        default: 'Close',
+        required: true,
       },
     },
     emits: ['update:open', 'close', 'opened'],
@@ -152,7 +152,7 @@
               'div',
               elementData({
                 key: 'backdrop',
-                class: 'os-drawer__backdrop fixed inset-0 bg-black/50 z-[9998]',
+                class: 'os-drawer__backdrop fixed inset-0 bg-black/50 z-9998',
                 'data-testid': 'os-drawer-backdrop',
                 ...eventProps({ click: () => close('backdrop') }),
               }),

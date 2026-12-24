@@ -39,13 +39,13 @@ describe('osActionButton', () => {
     it('renders at the md circle width by default', () => {
       const wrapper = mount(OsActionButton, { props: defaultProps })
 
-      expect(wrapper.find('button').classes()).toContain('w-[36px]')
+      expect(wrapper.find('button').classes()).toContain('w-9')
     })
 
     it('renders at the sm circle width when size is "sm"', () => {
       const wrapper = mount(OsActionButton, { props: { ...defaultProps, size: 'sm' } })
 
-      expect(wrapper.find('button').classes()).toContain('w-[26px]')
+      expect(wrapper.find('button').classes()).toContain('w-6.5')
     })
 
     it('scales the count badge down with a smaller button, not just the button itself', () => {

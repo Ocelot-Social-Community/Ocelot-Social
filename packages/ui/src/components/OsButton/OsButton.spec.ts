@@ -70,7 +70,7 @@ describe('osButton', () => {
     it('applies md size by default', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('h-[36px]')
+      expect(wrapper.classes()).toContain('h-9')
     })
 
     it('applies sm size classes', () => {
@@ -78,7 +78,7 @@ describe('osButton', () => {
         props: { size: 'sm' },
       })
 
-      expect(wrapper.classes()).toContain('h-[26px]')
+      expect(wrapper.classes()).toContain('h-6.5')
       expect(wrapper.classes()).toContain('text-[12px]')
     })
 
@@ -92,8 +92,8 @@ describe('osButton', () => {
 
     it('has min-width matching height for each size', () => {
       const sizes = {
-        sm: 'min-w-[26px]',
-        md: 'min-w-[36px]',
+        sm: 'min-w-6.5',
+        md: 'min-w-9',
         lg: 'min-w-12',
         xl: 'min-w-14',
       } as const
@@ -253,7 +253,7 @@ describe('osButton', () => {
       const contentSpan = wrapper.find('button > span')
 
       expect(contentSpan.classes()).not.toContain('gap-2')
-      expect(wrapper.find('.os-button__icon').classes()).toContain('-mr-1')
+      expect(wrapper.find('.os-button__icon').classes()).toContain('-mx-1')
     })
 
     it('does not add gap-2 without icon', () => {
@@ -373,14 +373,13 @@ describe('osButton', () => {
       expect(suffixWrapper.classes()).toContain('overflow-visible')
     })
 
-    it('suffix-only button (no icon, no text) has -ml-1 -mr-1', () => {
+    it('suffix-only button (no icon, no text) has -mx-1', () => {
       const wrapper = mount(OsButton, {
         slots: { suffix: '<svg></svg>' },
       })
       const suffixWrapper = wrapper.find('.os-button__suffix')
 
-      expect(suffixWrapper.classes()).toContain('-ml-1')
-      expect(suffixWrapper.classes()).toContain('-mr-1')
+      expect(suffixWrapper.classes()).toContain('-mx-1')
     })
 
     it('icon + suffix without text: icon has -ml-1 but no -mr-1', () => {
@@ -461,7 +460,7 @@ describe('osButton', () => {
 
       // Icon only: no gap after the icon, and the icon keeps both negative margins.
       expect(wrapper.find('.gap-1, .gap-2').exists()).toBe(false)
-      expect(wrapper.find('.os-button__icon').classes()).toContain('-mr-1')
+      expect(wrapper.find('.os-button__icon').classes()).toContain('-mx-1')
     })
   })
 
@@ -477,24 +476,24 @@ describe('osButton', () => {
       expect(wrapper.classes()).toContain('p-0')
     })
 
-    it('applies w-[36px] width for md size (default)', () => {
+    it('applies w-9 width for md size (default)', () => {
       const wrapper = mount(OsButton, {
         props: { circle: true },
         slots: { icon: '<svg></svg>' },
         attrs: { 'aria-label': 'Add' },
       })
 
-      expect(wrapper.classes()).toContain('w-[36px]')
+      expect(wrapper.classes()).toContain('w-9')
     })
 
-    it('applies w-[26px] width for sm size', () => {
+    it('applies w-6.5 width for sm size', () => {
       const wrapper = mount(OsButton, {
         props: { circle: true, size: 'sm' },
         slots: { icon: '<svg></svg>' },
         attrs: { 'aria-label': 'Add' },
       })
 
-      expect(wrapper.classes()).toContain('w-[26px]')
+      expect(wrapper.classes()).toContain('w-6.5')
     })
 
     it('applies w-12 width for lg size', () => {
@@ -549,6 +548,7 @@ describe('osButton', () => {
 
       expect(iconWrapper.classes()).not.toContain('-ml-1')
       expect(iconWrapper.classes()).not.toContain('-mr-1')
+      expect(iconWrapper.classes()).not.toContain('-mx-1')
     })
 
     it('uses gap-1 for circle with icon and text', () => {

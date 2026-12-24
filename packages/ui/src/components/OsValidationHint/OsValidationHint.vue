@@ -56,7 +56,7 @@
         }
 
         const rootClasses = cn(
-          'os-validation-hint mt-[4px]',
+          'os-validation-hint mt-1',
           props.text ? 'flex items-center justify-between w-full' : 'flex justify-end',
         )
 

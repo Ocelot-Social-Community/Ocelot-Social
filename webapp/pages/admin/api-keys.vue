@@ -78,7 +78,7 @@
               <tr v-if="expandedUserId === entry.user.id" :key="entry.user.id + '-detail'">
                 <td :colspan="7" class="detail-cell">
                   <div v-if="detailLoading" class="ds-placeholder">
-                    <os-spinner />
+                    <os-spinner :aria-label="$t('client-only.loading')" />
                   </div>
                   <template v-else-if="userKeys">
                     <!-- Active keys -->

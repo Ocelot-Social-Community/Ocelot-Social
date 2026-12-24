@@ -83,7 +83,7 @@ describe('osFieldset', () => {
       expect(wrapper.classes()).toContain('os-fieldset')
       expect(wrapper.classes()).toContain('border-0')
       expect(wrapper.classes()).not.toContain('os-fieldset--framed')
-      expect(wrapper.find('legend').classes()).toContain('mb-[4px]')
+      expect(wrapper.find('legend').classes()).toContain('mb-1')
       expect(wrapper.find('legend').classes()).toContain('uppercase')
     })
 
@@ -93,7 +93,7 @@ describe('osFieldset', () => {
       expect(wrapper.classes()).toContain('os-fieldset--framed')
       expect(wrapper.classes()).toContain('border')
       expect(wrapper.find('legend').classes()).toContain('h-[1em]')
-      expect(wrapper.find('legend').classes()).not.toContain('mb-[4px]')
+      expect(wrapper.find('legend').classes()).not.toContain('mb-1')
     })
 
     it('labels a frame more quietly than a plain group: the border already sets it apart', () => {

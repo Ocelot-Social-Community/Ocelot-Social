@@ -20,7 +20,7 @@
    * confirm button otherwise. Button colors follow the Ocelot convention: the cancel button is
    * red unless the confirm action is the destructive one, then it is the neutral primary.
    *
-   * All texts are props; the English defaults are only a fallback. Translate in the app.
+   * All texts are required props: the library ships no translations, the app passes them.
    *
    * Vue 2: `<os-confirm-dialog :open.sync="show" @confirm="remove" />`
    * Vue 3: `<os-confirm-dialog v-model:open="show" @confirm="remove" />`
@@ -39,7 +39,7 @@
       /** Dialog title (also its accessible name) */
       title: {
         type: String,
-        default: null,
+        required: true,
       },
       /** Plain-text message; use the default slot for rich content */
       message: {
@@ -49,17 +49,17 @@
       /** Label of the confirm button */
       confirmLabel: {
         type: String,
-        default: 'Confirm',
+        required: true,
       },
       /** Label of the cancel button */
       cancelLabel: {
         type: String,
-        default: 'Cancel',
+        required: true,
       },
       /** Accessible label of the close button in the header */
       closeLabel: {
         type: String,
-        default: 'Close',
+        required: true,
       },
       /** `danger` marks the confirm action as destructive */
       variant: {
@@ -208,7 +208,7 @@
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
           return h(
-            OsModal,
+            OsModal as Component,
             {
               class: 'os-confirm-dialog',
               props: modalProps,
@@ -221,7 +221,7 @@
         /* v8 ignore stop */
 
         return h(
-          OsModal,
+          OsModal as Component,
           {
             class: 'os-confirm-dialog',
             ...modalProps,

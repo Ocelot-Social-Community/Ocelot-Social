@@ -38,7 +38,7 @@
       </template>
       <!-- Not at once: an answer within a blink would only make the box flash up. -->
       <li v-if="showSpinner" class="suggestion-list__item suggestion-list__loading" role="status">
-        <os-spinner size="sm" />
+        <os-spinner size="sm" aria-hidden="true" />
         <span class="suggestion-list__sr-only">{{ $t('client-only.loading') }}</span>
       </li>
       <template v-if="isHashtag">

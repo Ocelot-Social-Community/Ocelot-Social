@@ -1,7 +1,11 @@
 import config, { css, vue3, vitest } from 'eslint-config-it4c'
+import betterTailwind from 'eslint-plugin-better-tailwindcss'
+import { MatcherType, SelectorKind } from 'eslint-plugin-better-tailwindcss/types'
 import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
 import { tailwind4 } from 'tailwind-csstree'
+
+import noLibraryText from './scripts/no-library-text'
 
 const TEST_AND_DOCS = ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/test/**']
 const VUE_DEMI_ONLY = {
@@ -57,6 +61,16 @@ export default [
     },
   },
   {
+    // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
+    // replace. A text a configuration needs warns through Vue's warn() instead of falling back.
+    // Components and the render helpers beside them (`src/utils/closeButton.ts`); specs and
+    // stories render fixture text.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    plugins: { ui: { rules: { 'no-library-text': noLibraryText } } },
+    rules: { 'ui/no-library-text': 'error' },
+  },
+  {
     // What ships: no app binding (ARCHITECTURE.md §6.1) and Vue only through vue-demi (§7).
     // Stories, specs and test helpers run on Vue 3 alone and may import `vue`.
     files: ['src/**/*.{ts,vue}'],
@@ -75,6 +89,61 @@ export default [
   {
     files: ['src/components/**/*.stories.ts', 'src/components/**/*.spec.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [NO_OCELOT] }] },
+  },
+  {
+    // Tailwind classes in shipped code (cva, cn, class strings): the fixed scale of ARCHITECTURE.md §5.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    plugins: { 'better-tailwindcss': betterTailwind },
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'src/styles/index.css',
+        rootFontSize: 16,
+        selectors: {
+          extends: [
+            // render functions: h('div', { class: '…' }), h('div', elementData({ class: '…' }))
+            // the key matcher covers Vue's object form, alone or in an array: { class: { 'w-9': on } }
+            {
+              kind: SelectorKind.Callee,
+              name: '^(h|elementData)$',
+              match: [
+                { type: MatcherType.ObjectValue, path: '(^|\\.)class$' },
+                {
+                  type: MatcherType.ObjectKey,
+                  path: '(^|\\.)class(\\[\\d+\\])?(\\[".*"\\]|\\.\\w+)$',
+                },
+              ],
+            },
+            // class constants: SLOT_BASE, CIRCLE_WIDTHS, groupClass, …
+            {
+              kind: SelectorKind.Variable,
+              name: '^([A-Z][A-Z\\d]*_)*(BASE|CLASS|WIDTHS|PLAIN|FRAMED|LEGEND|HIGHLIGHT)$|.*[cC]lass(es)?',
+              match: [{ type: MatcherType.String }, { type: MatcherType.ObjectValue }],
+            },
+            // props objects built before h(): overlayProps = { class: '…' }
+            {
+              kind: SelectorKind.Variable,
+              name: '.*Props',
+              match: [
+                { type: MatcherType.ObjectValue, path: '(^|\\.)class$' },
+                {
+                  type: MatcherType.ObjectKey,
+                  path: '(^|\\.)class(\\[\\d+\\])?(\\[".*"\\]|\\.\\w+)$',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    rules: {
+      // `h-[36px]` → `h-9`: an arbitrary value that the scale has is written as the scale
+      // `bg-[var(--x)]` stays as written: docs and the literal-colour check read `var(`
+      'better-tailwindcss/enforce-canonical-classes': ['error', { ignore: ['\\[var\\('] }],
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
+      'better-tailwindcss/no-deprecated-classes': 'error',
+    },
   },
   {
     // Allow .svg?icon imports (custom Vite plugin)

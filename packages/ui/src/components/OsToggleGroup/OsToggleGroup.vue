@@ -229,7 +229,7 @@
           )
         })
 
-        const groupClass = 'os-toggle-group flex flex-wrap items-center gap-[4px]'
+        const groupClass = 'os-toggle-group flex flex-wrap items-center gap-1'
 
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {

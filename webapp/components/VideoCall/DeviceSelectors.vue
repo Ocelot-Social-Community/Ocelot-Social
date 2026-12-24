@@ -44,7 +44,7 @@
             role="status"
             data-test="device-camera-starting"
           >
-            <os-spinner size="sm" />
+            <os-spinner size="sm" aria-hidden="true" />
             {{ $t('videoCall.prejoin.cameraStarting') }}
           </div>
           <p
@@ -106,7 +106,7 @@
             role="status"
             data-test="device-mic-starting"
           >
-            <os-spinner size="sm" />
+            <os-spinner size="sm" aria-hidden="true" />
             {{ $t('videoCall.prejoin.micStarting') }}
           </div>
           <p

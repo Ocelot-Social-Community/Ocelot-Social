@@ -2,23 +2,55 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
+import { takeVueWarnings } from '#src/test/vueWarnings'
+
 import OsModal from './OsModal.vue'
 
+// The texts every caller has to pass; a test about one of them leaves it out on purpose.
+const TEXTS = { closeLabel: 'Close', ariaLabel: 'Dialog' }
+
+function mountModal(options: { props?: Record<string, unknown>; [key: string]: unknown } = {}) {
+  return mount(OsModal, { ...options, props: { ...TEXTS, ...options.props } })
+}
+
 describe('osModal', () => {
+  describe('texts', () => {
+    it('requires closeLabel', () => {
+      mount(OsModal, { props: { open: true, title: 'T' } as never })
+
+      expect(takeVueWarnings()).toStrictEqual(['Missing required prop: "closeLabel"'])
+    })
+
+    it('warns once in development when it has neither title nor ariaLabel', async () => {
+      const wrapper = mountModal({ props: { open: true, ariaLabel: undefined } })
+      await wrapper.setProps({ size: 'lg' })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsModal: a modal without `title` needs `ariaLabel`',
+      ])
+    })
+
+    it('does not warn with a title', () => {
+      mountModal({ props: { open: true, title: 'T', ariaLabel: undefined } })
+
+      expect(takeVueWarnings()).toStrictEqual([])
+    })
+  })
+
   afterEach(() => {
     document.body.style.overflow = ''
   })
 
   describe('rendering', () => {
     it('renders an empty wrapper when closed', () => {
-      const wrapper = mount(OsModal)
+      const wrapper = mountModal()
 
       expect(wrapper.find('.os-modal-wrapper').exists()).toBe(true)
       expect(wrapper.find('.os-modal').exists()).toBe(false)
     })
 
     it('renders the modal when open', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -26,7 +58,7 @@ describe('osModal', () => {
     })
 
     it('renders backdrop when open', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -34,7 +66,7 @@ describe('osModal', () => {
     })
 
     it('renders title in header', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true, title: 'Test Title' },
       })
 
@@ -42,7 +74,7 @@ describe('osModal', () => {
     })
 
     it('does not render title element when title is null', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -50,7 +82,7 @@ describe('osModal', () => {
     })
 
     it('renders default slot content', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
         slots: { default: '<p>Modal body</p>' },
       })
@@ -59,7 +91,7 @@ describe('osModal', () => {
     })
 
     it('renders close button', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -69,16 +101,16 @@ describe('osModal', () => {
 
   describe('scroll fade', () => {
     it('does not show top fade when content is not scrolled', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
         slots: { default: '<div style="height: 2000px">tall content</div>' },
       })
 
-      expect(wrapper.find('.os-modal__header .bg-gradient-to-b').exists()).toBe(false)
+      expect(wrapper.find('.os-modal__header .bg-linear-to-b').exists()).toBe(false)
     })
 
     it('shows top fade after content is scrolled down', async () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
         slots: { default: '<div style="height: 2000px">tall content</div>' },
       })
@@ -87,19 +119,19 @@ describe('osModal', () => {
       Object.defineProperty(content.element, 'scrollTop', { value: 50, writable: true })
       await content.trigger('scroll')
 
-      expect(wrapper.find('.os-modal__header .bg-gradient-to-b').exists()).toBe(true)
+      expect(wrapper.find('.os-modal__header .bg-linear-to-b').exists()).toBe(true)
     })
   })
 
   describe('css', () => {
     it('has os-modal-wrapper class on root', () => {
-      const wrapper = mount(OsModal)
+      const wrapper = mountModal()
 
       expect(wrapper.classes()).toContain('os-modal-wrapper')
     })
 
     it('merges custom classes', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         attrs: { class: 'my-custom-modal' },
       })
 
@@ -109,20 +141,20 @@ describe('osModal', () => {
   })
 
   describe('panel width', () => {
-    it('applies max-w-[500px] by default (size md)', () => {
-      const wrapper = mount(OsModal, {
+    it('applies max-w-125 by default (size md)', () => {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
-      expect(wrapper.find('.os-modal').classes()).toContain('max-w-[500px]')
+      expect(wrapper.find('.os-modal').classes()).toContain('max-w-125')
     })
 
     it.each([
-      ['sm', 'max-w-[400px]'],
-      ['md', 'max-w-[500px]'],
-      ['lg', 'max-w-[700px]'],
+      ['sm', 'max-w-100'],
+      ['md', 'max-w-125'],
+      ['lg', 'max-w-175'],
     ] as const)('applies %s size as %s', (size, expected) => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true, size },
       })
 
@@ -133,69 +165,29 @@ describe('osModal', () => {
     })
   })
 
-  describe('built-in footer buttons', () => {
-    it('renders cancel and confirm buttons by default', () => {
-      const wrapper = mount(OsModal, {
-        props: { open: true },
-      })
+  describe('footer', () => {
+    it('has none without the footer slot', () => {
+      const wrapper = mountModal({ props: { open: true } })
 
-      expect(wrapper.find('[data-testid="os-modal-cancel"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="os-modal-confirm"]').exists()).toBe(true)
-    })
-
-    it('uses custom cancelLabel', () => {
-      const wrapper = mount(OsModal, {
-        props: { open: true, cancelLabel: 'Abbrechen' },
-      })
-
-      expect(wrapper.find('[data-testid="os-modal-cancel"]').text()).toBe('Abbrechen')
-    })
-
-    it('uses custom confirmLabel', () => {
-      const wrapper = mount(OsModal, {
-        props: { open: true, confirmLabel: 'Bestätigen' },
-      })
-
-      expect(wrapper.find('[data-testid="os-modal-confirm"]').text()).toBe('Bestätigen')
-    })
-
-    it('cancel button has ghost appearance', () => {
-      const wrapper = mount(OsModal, {
-        props: { open: true },
-      })
-
-      expect(wrapper.find('[data-testid="os-modal-cancel"]').attributes('data-appearance')).toBe(
-        'ghost',
-      )
-    })
-
-    it('confirm button has primary variant', () => {
-      const wrapper = mount(OsModal, {
-        props: { open: true },
-      })
-
-      expect(wrapper.find('[data-testid="os-modal-confirm"]').attributes('data-variant')).toBe(
-        'primary',
-      )
+      expect(wrapper.find('.os-modal__footer').exists()).toBe(false)
+      expect(wrapper.findAll('button')).toHaveLength(1)
     })
   })
 
   describe('custom footer slot', () => {
-    it('renders custom footer instead of built-in buttons', () => {
-      const wrapper = mount(OsModal, {
+    it('renders the footer slot', () => {
+      const wrapper = mountModal({
         props: { open: true },
         slots: {
           footer: '<button class="custom-btn">Custom</button>',
         },
       })
 
-      expect(wrapper.find('.custom-btn').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="os-modal-cancel"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="os-modal-confirm"]').exists()).toBe(false)
+      expect(wrapper.find('.os-modal__footer .custom-btn').exists()).toBe(true)
     })
 
     it('provides confirm and cancel functions to scoped slot', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
         slots: {
           footer: `<template #footer="{ confirm, cancel }">
@@ -210,24 +202,36 @@ describe('osModal', () => {
   })
 
   describe('events', () => {
-    it('emits update:open false and close on cancel button click', async () => {
-      const wrapper = mount(OsModal, {
+    it('emits update:open false and close on the cancel of the footer slot', async () => {
+      const wrapper = mountModal({
         props: { open: true },
+        slots: {
+          footer: `<template #footer="{ confirm, cancel }">
+            <button class="slot-confirm" @click="confirm">OK</button>
+            <button class="slot-cancel" @click="cancel">Nope</button>
+          </template>`,
+        },
       })
 
-      await wrapper.find('[data-testid="os-modal-cancel"]').trigger('click')
+      await wrapper.find('.slot-cancel').trigger('click')
 
       expect(wrapper.emitted('update:open')).toStrictEqual([[false]])
       expect(wrapper.emitted('cancel')).toHaveLength(1)
       expect(wrapper.emitted('close')).toStrictEqual([['cancel']])
     })
 
-    it('emits update:open false and close on confirm button click', async () => {
-      const wrapper = mount(OsModal, {
+    it('emits update:open false and close on the confirm of the footer slot', async () => {
+      const wrapper = mountModal({
         props: { open: true },
+        slots: {
+          footer: `<template #footer="{ confirm, cancel }">
+            <button class="slot-confirm" @click="confirm">OK</button>
+            <button class="slot-cancel" @click="cancel">Nope</button>
+          </template>`,
+        },
       })
 
-      await wrapper.find('[data-testid="os-modal-confirm"]').trigger('click')
+      await wrapper.find('.slot-confirm').trigger('click')
 
       expect(wrapper.emitted('update:open')).toStrictEqual([[false]])
       expect(wrapper.emitted('confirm')).toHaveLength(1)
@@ -235,7 +239,7 @@ describe('osModal', () => {
     })
 
     it('emits cancel on close button click with type "close"', async () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -246,7 +250,7 @@ describe('osModal', () => {
     })
 
     it('emits cancel on backdrop click', async () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -257,7 +261,7 @@ describe('osModal', () => {
     })
 
     it('emits opened when open becomes true', async () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: false },
       })
 
@@ -269,7 +273,7 @@ describe('osModal', () => {
 
   describe('esc key', () => {
     it('closes modal on ESC key press', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
         attachTo: document.body,
       })
@@ -284,7 +288,7 @@ describe('osModal', () => {
     })
 
     it('does not close on ESC when closed', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: false },
         attachTo: document.body,
       })
@@ -300,7 +304,7 @@ describe('osModal', () => {
 
   describe('body scroll lock', () => {
     it('sets body overflow hidden when open', () => {
-      mount(OsModal, {
+      mountModal({
         props: { open: true },
       })
 
@@ -308,7 +312,7 @@ describe('osModal', () => {
     })
 
     it('removes body overflow hidden when closed', async () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -318,7 +322,7 @@ describe('osModal', () => {
     })
 
     it('cleans up body overflow on unmount', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -332,7 +336,7 @@ describe('osModal', () => {
     it('restores previous body overflow value when closed', async () => {
       document.body.style.overflow = 'auto'
 
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -346,7 +350,7 @@ describe('osModal', () => {
 
   describe('aria attributes', () => {
     it('has role="dialog" on the panel', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -354,7 +358,7 @@ describe('osModal', () => {
     })
 
     it('has aria-modal="true"', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -362,7 +366,7 @@ describe('osModal', () => {
     })
 
     it('has aria-labelledby linking to title', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true, title: 'My Title' },
       })
 
@@ -373,7 +377,7 @@ describe('osModal', () => {
     })
 
     it('has aria-label fallback when no title', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true },
       })
 
@@ -384,7 +388,7 @@ describe('osModal', () => {
     })
 
     it('uses custom ariaLabel when no title', () => {
-      const wrapper = mount(OsModal, {
+      const wrapper = mountModal({
         props: { open: true, ariaLabel: 'Confirm deletion' },
       })
 
@@ -396,8 +400,8 @@ describe('osModal', () => {
 
   describe('close button', () => {
     it('names the close button in English unless told otherwise', () => {
-      const english = mount(OsModal, { props: { open: true } })
-      const german = mount(OsModal, { props: { open: true, closeLabel: 'Schließen' } })
+      const english = mountModal({ props: { open: true } })
+      const german = mountModal({ props: { open: true, closeLabel: 'Schließen' } })
 
       expect(english.find('[data-testid="os-modal-close"]').attributes('aria-label')).toBe('Close')
       expect(german.find('[data-testid="os-modal-close"]').attributes('aria-label')).toBe(
@@ -421,11 +425,17 @@ describe('osModal', () => {
     })
 
     function mountOpen(slots: Record<string, string> = {}) {
-      return mount(OsModal, {
+      return mountModal({
         props: { open: true, title: 'Test' },
         slots,
         attachTo: document.body,
       })
+    }
+
+    // Two actions in the footer, as a real caller puts them there
+    const ACTIONS = {
+      footer:
+        '<button data-testid="os-modal-cancel">Cancel</button><button data-testid="os-modal-confirm">OK</button>',
     }
 
     function pressTab(panel: HTMLElement, shiftKey = false) {
@@ -467,7 +477,7 @@ describe('osModal', () => {
       })
 
       it('moves focus when opened later', async () => {
-        const wrapper = mount(OsModal, {
+        const wrapper = mountModal({
           props: { open: false },
           attachTo: document.body,
         })
@@ -524,7 +534,7 @@ describe('osModal', () => {
 
     describe('focus trap', () => {
       it('wraps Tab on the last element to the first', async () => {
-        const wrapper = mountOpen()
+        const wrapper = mountOpen(ACTIONS)
         await nextTick()
         const panel = wrapper.find('[data-testid="os-modal-panel"]').element as HTMLElement
         const close = wrapper.find('[data-testid="os-modal-close"]').element as HTMLElement
@@ -540,7 +550,7 @@ describe('osModal', () => {
       })
 
       it('wraps Shift+Tab on the first element to the last', async () => {
-        const wrapper = mountOpen()
+        const wrapper = mountOpen(ACTIONS)
         await nextTick()
         const panel = wrapper.find('[data-testid="os-modal-panel"]').element as HTMLElement
         const close = wrapper.find('[data-testid="os-modal-close"]').element as HTMLElement
@@ -556,7 +566,7 @@ describe('osModal', () => {
       })
 
       it('keeps Shift+Tab from the focused panel inside the dialog', async () => {
-        const wrapper = mountOpen()
+        const wrapper = mountOpen(ACTIONS)
         await nextTick()
         const panel = wrapper.find('[data-testid="os-modal-panel"]').element as HTMLElement
         const confirm = wrapper.find('[data-testid="os-modal-confirm"]').element as HTMLElement
@@ -570,7 +580,7 @@ describe('osModal', () => {
       })
 
       it('leaves Tab between inner elements to the browser', async () => {
-        const wrapper = mountOpen()
+        const wrapper = mountOpen(ACTIONS)
         await nextTick()
         const panel = wrapper.find('[data-testid="os-modal-panel"]').element as HTMLElement
         const cancel = wrapper.find('[data-testid="os-modal-cancel"]').element as HTMLElement

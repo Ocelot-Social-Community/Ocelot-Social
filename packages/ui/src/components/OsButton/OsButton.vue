@@ -26,8 +26,8 @@
    */
 
   const CIRCLE_WIDTHS: Record<ButtonSize, string> = {
-    sm: 'w-[26px]',
-    md: 'w-[36px]',
+    sm: 'w-6.5',
+    md: 'w-9',
     lg: 'w-12',
     xl: 'w-14',
   }
@@ -39,11 +39,15 @@
 
   const SPINNER_PX: Record<ButtonSize, number> = { sm: 24, md: 32, lg: 40, xl: 46 }
 
+  // Decorative: the button keeps its own text. Vue 2 reads attributes only from `attrs`; a
+  // top-level `aria-hidden` never reached the spinner there, which then counted as semantic.
+  const DECORATIVE = { 'aria-hidden': 'true' }
+
   function createSpinner(px: number, center: string) {
     return h(OsSpinner, {
       class: `os-button__spinner absolute ${center}`,
       style: `width:${px}px;height:${px}px`,
-      'aria-hidden': 'true',
+      .../* v8 ignore next -- Vue 2 */ (isVue2 ? { attrs: DECORATIVE } : DECORATIVE),
     })
   }
 
@@ -148,7 +152,7 @@
               {
                 class: cn(
                   ICON_CLASS,
-                  !isSmall && (hasText || hasSuffix ? '-ml-1' : '-ml-1 -mr-1'),
+                  !isSmall && (hasText || hasSuffix ? '-ml-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),
               },
@@ -171,7 +175,7 @@
               {
                 class: cn(
                   SUFFIX_CLASS,
-                  !isSmall && (hasText || hasIcon ? '-mr-1' : '-ml-1 -mr-1'),
+                  !isSmall && (hasText || hasIcon ? '-mr-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),
               },
