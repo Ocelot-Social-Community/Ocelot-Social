@@ -249,6 +249,11 @@ describe('no-library-text', () => {
         languageOptions: typescript,
         errors: [textDefault],
       },
+      // The same slots spread again after an override render their text again
+      {
+        code: "const slots = { default: () => 'Close' }; h(C, {}, { ...slots, default: () => props.label, ...slots })",
+        errors: [renderText],
+      },
     ],
   })
 })

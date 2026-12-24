@@ -210,6 +210,8 @@ const rule: Rule.RuleModule = {
       visited = new Set<Node>(),
       replaced = new Set<string>(),
     ) {
+      // Guards the current path only: the same object spread twice, with an override between,
+      // renders its slot again from the second spread
       if (visited.has(slots)) {
         return
       }
@@ -236,6 +238,7 @@ const rule: Rule.RuleModule = {
           returnedValues((slot as { body: Node }).body).forEach(checkChild)
         }
       })
+      visited.delete(slots)
     }
 
     function checkData(data: ObjectExpression, visited = new Set<Node>()) {
