@@ -591,6 +591,7 @@
           appearance="outline"
           :size="parked ? 'sm' : 'md'"
           :circle="iconOnly"
+          class="video-call__control--screen"
           :aria-label="controlName(screenShareLabel, screenShareAction)"
           @click="toggleScreenShare"
         >
@@ -2480,9 +2481,9 @@ export default {
     // the buttons below do it, with what they do when it fails. Not syncSwitchedOff — that one
     // follows what the server has switched off already, and shows "off" whatever happens.
     switchOff(kind) {
-      if (kind === 'mic' && this.micEnabled) this.toggleMic()
-      if (kind === 'camera' && this.cameraEnabled) this.toggleCamera()
-      if (kind === 'screen' && this.screenShareEnabled) this.toggleScreenShare()
+      if (kind === 'mic' && this.micEnabled) return this.toggleMic()
+      if (kind === 'camera' && this.cameraEnabled) return this.toggleCamera()
+      if (kind === 'screen' && this.screenShareEnabled) return this.toggleScreenShare()
     },
     async syncSwitchedOff(kind) {
       const local = this.room && this.room.localParticipant
@@ -3995,7 +3996,8 @@ export default {
     // mouse, lies over them, and brings the call up itself.
     canEnlargeTile(tile) {
       if (this.phase !== 'in-call' || this.minimized) return false
-      return this.spotlightKey !== tile.key
+      // Beside the open chat on a phone even the spotlighted tile is small: larger closes the chat.
+      return this.mobileChatOpen || this.spotlightKey !== tile.key
     },
     enlargeTile(tile) {
       // On a phone the open chat or list keeps the stage to one tile, the one speaking: closed,
@@ -4065,8 +4067,23 @@ export default {
       if (this.phase !== 'in-call' || !tile.isLocal) return false
       return tile.isScreen ? this.screenShareEnabled : this.cameraEnabled
     },
-    switchOffTile(tile) {
-      this.switchOff(tile.isScreen ? 'screen' : 'camera')
+    // The shared screen goes with its tile, and with it the focus its button or menu held: the
+    // focus goes on to the button below that shares the screen again — unless it has gone on to
+    // something else meanwhile. The camera's tile stays, and hands its focus on itself.
+    async switchOffTile(tile) {
+      if (!tile.isScreen) return this.switchOff('camera')
+      const active = typeof document !== 'undefined' ? document.activeElement : null
+      const tileEl = [...(this.$el?.querySelectorAll?.('[data-tile-key]') || [])].find(
+        (el) => el.getAttribute('data-tile-key') === tile.key,
+      )
+      const held =
+        !!active && (tileEl?.contains(active) || !!active.closest?.('.video-tile__menu-popover'))
+      await this.switchOff('screen')
+      if (!held) return
+      await this.$nextTick()
+      const now = document.activeElement
+      if (now && now !== document.body && now.isConnected) return
+      this.$el?.querySelector?.('.video-call__control--screen')?.focus()
     },
     showVideos() {
       this.clearQualityTimer()

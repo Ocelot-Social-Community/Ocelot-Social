@@ -490,6 +490,18 @@ export default {
       }
       this.$nextTick(this.attachVideo)
     },
+    // One's own camera goes off only once LiveKit is through, well after the click: the button
+    // that switched it off goes then, and with it the focus it may hold.
+    canSwitchOff(can) {
+      const active = document.activeElement
+      if (
+        !can &&
+        this.$el.contains(active) &&
+        active.closest('.video-tile__button--camera-off, .video-tile__button--stop-sharing')
+      ) {
+        this.$nextTick(() => this.handFocusOn())
+      }
+    },
   },
   beforeDestroy() {
     this.detachAll()
@@ -524,7 +536,14 @@ export default {
         return
       }
       tileEl.setAttribute('tabindex', '-1')
-      tileEl.addEventListener('blur', () => tileEl.removeAttribute('tabindex'), { once: true })
+      // Only the -1 of the moment: a tile that turned clickable meanwhile keeps its tab stop.
+      tileEl.addEventListener(
+        'blur',
+        () => {
+          if (tileEl.getAttribute('tabindex') === '-1') tileEl.removeAttribute('tabindex')
+        },
+        { once: true },
+      )
       tileEl.focus()
     },
     // An action may take away the button that held the focus ("larger" turns into "smaller"):
@@ -535,17 +554,20 @@ export default {
       if (held) this.$nextTick(() => this.keepFocusInTile([COUNTERPART[action.name]]))
     },
     // The menu lies outside the tile, under <body>, and closes with its entry: the focus goes back
-    // to the three dots that opened it. Not after a click that gave no entry the focus.
+    // to the three dots that opened it. Not after a click that gave no entry the focus, nor from
+    // whatever holds it outside the menu.
     runFromMenu(action, toggleMenu) {
-      const active = document.activeElement
-      const held = !!active && active !== document.body
+      const held = !!document.activeElement?.closest?.('.video-tile__menu-popover')
       toggleMenu()
       action.callback()
       if (held) this.$nextTick(() => this.keepFocusInTile(['.video-tile__menu-trigger']))
     },
-    // After the render that the action brought: only if the focus left the tile.
+    // After the render that the action brought: only if the focus left the tile, or is still in
+    // the menu, which closed but may stay there hidden.
     keepFocusInTile(first) {
-      if (!this.$el?.isConnected || this.$el.contains(document.activeElement)) return
+      if (!this.$el?.isConnected) return
+      const active = document.activeElement
+      if (this.$el.contains(active) && !active.closest('.video-tile__menu-popover')) return
       this.handFocusOn(first.filter(Boolean))
     },
     onSelect() {

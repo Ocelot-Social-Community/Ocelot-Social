@@ -4128,6 +4128,18 @@ describe('VideoCall', () => {
         expect(call.closeInCallChat).not.toHaveBeenCalled()
       })
 
+      // Beside the open chat even the spotlighted tile is small: larger closes the chat.
+      it('offers larger to the spotlighted tile beside the open chat on a phone', () => {
+        const can = (state) =>
+          VideoCall.methods.canEnlargeTile.call(
+            { phase: 'in-call', minimized: false, spotlightKey: 'bob/main', ...state },
+            { key: 'bob/main' },
+          )
+        expect(can({ mobileChatOpen: false })).toBe(false)
+        expect(can({ mobileChatOpen: true })).toBe(true)
+        expect(can({ mobileChatOpen: true, minimized: true })).toBe(false)
+      })
+
       it('offers no step outside a call', async () => {
         const { wrapper, tile } = await connected()
         wrapper.vm.phase = 'connecting'
@@ -4272,6 +4284,51 @@ describe('VideoCall', () => {
         VideoCall.methods.switchOffTile.call(state, own)
         VideoCall.methods.switchOffTile.call(state, ownScreen)
         expect(state.switchOff.mock.calls).toEqual([['camera'], ['screen']])
+      })
+
+      // The shared screen goes with its tile, and with it the focus.
+      describe('hands the focus on to the button that shares the screen', () => {
+        let root
+        const setUp = () => {
+          root = document.createElement('div')
+          root.innerHTML =
+            '<div data-tile-key="me/screen"><button class="stop"></button></div>' +
+            '<button class="video-call__control--screen"></button><input class="elsewhere" />'
+          document.body.appendChild(root)
+          return call({
+            $el: root,
+            $nextTick: () => Promise.resolve(),
+            switchOff: jest.fn(async () => root.querySelector('[data-tile-key]').remove()),
+          })
+        }
+        afterEach(() => root.remove())
+
+        it('when the tile held it', async () => {
+          const state = setUp()
+          root.querySelector('.stop').focus()
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(state.switchOff).toHaveBeenCalledWith('screen')
+          expect(document.activeElement).toBe(root.querySelector('.video-call__control--screen'))
+        })
+
+        it('not when it went on elsewhere meanwhile', async () => {
+          const state = setUp()
+          root.querySelector('.stop').focus()
+          state.switchOff.mockImplementation(async () => {
+            root.querySelector('.elsewhere').focus()
+            root.querySelector('[data-tile-key]').remove()
+          })
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(document.activeElement).toBe(root.querySelector('.elsewhere'))
+        })
+
+        it('not when the tile did not hold it', async () => {
+          const state = setUp()
+          root.querySelector('.elsewhere').focus()
+          root.querySelector('.elsewhere').blur()
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(document.activeElement).toBe(document.body)
+        })
       })
 
       it('reaches the call from the tile', async () => {

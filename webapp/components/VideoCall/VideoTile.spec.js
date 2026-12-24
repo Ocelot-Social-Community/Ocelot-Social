@@ -676,6 +676,17 @@ describe('VideoTile', () => {
         wrapper.destroy()
       })
 
+      it('keeps the tab stop of a tile that turned clickable meanwhile', async () => {
+        const wrapper = mountIn({})
+        await showAgain(wrapper)
+        await wrapper.setProps({ clickable: true })
+        expect(wrapper.element.getAttribute('tabindex')).toBe('0')
+
+        wrapper.element.blur()
+        expect(wrapper.element.getAttribute('tabindex')).toBe('0')
+        wrapper.destroy()
+      })
+
       it('to the tile, where it has no controls', async () => {
         const wrapper = mountIn({ clickable: true })
         await showAgain(wrapper)
@@ -751,6 +762,65 @@ describe('VideoTile', () => {
         await hide.trigger('click')
         await settle()
         expect(document.activeElement).toBe(hide.element)
+      })
+
+      // The real menu, closed, may stay there hidden, with the focus still in it.
+      it('from an entry of a menu that stays there hidden', async () => {
+        wrapper = mount(VideoTile, {
+          propsData: { tile: buildTile(), controls: true, canEnlarge: true },
+          localVue,
+          stubs: {
+            ...stubs,
+            Dropdown: {
+              name: 'Dropdown',
+              data: () => ({ open: false }),
+              methods: {
+                toggle() {
+                  this.open = !this.open
+                },
+              },
+              template:
+                '<div class="dropdown"><slot :toggleMenu="toggle" /><div v-show="open"><slot name="popover" :toggleMenu="toggle" /></div></div>',
+            },
+          },
+          mocks: { $t: (k) => k },
+          attachTo: document.body,
+        })
+        const trigger = wrapper.find('[data-test="video-tile-menu"]')
+        await trigger.trigger('click')
+        const entry = wrapper.find('[data-test="video-tile-menu-hide-video"]')
+        entry.element.focus()
+        await entry.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(trigger.element)
+      })
+
+      it('not from what holds the focus outside the menu', async () => {
+        mountIn()
+        const input = document.createElement('input')
+        document.body.appendChild(input)
+        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        input.focus()
+        await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(input)
+        input.remove()
+      })
+
+      // LiveKit is through only well after the click: the button goes then.
+      it("from switching one's own camera off, once it is off", async () => {
+        mountIn({ canSwitchOff: true, tile: buildTile({ isLocal: true }) })
+        const off = button(wrapper, 'camera-off')
+        off.element.focus()
+        await off.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(off.element)
+
+        await wrapper.setProps({ canSwitchOff: false })
+        await settle()
+        expect(document.activeElement).toBe(
+          wrapper.find('.video-tile__button--toggle-video').element,
+        )
       })
 
       it('not after a click that gave the focus to nothing', async () => {
