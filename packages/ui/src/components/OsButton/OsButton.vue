@@ -39,11 +39,15 @@
 
   const SPINNER_PX: Record<ButtonSize, number> = { sm: 24, md: 32, lg: 40, xl: 46 }
 
+  // Decorative: the button keeps its own text. Vue 2 reads attributes only from `attrs`; a
+  // top-level `aria-hidden` never reached the spinner there, which then counted as semantic.
+  const DECORATIVE = { 'aria-hidden': 'true' }
+
   function createSpinner(px: number, center: string) {
     return h(OsSpinner, {
       class: `os-button__spinner absolute ${center}`,
       style: `width:${px}px;height:${px}px`,
-      'aria-hidden': 'true',
+      .../* v8 ignore next -- Vue 2 */ (isVue2 ? { attrs: DECORATIVE } : DECORATIVE),
     })
   }
 
