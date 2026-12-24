@@ -122,6 +122,18 @@ describe('no-library-text', () => {
         ),
         'h(C, {}, s30)',
       ].join('; '),
+      // A later spread replaces a slot of an earlier one
+      "h(C, {}, { ...{ default: () => 'Close' }, ...{ default: slots.default } })",
+      // Distinct overrides between repeated spreads stay cheap
+      [
+        'const s0 = { default: () => props.label }',
+        ...Array.from(
+          { length: 30 },
+          (_, n) =>
+            `const s${String(n + 1)} = { ...s${String(n)}, key${String(n)}: () => props.label, ...s${String(n)} }`,
+        ),
+        'h(C, {}, s30)',
+      ].join('; '),
       // Constants that name each other end the search instead of looping
       "const A = B; const B = A; h('span', A)",
       "h('span', ...children)",
@@ -280,6 +292,23 @@ describe('no-library-text', () => {
         code: "withDefaults(defineProps<Props>(), { closeLabel: 'Close' } as const)",
         languageOptions: typescript,
         errors: [textDefault],
+      },
+      // The literal spread last still renders
+      {
+        code: "h(C, {}, { ...{ default: slots.default }, ...{ default: () => 'Close' } })",
+        errors: [renderText],
+      },
+      // A slot name that only looks like several replaced names hides nothing
+      {
+        code: "const slots = { default: () => 'Close' }; h(C, {}, { ...slots, default: () => props.label, x: () => props.label }); h(C, {}, { ...slots, 'default\\nx': () => props.label })",
+        errors: [renderText],
+      },
+      // A computed key's slot is checked too
+      { code: "h(C, {}, { [name]: () => 'Close' })", errors: [renderText] },
+      // Slots shared by two render calls are reported once
+      {
+        code: "const slots = { default: () => 'Close' }; h(A, {}, slots); h(B, {}, slots)",
+        errors: [renderText],
       },
     ],
   })

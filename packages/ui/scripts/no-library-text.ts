@@ -204,47 +204,52 @@ const rule: Rule.RuleModule = {
       return undefined
     }
 
-    const checkedSlots = new Map<Node, Set<string>>()
-
-    /** Slots: Vue 3's third argument `{ default: () => [...] }`, Vue 2's `scopedSlots` */
-    function checkSlots(
-      slots: ObjectExpression,
-      visited = new Set<Node>(),
-      replaced = new Set<string>(),
-    ) {
-      // `visited` guards the current path only: the same object spread twice, with an override
-      // between, renders its slot again from the second spread. `checkedSlots` remembers what
-      // was checked with which replaced keys, so objects spread into each other stay linear.
-      const checkKey = [...replaced].sort().join('\n')
-      const checked = checkedSlots.get(slots) ?? new Set<string>()
-      if (visited.has(slots) || checked.has(checkKey)) {
-        return
+    /**
+     * The slots an object renders, by name, as JavaScript builds it: spreads and properties in
+     * source order, a later one replacing an earlier one of the same name. A key that cannot be
+     * named (computed) gets a name of its own, so its value is still checked. Built once per
+     * object; an object that spreads itself contributes nothing the second time.
+     */
+    const slotTables = new Map<Node, Map<PropertyKey, Node>>()
+    function slotTable(slots: ObjectExpression, path = new Set<Node>()): Map<PropertyKey, Node> {
+      const cached = slotTables.get(slots)
+      if (cached) {
+        return cached
       }
-      checkedSlots.set(slots, checked.add(checkKey))
-      visited.add(slots)
-      slots.properties.forEach((property, index) => {
+      const table = new Map<PropertyKey, Node>()
+      if (path.has(slots)) {
+        return table
+      }
+      path.add(slots)
+      for (const property of slots.properties) {
         if (property.type === 'SpreadElement') {
           const spread = dataObject(property.argument)
-          // A slot a later property of this object names never renders from the spread
-          const later = slots.properties
-            .slice(index + 1)
-            .map((next) => (next.type === 'Property' ? keyName(next) : undefined))
-            .filter((name): name is string => name !== undefined)
-          if (spread) {
-            checkSlots(spread, visited, new Set([...replaced, ...later]))
+          for (const [name, value] of spread ? slotTable(spread, path) : []) {
+            table.delete(name)
+            table.set(name, value)
           }
-          return
+        } else {
+          table.set(keyName(property) ?? Symbol('computed key'), property.value)
         }
-        const name = keyName(property)
-        if (name && replaced.has(name)) {
-          return
+      }
+      path.delete(slots)
+      slotTables.set(slots, table)
+      return table
+    }
+
+    /** Slots: Vue 3's third argument `{ default: () => [...] }`, Vue 2's `scopedSlots` */
+    const checkedSlots = new Set<Node>()
+    function checkSlots(slots: ObjectExpression) {
+      for (const value of slotTable(slots).values()) {
+        if (checkedSlots.has(value)) {
+          continue
         }
-        const slot = resolve(property.value, new Set())
+        checkedSlots.add(value)
+        const slot = resolve(value, new Set())
         if (slot && isFunction(slot)) {
           returnedValues((slot as { body: Node }).body).forEach(checkChild)
         }
-      })
-      visited.delete(slots)
+      }
     }
 
     function checkData(data: ObjectExpression, visited = new Set<Node>()) {
