@@ -17,7 +17,7 @@ import path from 'node:path'
 
 import { PLUGIN_NAME } from './package-breaking.mjs'
 import { triggers } from './path-filter.mjs'
-import { releaseStepOf } from './release-step.mjs'
+import { commandArgs, releaseStepOf } from './release-step.mjs'
 import { flattenRule, resolveFilterGate } from './workflow-gate.mjs'
 
 const HERE = path.dirname(new URL(import.meta.url).pathname)
@@ -411,8 +411,8 @@ const HEAL_SCRIPT = 'release-please/heal-release-notes.mjs'
 // each argument bare or quoted as one word. A command that merely mentions both paths (an `echo`,
 // a comment, a second command) is not a heal.
 function runsHealFor(step, configFile) {
-  if (typeof step?.run !== 'string' || !configFile) return false
-  const args = step.run.trim().split(/\s+/).map((arg) => arg.replace(/^(['"])(.*)\1$/, '$2'))
+  const args = commandArgs(step?.run)
+  if (!args || !configFile) return false
   return args.length === 3 && args[0] === 'node' && (args[1] === `.github/${HEAL_SCRIPT}` || args[1] === `./.github/${HEAL_SCRIPT}`) && args[2] === configFile
 }
 for (const { name, doc } of workflows) {

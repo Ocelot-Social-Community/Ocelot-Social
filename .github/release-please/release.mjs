@@ -72,7 +72,9 @@ export function pullRequestOutputs(prs) {
 export function formatOutputs(outputs) {
   return Object.entries(outputs)
     .map(([key, value]) => {
-      const text = typeof value === 'string' ? value : JSON.stringify(value)
+      // `undefined` (a release without notes leaves `body` so) is written as empty, not dropped:
+      // JSON.stringify gives no string for it, and the step's outputs are all or nothing.
+      const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '')
       let delimiter = 'ghadelimiter_release_please'
       while (text.includes(delimiter)) delimiter += '_'
       return `${key}<<${delimiter}\n${text}\n${delimiter}\n`

@@ -58,6 +58,15 @@ test('outputs in the $GITHUB_OUTPUT heredoc form, multi-line values included', (
   ].join('\n'))
 })
 
+test('a release without notes still yields every output, its body empty', () => {
+  const outputs = releaseOutputs([{ ...rootRelease, notes: undefined }])
+  assert.equal(outputs.version, '3.23.0')
+  assert.equal(formatOutputs({ body: outputs.body, version: outputs.version }), [
+    'body<<ghadelimiter_release_please', '', 'ghadelimiter_release_please',
+    'version<<ghadelimiter_release_please', '3.23.0', 'ghadelimiter_release_please', '',
+  ].join('\n'))
+})
+
 test('a value containing the delimiter cannot end its block early', () => {
   const text = formatOutputs({ body: 'x\nghadelimiter_release_please\ny' })
   assert.equal(text, 'body<<ghadelimiter_release_please_\nx\nghadelimiter_release_please\ny\nghadelimiter_release_please_\n')

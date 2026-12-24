@@ -10,6 +10,26 @@ export const ACTION = 'googleapis/release-please-action@'
 export const SCRIPT = 'release-please/release.mjs'
 
 /**
+ * The words of a `run` that is one single command, or null if it is not.
+ *
+ * A line break inside the trimmed text ends the command for the shell, so `node <script>` on one
+ * line and its arguments on the next are two commands — the script runs without arguments. Split
+ * on all whitespace, those would read as one command with the right arguments. So a `run` with an
+ * inner line break is no single command at all (a backslash-continued one included: rejecting it
+ * costs nothing, the workflows write these commands on one line). A trailing line break, as a YAML
+ * block scalar leaves it, is trimmed first and fine.
+ *
+ * @param {unknown} run a step's `run`
+ * @returns {string[] | null} each word bare, quotes around a whole word removed
+ */
+export function commandArgs(run) {
+  if (typeof run !== 'string') return null
+  const command = run.trim()
+  if (/[\r\n]/.test(command)) return null
+  return command.split(/\s+/).map((arg) => arg.replace(/^(['"])(.*)\1$/, '$2'))
+}
+
+/**
  * The config/manifest pair a step runs release-please with, or null if it does not run it.
  *
  * The script form counts only as a whole `run` of `node <script> <config> <manifest>`, each
@@ -23,9 +43,8 @@ export function releaseStepOf(step) {
   if (typeof step?.uses === 'string' && step.uses.startsWith(ACTION)) {
     return { via: 'action', configFile: step.with?.['config-file'], manifestFile: step.with?.['manifest-file'] }
   }
-  if (typeof step?.run !== 'string') return null
-  const args = step.run.trim().split(/\s+/).map((arg) => arg.replace(/^(['"])(.*)\1$/, '$2'))
-  if (args.length !== 4 || args[0] !== 'node') return null
+  const args = commandArgs(step?.run)
+  if (!args || args.length !== 4 || args[0] !== 'node') return null
   if (args[1] !== `.github/${SCRIPT}` && args[1] !== `./.github/${SCRIPT}`) return null
   return { via: 'script', configFile: args[2], manifestFile: args[3] }
 }
