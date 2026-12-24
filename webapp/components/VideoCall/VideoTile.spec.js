@@ -692,6 +692,77 @@ describe('VideoTile', () => {
       })
     })
 
+    // "Larger" takes its own button away, the menu its own entry: the focus must not fall back
+    // to the page.
+    describe('keep the focus in the tile after an action', () => {
+      let wrapper
+      // As the call does: enlarged, the tile can only go smaller.
+      const mountIn = (props = {}) => {
+        wrapper = mount(VideoTile, {
+          propsData: { tile: buildTile(), controls: true, canEnlarge: true, ...props },
+          localVue,
+          stubs,
+          mocks: { $t: (k) => k },
+          attachTo: document.body,
+          listeners: {
+            enlarge: () => wrapper.setProps({ canEnlarge: false, canShrink: true }),
+          },
+        })
+        return wrapper
+      }
+      // As in production, which drops data-test: found by what stays.
+      const dropTestIds = () =>
+        wrapper.element
+          .querySelectorAll('[data-test]')
+          .forEach((el) => el.removeAttribute('data-test'))
+      const settle = async () => {
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+      }
+
+      afterEach(() => wrapper.destroy())
+
+      it('from "larger" to "smaller", which comes in its place', async () => {
+        mountIn()
+        const enlarge = button(wrapper, 'enlarge')
+        enlarge.element.focus()
+        dropTestIds()
+        await enlarge.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(wrapper.find('.video-tile__button--shrink').element)
+      })
+
+      it('from an entry of the menu back to the three dots', async () => {
+        mountIn()
+        const trigger = wrapper.find('[data-test="video-tile-menu"]')
+        await trigger.trigger('click')
+        const entry = wrapper.find('[data-test="video-tile-menu-enlarge"]')
+        entry.element.focus()
+        dropTestIds()
+        await entry.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(trigger.element)
+      })
+
+      it('not where the action left it in its place', async () => {
+        mountIn()
+        const hide = button(wrapper, 'hide-video')
+        hide.element.focus()
+        await hide.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(hide.element)
+      })
+
+      it('not after a click that gave the focus to nothing', async () => {
+        mountIn()
+        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        document.activeElement.blur()
+        await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(document.body)
+      })
+    })
+
     // On a touch screen, with nothing to hover: the same behind three dots.
     it('offer the same in the menu behind three dots', async () => {
       const wrapper = factory({ controls: true, canEnlarge: true })

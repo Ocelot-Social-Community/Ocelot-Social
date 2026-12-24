@@ -189,7 +189,7 @@
           size="sm"
           circle
           :aria-label="action.label"
-          @click="action.callback"
+          @click="runAction(action)"
         >
           <template #icon>
             <os-icon :icon="action.icon" />
@@ -245,6 +245,12 @@ import { OsButton, OsIcon, OsMenu, OsMenuItem, OsSpinner } from '@ocelot-social/
 import { iconRegistry } from '~/utils/iconRegistry'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import Dropdown from '~/components/Dropdown'
+
+// The button that comes in the place of one that goes with its own action.
+const COUNTERPART = {
+  enlarge: '.video-tile__button--shrink',
+  shrink: '.video-tile__button--enlarge',
+}
 
 export default {
   name: 'VideoTile',
@@ -489,17 +495,22 @@ export default {
     this.detachAll()
   },
   methods: {
-    // The eye went with the video it showed again: the keyboard's focus goes on to what hides it
-    // again, else to the three dots, else to the tile — rather than back to the top of the page.
+    // The eye went with the video it showed again: the keyboard's focus goes on within the tile.
+    keepFocusAfterEye() {
+      this.handFocusOn()
+    },
+    // The keyboard's focus goes on to the given controls first, then to what hides or shows the
+    // video, else to the three dots, else to the tile — rather than back to the top of the page.
     // What is not to see (display: none) takes no focus, so the next one is tried. Found by class:
     // the production build drops data-test.
-    keepFocusAfterEye() {
+    handFocusOn(first = []) {
       const tileEl = this.$el
       if (!tileEl?.isConnected) return
       const candidates = [
-        tileEl.querySelector('.video-tile__button--toggle-video'),
-        tileEl.querySelector('.video-tile__menu-trigger'),
-      ]
+        ...first,
+        '.video-tile__button--toggle-video',
+        '.video-tile__menu-trigger',
+      ].map((selector) => tileEl.querySelector(selector))
       for (const el of candidates) {
         if (!el) continue
         el.focus()
@@ -516,9 +527,26 @@ export default {
       tileEl.addEventListener('blur', () => tileEl.removeAttribute('tabindex'), { once: true })
       tileEl.focus()
     },
+    // An action may take away the button that held the focus ("larger" turns into "smaller"):
+    // the focus then goes on within the tile, first to the button that came in its place.
+    runAction(action) {
+      const held = this.$el.contains(document.activeElement)
+      action.callback()
+      if (held) this.$nextTick(() => this.keepFocusInTile([COUNTERPART[action.name]]))
+    },
+    // The menu lies outside the tile, under <body>, and closes with its entry: the focus goes back
+    // to the three dots that opened it. Not after a click that gave no entry the focus.
     runFromMenu(action, toggleMenu) {
+      const active = document.activeElement
+      const held = !!active && active !== document.body
       toggleMenu()
       action.callback()
+      if (held) this.$nextTick(() => this.keepFocusInTile(['.video-tile__menu-trigger']))
+    },
+    // After the render that the action brought: only if the focus left the tile.
+    keepFocusInTile(first) {
+      if (!this.$el?.isConnected || this.$el.contains(document.activeElement)) return
+      this.handFocusOn(first.filter(Boolean))
     },
     onSelect() {
       if (!this.clickable) return
