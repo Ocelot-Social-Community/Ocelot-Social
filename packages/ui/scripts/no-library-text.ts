@@ -1,15 +1,18 @@
 /**
  * ESLint rule: the library has no text of its own (ARCHITECTURE.md decision #39, #11313).
  *
- * - A text prop (`label`, `title`, `*Label`, …) has no default but `undefined`, an empty string or
- *   a non-text literal (`false`, `0`): no text, no constant, no call, no factory.
+ * - A text prop (`label`, `title`, `*Label`, …) declared in `props: {…}` or `defineProps({…})`
+ *   has no default but `undefined`, an empty string or a non-text literal (`false`, `0`): no
+ *   text, no constant, no call, no factory.
  * - A render call (`h()`, `createElement()`) gets no literal text: not as a child, not from a slot
- *   function, not as a text attribute of its data (`aria-label`, `title`, `placeholder`, `alt`, a
- *   text prop), also under Vue 2's `attrs`/`props`/`domProps`.
+ *   function (Vue 3 slots, Vue 2 `scopedSlots`), not as a text attribute of its data
+ *   (`aria-label`, `title`, `placeholder`, `alt`, a text prop), also under Vue 2's
+ *   `attrs`/`props`/`domProps` and through the `elementData()` helper.
  *
  * Expressions are followed where they can produce the text: both branches of `?:`, both sides of
- * `||`/`&&`/`??`, the elements of an array, and a `const` they name. A comparison (`size === 'md'`) or a structural value
- * (`class`, `id`, `role`) is never text.
+ * `||`/`&&`/`??`, the elements of an array, the interpolations of a template, TypeScript's `as`,
+ * `satisfies` and `!`, and a `const` they name. A comparison (`size === 'md'`) or a structural
+ * value (`class`, `id`, `role`) is never text. Text is any letter, in any script.
  */
 import type { Rule, Scope } from 'eslint'
 import type { Identifier, Node, ObjectExpression, Property } from 'estree'
@@ -19,10 +22,17 @@ const TEXT_PROP =
   /^(label|text|title|message|placeholder|legend)$|(Label|Text|Title|Message|Placeholder)$/
 /** Attributes of h()'s data the user reads or hears, besides the text props */
 const TEXT_ATTR = /^(aria-(label|description|placeholder|roledescription|valuetext)|ariaLabel|alt)$/
-/** A string with a word in it — not a class, an id or a number */
-const WORDS = /[A-Za-z]{2,}/
+/** A string with a letter in it, in any script — not a number or a symbol */
+const LETTER = /\p{L}/u
 const RENDER_CALLS = new Set(['h', 'createElement'])
 const VUE2_DATA = new Set(['attrs', 'props', 'domProps'])
+/** TypeScript wrappers around an expression: `x as T`, `x satisfies T`, `x!`, `<T>x` */
+const TS_WRAPPERS = new Set([
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'TSTypeAssertion',
+])
 
 function keyName(property: Property): string | undefined {
   const { key } = property
@@ -32,11 +42,17 @@ function keyName(property: Property): string | undefined {
   return key.type === 'Literal' && typeof key.value === 'string' ? key.value : undefined
 }
 
-function isText(node: Node): boolean {
-  if (node.type === 'Literal') {
-    return typeof node.value === 'string' && WORDS.test(node.value)
+/** The expression inside TypeScript's wrappers, which estree's types do not know */
+function unwrap(node: Node): Node {
+  let current = node as { type: string; expression?: Node }
+  while (TS_WRAPPERS.has(current.type) && current.expression) {
+    current = current.expression as { type: string; expression?: Node }
   }
-  return node.type === 'TemplateLiteral' && node.quasis.some((q) => WORDS.test(q.value.raw))
+  return current as Node
+}
+
+function isFunction(node: Node) {
+  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression'
 }
 
 /** The values a function body returns, without descending into nested functions */
@@ -105,30 +121,48 @@ const rule: Rule.RuleModule = {
       return undefined
     }
 
+    /** Follows a `const` to what it names; `node` itself when it is no such constant */
+    function resolve(node: Node, seen: Set<Node>): Node | undefined {
+      const unwrapped = unwrap(node)
+      if (seen.has(unwrapped)) {
+        return undefined
+      }
+      seen.add(unwrapped)
+      if (unwrapped.type !== 'Identifier') {
+        return unwrapped
+      }
+      const init = constInit(unwrapped)
+      return init ? resolve(init, seen) : undefined
+    }
+
     /** The nodes in `node` that end up as literal text */
     function textsIn(node: Node, seen = new Set<Node>()): Node[] {
-      if (seen.has(node)) {
+      const value = resolve(node, seen)
+      if (!value) {
         return []
       }
-      seen.add(node)
-      if (node.type === 'Literal' || node.type === 'TemplateLiteral') {
-        return isText(node) ? [node] : []
+      // Reported where the render uses a constant: it may be shared with non-text code
+      const at = (texts: Node[]) => (texts.length > 0 && value !== unwrap(node) ? [node] : texts)
+      if (value.type === 'Literal') {
+        return typeof value.value === 'string' && LETTER.test(value.value) ? at([value]) : []
       }
-      if (node.type === 'ArrayExpression') {
-        return node.elements.flatMap((element) =>
-          element && element.type !== 'SpreadElement' ? textsIn(element, seen) : [],
+      if (value.type === 'TemplateLiteral') {
+        return value.quasis.some((quasi) => LETTER.test(quasi.value.raw))
+          ? at([value])
+          : at(value.expressions.flatMap((expression) => textsIn(expression, seen)))
+      }
+      if (value.type === 'ArrayExpression') {
+        return at(
+          value.elements.flatMap((element) =>
+            element && element.type !== 'SpreadElement' ? textsIn(element, seen) : [],
+          ),
         )
       }
-      if (node.type === 'ConditionalExpression') {
-        return [...textsIn(node.consequent, seen), ...textsIn(node.alternate, seen)]
+      if (value.type === 'ConditionalExpression') {
+        return at([...textsIn(value.consequent, seen), ...textsIn(value.alternate, seen)])
       }
-      if (node.type === 'LogicalExpression') {
-        return [...textsIn(node.left, seen), ...textsIn(node.right, seen)]
-      }
-      if (node.type === 'Identifier') {
-        const init = constInit(node)
-        // Reported where the render uses it: the constant may be shared with non-text code
-        return init && textsIn(init, seen).length > 0 ? [node] : []
+      if (value.type === 'LogicalExpression') {
+        return at([...textsIn(value.left, seen), ...textsIn(value.right, seen)])
       }
       return []
     }
@@ -143,31 +177,69 @@ const rule: Rule.RuleModule = {
       report(textsIn(node), 'renderText')
     }
 
-    function checkData(data: ObjectExpression) {
-      for (const property of data.properties) {
+    /** The data object of a render call: literal, through `elementData()`, or a `const` */
+    function dataObject(node: Node, seen = new Set<Node>()): ObjectExpression | undefined {
+      const value = resolve(node, seen)
+      if (value?.type === 'ObjectExpression') {
+        return value
+      }
+      if (
+        value?.type === 'CallExpression' &&
+        value.callee.type === 'Identifier' &&
+        value.callee.name === 'elementData' &&
+        value.arguments[0]
+      ) {
+        return dataObject(value.arguments[0], seen)
+      }
+      return undefined
+    }
+
+    /** Slots: Vue 3's third argument `{ default: () => [...] }`, Vue 2's `scopedSlots` */
+    function checkSlots(slots: ObjectExpression) {
+      for (const property of slots.properties) {
         if (property.type !== 'Property') {
           continue
         }
+        const slot = resolve(property.value, new Set())
+        if (slot && isFunction(slot)) {
+          returnedValues((slot as { body: Node }).body).forEach(checkChild)
+        }
+      }
+    }
+
+    function checkData(data: ObjectExpression) {
+      for (const property of data.properties) {
+        if (property.type === 'SpreadElement') {
+          const spread = dataObject(property.argument)
+          if (spread) {
+            checkData(spread)
+          }
+          continue
+        }
         const name = keyName(property)
-        if (name && VUE2_DATA.has(name) && property.value.type === 'ObjectExpression') {
-          checkData(property.value)
+        const nested = name && dataObject(property.value)
+        if (name === 'scopedSlots' && nested) {
+          checkSlots(nested)
+        } else if (name && VUE2_DATA.has(name) && nested) {
+          checkData(nested)
         } else if (name && (TEXT_PROP.test(name) || TEXT_ATTR.test(name))) {
           report(textsIn(property.value), 'renderText')
         }
       }
     }
 
-    /** Vue 3 slots: `{ default: () => [...] }` */
-    function checkSlots(slots: ObjectExpression) {
-      for (const property of slots.properties) {
-        if (
-          property.type === 'Property' &&
-          (property.value.type === 'ArrowFunctionExpression' ||
-            property.value.type === 'FunctionExpression')
-        ) {
-          returnedValues(property.value.body).forEach(checkChild)
-        }
+    /** `props: { label: {…} }` or `defineProps({ label: {…} })` */
+    function isPropDeclaration(prop: Property & Rule.NodeParentExtension) {
+      const declarations = prop.parent
+      const owner = (declarations as Node & Rule.NodeParentExtension).parent
+      if (owner.type === 'Property') {
+        return keyName(owner) === 'props'
       }
+      return (
+        owner.type === 'CallExpression' &&
+        owner.callee.type === 'Identifier' &&
+        owner.callee.name === 'defineProps'
+      )
     }
 
     function isAllowedDefault(value: Node): boolean {
@@ -185,14 +257,16 @@ const rule: Rule.RuleModule = {
           return
         }
         node.arguments.slice(1).forEach((argument, index) => {
-          if (argument.type === 'ObjectExpression') {
-            // Second argument: the data; third: Vue 3 slots
-            if (index === 0) {
-              checkData(argument)
-            } else {
-              checkSlots(argument)
-            }
-          } else if (argument.type !== 'SpreadElement') {
+          if (argument.type === 'SpreadElement') {
+            return
+          }
+          // Second argument: the data (or the children); third: Vue 3 slots (or the children)
+          const object = dataObject(argument)
+          if (object && index === 0) {
+            checkData(object)
+          } else if (object) {
+            checkSlots(object)
+          } else {
             checkChild(argument)
           }
         })
@@ -201,7 +275,7 @@ const rule: Rule.RuleModule = {
       'Property > ObjectExpression > Property'(node: Property & Rule.NodeParentExtension) {
         const options = node.parent as ObjectExpression & Rule.NodeParentExtension
         const prop = options.parent
-        if (keyName(node) !== 'default' || prop.type !== 'Property') {
+        if (keyName(node) !== 'default' || prop.type !== 'Property' || !isPropDeclaration(prop)) {
           return
         }
         const name = keyName(prop)

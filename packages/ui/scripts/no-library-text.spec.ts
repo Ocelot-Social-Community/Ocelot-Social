@@ -1,5 +1,6 @@
 /* eslint-disable no-template-curly-in-string -- the fixtures are source code */
 import { RuleTester } from 'eslint'
+import { parser as typescriptParser } from 'typescript-eslint'
 import { describe, it } from 'vitest'
 
 import rule from './no-library-text'
@@ -14,6 +15,7 @@ const ruleTester = new RuleTester({
 
 const prop = (options: string, name = 'closeLabel') =>
   `export default { props: { ${name}: ${options} } }`
+const typescript = { parser: typescriptParser }
 const textDefault = { messageId: 'textDefault' }
 const renderText = { messageId: 'renderText' }
 
@@ -31,6 +33,10 @@ describe('no-library-text', () => {
       prop("{ type: String, default: 'md' }", 'size'),
       prop("{ type: Array, default: () => ['one'] }", 'items'),
       prop("{ type: String, default: 'md' }", "'size'"),
+      // Text props in defineProps(), and objects that only look like prop options
+      'defineProps({ closeLabel: { type: String, default: undefined } })',
+      "const config = { title: { default: 'Close' } }",
+      "const cfg = { settings: { title: { default: 'Close' } } }",
       // A `default` key outside a prop's options
       "const options = { default: 'Close' }",
       "const config = { title: [{ default: 'Close' }] }",
@@ -54,6 +60,21 @@ describe('no-library-text', () => {
       "for (const item of items) { h('span', item) }",
       // A slot that returns nothing
       'h(OsButton, null, { default() { if (busy) { return } return [props.label] } })',
+      // Numbers and symbols are no text
+      "h('span', ['42', '×', '→', '·'])",
+      // Interpolations of props, and render data or slots that come from the caller
+      "h('span', `${props.count} ${props.label}`)",
+      "h('span', `${busy ? props.label : props.closeLabel}`)",
+      "h('button', elementData({ class: 'os-x', role: 'status', 'aria-label': props.label }))",
+      "h('button', { ...elementData({ role: 'status' }), ...attrs })",
+      'h(OsModal, { scopedSlots: { footer: props.footer, header: () => [props.title] } })',
+      'const content = () => [props.label]; h(OsButton, null, { default: content })',
+      'h(OsButton, null, { default: slots.default })',
+      'h(OsButton, null, { ...slots, icon: () => [props.icon] })',
+      'const modalProps = { title: props.title }; h(OsModal, { props: modalProps })',
+      // TypeScript
+      { code: "h('span', props.label as string)", languageOptions: typescript },
+      { code: "h('span', props.label!)", languageOptions: typescript },
       // Constants that name each other end the search instead of looping
       "const A = B; const B = A; h('span', A)",
       "h('span', ...children)",
@@ -116,6 +137,43 @@ describe('no-library-text', () => {
       {
         code: "h(OsButton, null, { default() { if (busy) { return ['Wait'] } return [props.label] } })",
         errors: [renderText],
+      },
+      // Any letter, in any script
+      { code: "h('span', '日本語')", errors: [renderText] },
+      { code: "h('span', 'É')", errors: [renderText] },
+      { code: "h('span', 'X')", errors: [renderText] },
+      // Text in a template's interpolation
+      { code: "h('span', `${busy ? 'Loading' : props.label}`)", errors: [renderText] },
+      // TypeScript wrappers
+      { code: "h('span', 'Loading' as string)", languageOptions: typescript, errors: [renderText] },
+      {
+        code: "h('span', 'Loading' satisfies string)",
+        languageOptions: typescript,
+        errors: [renderText],
+      },
+      { code: "h('span', 'Loading'!)", languageOptions: typescript, errors: [renderText] },
+      {
+        code: "const CLOSE = 'Close' as const; h('span', CLOSE)",
+        languageOptions: typescript,
+        errors: [renderText],
+      },
+      // elementData(), directly and spread
+      { code: "h('button', elementData({ 'aria-label': 'Close' }))", errors: [renderText] },
+      { code: "h('button', { ...elementData({ 'aria-label': 'Close' }) })", errors: [renderText] },
+      {
+        code: "const data = { title: 'Close' }; h('button', { attrs: data })",
+        errors: [renderText],
+      },
+      // Vue 2 scoped slots, and slots bound to a constant
+      { code: "h(OsModal, { scopedSlots: { footer: () => 'Close' } })", errors: [renderText] },
+      {
+        code: "const content = () => ['Close']; h(OsButton, null, { default: content })",
+        errors: [renderText],
+      },
+      // defineProps()
+      {
+        code: "defineProps({ closeLabel: { type: String, default: 'Close' } })",
+        errors: [textDefault],
       },
     ],
   })
