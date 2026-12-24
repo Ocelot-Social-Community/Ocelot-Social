@@ -113,6 +113,16 @@ describe('RegistrationSlideEmail', () => {
       expect(sliderData.sliders[0].button.loading).toBe(false)
     })
 
+    it('sends nothing without a valid address, and stays', async () => {
+      const wrapper = Wrapper()
+      for (const email of ['', 'anna@']) {
+        await enter(wrapper, email)
+        await expect(wrapper.vm.onNextClick()).resolves.toBe(false)
+      }
+      expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+      expect(mocks.$toastBackendError).not.toHaveBeenCalled()
+    })
+
     it('offers to skip sending it again, or to send it again', async () => {
       const wrapper = Wrapper()
       await enter(wrapper, 'anna@example.org')

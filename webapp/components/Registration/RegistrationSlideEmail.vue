@@ -145,6 +145,11 @@ export default {
       this.sliderData.setSliderValuesCallback(this.validInput, this.buttonValues())
     },
     async onNextClick() {
+      // The slider's button can still carry the slide before's "valid" when it is pressed: the
+      // invite slide moves on by itself, and a click a moment after lands here before mounted()
+      // has told the slider about the empty address. Nothing to send then.
+      if (!this.validInput) return false
+
       const { email } = this.formData
       const { inviteCode = null } = this.sliderData.collectedInputData
       const variables = { email, inviteCode, locale: this.$i18n.locale() }

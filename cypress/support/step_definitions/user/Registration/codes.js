@@ -1,28 +1,24 @@
-import { defineStep } from '@badeball/cypress-cucumber-preprocessor'
+import { Before, defineStep } from '@badeball/cypress-cucumber-preprocessor'
+import { clearMailbox, waitForMailLink } from '../../../mailbox'
 import './../../../factories'
 
-// The codes the server would mail, read where it stores them. The newest one, in case a slide
-// asked twice.
-const registrationCode = (email) =>
-  cy.fixtures().then((fixtures) =>
-    fixtures
-      .cypher(
-        `MATCH (address:EmailAddress {email: $email})
-         RETURN address.nonce AS nonce ORDER BY address.createdAt DESC LIMIT 1`,
-        { email },
-      )
-      .then((result) => result.records[0].get('nonce')),
-  )
+// The mails these scenarios read come from maildev, which the database wipe between scenarios
+// does not touch. Emptied here, so a scenario never reads a mail an earlier one caused to the
+// same address — it would be there at once, and carry another code.
+Before(() => {
+  clearMailbox()
+})
 
+// The codes are read from the mail the server sent, as the user would: its link carries the code
+// in `nonce`. Waiting for that mail is also what makes the read safe — the server mails the code
+// only once it has stored it, so a mail in the box means the code is valid. (Read from the
+// database instead, a step following the click raced the request still on its way.)
+const registrationLink = (email) => waitForMailLink(email, '/registration')
+const registrationCode = (email) =>
+  registrationLink(email).then((url) => url.searchParams.get('nonce'))
 const resetCode = (email) =>
-  cy.fixtures().then((fixtures) =>
-    fixtures
-      .cypher(
-        `MATCH (:EmailAddress {email: $email})<-[:PRIMARY_EMAIL]-(:User)-[:REQUESTED]->(reset:PasswordReset)
-         RETURN reset.nonce AS nonce ORDER BY reset.issuedAt DESC LIMIT 1`,
-        { email },
-      )
-      .then((result) => result.records[0].get('nonce')),
+  waitForMailLink(email, '/password-reset/change-password').then((url) =>
+    url.searchParams.get('nonce'),
   )
 
 // A code of the same shape that is not the one issued — so the form accepts it and the SERVER
@@ -39,14 +35,17 @@ defineStep('{string} has the invite code {string} to the group {string}', (slug,
   cy.factory().build('inviteCode', { code }, { generatedById: slug, groupId })
 })
 
-// The link in the mail of a registration with an invite code, as the server builds it: it opens
-// the slider at the code, past the invite slide (#10889). The code is checked on the spot.
+// The link in the mail of a registration with an invite code, exactly as the server built it: it
+// opens the slider at the code, past the invite slide (#10889), and carries the invite code along.
+// The code is checked on the spot. Only its path and query are visited — see waitForMailLink.
 defineStep(
   'I open the link in the registration mail to {string} with the invite code {string}',
   (email, inviteCode) => {
-    registrationCode(email).then((nonce) => {
-      const query = new URLSearchParams({ method: 'invite-code', email, nonce, inviteCode })
-      cy.visit(`/registration?${query}`)
+    registrationLink(email).then((url) => {
+      expect(url.searchParams.get('inviteCode'), 'the invite code in the mail link').to.equal(
+        inviteCode,
+      )
+      cy.visit(`${url.pathname}${url.search}`)
     })
     cy.get('input#nonce', { timeout: 15000 }).should('not.exist')
   },
@@ -67,9 +66,12 @@ defineStep('{string} is a member of the group {string}', (email, groupId) => {
   )
 })
 
+// The slide checks the code as soon as it is complete and moves on by itself — no button to press.
+// Pressing "next" anyway hit the e-mail slide's button, which went off with the address still
+// empty (a Signup the server refused, and an error toast).
 defineStep('I enter the invite code {string}', (code) => {
   cy.get('input#inviteCode', { timeout: 15000 }).type(code)
-  next()
+  cy.get('input#inviteCode', { timeout: 15000 }).should('not.exist')
 })
 
 // Cleared first: back on the slide, it still holds the address entered before.
