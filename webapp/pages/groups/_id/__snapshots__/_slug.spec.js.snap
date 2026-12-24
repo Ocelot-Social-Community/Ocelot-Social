@@ -831,7 +831,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -867,7 +867,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -1451,7 +1451,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -1487,7 +1487,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -2090,7 +2090,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -2126,7 +2126,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -2953,7 +2953,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -2989,7 +2989,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -3786,7 +3786,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -3822,7 +3822,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -4298,7 +4298,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -4334,7 +4334,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -4829,7 +4829,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -4865,7 +4865,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -5556,7 +5556,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -5592,7 +5592,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -6530,7 +6530,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -6566,7 +6566,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -7410,7 +7410,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -7446,7 +7446,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"

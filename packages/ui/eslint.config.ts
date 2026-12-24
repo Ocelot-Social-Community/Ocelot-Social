@@ -3,6 +3,8 @@ import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
 import { tailwind4 } from 'tailwind-csstree'
 
+import noLibraryText from './scripts/no-library-text'
+
 const TEST_AND_DOCS = ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/test/**']
 const VUE_DEMI_ONLY = {
   name: 'vue',
@@ -55,6 +57,16 @@ export default [
       'vue/require-default-prop': 'error',
       'vue/require-explicit-emits': 'error',
     },
+  },
+  {
+    // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
+    // replace. A text a configuration needs warns through Vue's warn() instead of falling back.
+    // Components and the render helpers beside them (`src/utils/closeButton.ts`); specs and
+    // stories render fixture text.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    plugins: { ui: { rules: { 'no-library-text': noLibraryText } } },
+    rules: { 'ui/no-library-text': 'error' },
   },
   {
     // What ships: no app binding (ARCHITECTURE.md §6.1) and Vue only through vue-demi (§7).

@@ -2,7 +2,16 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, onMounted } from 'vue'
 
+import { takeVueWarnings } from '#src/test/vueWarnings'
+
 import OsDrawer from './OsDrawer.vue'
+
+// The texts every caller has to pass; a test about one of them leaves it out on purpose.
+const TEXTS = { closeLabel: 'Close', ariaLabel: 'Drawer' }
+
+function mountDrawer(options: { props?: Record<string, unknown>; [key: string]: unknown } = {}) {
+  return mount(OsDrawer, { ...options, props: { ...TEXTS, ...options.props } })
+}
 
 const panelOf = (wrapper: ReturnType<typeof mount>) =>
   wrapper.find('[data-testid="os-drawer-panel"]')
@@ -13,9 +22,19 @@ describe('osDrawer', () => {
     document.body.innerHTML = ''
   })
 
+  it.each(['ariaLabel', 'closeLabel'])('requires %s', (text) => {
+    const props = Object.fromEntries(
+      Object.entries({ ...TEXTS, open: true }).filter(([key]) => key !== text),
+    )
+
+    mount(OsDrawer, { props: props as never })
+
+    expect(takeVueWarnings()).toContain(`Missing required prop: "${text}"`)
+  })
+
   describe('rendering', () => {
     it('keeps the panel in the page while closed, invisible and outside the viewport', () => {
-      const wrapper = mount(OsDrawer, { slots: { default: '<p>Inside</p>' } })
+      const wrapper = mountDrawer({ slots: { default: '<p>Inside</p>' } })
       const panel = panelOf(wrapper)
 
       expect(panel.classes()).toContain('invisible')
@@ -24,7 +43,7 @@ describe('osDrawer', () => {
     })
 
     it('shows the panel and a backdrop while open', () => {
-      const wrapper = mount(OsDrawer, {
+      const wrapper = mountDrawer({
         props: { open: true },
         slots: { default: '<p>Inside</p>' },
       })
@@ -40,8 +59,8 @@ describe('osDrawer', () => {
     it('is visible at once when it opens and only slides, so the focus can land in it', () => {
       // At the start of a visibility transition an element is still hidden, and focus() on it
       // goes nowhere; only on closing does it hide, once it has slid out.
-      const open = panelOf(mount(OsDrawer, { props: { open: true } })).classes()
-      const closed = panelOf(mount(OsDrawer)).classes()
+      const open = panelOf(mountDrawer({ props: { open: true } })).classes()
+      const closed = panelOf(mountDrawer()).classes()
 
       expect(open).toContain('[transition:translate_200ms_ease-out]')
       expect(closed).toContain('[transition:translate_200ms_ease-out,visibility_0s_linear_200ms]')
@@ -49,7 +68,7 @@ describe('osDrawer', () => {
 
     it('takes its surface colour from the theme, white only where an app ships no tokens', () => {
       // A literal white panel stays white in the dark theme (#11092).
-      const classes = panelOf(mount(OsDrawer, { props: { open: true } })).classes()
+      const classes = panelOf(mountDrawer({ props: { open: true } })).classes()
 
       expect(classes).toContain('bg-[var(--background-color-base,white)]')
       expect(classes).not.toContain('bg-white')
@@ -59,14 +78,14 @@ describe('osDrawer', () => {
       ['right', 'right-0', 'translate-x-full'],
       ['left', 'left-0', '-translate-x-full'],
     ])('slides in from the %s', (side, edge, outside) => {
-      const wrapper = mount(OsDrawer, { props: { side: side as 'left' | 'right' } })
+      const wrapper = mountDrawer({ props: { side } })
 
       expect(panelOf(wrapper).classes()).toContain(edge)
       expect(panelOf(wrapper).classes()).toContain(outside)
     })
 
     it('passes class and attributes on to its root', () => {
-      const wrapper = mount(OsDrawer, { attrs: { class: 'extra', id: 'drawer' } })
+      const wrapper = mountDrawer({ attrs: { class: 'extra', id: 'drawer' } })
 
       expect(wrapper.classes()).toStrictEqual(
         expect.arrayContaining(['os-drawer-wrapper', 'extra']),
@@ -75,7 +94,7 @@ describe('osDrawer', () => {
     })
 
     it('has a root without extra classes, too', () => {
-      expect(mount(OsDrawer).classes()).toStrictEqual(['os-drawer-wrapper'])
+      expect(mountDrawer().classes()).toStrictEqual(['os-drawer-wrapper'])
     })
   })
 
@@ -92,7 +111,7 @@ describe('osDrawer', () => {
           return () => h('p', 'Inside')
         },
       })
-      const wrapper = mount(OsDrawer, { slots: { default: () => h(Content) } })
+      const wrapper = mountDrawer({ slots: { default: () => h(Content) } })
 
       await wrapper.setProps({ open: true })
       await wrapper.setProps({ open: false })
@@ -103,7 +122,7 @@ describe('osDrawer', () => {
 
   describe('aria attributes', () => {
     it('is a modal dialog with a name', () => {
-      const panel = panelOf(mount(OsDrawer, { props: { open: true, ariaLabel: 'Sidebar' } }))
+      const panel = panelOf(mountDrawer({ props: { open: true, ariaLabel: 'Sidebar' } }))
 
       expect(panel.attributes('role')).toBe('dialog')
       expect(panel.attributes('aria-modal')).toBe('true')
@@ -111,7 +130,7 @@ describe('osDrawer', () => {
     })
 
     it('names its close button', () => {
-      const wrapper = mount(OsDrawer, { props: { open: true, closeLabel: 'Schließen' } })
+      const wrapper = mountDrawer({ props: { open: true, closeLabel: 'Schließen' } })
 
       expect(wrapper.find('[data-testid="os-drawer-close"]').attributes('aria-label')).toBe(
         'Schließen',
@@ -119,7 +138,7 @@ describe('osDrawer', () => {
     })
 
     it('falls back to English names', () => {
-      const wrapper = mount(OsDrawer, { props: { open: true } })
+      const wrapper = mountDrawer({ props: { open: true } })
 
       expect(panelOf(wrapper).attributes('aria-label')).toBe('Drawer')
       expect(wrapper.find('[data-testid="os-drawer-close"]').attributes('aria-label')).toBe('Close')
@@ -145,7 +164,7 @@ describe('osDrawer', () => {
         },
       ],
     ])('closes by %s', async (type, act) => {
-      const wrapper = mount(OsDrawer, { props: { open: true }, attachTo: document.body })
+      const wrapper = mountDrawer({ props: { open: true }, attachTo: document.body })
 
       await act(wrapper)
 
@@ -156,7 +175,7 @@ describe('osDrawer', () => {
     })
 
     it('ignores Escape while closed', () => {
-      const wrapper = mount(OsDrawer, { attachTo: document.body })
+      const wrapper = mountDrawer({ attachTo: document.body })
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
       expect(wrapper.emitted('close')).toBeUndefined()
@@ -167,7 +186,7 @@ describe('osDrawer', () => {
 
   describe('body scroll lock', () => {
     it('holds the page still while open', async () => {
-      const wrapper = mount(OsDrawer, { props: { open: true } })
+      const wrapper = mountDrawer({ props: { open: true } })
 
       expect(document.body.style.overflow).toBe('hidden')
 
@@ -187,7 +206,7 @@ describe('osDrawer', () => {
 
     it('takes the focus when it opens, and says so', async () => {
       opener()
-      const wrapper = mount(OsDrawer, { attachTo: document.body })
+      const wrapper = mountDrawer({ attachTo: document.body })
 
       await wrapper.setProps({ open: true })
       await nextTick()
@@ -198,7 +217,7 @@ describe('osDrawer', () => {
 
     it('gives the focus back to where it was when it closes', async () => {
       const button = opener()
-      const wrapper = mount(OsDrawer, { attachTo: document.body })
+      const wrapper = mountDrawer({ attachTo: document.body })
       await wrapper.setProps({ open: true })
       await nextTick()
 
@@ -209,7 +228,7 @@ describe('osDrawer', () => {
 
     it('leaves the focus where it was when its opened handler closes it right away', async () => {
       const button = opener()
-      const wrapper = mount(OsDrawer, {
+      const wrapper = mountDrawer({
         attachTo: document.body,
         props: { onOpened: async () => wrapper.setProps({ open: false }) },
       })
@@ -222,7 +241,7 @@ describe('osDrawer', () => {
 
     it('does not reach for an element that has left the page', async () => {
       const button = opener()
-      const wrapper = mount(OsDrawer, { attachTo: document.body })
+      const wrapper = mountDrawer({ attachTo: document.body })
       await wrapper.setProps({ open: true })
       await nextTick()
       button.remove()
@@ -233,7 +252,7 @@ describe('osDrawer', () => {
     })
 
     it('keeps Tab inside the open drawer', async () => {
-      const wrapper = mount(OsDrawer, {
+      const wrapper = mountDrawer({
         props: { open: true },
         slots: { default: '<a href="#">Link</a>' },
         attachTo: document.body,
@@ -256,7 +275,7 @@ describe('osDrawer', () => {
     })
 
     it('keeps Shift+Tab inside right after opening, when the panel itself has the focus', async () => {
-      const wrapper = mount(OsDrawer, {
+      const wrapper = mountDrawer({
         props: { open: true },
         slots: { default: '<a href="#">Link</a>' },
         attachTo: document.body,
@@ -275,7 +294,7 @@ describe('osDrawer', () => {
     it('keeps the closed drawer out of reach', () => {
       // `invisible` (visibility: hidden) takes the panel and its buttons out of the tab order
       // and the accessibility tree; jsdom does not compute it, so the class is what is checked.
-      const wrapper = mount(OsDrawer)
+      const wrapper = mountDrawer()
 
       expect(panelOf(wrapper).classes()).toContain('invisible')
     })

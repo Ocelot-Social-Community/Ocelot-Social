@@ -3,8 +3,21 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
 import { IconCheck, IconClose } from '#src/components/OsIcon'
+import { takeVueWarnings } from '#src/test/vueWarnings'
 
 import OsConfirmDialog from './OsConfirmDialog.vue'
+
+// The texts every caller has to pass; a test about one of them leaves it out on purpose.
+const TEXTS = {
+  title: 'Title',
+  closeLabel: 'Close',
+  confirmLabel: 'Confirm',
+  cancelLabel: 'Cancel',
+}
+
+function mountDialog(options: { props?: Record<string, unknown>; [key: string]: unknown } = {}) {
+  return mount(OsConfirmDialog, { ...options, props: { ...TEXTS, ...options.props } })
+}
 
 const CONFIRM = '[data-testid="os-confirm-dialog-confirm"]'
 const CANCEL = '[data-testid="os-confirm-dialog-cancel"]'
@@ -16,9 +29,19 @@ describe('osConfirmDialog', () => {
     document.body.style.overflow = ''
   })
 
+  it.each(['title', 'confirmLabel', 'cancelLabel', 'closeLabel'])('requires %s', (text) => {
+    const props = Object.fromEntries(
+      Object.entries({ ...TEXTS, open: true }).filter(([key]) => key !== text),
+    )
+
+    mount(OsConfirmDialog, { props: props as never })
+
+    expect(takeVueWarnings()).toContain(`Missing required prop: "${text}"`)
+  })
+
   describe('rendering', () => {
     it('renders nothing but the empty modal wrapper when closed', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { title: 'Delete?' } })
+      const wrapper = mountDialog({ props: { title: 'Delete?' } })
 
       expect(wrapper.find(PANEL).exists()).toBe(false)
       expect(wrapper.classes()).toStrictEqual(
@@ -27,7 +50,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('renders title and plain-text message when open', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true, title: 'Delete post?', message: 'This <b>cannot</b> be undone.' },
       })
 
@@ -41,7 +64,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('renders the default slot instead of the message', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true, title: 'Delete?', message: 'ignored' },
         slots: { default: '<p class="rich">Delete <strong>Alice</strong>?</p>' },
       })
@@ -51,13 +74,13 @@ describe('osConfirmDialog', () => {
     })
 
     it('renders an empty body without message and slot', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true, title: 'Sure?' } })
+      const wrapper = mountDialog({ props: { open: true, title: 'Sure?' } })
 
       expect(wrapper.find('.os-modal__content').text()).toBe('')
     })
 
     it('passes attributes to the root element', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true },
         attrs: { 'data-test': 'confirm-modal' },
       })
@@ -68,7 +91,7 @@ describe('osConfirmDialog', () => {
 
   describe('labels', () => {
     it('falls back to English defaults', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       expect(wrapper.find(CONFIRM).text()).toBe('Confirm')
       expect(wrapper.find(CANCEL).text()).toBe('Cancel')
@@ -76,7 +99,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('uses the given labels', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: {
           open: true,
           confirmLabel: 'Löschen',
@@ -93,7 +116,7 @@ describe('osConfirmDialog', () => {
 
   describe('variant', () => {
     it('default: primary confirm, red outlined cancel', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       expect(wrapper.find(CONFIRM).attributes('data-variant')).toBe('primary')
       expect(wrapper.find(CONFIRM).attributes('data-appearance')).toBe('filled')
@@ -102,7 +125,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('danger: red confirm, neutral primary outlined cancel', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true, variant: 'danger' } })
+      const wrapper = mountDialog({ props: { open: true, variant: 'danger' } })
 
       expect(wrapper.find(CONFIRM).attributes('data-variant')).toBe('danger')
       expect(wrapper.find(CONFIRM).attributes('data-appearance')).toBe('filled')
@@ -113,14 +136,14 @@ describe('osConfirmDialog', () => {
 
   describe('icons', () => {
     it('renders no button icons by default', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       expect(wrapper.find(`${CONFIRM} .os-button__icon`).exists()).toBe(false)
       expect(wrapper.find(`${CANCEL} .os-button__icon`).exists()).toBe(false)
     })
 
     it('renders the given icons in the buttons', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true, confirmIcon: IconCheck, cancelIcon: IconClose },
       })
 
@@ -131,7 +154,7 @@ describe('osConfirmDialog', () => {
 
   describe('events', () => {
     it('emits confirm without closing itself', async () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       await wrapper.find(CONFIRM).trigger('click')
 
@@ -141,7 +164,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('emits cancel and update:open false on the cancel button', async () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       await wrapper.find(CANCEL).trigger('click')
 
@@ -151,7 +174,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('emits cancel on the close button', async () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       await wrapper.find(CLOSE).trigger('click')
 
@@ -160,7 +183,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('emits cancel on a backdrop click', async () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true } })
+      const wrapper = mountDialog({ props: { open: true } })
 
       await wrapper.find('.os-modal__overlay').trigger('click')
 
@@ -171,7 +194,7 @@ describe('osConfirmDialog', () => {
 
   describe('loading', () => {
     it('shows the busy confirm button and disables both buttons', () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true, loading: true } })
+      const wrapper = mountDialog({ props: { open: true, loading: true } })
 
       expect(wrapper.find(CONFIRM).attributes('aria-busy')).toBe('true')
       expect(wrapper.find(CONFIRM).attributes('disabled')).toBeDefined()
@@ -179,7 +202,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('ignores cancelling via close button and backdrop', async () => {
-      const wrapper = mount(OsConfirmDialog, { props: { open: true, loading: true } })
+      const wrapper = mountDialog({ props: { open: true, loading: true } })
 
       await wrapper.find(CLOSE).trigger('click')
       await wrapper.find('.os-modal__overlay').trigger('click')
@@ -191,7 +214,7 @@ describe('osConfirmDialog', () => {
 
   describe('keyboard accessibility', () => {
     it('focuses the cancel button for a destructive action', async () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true, variant: 'danger' },
         attachTo: document.body,
       })
@@ -203,7 +226,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('focuses the dialog itself when it opens while loading, as the buttons cannot take it', async () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true, variant: 'danger', loading: true },
         attachTo: document.body,
       })
@@ -215,7 +238,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('focuses the confirm button otherwise', async () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true },
         attachTo: document.body,
       })
@@ -227,7 +250,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('cancels on Escape', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true },
         attachTo: document.body,
       })
@@ -241,7 +264,7 @@ describe('osConfirmDialog', () => {
     })
 
     it('ignores Escape while loading', () => {
-      const wrapper = mount(OsConfirmDialog, {
+      const wrapper = mountDialog({
         props: { open: true, loading: true },
         attachTo: document.body,
       })

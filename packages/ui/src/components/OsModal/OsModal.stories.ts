@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 
 import OsButton from '#src/components/OsButton/OsButton.vue'
+import { IconCheck, IconClose } from '#src/components/OsIcon'
 
 import OsModal from './OsModal.vue'
 
@@ -16,11 +17,21 @@ const meta: Meta<typeof OsModal> = {
 export default meta
 type Story = StoryObj<typeof OsModal>
 
+// The actions of a typical modal, from its footer slot: the modal brings none of its own.
+const ACTIONS = `
+  <template #footer="{ confirm, cancel }">
+    <OsButton appearance="ghost" data-testid="os-modal-cancel" @click="cancel">
+      <template #icon><IconClose /></template>Cancel
+    </OsButton>
+    <OsButton variant="primary" data-testid="os-modal-confirm" @click="confirm">
+      <template #icon><IconCheck /></template>Confirm
+    </OsButton>
+  </template>`
+const withActions = { OsModal, OsButton, IconCheck, IconClose }
+
 interface PlaygroundArgs {
   title: string
   size: ModalSize
-  cancelLabel: string
-  confirmLabel: string
   closeLabel: string
   content: string
 }
@@ -29,23 +40,19 @@ export const Playground: StoryObj<PlaygroundArgs> = {
   argTypes: {
     title: { control: 'text' },
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
-    cancelLabel: { control: 'text' },
-    confirmLabel: { control: 'text' },
     closeLabel: { control: 'text' },
     content: { control: 'text' },
   },
   args: {
     title: 'Modal Title',
     size: 'md',
-    cancelLabel: 'Cancel',
-    confirmLabel: 'Confirm',
     closeLabel: 'Close',
     content: 'This is the modal body content.',
   },
   // Opened from a button and bound with v-model, like it is used: Escape, the backdrop and both
   // buttons close it, and it starts closed so the docs page it is rendered on stays usable.
   render: (args) => ({
-    components: { OsModal, OsButton },
+    components: withActions,
     setup() {
       const open = ref(false)
       return { args, open }
@@ -57,10 +64,8 @@ export const Playground: StoryObj<PlaygroundArgs> = {
           v-model:open="open"
           :title="args.title"
           :size="args.size"
-          :cancel-label="args.cancelLabel"
-          :confirm-label="args.confirmLabel"
           :close-label="args.closeLabel"
-        >{{ args.content }}</OsModal>
+        >{{ args.content }}${ACTIONS}</OsModal>
       </div>
     `,
   }),
@@ -75,12 +80,12 @@ const ownFrame = (iframeHeight: number) => ({ docs: { story: { inline: false, if
 export const DefaultSize: Story = {
   parameters: ownFrame(360),
   render: () => ({
-    components: { OsModal },
+    components: withActions,
     template: `
       <div data-testid="default-size">
-        <OsModal :open="true" title="Default Size Modal">
+        <OsModal :open="true" title="Default Size Modal" close-label="Close">
           <p>This is a modal with default size (max-width: 500px).</p>
-          <p>It contains the standard cancel and confirm buttons.</p>
+          <p>It contains the standard cancel and confirm buttons.</p>${ACTIONS}
         </OsModal>
       </div>
     `,
@@ -90,11 +95,11 @@ export const DefaultSize: Story = {
 export const SmallSize: Story = {
   parameters: ownFrame(320),
   render: () => ({
-    components: { OsModal },
+    components: withActions,
     template: `
       <div data-testid="small-size">
-        <OsModal :open="true" size="sm" title="Small Modal">
-          <p>A small modal (max-width: 400px) for short questions.</p>
+        <OsModal :open="true" size="sm" title="Small Modal" close-label="Close">
+          <p>A small modal (max-width: 400px) for short questions.</p>${ACTIONS}
         </OsModal>
       </div>
     `,
@@ -104,11 +109,11 @@ export const SmallSize: Story = {
 export const LargeSize: Story = {
   parameters: ownFrame(320),
   render: () => ({
-    components: { OsModal },
+    components: withActions,
     template: `
       <div data-testid="large-size">
-        <OsModal :open="true" size="lg" title="Large Modal">
-          <p>A large modal (max-width: 700px) for forms with more room, such as a report dialog.</p>
+        <OsModal :open="true" size="lg" title="Large Modal" close-label="Close">
+          <p>A large modal (max-width: 700px) for forms with more room, such as a report dialog.</p>${ACTIONS}
         </OsModal>
       </div>
     `,
@@ -118,7 +123,7 @@ export const LargeSize: Story = {
 // Starts closed, so it needs no frame of its own on the docs page.
 export const WithTrigger: Story = {
   render: () => ({
-    components: { OsModal, OsButton },
+    components: withActions,
     setup() {
       const open = ref(false)
       return { open }
@@ -126,8 +131,8 @@ export const WithTrigger: Story = {
     template: `
       <div data-testid="with-trigger">
         <OsButton data-testid="open-modal" @click="open = true">Open modal</OsButton>
-        <OsModal v-model:open="open" title="Opened from a button">
-          <p>Focus moves into the dialog and returns to the button when it closes.</p>
+        <OsModal v-model:open="open" title="Opened from a button" close-label="Close">
+          <p>Focus moves into the dialog and returns to the button when it closes.</p>${ACTIONS}
         </OsModal>
       </div>
     `,
@@ -140,7 +145,7 @@ export const CustomFooter: Story = {
     components: { OsModal, OsButton },
     template: `
       <div data-testid="custom-footer">
-        <OsModal :open="true" title="Custom Footer">
+        <OsModal :open="true" title="Custom Footer" close-label="Close">
           <p>This modal has a custom footer with different buttons.</p>
           <template #footer="{ confirm, cancel }">
             <OsButton variant="danger" appearance="outline" @click="cancel">Delete</OsButton>
@@ -156,14 +161,14 @@ export const ScrollableContent: Story = {
   // The content area is capped at half the viewport, so this frame shows it scrolling.
   parameters: ownFrame(520),
   render: () => ({
-    components: { OsModal },
+    components: withActions,
     template: `
       <div data-testid="scrollable-content">
-        <OsModal :open="true" title="Scrollable Content">
+        <OsModal :open="true" title="Scrollable Content" close-label="Close">
           <div>
             <p>This modal has a lot of content that will scroll.</p>
             <p v-for="i in 20" :key="i">Paragraph {{ i }}: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-          </div>
+          </div>${ACTIONS}
         </OsModal>
       </div>
     `,

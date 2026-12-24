@@ -39,12 +39,13 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 - Components are prefixed `Os` and live in PascalCase files (`OsButton.vue`).
 - TypeScript `strict`, English for code, comments and documentation.
 - **i18n only through props:** every visible and accessible text is a prop, so the library needs no
-  i18n framework. Some components fall back to an English text when the prop is missing
-  (`OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsLocationMap`, e.g. `closeLabel` = `Close`); an app
-  in another language has to pass all of them, including the accessible labels. `OsSpinner` reads
-  its label from the `aria-label` attribute, not from a prop, and falls back to `Loading`:
-  `<OsSpinner :aria-label="$t('loading')" />`, or `aria-hidden="true"` when it is decorative.
-  #11313 removes the fallbacks.
+  i18n framework and has no texts of its own: no text prop has a default. A text the component
+  always shows is `required` (`closeLabel` of `OsModal`, `OsConfirmDialog`, `OsDrawer`); one only a
+  configuration needs warns in development when that configuration comes without it (`OsModal`
+  without `title` needs `ariaLabel`, a semantic `OsSpinner` needs `aria-label`, `OsLocationMap`'s
+  controls their labels). Lint (`ui/no-library-text`) rejects a default on a text prop and a literal
+  text in `h()`, as a child or a text attribute. Controls mapbox-gl builds outside the render follow
+  their label props by hand.
 - Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
   `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component offers the subset of a
   scale it needs, but only values of the shared vocabulary, and a value means the same in every
@@ -425,7 +426,7 @@ what holds now.
 | 28  | SSR            | Yes                                       | Nuxt                     |
 | 35  | Language       | English                                   | Code, comments, docs     |
 | 38  | File names     | PascalCase                                |                          |
-| 39  | i18n           | Props only                                | Fallbacks go with #11313 |
+| 39  | i18n           | Props only, no default texts              | #11313                   |
 | 40  | Breakpoints    | Tailwind default                          |                          |
 | 55  | Library or app | Everything without a strong binding moves | §6.1                     |
 
