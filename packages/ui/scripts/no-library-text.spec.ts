@@ -106,6 +106,22 @@ describe('no-library-text', () => {
         code: "export default { props: { closeLabel: { type: String, default: '' as string } } }",
         languageOptions: typescript,
       },
+      // withDefaults() with allowed defaults, other props, spreads and a non-object
+      {
+        code: "withDefaults(defineProps<Props>(), { closeLabel: undefined, size: 'md', ...base, [key]: 'x' })",
+        languageOptions: typescript,
+      },
+      'withDefaults(defineProps(), defaults)',
+      'withDefaults(defineProps())',
+      // Objects spread into each other many times stay cheap
+      [
+        'const s0 = { default: () => props.label }',
+        ...Array.from(
+          { length: 30 },
+          (_, n) => `const s${String(n + 1)} = { ...s${String(n)}, ...s${String(n)} }`,
+        ),
+        'h(C, {}, s30)',
+      ].join('; '),
       // Constants that name each other end the search instead of looping
       "const A = B; const B = A; h('span', A)",
       "h('span', ...children)",
@@ -253,6 +269,17 @@ describe('no-library-text', () => {
       {
         code: "const slots = { default: () => 'Close' }; h(C, {}, { ...slots, default: () => props.label, ...slots })",
         errors: [renderText],
+      },
+      // withDefaults()
+      {
+        code: "withDefaults(defineProps<Props>(), { closeLabel: 'Close', title: () => 'Hi' })",
+        languageOptions: typescript,
+        errors: [textDefault, textDefault],
+      },
+      {
+        code: "withDefaults(defineProps<Props>(), { closeLabel: 'Close' } as const)",
+        languageOptions: typescript,
+        errors: [textDefault],
       },
     ],
   })

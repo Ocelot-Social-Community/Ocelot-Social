@@ -1,8 +1,8 @@
 /**
  * ESLint rule: the library has no text of its own (ARCHITECTURE.md decision #39, #11313).
  *
- * - A text prop (`label`, `title`, `*Label`, …) declared in `props: {…}` or `defineProps({…})`
- *   has no default but `undefined`, an empty string or a non-text literal (`false`, `0`): no
+ * - A text prop (`label`, `title`, `*Label`, …) declared in `props: {…}` or `defineProps({…})`,
+ *   or defaulted in `withDefaults()`, has no default but `undefined`, an empty string or a non-text literal (`false`, `0`): no
  *   text, no constant, no call, no factory.
  * - A render call (`h()`, `createElement()`) gets no literal text: not as a child, not from a slot
  *   function (Vue 3 slots, Vue 2 `scopedSlots`), not as a text attribute of its data
@@ -204,17 +204,23 @@ const rule: Rule.RuleModule = {
       return undefined
     }
 
+    const checkedSlots = new Map<Node, Set<string>>()
+
     /** Slots: Vue 3's third argument `{ default: () => [...] }`, Vue 2's `scopedSlots` */
     function checkSlots(
       slots: ObjectExpression,
       visited = new Set<Node>(),
       replaced = new Set<string>(),
     ) {
-      // Guards the current path only: the same object spread twice, with an override between,
-      // renders its slot again from the second spread
-      if (visited.has(slots)) {
+      // `visited` guards the current path only: the same object spread twice, with an override
+      // between, renders its slot again from the second spread. `checkedSlots` remembers what
+      // was checked with which replaced keys, so objects spread into each other stay linear.
+      const checkKey = [...replaced].sort().join('\n')
+      const checked = checkedSlots.get(slots) ?? new Set<string>()
+      if (visited.has(slots) || checked.has(checkKey)) {
         return
       }
+      checkedSlots.set(slots, checked.add(checkKey))
       visited.add(slots)
       slots.properties.forEach((property, index) => {
         if (property.type === 'SpreadElement') {
@@ -300,9 +306,35 @@ const rule: Rule.RuleModule = {
       )
     }
 
+    /** `withDefaults(defineProps<…>(), { closeLabel: 'Close' })`: defaults under the prop names */
+    function checkWithDefaults(defaults: Node) {
+      const object = unwrap(defaults)
+      if (object.type !== 'ObjectExpression') {
+        return
+      }
+      for (const property of object.properties) {
+        const name = property.type === 'Property' ? keyName(property) : undefined
+        if (
+          property.type === 'Property' &&
+          name &&
+          TEXT_PROP.test(name) &&
+          !isAllowedDefault(unwrap(property.value))
+        ) {
+          context.report({ node: property.value, messageId: 'textDefault' })
+        }
+      }
+    }
+
     return {
       CallExpression(node) {
-        if (node.callee.type !== 'Identifier' || !RENDER_CALLS.has(node.callee.name)) {
+        if (node.callee.type !== 'Identifier') {
+          return
+        }
+        if (node.callee.name === 'withDefaults' && node.arguments[1]) {
+          checkWithDefaults(node.arguments[1])
+          return
+        }
+        if (!RENDER_CALLS.has(node.callee.name)) {
           return
         }
         node.arguments.slice(1).forEach((argument, index) => {
