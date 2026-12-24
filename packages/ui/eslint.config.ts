@@ -69,13 +69,22 @@ export default [
       'vue/no-unused-properties': ['error', { groups: ['props'] }],
       'vue/require-default-prop': 'error',
       'vue/require-explicit-emits': 'error',
-      // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
-      // replace. A text a configuration needs warns through Vue's warn() instead of falling back.
+    },
+  },
+  {
+    // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
+    // replace. A text a configuration needs warns through Vue's warn() instead of falling back.
+    // Components and the render helpers beside them (`src/utils/closeButton.ts`); specs and
+    // stories render fixture text.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    rules: {
       'no-restricted-syntax': [
         'error',
-        // A default of a text prop: a value, or a function (`default: () => 'Close'`) returning one
+        // A default of a text prop: a value, a constant (`default: CLOSE`), or a function
+        // (`default: () => 'Close'`) returning one; `default: undefined` stays allowed
         {
-          selector: `Property${TEXT_KEY} > ObjectExpression > Property[key.name='default'] > :matches(Literal[value=/\\S/], TemplateLiteral)`,
+          selector: `Property${TEXT_KEY} > ObjectExpression > Property[key.name='default'] > :matches(Literal[value=/\\S/], TemplateLiteral, Identifier:not([name='undefined']), MemberExpression).value`,
           message: NO_DEFAULT,
         },
         {
