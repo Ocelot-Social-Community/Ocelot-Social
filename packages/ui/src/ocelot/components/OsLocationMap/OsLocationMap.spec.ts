@@ -304,6 +304,49 @@ describe('osLocationMap', () => {
         named(document.querySelector<HTMLElement>('.os-location-map-style-popover')),
       ).toStrictEqual(['', 'Kartenstil'])
     })
+
+    it('names a picker built again with the label it has by then', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      })
+
+      await wrapper.setProps({ pickLocationLabel: 'Ort wählen' })
+      await wrapper.setProps({ editable: false })
+      await wrapper.setProps({ editable: true })
+
+      // The control of the latest addControl() call: the picker built again
+      const toggle = ctx.controlContainers
+        .map((container) => container.querySelector('.os-location-map-picker-toggle'))
+        .filter((el): el is HTMLButtonElement => el !== null)
+        .pop()
+
+      expect([toggle?.title, toggle?.getAttribute('aria-label')]).toStrictEqual([
+        'Ort wählen',
+        'Ort wählen',
+      ])
+    })
+
+    // Switching `view-on-map` off after mount leaves its control in the map; clearing the label
+    // with it must not leave that control unnamed.
+    it('keeps the last name of a control whose label is cleared', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          lat: 52.5,
+          lng: 13.4,
+          viewOnMap: true,
+        },
+      })
+
+      await wrapper.setProps({ viewOnMap: false, viewOnMapLabel: undefined })
+
+      expect([ctx.markerElement.title, ctx.markerElement.getAttribute('aria-label')]).toStrictEqual(
+        ['View on map', 'View on map'],
+      )
+      expect(takeVueWarnings()).toStrictEqual([])
+    })
   })
 
   // A browser without WebGL: mapbox-gl's constructor throws "Failed to initialize WebGL". Thrown
@@ -375,6 +418,21 @@ describe('osLocationMap', () => {
       expect(takeVueWarnings()).toContain(
         'OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing',
       )
+    })
+
+    it('warns about the missing word once, not on every render', async () => {
+      failing()
+      const { unavailableLabel: _, ...labels } = LABELS
+      const wrapper = mount(OsLocationMap, {
+        props: { ...labels, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+      await wrapper.vm.$nextTick()
+      await wrapper.setProps({ lat: 52.5, lng: 13.4 })
+      await wrapper.setProps({ lat: 48.1, lng: 11.6 })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing',
+      ])
     })
 
     it('takes a later pin, theme or unmount without a map in its stride', async () => {

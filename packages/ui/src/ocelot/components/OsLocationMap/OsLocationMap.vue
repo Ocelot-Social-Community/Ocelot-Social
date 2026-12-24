@@ -237,10 +237,15 @@
 
       // The map's controls are built by mapbox-gl, outside Vue's render: their names follow the
       // label props by hand. One entry per control, replaced when the control is built again.
+      // A label cleared later keeps the last name: a control switched off after mount stays in
+      // the map, and one still shown warns above.
       type NamedElement = { el: HTMLElement; label: () => string | undefined; tooltip: boolean }
       const namedElements = new Map<string, NamedElement>()
-      function nameElement({ el, label, tooltip }: NamedElement) {
+      function nameElement({ el, label, tooltip }: NamedElement, keepLastName = false) {
         const text = label() ?? ''
+        if (keepLastName && !text) {
+          return
+        }
         if (tooltip) {
           el.title = text
         }
@@ -258,7 +263,7 @@
       }
       watch(
         () => [props.pickLocationLabel, props.viewOnMapLabel, props.styleSwitcherLabel],
-        () => namedElements.forEach(nameElement),
+        () => namedElements.forEach((entry) => nameElement(entry, true)),
       )
 
       /* v8 ignore start -- Vue 2 only */
@@ -297,6 +302,10 @@
       const containerRef = ref<HTMLElement | null>(null)
       // The browser could not draw the map (mapbox-gl threw: no WebGL, say).
       const unavailable = ref(false)
+      // Checked in the render, where Vue knows the component: a watcher fired by `onMounted`
+      // setting `unavailable` runs outside it, and Vue logs past the app's warnHandler. Warned when
+      // the omission begins, not on every render while it lasts.
+      let wordWasMissing = false
       const searchInputRef = ref<HTMLInputElement | null>(null)
       const searchQuery = ref('')
       const showResults = ref(false)
@@ -922,10 +931,13 @@
           }),
         ]
 
+        const wordMissing = unavailable.value && !props.unavailableLabel
+        if (wordMissing && !wordWasMissing) {
+          warn('OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing')
+        }
+        wordWasMissing = wordMissing
+
         if (unavailable.value) {
-          if (!props.unavailableLabel) {
-            warn('OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing')
-          }
           children.push(
             h(
               'p',
