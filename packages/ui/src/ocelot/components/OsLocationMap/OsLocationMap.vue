@@ -210,8 +210,6 @@
     emits: ['pin-change', 'search-input', 'search-select', 'view-on-map', 'unavailable'],
     setup(props, { emit, attrs }) {
       // The library ships no texts: a control the configuration shows needs its label from the app.
-      // Checked again whenever the configuration or a label changes (a control switched on after
-      // mount, a label cleared); each omission warns when it begins, not on every change.
       const missingLabels = computed(() =>
         (
           [
@@ -224,15 +222,6 @@
         )
           .filter(([shown, text]) => shown && !text)
           .map(([, , label, option]) => `\`${option}\` needs \`${label}\``),
-      )
-      watch(
-        missingLabels,
-        (missing, before: string[] = []) => {
-          for (const omission of missing.filter((m) => !before.includes(m))) {
-            warn(`OsLocationMap: ${omission}`)
-          }
-        },
-        { immediate: true },
       )
 
       // The map's controls are built by mapbox-gl, outside Vue's render: their names follow the
@@ -302,10 +291,20 @@
       const containerRef = ref<HTMLElement | null>(null)
       // The browser could not draw the map (mapbox-gl threw: no WebGL, say).
       const unavailable = ref(false)
-      // Checked in the render, where Vue knows the component: a watcher fired by `onMounted`
-      // setting `unavailable` runs outside it, and Vue logs past the app's warnHandler. Warned when
-      // the omission begins, not on every render while it lasts.
-      let wordWasMissing = false
+      // Missing texts are checked in the render, where Vue knows the component: a watcher runs
+      // outside it (Vue 3 logs past the app's warnHandler, Vue 2 drops the component trace). Each
+      // omission warns when it begins, not on every render while it lasts.
+      let omittedBefore: string[] = []
+      function warnNewOmissions() {
+        const omitted = [...missingLabels.value]
+        if (unavailable.value && !props.unavailableLabel) {
+          omitted.push('the map cannot be drawn here and `unavailableLabel` is missing')
+        }
+        for (const omission of omitted.filter((o) => !omittedBefore.includes(o))) {
+          warn(`OsLocationMap: ${omission}`)
+        }
+        omittedBefore = omitted
+      }
       const searchInputRef = ref<HTMLInputElement | null>(null)
       const searchQuery = ref('')
       const showResults = ref(false)
@@ -931,11 +930,7 @@
           }),
         ]
 
-        const wordMissing = unavailable.value && !props.unavailableLabel
-        if (wordMissing && !wordWasMissing) {
-          warn('OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing')
-        }
-        wordWasMissing = wordMissing
+        warnNewOmissions()
 
         if (unavailable.value) {
           children.push(
