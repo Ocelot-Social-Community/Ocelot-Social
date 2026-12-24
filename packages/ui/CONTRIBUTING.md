@@ -97,7 +97,9 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
 - shipped code imports Vue from `vue-demi`, never from `vue`, and nothing that binds it to an app
   (`vue-router`, `vuex`, `pinia`, `vue-i18n`, Nuxt): texts, links and state come in as props
 - no text of the library's own: a prop that holds a text (`label`, `title`, `*Label`, …) has no
-  default, and a render function has no literal text. The app passes every text; make it
+  default (neither a value nor a function returning one), and a render function has no literal
+  text: not as a child, not in a branch of `?:`/`||`, not as a text attribute (`aria-label`,
+  `title`, `placeholder`, `alt`, a text prop) of `h()`'s data. The app passes every text; make it
   `required` when the component always shows it, and warn with Vue's `warn` from `vue-demi` when
   only a configuration needs it (an `OsModal` without `title` needs `ariaLabel`). It is silent in
   production builds, adds the component trace and goes through the app's `warnHandler`; specs
