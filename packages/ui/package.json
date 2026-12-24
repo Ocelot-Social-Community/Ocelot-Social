@@ -68,7 +68,7 @@
     "prepublishOnly": "npm run build && npm run validate"
   },
   "peerDependencies": {
-    "tailwindcss": "^4.0.0",
+    "tailwindcss": "^4.1.0",
     "vue": "^2.7.0 || ^3.0.0"
   },
   "peerDependenciesMeta": {
@@ -98,6 +98,7 @@
     "@vue/test-utils": "^2.4.8",
     "eslint": "^10.8.1",
     "eslint-config-it4c": "^0.16.1",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
     "eslint-plugin-playwright": "^2.11.0",
     "eslint-plugin-storybook": "^11.0.2",
     "glob": "^15.0.0",

@@ -6,17 +6,17 @@
   const FIELDSET_BASE = 'os-fieldset min-w-0 p-0 border-0'
 
   const FIELDSET_FRAMED =
-    'os-fieldset--framed p-[16px] border border-solid border-[var(--border-color-soft,rgb(203,199,209))] rounded-[5px] bg-[var(--background-color-base,white)]'
+    'os-fieldset--framed p-4 border border-solid border-[var(--border-color-soft,rgb(203,199,209))] rounded-[5px] bg-[var(--background-color-base,white)]'
 
   const LEGEND_BASE =
-    'os-fieldset__legend flex items-center gap-[4px] p-0 font-bold text-[var(--color-text-soft)]'
+    'os-fieldset__legend flex items-center gap-1 p-0 font-bold text-[var(--color-text-soft)]'
 
   // Above a plain group the heading sets it apart: small capitals, as a section title
-  const LEGEND_PLAIN = 'mb-[4px] text-[0.85em] uppercase tracking-[0.03em]'
+  const LEGEND_PLAIN = 'mb-1 text-[0.85em] uppercase tracking-[0.03em]'
 
   // On a frame's edge the border already sets the group apart: a quieter label, one line high, so
   // the border runs through its middle
-  const LEGEND_FRAMED = 'h-[1em] leading-none px-[4px] text-[0.8em]'
+  const LEGEND_FRAMED = 'h-[1em] leading-none px-1 text-[0.8em]'
 
   /**
    * A group of related controls under a heading: a native `<fieldset>` with its `<legend>`, so the

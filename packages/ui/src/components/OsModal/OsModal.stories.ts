@@ -84,7 +84,7 @@ export const DefaultSize: Story = {
     template: `
       <div data-testid="default-size">
         <OsModal :open="true" title="Default Size Modal" close-label="Close">
-          <p>This is a modal with default size (max-width: 500px).</p>
+          <p>This is a modal with default size (max-width: 31.25rem).</p>
           <p>It contains the standard cancel and confirm buttons.</p>${ACTIONS}
         </OsModal>
       </div>
@@ -99,7 +99,7 @@ export const SmallSize: Story = {
     template: `
       <div data-testid="small-size">
         <OsModal :open="true" size="sm" title="Small Modal" close-label="Close">
-          <p>A small modal (max-width: 400px) for short questions.</p>${ACTIONS}
+          <p>A small modal (max-width: 25rem) for short questions.</p>${ACTIONS}
         </OsModal>
       </div>
     `,
@@ -113,7 +113,7 @@ export const LargeSize: Story = {
     template: `
       <div data-testid="large-size">
         <OsModal :open="true" size="lg" title="Large Modal" close-label="Close">
-          <p>A large modal (max-width: 700px) for forms with more room, such as a report dialog.</p>${ACTIONS}
+          <p>A large modal (max-width: 43.75rem) for forms with more room, such as a report dialog.</p>${ACTIONS}
         </OsModal>
       </div>
     `,

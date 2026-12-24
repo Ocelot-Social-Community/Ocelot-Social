@@ -64,7 +64,7 @@
         type: String,
         required: true,
       },
-      /** Maximum panel width: sm (400px), md (500px), lg (700px) */
+      /** Maximum panel width in rem, so it follows the root font: sm (25rem), md (31.25rem), lg (43.75rem); 400/500/700px at a 16px root */
       size: {
         type: String as PropType<ModalSize>,
         default: 'md',
@@ -201,7 +201,7 @@
           headerChildren.push(
             h('div', {
               class:
-                'absolute bottom-0 left-0 w-[calc(100%-10px)] h-[30px] translate-y-full bg-gradient-to-b from-[var(--background-color-base,white)] to-transparent pointer-events-none z-10',
+                'absolute bottom-0 left-0 w-[calc(100%-10px)] h-7.5 translate-y-full bg-linear-to-b from-[var(--background-color-base,white)] to-transparent pointer-events-none z-10',
             }),
           )
         }
@@ -229,7 +229,7 @@
               'footer',
               {
                 class:
-                  'os-modal__footer bg-[var(--background-color-softer,#f5f5f5)] px-3 py-3 flex justify-end gap-2 rounded-b-lg shadow-[0_-20px_15px_-10px_var(--background-color-base,rgba(255,255,255,0.9))]',
+                  'os-modal__footer bg-[var(--background-color-softer,#f5f5f5)] p-3 flex justify-end gap-2 rounded-b-lg shadow-[0_-20px_15px_-10px_var(--background-color-base,rgba(255,255,255,0.9))]',
               },
               // No parameters: `@click="cancel"` must not pass the click event as the close type
               slots.footer({ confirm: () => confirm(), cancel: () => cancel() }),
@@ -240,7 +240,7 @@
         const backdrop = h(
           'div',
           elementData({
-            class: 'os-modal__backdrop fixed inset-0 bg-black/70 z-[9998]',
+            class: 'os-modal__backdrop fixed inset-0 bg-black/70 z-9998',
             'data-testid': 'os-modal-backdrop',
           }),
         )
@@ -276,7 +276,7 @@
 
         // --- Overlay: captures clicks outside the panel to close ---
         const overlayProps: Record<string, unknown> = {
-          class: 'os-modal__overlay fixed inset-0 z-[9999] flex items-center justify-center',
+          class: 'os-modal__overlay fixed inset-0 z-9999 flex items-center justify-center',
           ...eventProps({
             click: () => cancel('backdrop'),
           }),
