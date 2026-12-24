@@ -22,11 +22,11 @@ const makeContext = ({
   cypherParams,
   failWith,
 }: {
-  rows?: Array<{ __id: unknown; __value: unknown }>
+  rows?: { __id: unknown; __value: unknown }[]
   cypherParams?: Record<string, unknown>
   failWith?: Error
 } = {}) => {
-  const calls: Array<{ cypher: string; params: Record<string, unknown> }> = []
+  const calls: { cypher: string; params: Record<string, unknown> }[] = []
   let closed = 0
 
   const session = {

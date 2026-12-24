@@ -18,6 +18,7 @@ export { default as OcelotUI } from './plugin'
 
 // Export utilities
 export { cn } from './utils'
+export { lockBodyScroll } from './utils/dialog'
 
 // Export prop types
 export type { Size, Rounded, Shadow, Variant } from './types'

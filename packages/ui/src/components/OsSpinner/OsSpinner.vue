@@ -44,13 +44,13 @@
    *
    * Semantic by default (`role="status"`, `aria-label="Loading"`).
    * Pass `aria-hidden="true"` to make it decorative (suppresses role/aria-label).
-   *
-   * @prop size - Spinner size (xs/sm/md/lg/xl/2xl)
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsSpinner',
     inheritAttrs: false,
     props: {
+      /** Spinner size (xs/sm/md/lg/xl/2xl) */
       size: {
         type: String as PropType<Size>,
         default: 'md',

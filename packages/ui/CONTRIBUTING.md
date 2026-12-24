@@ -56,6 +56,9 @@ checked by lint, tests and `verify` like any other code. [`OsBadge`](./src/compo
 compact one that shows the pattern all components follow:
 
 - `defineComponent` and a render function from `vue-demi`, with a separate Vue 2 branch
+- a `// @vue/component` comment right above `export default defineComponent(`: eslint-plugin-vue
+  only recognises `defineComponent` from `vue`, so without the marker none of its component rules
+  (prop comments, explicit emits, unused props) look at the file
 - props typed with `PropType` and a JSDoc comment each
 - classes from a `cva` variants file, merged with the caller's class via `cn` from `#src/utils`
 
@@ -70,8 +73,11 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
 `scripts/check-completeness.ts` fails (CI: `ui-verify`) unless every component has:
 
 - a story file `OsX.stories.ts`
-- a visual test file `OsX.visual.spec.ts` that contains `checkA11y(` (a text search: review has to
-  confirm that every test calls it)
+- the `// @vue/component` marker (see [Starting Point](#starting-point))
+- a visual test file `OsX.visual.spec.ts` that imports `checkA11y` from `#src/test/visual` and calls
+  it (a text search: review has to confirm that every test calls it). The helper runs axe with the
+  same configuration for every component; for what a component renders outside the story (a popover
+  on `body`), pass its selector: `checkA11y(page, ['.os-x-popover'])`
 - a unit test file `OsX.spec.ts` with a `describe('keyboard accessibility', …)` block
 - a visual test for every story except `Playground`
 - every value of every variant in its variants file demonstrated in a story. This is a text search
@@ -81,6 +87,18 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
   `OsBadge`) and quoted keys (`'2xl': [...]`) are not checked. Review has to confirm that each value
   is really demonstrated
 - no literal colours in its source (see [Styling](#styling))
+
+### What lint enforces
+
+Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the library's own:
+
+- every prop has a JSDoc comment (`vue/require-prop-comment`), every emitted event is declared and
+  every declared prop and event is used
+- shipped code imports Vue from `vue-demi`, never from `vue`, and nothing that binds it to an app
+  (`vue-router`, `vuex`, `pinia`, `vue-i18n`, Nuxt): texts, links and state come in as props
+- generic components (`src/components`, `src/utils`, `src/plugin.ts`) and their stories never import
+  from `src/ocelot`; the dependency runs the other way. An icon a generic component needs becomes a
+  system icon (`src/components/OsIcon/icons/svgs/`)
 
 ## Code Standards
 
@@ -261,7 +279,7 @@ Before submitting a PR, ensure:
       is intended
 - [ ] Build, package validation and size limit pass (`npm run build`, `npm run validate`, `npm run size`)
 - [ ] New primitives are added to `src/components/index.ts`, new composites to `src/ocelot/index.ts`
-- [ ] Props and slots have JSDoc documentation (checked in review, not yet by lint: #11306)
+- [ ] Props have JSDoc documentation (lint), slots and events too (checked in review)
 - [ ] Commit messages follow Conventional Commits
 
 ## Example Apps

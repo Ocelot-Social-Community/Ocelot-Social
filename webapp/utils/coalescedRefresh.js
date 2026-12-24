@@ -22,15 +22,15 @@ export function coalescedRefresh(
   // read brings back (Apollo hands a second identical query the answer of the first one still
   // on its way), so another read follows once it is done.
   let reading = false
-  // A read the page runs itself, not through here — its first load, say. An event during it
-  // may not be in what it brings back either.
-  let pageReading = false
+  // Reads the page runs itself, not through here — its first load, say; several can overlap. An
+  // event during one may not be in what it brings back either.
+  let pageReading = 0
   let changedWhileReading = false
   let cancelled = false
 
   // Once no read is under way any more: the event that came meanwhile is read.
   const settle = () => {
-    if (reading || pageReading) return
+    if (reading || pageReading > 0) return
     if (changedWhileReading && !cancelled) {
       changedWhileReading = false
       request()
@@ -40,6 +40,11 @@ export function coalescedRefresh(
   const hidden = () => !!doc && doc.visibilityState === 'hidden'
 
   const read = () => {
+    // The page started a read of its own while this one waited: it follows that one.
+    if (pageReading > 0) {
+      changedWhileReading = true
+      return
+    }
     const result = refresh()
     // A read that is done at once (no promise) leaves nothing to wait for.
     if (!result || typeof result.then !== 'function') return
@@ -74,7 +79,7 @@ export function coalescedRefresh(
   // An event arrived: read again soon, once for however many arrive until then.
   function request() {
     if (cancelled) return
-    if (reading || pageReading) {
+    if (reading || pageReading > 0) {
       changedWhileReading = true
       return
     }
@@ -87,10 +92,10 @@ export function coalescedRefresh(
     // The page tells of a read of its own: from `begin` until `end`, an event waits for it, and
     // is read after it.
     begin() {
-      pageReading = true
+      pageReading += 1
     },
     end() {
-      pageReading = false
+      pageReading = Math.max(0, pageReading - 1)
       settle()
     },
     // The page is left: nothing is read any more.

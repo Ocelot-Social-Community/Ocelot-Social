@@ -37,19 +37,45 @@ export function trapFocus(container: HTMLElement | null, event: KeyboardEvent): 
   }
 }
 
+// One lock for the whole page, shared by everything that holds it still: the overflow from before
+// the first lock, given back once the last one is released. Each keeping its own "before" went
+// wrong as soon as two overlapped — the second took the first's "hidden" for the page's own, and
+// gave it back after both had closed (a dialog that followed another one right away).
+let locks = 0
+let overflowBeforeLocks = ''
+
+/**
+ * Holds the page still until the returned release is called; a second call of the release does
+ * nothing. For whatever is not a dialog of this library, a menu covering the page say.
+ */
+export function lockBodyScroll(): () => void {
+  if (locks === 0) {
+    overflowBeforeLocks = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  }
+  locks += 1
+  let released = false
+  return () => {
+    if (released) {
+      return
+    }
+    released = true
+    locks -= 1
+    if (locks === 0) {
+      document.body.style.overflow = overflowBeforeLocks
+    }
+  }
+}
+
 /**
  * Stops the page behind an open dialog from scrolling, and gives it back exactly as it was —
- * on close and on unmount.
+ * on close and on unmount, once no other dialog holds it still.
  */
 export function useBodyScrollLock(isOpen: () => boolean): void {
-  let previousOverflow = ''
-  let locked = false
-
-  const release = () => {
-    if (locked) {
-      document.body.style.overflow = previousOverflow
-      locked = false
-    }
+  let release: (() => void) | null = null
+  const unlock = () => {
+    release?.()
+    release = null
   }
 
   watch(
@@ -62,17 +88,15 @@ export function useBodyScrollLock(isOpen: () => boolean): void {
       /* v8 ignore stop */
       // The watcher only fires on a change, so an open here never finds itself locked.
       if (open) {
-        previousOverflow = document.body.style.overflow
-        document.body.style.overflow = 'hidden'
-        locked = true
+        release = lockBodyScroll()
       } else {
-        release()
+        unlock()
       }
     },
     { immediate: true },
   )
 
-  onBeforeUnmount(release)
+  onBeforeUnmount(unlock)
 }
 
 /** Calls `onEscape` when Escape is pressed anywhere while the dialog is open. */

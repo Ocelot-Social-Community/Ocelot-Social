@@ -22,8 +22,75 @@ import pluginVue from 'eslint-plugin-vue'
 // newer `graphql` than the webapp's 14.
 import vueI18n from 'eslint-config-it4c/modules/vue-i18n'
 import globals from 'globals'
-
+import { builtinRules } from 'eslint/use-at-your-own-risk'
 import unsavedChangesGuards from './eslint/unsavedChangesGuards.js'
+
+// ESLint's own rules under names of their own, for the logout restrictions below: a rule's options
+// do not add up across config objects, the last one for a file replaces the others, and the plain
+// names are taken by other restrictions here. One copy per restriction, so each keeps its own
+// exceptions.
+const logoutRules = {
+  rules: {
+    'no-logging-out-here': builtinRules.get('no-restricted-syntax'),
+    'no-skipping-questions': builtinRules.get('no-restricted-syntax'),
+    'no-skipping-questions-import': builtinRules.get('no-restricted-imports'),
+  },
+}
+
+// Selectors for leaving the page (see the block that uses them below). A property in either
+// spelling, `.name` and `['name']`; `path` leads from the selected node to the member expression.
+const property = (path, name) => [
+  `[${path}computed=false][${path}property.name=${name}]`,
+  `[${path}computed=true][${path}property.value=${name}]`,
+]
+// The page's own `location`: the bare global, or on window, document, globalThis or self — or on
+// `top` and `parent`, bare or on one of those, which are the page itself when it is not framed.
+const pageLocation = (path) => [
+  `[${path}type='Identifier'][${path}name='location']`,
+  ...property(path, "'location'").flatMap((alternative) => [
+    `${alternative}[${path}object.name=/^(window|document|globalThis|self|top|parent)$/]`,
+    `${alternative}[${path}object.type='MemberExpression'][${path}object.object.name=/^(window|globalThis|self)$/][${path}object.property.name=/^(top|parent)$/]`,
+  ]),
+]
+const both = (first, second) => first.flatMap((a) => second.map((b) => a + b))
+const anyOf = (alternatives) => `:matches(${alternatives.join(', ')})`
+
+const RELOAD_MESSAGE =
+  'Reload with `requestReload` (utils/reloadGuard.js): it waits for a running video call and unsaved changes.'
+// Reloading or leaving the page, or opening another.
+const leavingThePage = [
+  {
+    selector: `MemberExpression${anyOf(
+      both(property('', '/^(reload|assign|replace)$/'), pageLocation('object.')),
+    )}`,
+    message:
+      'Would end a running video call. Reload with `requestReload` (utils/reloadGuard.js), leave with `leaveFor` (utils/externalLinks.js).',
+  },
+  {
+    selector: `AssignmentExpression${anyOf([
+      ...pageLocation('left.'),
+      ...both(property('left.', "'href'"), pageLocation('left.object.')),
+    ])}`,
+    message:
+      'Would end a running video call. Leave with `leaveFor` or open with `openInNewTab` (utils/externalLinks.js).',
+  },
+  {
+    selector: `CallExpression[callee.object.name=/^(window|globalThis|self)$/]${anyOf(
+      property('callee.', "'open'"),
+    )}`,
+    message: 'Open a page with `openInNewTab` (utils/externalLinks.js).',
+  },
+]
+// utils/reloadPage.js loaded as a dynamic import or with require(), which no-restricted-imports
+// (static imports only) does not see.
+const RELOAD_PAGE_PATH = '/(^|\\/)reloadPage(\\.js)?$/'
+const loadingReloadPage = [
+  { selector: `ImportExpression[source.value=${RELOAD_PAGE_PATH}]`, message: RELOAD_MESSAGE },
+  {
+    selector: `CallExpression[callee.name='require'][arguments.0.value=${RELOAD_PAGE_PATH}]`,
+    message: RELOAD_MESSAGE,
+  },
+]
 
 export default [
   {
@@ -70,6 +137,104 @@ export default [
         'error',
         {
           htmlWhitespaceSensitivity: 'ignore',
+        },
+      ],
+    },
+  },
+  // A running video call lives in this tab and ends with the page (#10354, #10478, #11263). So the
+  // page is reloaded or left only through the helpers that take care of the call:
+  // - utils/reloadGuard.js `requestReload` waits for the call (and unsaved changes) to end;
+  //   utils/reloadPage.js is its seam and nobody else's.
+  // - utils/externalLinks.js `openInNewTab` / `leaveFor` open a page or leave for it.
+  // The page's own `location` only — on window, document, globalThis or self, or the bare global:
+  // a data field named `location` (`this.location = …`) is no navigation.
+  // Two lists, so that each helper is spared only its own: a file's later block replaces the
+  // options of an earlier one for no-restricted-syntax, it does not add to them.
+  {
+    files: ['**/*.js', '**/*.vue'],
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**'],
+    rules: { 'no-restricted-syntax': ['error', ...leavingThePage, ...loadingReloadPage] },
+  },
+  {
+    // The helpers that leave or reload: they may, but load the reload primitive no other way.
+    files: ['utils/reloadPage.js', 'utils/externalLinks.js'],
+    rules: { 'no-restricted-syntax': ['error', ...loadingReloadPage] },
+  },
+  {
+    // The one allowed to load the reload primitive: it may not leave the page by itself.
+    files: ['utils/reloadGuard.js'],
+    rules: { 'no-restricted-syntax': ['error', ...leavingThePage] },
+  },
+  {
+    files: ['**/*.js', '**/*.vue'],
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**', 'utils/reloadGuard.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Every spelling of the path: aliased, relative, with or without the extension.
+              group: ['**/reloadPage', '**/reloadPage.js'],
+              message: RELOAD_MESSAGE,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Logging out asks first whether a running video call may end and unsaved changes may be lost
+    // (components/LogoutGuard/LogoutGuard.vue). It does so on the way to the logout page, so:
+    // - logging out happens on that page only — anywhere else, navigate to it;
+    files: ['**/*.js', '**/*.vue'],
+    ignores: ['**/*spec.js', 'test/**', '**/__mocks__/**', 'pages/logout.vue'],
+    plugins: { logout: logoutRules },
+    rules: {
+      'logout/no-logging-out-here': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='dispatch'][arguments.0.value='auth/logout']",
+          message:
+            "Log out by navigating to `{ name: 'logout' }`: it asks before a call ends or changes are lost.",
+        },
+      ],
+    },
+  },
+  {
+    // - `leaveConfirmed`, which lets a navigation through without any question, is set only where
+    //   the questions were answered or nothing is left to keep.
+    files: ['**/*.js', '**/*.vue'],
+    ignores: [
+      '**/*spec.js',
+      'test/**',
+      '**/__mocks__/**',
+      'components/LogoutGuard/LogoutGuard.vue',
+      'components/DeleteData/DeleteData.vue',
+    ],
+    plugins: { logout: logoutRules },
+    rules: {
+      'logout/no-skipping-questions': [
+        'error',
+        {
+          selector: "Property[key.name='leaveConfirmed'], Property[key.value='leaveConfirmed']",
+          message:
+            'Skips every question before leaving (unsaved changes, a running call). Only where they were answered or nothing is left to keep.',
+        },
+      ],
+      'logout/no-skipping-questions-import': [
+        'error',
+        {
+          patterns: [
+            {
+              // Every spelling of the path: aliased, relative, with or without the extension.
+              group: ['**/confirmLeaveIfUnsavedChanges', '**/confirmLeaveIfUnsavedChanges.js'],
+              importNames: ['LEAVE_CONFIRMED'],
+              message:
+                'Skips every question before leaving (unsaved changes, a running call). Only where they were answered or nothing is left to keep.',
+            },
+          ],
         },
       ],
     },
@@ -187,6 +352,7 @@ export default [
             '/^settings\\.social-media\\.delete-modal\\./',
             '/^settings\\.validation\\.slug\\./',
             '/^site\\.(code-of-conduct|donate|faq|imprint|made|support)$/',
+            '/^videoCall\\.logout\\./',
           ],
         },
       ],

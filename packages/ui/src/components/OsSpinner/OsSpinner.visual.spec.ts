@@ -1,5 +1,6 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { STORY_ROOT, checkA11y } from '#src/test/visual'
 
 import type { Page } from '@playwright/test'
 
@@ -15,7 +16,6 @@ import type { Page } from '@playwright/test'
  */
 
 const STORY_URL = '/iframe.html?id=components-osspinner'
-const STORY_ROOT = '#storybook-root'
 
 /**
  * Wait for fonts and pause animations for deterministic screenshots
@@ -31,12 +31,6 @@ async function waitForReady(page: Page) {
 /**
  * Helper to run accessibility check on the current page
  */
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).analyze()
-
-  expect(results.violations).toEqual([])
-}
-
 test.describe('OsSpinner keyboard accessibility', () => {
   test('spinner is not focusable and has status role', async ({ page }) => {
     await page.goto(`${STORY_URL}--all-sizes&viewMode=story`)

@@ -7,7 +7,7 @@ const roleRecord = (values: Record<string, unknown>) => ({
   get: (key: string) => values[key], // eslint-disable-line security/detect-object-injection -- test fixture, literal keys
 })
 
-const fakeDb = (records: Array<ReturnType<typeof roleRecord>> = []) =>
+const fakeDb = (records: ReturnType<typeof roleRecord>[] = []) =>
   ({
     query: vi.fn(async () => Promise.resolve({ records })),
   }) as never

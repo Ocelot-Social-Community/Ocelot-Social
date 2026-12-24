@@ -11,7 +11,7 @@ type DbContext = ReturnType<typeof databaseContext>
 // column that is not what the code hopes for — null, malformed, or not a list. Those states are
 // not hypothetical. The column is JSON-stringified free text written by the admin UI and by boot
 // seeding, and a role that fails to load is a role whose permissions silently stop applying.
-const dbReturning = (rows: Array<Record<string, unknown>>): DbContext =>
+const dbReturning = (rows: Record<string, unknown>[]): DbContext =>
   ({
     query: async () => {
       await Promise.resolve()

@@ -2125,6 +2125,12 @@
     "hideBars": "Leisten ausblenden",
     "hideNotices": "Hinweise ausblenden",
     "leave": "Anruf verlassen",
+    "logout": {
+      "confirm": "Anruf verlassen und abmelden",
+      "message": "Du bist in einem Anruf. Wenn du dich abmeldest, verlässt du ihn.",
+      "stay": "Im Anruf bleiben",
+      "title": "Anruf verlassen?"
+    },
     "lowerQuality": "Qualität senken",
     "maximize": "Maximieren",
     "micMuted": "Mikrofon aus",

@@ -60,7 +60,7 @@ const contextFor = (
     memberRole?: string
     memberPermissions?: string[]
     rolePermissions?: string[] | null
-    queryRecords?: Array<{ get: (key: string) => unknown }>
+    queryRecords?: { get: (key: string) => unknown }[]
     groupsEnabled?: boolean
   } = {},
 ) =>

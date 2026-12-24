@@ -27,6 +27,7 @@
    *
    * @slot default - Not used. Content is derived from the `count` prop.
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsNumber',
     inheritAttrs: false,

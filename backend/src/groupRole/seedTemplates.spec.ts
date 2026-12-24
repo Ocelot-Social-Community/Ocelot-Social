@@ -9,7 +9,7 @@ const NOW = '2026-10-01T10:00:00.000Z'
 // interesting behaviour is that this refuses to boot on an incomplete template, and that is
 // exactly the state a database should never be in.
 const fakeDatabase = (persistedNames: Record<string, string[]>) => {
-  const written: Array<{ template: unknown; name: unknown }> = []
+  const written: { template: unknown; name: unknown }[] = []
   return {
     written,
     db: {

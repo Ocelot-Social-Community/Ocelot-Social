@@ -553,6 +553,7 @@ Factory.define('inviteCode')
     if (groupId) {
       return findNode(Group, 'id', groupId)
     }
+    return undefined
   })
   .option('generatedById', null)
   .option('generatedBy', ['generatedById'], (generatedById) => {

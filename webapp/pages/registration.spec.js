@@ -76,6 +76,7 @@ describe('Registration', () => {
               nonce: null,
             },
           },
+          slideResponses: {},
           // publicRegistration / inviteRegistration are computeds (read from
           // $policy) on the component — do NOT inject them as data here, that
           // triggers Vue's "computed already defined in data" warning. Their
@@ -671,6 +672,67 @@ describe('Registration', () => {
     //     })
     //   })
     // })
+  })
+})
+
+// #10889: the link in the mail of a registration with an invite code skips the invite slide. The
+// code is asked for here instead, so the last slide can take the new account into the group.
+describe('Registration asyncData, from the mail link of an invite code', () => {
+  const mailLink = {
+    method: 'invite-code',
+    inviteCode: 'ABCDEF',
+    email: 'a@example.org',
+    nonce: '1',
+  }
+  const asyncDataFor = (query) =>
+    Registration.asyncData({
+      store: new Vuex.Store({ getters: { 'auth/isLoggedIn': () => false } }),
+      redirect: jest.fn(),
+      route: { query },
+      app,
+    })
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('hands the invite slide the answer to the code', async () => {
+    const data = { validateInviteCode: { invitedTo: { slug: 'yoga', visibility: 'public' } } }
+    queryMock.mockResolvedValue({ data })
+
+    await expect(asyncDataFor(mailLink)).resolves.toEqual({
+      slideResponses: { 'enter-invite': data },
+    })
+    expect(queryMock).toHaveBeenCalledWith(
+      expect.objectContaining({ variables: { code: 'ABCDEF' } }),
+    )
+  })
+
+  it('goes on without it when the code cannot be asked for', async () => {
+    queryMock.mockRejectedValue(new Error('Network error'))
+    await expect(asyncDataFor(mailLink)).resolves.toEqual({})
+  })
+
+  it.each([
+    ['without a nonce', { ...mailLink, nonce: undefined }],
+    ['without an e-mail address', { ...mailLink, email: undefined }],
+    ['for another method', { ...mailLink, method: 'invite-mail' }],
+  ])('asks nothing %s, as the invite slide is shown then', async (_case, query) => {
+    await expect(asyncDataFor(query)).resolves.toBeUndefined()
+    expect(queryMock).not.toHaveBeenCalled()
+  })
+
+  it('passes the answers on to the slider', () => {
+    const slideResponses = { 'enter-invite': { validateInviteCode: null } }
+    const wrapper = mount(Registration, {
+      localVue,
+      stubs: { 'registration-slider': true },
+      data: () => ({ slideResponses }),
+      mocks: { $route: { query: {} }, $policy: { get: () => false } },
+    })
+    expect(wrapper.findComponent({ name: 'RegistrationSlider' }).props('slideResponses')).toBe(
+      slideResponses,
+    )
   })
 })
 

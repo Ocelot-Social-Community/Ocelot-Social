@@ -18,6 +18,7 @@
    *
    * @slot icon - Custom icon content (overrides the `icon` prop)
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsActionButton',
     props: {
@@ -36,6 +37,7 @@
       /** Shows loading spinner */
       loading: { type: Boolean, default: false },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
     setup(props, { slots, emit }) {
       return () => {
@@ -62,6 +64,7 @@
                   circle: true,
                 },
                 attrs: { 'aria-label': props.ariaLabel },
+                // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 on: { click: () => emit('click') },
               }
             : /* v8 ignore stop */ {
@@ -72,6 +75,7 @@
                 disabled: props.disabled,
                 circle: true,
                 'aria-label': props.ariaLabel,
+                // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 onClick: () => emit('click'),
               },
           /* v8 ignore next -- Vue 2 */ isVue2 ? iconSlot : { icon: () => iconSlot },

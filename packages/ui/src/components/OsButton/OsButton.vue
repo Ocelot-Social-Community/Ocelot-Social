@@ -47,6 +47,7 @@
     })
   }
 
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsButton',
     inheritAttrs: false,
@@ -60,34 +61,42 @@
         type: [String, Object, Function] as PropType<string | Component>,
         default: 'button',
       },
+      /** Semantic colour: `default`, `primary`, `secondary`, `danger`, `warning`, `success`, `info`. */
       variant: {
         type: String as PropType<ButtonVariants['variant']>,
         default: 'default',
       },
+      /** Fill style: `filled` (solid background), `outline` (border only) or `ghost` (text only). */
       appearance: {
         type: String as PropType<ButtonVariants['appearance']>,
         default: 'filled',
       },
+      /** Height, padding and font size: `sm`, `md`, `lg`, `xl`. */
       size: {
         type: String as PropType<ButtonVariants['size']>,
         default: 'md',
       },
+      /** Stretches the button to the width of its container. */
       fullWidth: {
         type: Boolean,
         default: false,
       },
+      /** Native button type; applies only when rendered as a `button`. */
       type: {
         type: String as PropType<'button' | 'submit' | 'reset'>,
         default: 'button',
       },
+      /** Disables a native button; on other elements it has no effect. */
       disabled: {
         type: Boolean,
         default: false,
       },
+      /** Round, square-sized button for an icon alone; give it an `aria-label`. */
       circle: {
         type: Boolean,
         default: false,
       },
+      /** Shows a spinner over the content and disables a native button meanwhile. */
       loading: {
         type: Boolean,
         default: false,

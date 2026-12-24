@@ -1683,6 +1683,10 @@ export default {
         // outlive what was sent, and a file being uploaded for it is taken over, not uploaded a
         // second time — and those asked for while it is sent wait for it, as ending the draft
         // would take them away.
+        // The draft files of messages waiting here to be sent again, taken now as well as when the
+        // send runs: one sent again meanwhile has left the list by then, and one that failed
+        // meanwhile was not on it yet — either would lose its file to this send (#11068).
+        const waitingWhenSent = again ? [] : this.unsentDraftFilesIn(roomId)
         const createdMessage = await this.queueDraftSave(roomId, async (target) => {
           if (!again) this.$set(this.draftFiles, roomId, [])
 
@@ -1695,6 +1699,12 @@ export default {
             mutationVariables.draftFiles = fromDraft.map((file) => file.draftUrl)
           }
           if (again) mutationVariables.endsDraft = false
+          // Ending the draft takes its files along — also those of messages here that failed
+          // and wait to be sent again, which hold no more than their address: they stay (#11068).
+          const waiting = again
+            ? []
+            : [...new Set([...waitingWhenSent, ...this.unsentDraftFilesIn(roomId)])]
+          if (waiting.length) mutationVariables.keepDraftFiles = waiting
 
           const { data } = await this.$apollo.mutate({
             mutation: createMessageMutation(),
@@ -1759,6 +1769,17 @@ export default {
       this._unsent[localMessage._id] = { roomId, message, details }
       this.messages = this.messages.map((m) => (m._id === localMessage._id ? message : m))
       this.applyAvatarsOnList(this.messages)
+    },
+
+    // The draft files that messages waiting in the room to be sent again hold, by address.
+    // Asked under the id of a direct conversation begun here, it answers for the room that
+    // conversation has become: a send queued before that happened still names it so.
+    unsentDraftFilesIn(roomId) {
+      const realRoomId = (id) => this._realRoomOf[id] || id
+      return Object.values(this._unsent)
+        .filter((entry) => realRoomId(entry.roomId) === realRoomId(roomId))
+        .flatMap((entry) => (entry.details.files || []).map((file) => file.draftUrl))
+        .filter(Boolean)
     },
 
     sendAgain({ message } = {}) {

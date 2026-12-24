@@ -41,7 +41,11 @@ describe('PageParams', () => {
 
     it('opens an external page meant for a new tab in a new tab', () => {
       external('_blank').redirectToPage(componentWith('idle'))
-      expect(open).toHaveBeenCalledWith('https://example.org/imprint', '_blank')
+      expect(open).toHaveBeenCalledWith(
+        'https://example.org/imprint',
+        '_blank',
+        'noopener,noreferrer',
+      )
     })
 
     it.each(['connecting', 'in-call'])(

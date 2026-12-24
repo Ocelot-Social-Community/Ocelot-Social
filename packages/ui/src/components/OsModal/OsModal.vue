@@ -33,6 +33,7 @@
    * @slot default - Modal body content
    * @slot footer - Custom footer (scoped: { confirm, cancel })
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsModal',
     inheritAttrs: false,

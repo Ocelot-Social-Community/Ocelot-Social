@@ -29,6 +29,12 @@ describe(findLiteralColours, () => {
       ['rgb()', "'bg-[rgb(1,2,3)]'", 'rgb(1,2,3)'],
       ['oklch()', 'color: oklch(0.5 0.1 200);', 'oklch(0.5 0.1 200)'],
       ['a hex prop default', "default: '#3FB1CE'", '#3FB1CE'],
+      [
+        'rgba() after a Tailwind space',
+        "'shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)]'",
+        'rgba(0,0,0,0.05)',
+      ],
+      ['a hex colour after a Tailwind space', "'shadow-[0_0_0_1px_#000]'", '#000'],
     ])('finds %s', (_, source, literal) => {
       expect(literals(source)).toStrictEqual([literal])
     })

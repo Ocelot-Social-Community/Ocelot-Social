@@ -33,6 +33,7 @@
    * @slot option - Extra content after an option's label, e.g. an icon. Props: `{ option, selected }`.
    *   Rendered in the button's `suffix` slot, so it keeps the button's gap to the label.
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsToggleGroup',
     inheritAttrs: false,
@@ -62,6 +63,7 @@
         default: 'auto',
       },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['select', 'hover'],
     setup(props, { slots, attrs, emit }) {
       const root = ref<HTMLElement | null>(null)
@@ -104,6 +106,7 @@
 
       // A disabled option never gets here: its button takes no click, and the arrow keys skip it.
       function pick(option: ToggleGroupOption) {
+        // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
         emit('select', option.value)
       }
 

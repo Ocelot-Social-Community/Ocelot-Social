@@ -56,6 +56,7 @@
    *
    * @slot default - none
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsLocationMap',
     inheritAttrs: false,
@@ -697,6 +698,7 @@
         // for older mapbox-gl versions where the Map constructor option alone
         // is not honored.
 
+        // eslint-disable-next-line vue/no-mutating-props -- the injected mapbox-gl module, not state
         props.mapboxGl.accessToken = props.accessToken
 
         try {

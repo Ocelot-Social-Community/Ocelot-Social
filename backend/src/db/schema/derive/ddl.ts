@@ -209,8 +209,9 @@ export const statementFor = (rule: Rule, profile: BackendProfile): string | null
     case 'enum':
     case 'cardinality':
     case 'endpoints':
-      return null
+      break
   }
+  return null
 }
 
 /** Index DDL. Indexes are not rules — nothing is wrong with a database that lacks one. */

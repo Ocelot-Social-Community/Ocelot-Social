@@ -24,7 +24,7 @@ const oEmbedProviders = JSON.parse(oEmbedProvidersFile)
  * matches against, so the settings page can never advertise a provider that link previews would not
  * actually resolve.
  */
-export const embedProviders = (): Array<{ name: string; url: string }> =>
+export const embedProviders = (): { name: string; url: string }[] =>
   oEmbedProviders.map((provider) => ({
     name: provider.provider_name,
     url: provider.provider_url,
