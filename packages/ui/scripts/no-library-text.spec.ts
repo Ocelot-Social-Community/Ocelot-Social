@@ -75,6 +75,20 @@ describe('no-library-text', () => {
       // TypeScript
       { code: "h('span', props.label as string)", languageOptions: typescript },
       { code: "h('span', props.label!)", languageOptions: typescript },
+      // Escapes render no letter
+      "h('span', `\\n`)",
+      "h('span', `\\u2192`)",
+      // A destructured const is one part of its initializer, not all of it
+      "const { attrs } = { attrs: { 'aria-label': props.label }, title: 'metadata' }; h('b', { attrs })",
+      // Spread slots that come from the caller, and spreads that name each other
+      'h(C, {}, { ...slots })',
+      'const a = { ...b }; const b = { ...a }; h(C, {}, { ...a })',
+      'const a = { ...b }; const b = { ...a }; h(C, { ...a })',
+      // Wrapped prop declarations without a text default
+      {
+        code: 'export default { props: { closeLabel: { type: String, default: undefined } } as const }',
+        languageOptions: typescript,
+      },
       // Constants that name each other end the search instead of looping
       "const A = B; const B = A; h('span', A)",
       "h('span', ...children)",
@@ -173,6 +187,33 @@ describe('no-library-text', () => {
       // defineProps()
       {
         code: "defineProps({ closeLabel: { type: String, default: 'Close' } })",
+        errors: [textDefault],
+      },
+      // A plain const still counts
+      { code: "const label = 'Close'; h('span', label)", errors: [renderText] },
+      // Spread slots and spread scoped slots
+      {
+        code: "const slots = { default: () => 'Close' }; h(C, {}, { ...slots })",
+        errors: [renderText],
+      },
+      {
+        code: "const slots = { footer: () => 'Close' }; h(C, { scopedSlots: { ...slots } })",
+        errors: [renderText],
+      },
+      // Prop declarations behind TypeScript's wrappers
+      {
+        code: "export default { props: { closeLabel: { type: String, default: 'Close' } } as const }",
+        languageOptions: typescript,
+        errors: [textDefault],
+      },
+      {
+        code: "export default { props: { closeLabel: { type: String, default: 'Close' } as const } }",
+        languageOptions: typescript,
+        errors: [textDefault],
+      },
+      {
+        code: "defineProps({ closeLabel: { type: String, default: 'Close' } } satisfies Props)",
+        languageOptions: typescript,
         errors: [textDefault],
       },
     ],

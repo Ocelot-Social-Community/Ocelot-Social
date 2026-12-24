@@ -110,9 +110,11 @@ const rule: Rule.RuleModule = {
           }
           const [definition] = variable.defs
           const declaration = definition.parent
+          // Only `const name = …`: a destructured binding is one part of its initializer
           return definition.type === 'Variable' &&
             declaration?.type === 'VariableDeclaration' &&
-            declaration.kind === 'const'
+            declaration.kind === 'const' &&
+            definition.node.id.type === 'Identifier'
             ? (definition.node.init ?? undefined)
             : undefined
         }
@@ -147,7 +149,9 @@ const rule: Rule.RuleModule = {
         return typeof value.value === 'string' && LETTER.test(value.value) ? at([value]) : []
       }
       if (value.type === 'TemplateLiteral') {
-        return value.quasis.some((quasi) => LETTER.test(quasi.value.raw))
+        // The text as rendered: `\n` or `\u2192` hold no letter. Only a tagged template has no
+        // cooked text (an invalid escape), and a tagged template is no TemplateLiteral here.
+        return value.quasis.some((quasi) => LETTER.test(quasi.value.cooked as string))
           ? at([value])
           : at(value.expressions.flatMap((expression) => textsIn(expression, seen)))
       }
@@ -195,9 +199,17 @@ const rule: Rule.RuleModule = {
     }
 
     /** Slots: Vue 3's third argument `{ default: () => [...] }`, Vue 2's `scopedSlots` */
-    function checkSlots(slots: ObjectExpression) {
+    function checkSlots(slots: ObjectExpression, visited = new Set<Node>()) {
+      if (visited.has(slots)) {
+        return
+      }
+      visited.add(slots)
       for (const property of slots.properties) {
-        if (property.type !== 'Property') {
+        if (property.type === 'SpreadElement') {
+          const spread = dataObject(property.argument)
+          if (spread) {
+            checkSlots(spread, visited)
+          }
           continue
         }
         const slot = resolve(property.value, new Set())
@@ -207,12 +219,16 @@ const rule: Rule.RuleModule = {
       }
     }
 
-    function checkData(data: ObjectExpression) {
+    function checkData(data: ObjectExpression, visited = new Set<Node>()) {
+      if (visited.has(data)) {
+        return
+      }
+      visited.add(data)
       for (const property of data.properties) {
         if (property.type === 'SpreadElement') {
           const spread = dataObject(property.argument)
           if (spread) {
-            checkData(spread)
+            checkData(spread, visited)
           }
           continue
         }
@@ -221,17 +237,28 @@ const rule: Rule.RuleModule = {
         if (name === 'scopedSlots' && nested) {
           checkSlots(nested)
         } else if (name && VUE2_DATA.has(name) && nested) {
-          checkData(nested)
+          checkData(nested, visited)
         } else if (name && (TEXT_PROP.test(name) || TEXT_ATTR.test(name))) {
           report(textsIn(property.value), 'renderText')
         }
       }
     }
 
+    /** The parent of `node`, past TypeScript's wrappers (`{…} as const`, `{…} satisfies T`) */
+    function outside(node: Node): Node & Rule.NodeParentExtension {
+      // Only nodes below the program are asked, and a wrapper always sits inside an expression
+      let parent = (node as Node & Rule.NodeParentExtension).parent as Node &
+        Rule.NodeParentExtension
+      while (TS_WRAPPERS.has(parent.type)) {
+        parent = parent.parent as Node & Rule.NodeParentExtension
+      }
+      return parent
+    }
+
     /** `props: { label: {…} }` or `defineProps({ label: {…} })` */
-    function isPropDeclaration(prop: Property & Rule.NodeParentExtension) {
+    function isPropDeclaration(prop: Node & Rule.NodeParentExtension) {
       const declarations = prop.parent
-      const owner = (declarations as Node & Rule.NodeParentExtension).parent
+      const owner = outside(declarations)
       if (owner.type === 'Property') {
         return keyName(owner) === 'props'
       }
@@ -272,10 +299,12 @@ const rule: Rule.RuleModule = {
         })
       },
       // `label: { type: String, default: … }`
-      'Property > ObjectExpression > Property'(node: Property & Rule.NodeParentExtension) {
-        const options = node.parent as ObjectExpression & Rule.NodeParentExtension
-        const prop = options.parent
-        if (keyName(node) !== 'default' || prop.type !== 'Property' || !isPropDeclaration(prop)) {
+      'ObjectExpression > Property'(node: Property & Rule.NodeParentExtension) {
+        if (keyName(node) !== 'default') {
+          return
+        }
+        const prop = outside(node.parent)
+        if (prop.type !== 'Property' || !isPropDeclaration(prop)) {
           return
         }
         const name = keyName(prop)
