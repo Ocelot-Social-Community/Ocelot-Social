@@ -6,25 +6,28 @@
 // out of sync — none of those make a release workflow red. They just quietly release the wrong
 // thing, or stop releasing, or drop half the changelog.
 //
-// ajv and the release-please schema are not dependencies of this repository; the workflow installs
-// them into a throwaway prefix and passes it in, because pulling release-please into the root
-// package.json for a lint would put a release tool into the application's dependency tree.
+// ajv, the release-please schema & co. come from this directory's own package.json/package-lock.json
+// (`npm ci --prefix .github/release-please`), not from the root one: pulling release-please into the
+// root package.json for a lint would put a release tool into the application's dependency tree.
+// The same lockfile pins the release-please release.mjs runs, so the lint validates against exactly
+// the version that releases.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { PLUGIN_NAME } from './package-breaking.mjs'
 import { triggers } from './path-filter.mjs'
+import { commandArgs, releaseStepOf } from './release-step.mjs'
 import { flattenRule, resolveFilterGate } from './workflow-gate.mjs'
 
 const HERE = path.dirname(new URL(import.meta.url).pathname)
 const WORKFLOWS = path.join(HERE, '..', 'workflows')
 
-const modulesPrefix = process.env.RP_LINT_MODULES
-if (!modulesPrefix) {
-  console.error('RP_LINT_MODULES is not set — it must point at the prefix holding node_modules')
+if (!fs.existsSync(path.join(HERE, 'node_modules'))) {
+  console.error(`${path.join(HERE, 'node_modules')} is missing — run \`npm ci --prefix .github/release-please\` first`)
   process.exit(2)
 }
-const require = createRequire(path.join(modulesPrefix, '/'))
+const require = createRequire(import.meta.url)
 const Ajv = require('ajv')
 const addFormats = require('ajv-formats')
 const { JSONPath } = require('jsonpath-plus')
@@ -74,9 +77,8 @@ const workflows = fs
 
     const jobs = Object.entries(doc?.jobs ?? {})
     const steps = jobs.flatMap(([, job]) => job?.steps ?? [])
-    const releasePlease = steps
-      .filter((step) => typeof step?.uses === 'string' && step.uses.startsWith('googleapis/release-please-action@'))
-      .map((step) => ({ configFile: step.with?.['config-file'], manifestFile: step.with?.['manifest-file'] }))
+    // The action, or release.mjs for a config that needs the plugin — see release-step.mjs.
+    const releasePlease = steps.map(releaseStepOf).filter(Boolean)
     // Which workflow — and which JOB in it — runs this script is discovered, not hard-coded, so
     // renaming the file or moving the step cannot leave the check below silently pointing at
     // nothing. The job id matters because check 6 reads that job's `if:` to find its path filter.
@@ -113,6 +115,10 @@ for (const name of namesFromManifests) {
 }
 
 const sectionLists = new Map()
+
+// `plugins` entries are names or `{ type: name, … }` objects.
+const usesPackageBreakingPlugin = (config) =>
+  (config.plugins ?? []).some((plugin) => (typeof plugin === 'string' ? plugin : plugin?.type) === PLUGIN_NAME)
 
 for (const file of configs) {
   const config = readJson(file)
@@ -163,7 +169,13 @@ for (const file of configs) {
     const step = reader.releasePlease.find((r) => r.configFile === rel(file))
     const expectedManifest = rel(`${name}-manifest.json`)
     if (step.manifestFile !== expectedManifest) {
-      fail(file, `${reader.name} pairs it with \`manifest-file: ${step.manifestFile}\`, expected ${expectedManifest}`)
+      fail(file, `${reader.name} pairs it with ${step.manifestFile ?? 'no manifest'}, expected ${expectedManifest}`)
+    }
+    // A config listing the plugin of package-breaking.mjs has to run through release.mjs, the
+    // only place it is registered. The action would stop at `Unknown plugin type` on every master
+    // push — loud, but only after the merge, and with the release pull request stuck until then.
+    if (usesPackageBreakingPlugin(config) && step.via !== 'script') {
+      fail(file, `lists the \`${PLUGIN_NAME}\` plugin but ${reader.name} runs it through release-please-action, which does not know it — run \`node .github/release-please/release.mjs <config> <manifest>\` instead`)
     }
     // Only meaningful when the workflow filters by path at all: publish.yml runs on every master
     // push and therefore cannot miss a change to its own config.
@@ -399,16 +411,17 @@ const HEAL_SCRIPT = 'release-please/heal-release-notes.mjs'
 // each argument bare or quoted as one word. A command that merely mentions both paths (an `echo`,
 // a comment, a second command) is not a heal.
 function runsHealFor(step, configFile) {
-  if (typeof step?.run !== 'string' || !configFile) return false
-  const args = step.run.trim().split(/\s+/).map((arg) => arg.replace(/^(['"])(.*)\1$/, '$2'))
+  const args = commandArgs(step?.run)
+  if (!args || !configFile) return false
   return args.length === 3 && args[0] === 'node' && (args[1] === `.github/${HEAL_SCRIPT}` || args[1] === `./.github/${HEAL_SCRIPT}`) && args[2] === configFile
 }
 for (const { name, doc } of workflows) {
   for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
     const steps = job?.steps ?? []
     steps.forEach((step, index) => {
-      if (typeof step?.uses !== 'string' || !step.uses.startsWith('googleapis/release-please-action@')) return
-      const configFile = step.with?.['config-file']
+      const release = releaseStepOf(step)
+      if (!release) return
+      const { configFile } = release
       const heal = steps.slice(0, index).find((s) => runsHealFor(s, configFile))
       if (!heal) {
         fail(name, `job \`${jobId}\` runs release-please with ${configFile ?? 'no config-file'} but no earlier step runs \`node .github/${HEAL_SCRIPT} <config>\` with that config — one failed write of overflowing release notes would then block every later run`)

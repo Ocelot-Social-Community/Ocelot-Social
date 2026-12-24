@@ -51,7 +51,7 @@ jobs:
     outputs:
       # Only the version, and only as a cross-check — see the comment above on why
       # `release_created` is deliberately not exposed as a gate. For the root package (manifest path
-      # `.`) the action publishes its outputs unprefixed, so there is no
+      # `.`) release.mjs, like the action, publishes its outputs unprefixed, so there is no
       # `packages/branding--version` equivalent of the key branding-release.yml reads.
       version: ${{ steps.release.outputs.version }}
     steps:
@@ -84,8 +84,8 @@ jobs:
       # the last commit that still has the file, and is a no-op otherwise. Same config file as the
       # step below — lint.mjs checks the pairing. Details in heal-release-notes.mjs.
       #
-      # A sparse checkout of the script and .nvmrc only, with GITHUB_TOKEN's read access; the script
-      # itself works through the app token, which already carries the scopes it uses (contents for
+      # A sparse checkout of the scripts and .nvmrc only, with GITHUB_TOKEN's read access; the scripts
+      # themselves work through the app token, which already carries the scopes they use (contents for
       # the ref, issues to find the release pull requests by label).
       - name: Checkout the release-please helpers
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,18 +110,27 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
+      # release-please from .github/release-please's own lockfile, which Dependabot keeps current
+      # and the config lint validates against — see release-please-lint.yml. `--omit=dev` leaves out
+      # the lint's own dependencies; `--ignore-scripts`, because nothing here needs an install script.
+      - name: Install release-please
+        run: npm ci --prefix .github/release-please --omit=dev --no-audit --no-fund --ignore-scripts
+
+      # release.mjs instead of release-please-action, for one reason: root-config.json lists the
+      # plugin of package-breaking.mjs, so that a `feat(package/ui)!` cuts a major of the package
+      # and not of the application, and the action has no way to load a plugin of one's own.
+      # Otherwise it does what the action does, with the same outputs — see the head of release.mjs.
+      #
+      # Scoped to the application at the repository root. `packages/*` have their own
+      # config/manifest pair and their own workflow — see .github/release-please/README.md. The
+      # root config does NOT exclude packages/**: a `feat(package/ui)` ships with the app, so it
+      # belongs in the app's changelog and bumps the app's version, exactly as the hand-written
+      # auto-changelog releases did. Only its `!` stays the package's.
       - name: Release Please
         id: release
-        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          # Scoped to the application at the repository root. `packages/*` have their own
-          # config/manifest pair and their own workflow — see .github/release-please/README.md. The
-          # root config does NOT exclude packages/**: a `feat(package/ui)` ships with the app, so it
-          # belongs in the app's changelog and bumps the app's version, exactly as the hand-written
-          # auto-changelog releases did.
-          config-file: .github/release-please/root-config.json
-          manifest-file: .github/release-please/root-manifest.json
+        run: node .github/release-please/release.mjs .github/release-please/root-config.json .github/release-please/root-manifest.json
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
   ##############################################################################
   # JOB: GITHUB TAG LATEST VERSION #############################################

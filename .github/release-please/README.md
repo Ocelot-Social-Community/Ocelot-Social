@@ -38,7 +38,8 @@ its own:
 | Every config validates against release-please's own JSON schema | Options that moved between versions, or sit at the wrong level. `component-no-space` is valid per package and rejected at the top level, and the runtime accepts both — so no amount of release testing reveals it. |
 | `<name>-config.json` ↔ `<name>-manifest.json` exist in pairs, and their package paths match | A manifest key the config does not release is a version nobody bumps; a config path the manifest does not list makes release-please treat the package as unreleased and start its changelog from the repository's first commit. |
 | Every config has `changelog-sections`, and all of them are identical | The drift described above. A config without the list silently falls back to the defaults. |
-| Every config is the `config-file` of exactly **one** workflow, paired with its own `manifest-file` | Two is the `@ocelot-social/ui@0.0.2` race below. Zero is quieter: the package simply stops releasing. Read out of the parsed workflow, not searched for in its text — the file names also occur in comments and in `publish.yml`'s version-guard error message, and a substring match would count those as releases. |
+| Every config is the `config-file` of exactly **one** workflow, paired with its own `manifest-file` — through release-please-action or `node .github/release-please/release.mjs <config> <manifest>` ([`release-step.mjs`](./release-step.mjs)) | Two is the `@ocelot-social/ui@0.0.2` race below. Zero is quieter: the package simply stops releasing. Read out of the parsed workflow, not searched for in its text — the file names also occur in comments and in `publish.yml`'s version-guard error message, and a substring match would count those as releases. |
+| A config listing the `package-breaking-is-not-app-breaking` plugin is run through `release.mjs` | The action does not know the plugin and stops at `Unknown plugin type` — on every master push after the merge, with the release pull request frozen until someone notices. See "A package's breaking change is not the application's". |
 | A workflow that filters by path is triggered by its own config and manifest, and by no other package's | Losing the path means a config change no longer starts a run. Listing a foreign one is the cross-trigger shape the `ui@0.0.2` race actually had. Decided by matching the patterns ([`path-filter.mjs`](./path-filter.mjs)), not by looking for the literal path: `.github/release-please/**` is a cross-trigger too, and a string comparison does not see it. |
 | The filter rule gating the lint job matches every file the lint reads | The checks above only help if they run when one of those files changes, and the rule is a hand-written copy of what the configs bump — this is the only thing keeping it honest. The chain from the job's `if:` to the rule is resolved, not assumed ([`workflow-gate.mjs`](./workflow-gate.mjs)), so rewiring the gate fails loudly instead of leaving the check pointing at a list nobody uses. Matched with the same `picomatch` version `dorny/paths-filter` bundles — any other matcher would answer a slightly different question than the action does. |
 | Every file a config bumps carries the version its manifest records | The lockstep bump silently stopping — see below. Covers the `extra-files` *and* what the `node` release-type bumps on its own: `package.json` plus both version fields of `package-lock.json`. The latter are easy to miss precisely because no config mentions them. This check also fires on the release pull request itself, since that pull request edits `<name>-manifest.json`: a file the bump missed still shows the old version while the manifest already shows the new one. |
@@ -65,9 +66,10 @@ The lockstep set is what the configs list, nothing is discovered: `styleguide/pa
 its own unrelated version and is deliberately absent. A **newly added** chart or application
 directory is therefore not noticed by the lint — add it to `extra-files` when you add it.
 
-The lint pins its own `release-please` version rather than reading the one the action bundles. A
-bump there may legitimately turn it red — that is the point, and the pull request that bumps it is a
-better place to find out than a release run.
+The lint takes `release-please` from this directory's own `package.json`/`package-lock.json` — the
+same lockfile `release.mjs` releases the application with — rather than from the version the action
+bundles. Dependabot bumps it there, and a bump may legitimately turn the lint red — that is the
+point, and the pull request that bumps it is a better place to find out than a release run.
 
 ### Why the workflow has no `paths:` filter
 
@@ -107,6 +109,44 @@ before the migration. The packages are the other way round — release-please on
 commits that touched files under their own path, which is why turning `build` on for `packages/ui`
 lists ui's dependency bumps and not the backend's.
 
+### A package's breaking change is not the application's
+
+Seeing the packages' commits has one consequence the application must not inherit: their `!`. A
+`feat(package/ui)!` says `@ocelot-social/ui`'s API broke — #11540 made its components require the
+texts they render — and the pull request that does it adapts the webapp in the same go. For anyone
+running the application nothing broke, yet release-please would cut a new major of it: #11540 alone
+turned 3.23.0 into 4.0.0.
+
+release-please reads one commit message for every config, so the marker cannot be dropped from the
+commit without the package losing its own breaking bump, and no config option filters by scope
+(`exclude-paths` would not help either: #11540 touches `webapp/` too). What it has is the
+`processCommits` plugin hook, which runs on one config's parsed commits before the version is
+computed and the changelog written. [`package-breaking.mjs`](./package-breaking.mjs) is such a
+plugin, and `root-config.json` alone lists it under `plugins`. For the application it demotes every
+breaking commit scoped `package/<name>` — by `!` or by `BREAKING CHANGE:` footer — to a plain one: no
+major bump, no "⚠ BREAKING CHANGES" entry, listed under its type like any other. The package's config
+does not list the plugin and keeps its breaking bump (`ui` goes 0.0.9 → 0.1.0 for #11540;
+`bump-minor-pre-major` makes that a minor while it is below 1.0.0). A breaking change of the
+application itself — `feat(webapp)!`, `feat!` — still cuts a major.
+
+release-please-action cannot load a plugin of one's own, so `publish.yml` runs
+[`release.mjs`](./release.mjs) instead: it registers the plugin and then does what the action does —
+create the releases of merged release pull requests, then create or refresh the release pull request
+— with the same outputs. `release-please` comes from this directory's own
+[`package.json`](./package.json)/`package-lock.json` (started at 17.13.1, what release-please-action
+v5.0.4 bundles), which Dependabot keeps current — the bumps the action would have brought arrive as
+pull requests of their own, with the lint and the plugin tests run against the new version. The
+packages stay on the action. To see what the next run would do:
+
+```sh
+npm ci --prefix .github/release-please
+GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=Ocelot-Social-Community/Ocelot-Social \
+  node .github/release-please/release.mjs .github/release-please/root-config.json .github/release-please/root-manifest.json --dry-run
+```
+
+The dry run reads the config from the default branch, as every run does — a config change is
+previewed after the merge, or by running the plugin over the commits directly.
+
 Because the version is derived from the commits, the version tag and the GitHub release are created
 when the release pull request is merged — not by [`publish.yml`](../workflows/publish.yml) after the
 fact. Two settings follow from that:
@@ -128,7 +168,7 @@ them with `--draft=false --latest=false` once the npm publish has succeeded, and
 `publish.yml` ever claims the badge, for the application. A package whose npm publish failed stays
 a draft, for the same reason the application's release waits for its images.
 
-`publish.yml` does **not** gate on the action's `release_created` output, even though that is the
+`publish.yml` does **not** gate on release-please's `release_created` output, even though that is the
 obvious thing to read. It is true exactly once, because release-please refuses to create an existing
 release a second time — the same property that lost `@ocelot-social/ui@0.0.2` below. A re-run after
 a failed image retag would report `false` and skip the retag entirely, leaving the version tags
