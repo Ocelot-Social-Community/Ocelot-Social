@@ -32,7 +32,11 @@ jobs:
   main:
     name: Validate PR title
     runs-on: ubuntu-latest
-    if: ${{ github.event_name != 'merge_group' && github.actor != 'dependabot[bot]' }}
+    # Skipped as well for an edit that leaves the title as it was: tools like CodeRabbit rewrite the
+    # description with every review, and the title checked before still is what it was.
+    if: >-
+      ${{ github.event_name != 'merge_group' && github.actor != 'dependabot[bot]' &&
+      (github.event.action != 'edited' || github.event.changes.title != null) }}
     steps:
       - uses: amannn/action-semantic-pull-request@069817c298f23fab00a8f29a2e556a5eac0f6390 # v5.5.3
         env:
