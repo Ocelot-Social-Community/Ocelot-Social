@@ -247,7 +247,7 @@
           <template v-else-if="posts === null">
             <div style="grid-row-end: span 4; grid-column: 1 / -1">
               <div style="text-align: center; padding: 48px 0">
-                <os-spinner size="lg" />
+                <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
               </div>
             </div>
           </template>
