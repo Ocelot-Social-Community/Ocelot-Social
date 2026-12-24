@@ -68,7 +68,7 @@
     "prepublishOnly": "npm run build && npm run validate"
   },
   "peerDependencies": {
-    "tailwindcss": "^4.0.0",
+    "tailwindcss": "^4.1.0",
     "vue": "^2.7.0 || ^3.0.0"
   },
   "peerDependenciesMeta": {

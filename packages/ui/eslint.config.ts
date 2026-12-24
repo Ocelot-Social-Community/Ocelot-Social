@@ -102,10 +102,17 @@ export default [
         selectors: {
           extends: [
             // render functions: h('div', { class: '…' }), h('div', elementData({ class: '…' }))
+            // the key matcher covers Vue's object form, alone or in an array: { class: { 'w-9': on } }
             {
               kind: SelectorKind.Callee,
               name: '^(h|elementData)$',
-              match: [{ type: MatcherType.ObjectValue, path: '(^|\\.)class$' }],
+              match: [
+                { type: MatcherType.ObjectValue, path: '(^|\\.)class$' },
+                {
+                  type: MatcherType.ObjectKey,
+                  path: '(^|\\.)class(\\[\\d+\\])?(\\[".*"\\]|\\.\\w+)$',
+                },
+              ],
             },
             // class constants: SLOT_BASE, CIRCLE_WIDTHS, groupClass, …
             {
@@ -117,7 +124,13 @@ export default [
             {
               kind: SelectorKind.Variable,
               name: '.*Props',
-              match: [{ type: MatcherType.ObjectValue, path: '(^|\\.)class$' }],
+              match: [
+                { type: MatcherType.ObjectValue, path: '(^|\\.)class$' },
+                {
+                  type: MatcherType.ObjectKey,
+                  path: '(^|\\.)class(\\[\\d+\\])?(\\[".*"\\]|\\.\\w+)$',
+                },
+              ],
             },
           ],
         },

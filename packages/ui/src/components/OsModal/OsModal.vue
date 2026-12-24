@@ -64,7 +64,7 @@
         type: String,
         required: true,
       },
-      /** Maximum panel width: sm (400px), md (500px), lg (700px) */
+      /** Maximum panel width in rem, so it follows the root font: sm (25rem), md (31.25rem), lg (43.75rem); 400/500/700px at a 16px root */
       size: {
         type: String as PropType<ModalSize>,
         default: 'md',

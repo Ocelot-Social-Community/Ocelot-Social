@@ -90,7 +90,8 @@ as the webapp does:
 @import '../node_modules/@ocelot-social/ui/dist/ui.css';
 ```
 
-With Tailwind, the app compiles the library's utility classes itself. Tailwind does not scan
+With Tailwind (4.1 or later; the classes use its v4.1 names such as `wrap-break-word`), the app
+compiles the library's utility classes itself. Tailwind does not scan
 `node_modules`, so the app's stylesheet points `@source` at the library build; the path is
 relative to that stylesheet. No preset is needed: `ocelotPreset` is empty and only kept for
 backward compatibility.

@@ -112,7 +112,8 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
   system icon (`src/components/OsIcon/icons/svgs/`)
 - Tailwind classes are written as the scale where it has the value (`h-9`, not `h-[36px]`), and a
   class string holds no two classes for the same property (`eslint-plugin-better-tailwindcss`). It
-  reads the strings in `cva()`, `cn()`, `h(…, { class })` and in constants named `…_BASE`,
+  reads the strings in `cva()`, `cn()`, `h(…, { class })` (also in arrays and as the keys of
+  Vue's object form) and in constants named `…_BASE`,
   `…_CLASS`, `…Class`; name a new class constant like that so it is checked. `bg-[var(--x)]` stays
   as written, the colour check reads `var(`
 
