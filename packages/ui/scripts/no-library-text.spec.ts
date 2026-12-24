@@ -58,6 +58,7 @@ describe('no-library-text', () => {
       "const A = B; const B = A; h('span', A)",
       "h('span', ...children)",
       "h('span', { ...data }, [, props.label])",
+      "h('div', {}, busy ? [h('b', props.label), ...rest] : [])",
       "h('span', { [key]: 'Close' })",
       // Other calls are no render calls
       "t('Close')",
@@ -87,6 +88,13 @@ describe('no-library-text', () => {
       { code: "const CLOSE = 'Close'; h('span', CLOSE)", errors: [renderText] },
       { code: "const A = 'Close'; const B = A; h('span', [B])", errors: [renderText] },
       { code: "h('span', [['Nested']])", errors: [renderText] },
+      // Arrays reached through a branch or a constant
+      {
+        code: "h('div', {}, [busy ? [failed ? 'Error' : props.label] : []])",
+        errors: [renderText],
+      },
+      { code: "h('div', {}, busy ? ['Wait', props.label] : props.list)", errors: [renderText] },
+      { code: "const ITEMS = ['Close']; h('div', {}, ITEMS)", errors: [renderText] },
       { code: "createElement('span', 'Loading')", errors: [renderText] },
       // Text attributes and props of the data, also Vue 2's nested form
       { code: "h('button', { 'aria-label': 'Close' })", errors: [renderText] },

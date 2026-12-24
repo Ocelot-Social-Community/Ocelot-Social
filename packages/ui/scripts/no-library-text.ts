@@ -8,7 +8,7 @@
  *   text prop), also under Vue 2's `attrs`/`props`/`domProps`.
  *
  * Expressions are followed where they can produce the text: both branches of `?:`, both sides of
- * `||`/`&&`/`??`, and a `const` they name. A comparison (`size === 'md'`) or a structural value
+ * `||`/`&&`/`??`, the elements of an array, and a `const` they name. A comparison (`size === 'md'`) or a structural value
  * (`class`, `id`, `role`) is never text.
  */
 import type { Rule, Scope } from 'eslint'
@@ -114,6 +114,11 @@ const rule: Rule.RuleModule = {
       if (node.type === 'Literal' || node.type === 'TemplateLiteral') {
         return isText(node) ? [node] : []
       }
+      if (node.type === 'ArrayExpression') {
+        return node.elements.flatMap((element) =>
+          element && element.type !== 'SpreadElement' ? textsIn(element, seen) : [],
+        )
+      }
       if (node.type === 'ConditionalExpression') {
         return [...textsIn(node.consequent, seen), ...textsIn(node.alternate, seen)]
       }
@@ -135,14 +140,6 @@ const rule: Rule.RuleModule = {
     }
 
     function checkChild(node: Node) {
-      if (node.type === 'ArrayExpression') {
-        for (const element of node.elements) {
-          if (element && element.type !== 'SpreadElement') {
-            checkChild(element)
-          }
-        }
-        return
-      }
       report(textsIn(node), 'renderText')
     }
 
