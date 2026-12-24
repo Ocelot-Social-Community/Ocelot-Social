@@ -183,6 +183,7 @@
           v-tooltip="{ content: action.label, placement: 'top', html: false }"
           :data-test="'video-tile-' + action.name"
           class="video-tile__button"
+          :class="'video-tile__button--' + action.key"
           variant="primary"
           appearance="filled"
           size="sm"
@@ -196,10 +197,11 @@
         </os-button>
       </div>
       <dropdown class="video-tile__menu" placement="bottom-end" offset="5">
-        <template #default="{ toggleMenu }">
+        <template #default="{ toggleMenu, isOpen }">
           <os-button
             data-test="video-tile-menu"
-            class="video-tile__button"
+            class="video-tile__button video-tile__menu-trigger"
+            :class="{ 'video-tile__menu-trigger--open': isOpen }"
             variant="primary"
             appearance="filled"
             size="sm"
@@ -483,19 +485,30 @@ export default {
   methods: {
     // The eye went with the video it showed again: the keyboard's focus goes on to what hides it
     // again, else to the three dots, else to the tile — rather than back to the top of the page.
-    // What is not to see (display: none) takes no focus, so the next one is tried.
+    // What is not to see (display: none) takes no focus, so the next one is tried. Found by class:
+    // the production build drops data-test.
     keepFocusAfterEye() {
-      if (!this.$el?.isConnected) return
+      const tileEl = this.$el
+      if (!tileEl?.isConnected) return
       const candidates = [
-        this.$el.querySelector('[data-test="video-tile-hide-video"]'),
-        this.$el.querySelector('[data-test="video-tile-menu"]'),
-        this.clickable ? this.$el : null,
+        tileEl.querySelector('.video-tile__button--toggle-video'),
+        tileEl.querySelector('.video-tile__menu-trigger'),
       ]
       for (const el of candidates) {
         if (!el) continue
         el.focus()
         if (document.activeElement === el) return
       }
+      // Without controls (the parked window) or not to click (chat open on a phone), the tile
+      // takes the focus for the moment — not in the tab order, nor after, where a click on it would
+      // keep the buttons out.
+      if (tileEl.hasAttribute('tabindex')) {
+        tileEl.focus()
+        return
+      }
+      tileEl.setAttribute('tabindex', '-1')
+      tileEl.addEventListener('blur', () => tileEl.removeAttribute('tabindex'), { once: true })
+      tileEl.focus()
     },
     runFromMenu(action, toggleMenu) {
       toggleMenu()
@@ -626,6 +639,9 @@ export default {
 <style scoped>
 .video-tile {
   position: relative;
+  /*  Its width decides between the row of buttons and the three dots (see below). */
+  container-type: inline-size;
+  container-name: video-tile;
   /*  Confine the speaking frame and the pin badge to this tile. Without an own */
   /*  stacking context their z-indexes compete with the call's overlays (the */
   /*  active-speaker chips), where a tie is decided by DOM order — and the tiles */
@@ -882,10 +898,51 @@ export default {
   /*  A finger is broader than the 26px dots: a tap just beside them opens the menu all the same,
       rather than reaching the tile and enlarging it. 44px in all, as far as it is the button's
       own; nothing of it to see, nor to measure (the names of who speak go by the controls). */
-  .video-tile__menu :deep(.video-tile__button)::before {
+  .video-tile__menu ::v-deep .video-tile__button::before {
     content: '';
     position: absolute;
     inset: -9px;
+  }
+
+  /*  The small button clips what lies beyond it (OsButton's overflow-hidden), the 44px with it.
+      !important: the UI library's utility classes outweigh component CSS. */
+  .video-tile__menu ::v-deep .video-tile__button {
+    overflow: visible !important;
+  }
+}
+
+/*  With a pointer on a narrow tile, the row of up to four buttons (about 114px) would be cut off
+    at its left: the three dots instead, coming and going as the row does. Open, they stay.
+    The scoped CSS compiler of Vue 2.6 leaves rules inside @container as they are, without its
+    attribute — so these are plain selectors, one tile class ahead to outweigh the scoped rules
+    above (class + attribute), and coming later. */
+@media (hover: hover) {
+  @container video-tile (max-width: 120px) {
+    .video-tile .video-tile__buttons {
+      display: none;
+    }
+
+    .video-tile .video-tile__menu {
+      display: block;
+    }
+
+    /*  !important for the transition: OsButton's own utility class outweighs component CSS. */
+    .video-tile .video-tile__menu-trigger {
+      opacity: 0;
+      transition: opacity 0.15s ease !important;
+    }
+
+    .video-tile:hover .video-tile__menu-trigger,
+    .video-tile:focus-within .video-tile__menu-trigger,
+    .video-tile .video-tile__menu-trigger--open {
+      opacity: 1;
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .video-tile ::v-deep .video-tile__menu-trigger {
+    transition: none !important;
   }
 }
 

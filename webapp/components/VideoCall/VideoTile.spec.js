@@ -646,16 +646,33 @@ describe('VideoTile', () => {
           mocks: { $t: (k) => k },
           attachTo: document.body,
         })
+      // As in production, which drops data-test: found by what stays.
       const showAgain = async (wrapper) => {
         wrapper.find('[data-test="video-tile-show-video-eye"]').element.focus()
+        wrapper.element
+          .querySelectorAll('[data-test]')
+          .forEach((el) => el.removeAttribute('data-test'))
         await wrapper.setProps({ videoHidden: false })
         await wrapper.vm.$nextTick()
       }
 
       it('to the button that hides it again', async () => {
         const wrapper = mountIn({ controls: true })
+        const hide = button(wrapper, 'show-video').element
         await showAgain(wrapper)
-        expect(document.activeElement).toBe(button(wrapper, 'hide-video').element)
+        expect(document.activeElement).toBe(hide)
+        wrapper.destroy()
+      })
+
+      // The parked window, or a phone with the chat open: the tile, for the moment only.
+      it('to the tile, without controls and not to click', async () => {
+        const wrapper = mountIn({})
+        await showAgain(wrapper)
+        expect(document.activeElement).toBe(wrapper.element)
+        expect(wrapper.element.getAttribute('tabindex')).toBe('-1')
+
+        wrapper.element.blur()
+        expect(wrapper.element.hasAttribute('tabindex')).toBe(false)
         wrapper.destroy()
       })
 
