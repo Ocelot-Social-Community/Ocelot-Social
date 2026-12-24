@@ -198,21 +198,27 @@
       </div>
       <dropdown class="video-tile__menu" placement="bottom-end" offset="5">
         <template #default="{ toggleMenu, isOpen }">
-          <os-button
-            data-test="video-tile-menu"
-            class="video-tile__button video-tile__menu-trigger"
-            :class="{ 'video-tile__menu-trigger--open': isOpen }"
-            variant="primary"
-            appearance="filled"
-            size="sm"
-            circle
-            :aria-label="$t('videoCall.participants.actionsFor', { name: tile.name })"
-            @click.prevent="toggleMenu"
+          <!-- A wrapper of this template's own: the scoped CSS reaches it with either compiler,
+               not always OsButton's root (see the narrow tiles below). -->
+          <span
+            class="video-tile__menu-handle"
+            :class="{ 'video-tile__menu-handle--open': isOpen }"
           >
-            <template #icon>
-              <os-icon :icon="icons.ellipsisV" />
-            </template>
-          </os-button>
+            <os-button
+              data-test="video-tile-menu"
+              class="video-tile__button video-tile__menu-trigger"
+              variant="primary"
+              appearance="filled"
+              size="sm"
+              circle
+              :aria-label="$t('videoCall.participants.actionsFor', { name: tile.name })"
+              @click.prevent="toggleMenu"
+            >
+              <template #icon>
+                <os-icon :icon="icons.ellipsisV" />
+              </template>
+            </os-button>
+          </span>
         </template>
         <template #popover="{ toggleMenu }">
           <os-menu class="video-tile__menu-popover" dropdown :routes="actions">
@@ -913,9 +919,9 @@ export default {
 
 /*  With a pointer on a narrow tile, the row of up to four buttons (about 114px) would be cut off
     at its left: the three dots instead, coming and going as the row does. Open, they stay.
-    The scoped CSS compiler of Vue 2.6 leaves rules inside @container as they are, without its
-    attribute — so these are plain selectors, one tile class ahead to outweigh the scoped rules
-    above (class + attribute), and coming later. */
+    Written to hold with either compiler: Vue 2.6's toolchain leaves rules inside @container
+    unscoped, Vue 2.7's compiler scopes them (#11653). So plain selectors, one tile class ahead to
+    outweigh the scoped rules above, and only on elements of this template. */
 @media (hover: hover) {
   @container video-tile (max-width: 120px) {
     .video-tile .video-tile__buttons {
@@ -926,23 +932,27 @@ export default {
       display: block;
     }
 
-    /*  !important for the transition: OsButton's own utility class outweighs component CSS. */
-    .video-tile .video-tile__menu-trigger {
+    .video-tile .video-tile__menu-handle {
       opacity: 0;
-      transition: opacity 0.15s ease !important;
+      transition: opacity 0.15s ease;
     }
 
-    .video-tile:hover .video-tile__menu-trigger,
-    .video-tile:focus-within .video-tile__menu-trigger,
-    .video-tile .video-tile__menu-trigger--open {
+    .video-tile:hover .video-tile__menu-handle,
+    .video-tile:focus-within .video-tile__menu-handle,
+    .video-tile .video-tile__menu-handle--open {
       opacity: 1;
     }
   }
 }
 
+/*  The wrapper of the dots: of the button's size, so the menu opens where it did. */
+.video-tile__menu-handle {
+  display: inline-flex;
+}
+
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .video-tile ::v-deep .video-tile__menu-trigger {
-    transition: none !important;
+  .video-tile .video-tile__menu-handle {
+    transition: none;
   }
 }
 
