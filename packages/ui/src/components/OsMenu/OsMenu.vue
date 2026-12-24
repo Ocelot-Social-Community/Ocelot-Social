@@ -18,6 +18,7 @@
    * @slot default - Override entire menu content
    * @slot menuitem - Custom menu item template (scoped: { route, parents, name })
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsMenu',
     components: { OsMenuItem },
@@ -73,17 +74,17 @@
       },
     },
     emits: ['navigate'],
-    /* v8 ignore start -- render function tested via unit + visual tests */
     setup(props, { slots, attrs }) {
-      const instance = isVue2 ? getCurrentInstance() : null
+      const instance = /* v8 ignore next -- Vue 2 only */ isVue2 ? getCurrentInstance() : null
 
       return () => {
         // Build menu items from routes
         let menuItems: unknown[] = []
 
         if (slots.default) {
-          const defaultContent = slots.default()
-          menuItems = Array.isArray(defaultContent) ? defaultContent : [defaultContent]
+          // Wrapped, because Vue 2 returns undefined for a slot without content; flat() and the
+          // null filter below remove it
+          menuItems = [slots.default()]
         } else if (props.routes) {
           menuItems = props.routes.map((route, index) => {
             if (slots.menuitem) {
@@ -92,9 +93,11 @@
             }
             const key = (route.path as string) || index
 
+            /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
             if (isVue2) {
               return h(OsMenuItem, { key, props: { route } })
             }
+            /* v8 ignore stop */
             return h(OsMenuItem, { key, route })
           })
         }
@@ -104,6 +107,7 @@
           .filter((item): item is ReturnType<typeof h> => item != null)
         const list = h('ul', { class: 'os-menu-list' }, listChildren)
 
+        /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
           const proxy = instance?.proxy as Record<string, unknown> | undefined
           const parentClass =
@@ -116,15 +120,19 @@
           return h(
             'nav',
             {
-              class: [
-                cn('os-menu', props.dropdown && 'os-menu--dropdown', parentClass as string),
-                parentDynClass,
-              ].filter(Boolean),
+              // Merged, not listed: the caller's utilities must win (see OsButton).
+              class: cn(
+                'os-menu',
+                props.dropdown && 'os-menu--dropdown',
+                parentClass as string,
+                parentDynClass as string,
+              ),
               attrs,
             },
             [list],
           )
         }
+        /* v8 ignore stop */
 
         const { class: attrClass, ...restAttrs } = attrs as Record<string, unknown>
         return h(
@@ -146,6 +154,5 @@
         this.$emit('navigate')
       },
     },
-    /* v8 ignore stop */
   })
 </script>

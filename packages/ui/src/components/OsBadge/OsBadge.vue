@@ -16,6 +16,7 @@
    *
    * @slot default - Badge content (text, icons); not shown when `count` is set
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsBadge',
     inheritAttrs: false,

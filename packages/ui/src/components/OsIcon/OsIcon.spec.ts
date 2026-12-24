@@ -172,8 +172,14 @@ describe('osIcon', () => {
   describe('system icons', () => {
     const iconEntries = Object.entries(SYSTEM_ICONS)
 
-    it('has 3 system icons registered', () => {
-      expect(iconEntries).toHaveLength(3)
+    it('registers the icons the library components need themselves', () => {
+      expect(Object.keys(SYSTEM_ICONS)).toStrictEqual([
+        'check',
+        'close',
+        'plus',
+        'questionCircle',
+        'warning',
+      ])
     })
 
     it.each(iconEntries)('renders "%s" without errors', (name) => {

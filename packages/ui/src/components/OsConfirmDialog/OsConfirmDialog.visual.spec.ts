@@ -1,23 +1,13 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { checkA11y, waitForReady } from '#src/test/visual'
 
 import type { Page } from '@playwright/test'
 
 const STORY_URL = '/iframe.html?id=components-osconfirmdialog'
-const STORY_ROOT = '#storybook-root'
 const PANEL = '[data-testid="os-modal-panel"]'
 const CONFIRM = '[data-testid="os-confirm-dialog-confirm"]'
 const CANCEL = '[data-testid="os-confirm-dialog-cancel"]'
-
-async function waitForReady(page: Page) {
-  await page.evaluate(async () => document.fonts.ready)
-}
-
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).analyze()
-
-  expect(results.violations).toEqual([])
-}
 
 async function openStory(page: Page, story: string) {
   await page.goto(`${STORY_URL}${story}&viewMode=story`)

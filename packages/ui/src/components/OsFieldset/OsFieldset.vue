@@ -28,6 +28,7 @@
    * @slot default - The grouped controls
    * @slot legend - The heading, e.g. with an icon; replaces the `legend` prop
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsFieldset',
     props: {

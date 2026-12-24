@@ -94,6 +94,8 @@ export default defineConfig({
         'src/**/*.stories.ts',
         'src/**/index.ts',
         'src/plugins/**',
+        // Test helpers: setup and the Playwright helpers the visual tests import
+        'src/test/**',
       ],
       thresholds: {
         100: true,

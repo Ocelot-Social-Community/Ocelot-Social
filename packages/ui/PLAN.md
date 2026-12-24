@@ -18,7 +18,7 @@ The PRs are stacked: #11539 ← #11540 ← #11541 ← the case-2 PRs #11543–#1
 is rebased onto `master` once its base is merged; a rebase onto #11541 renders the webapp's screenshots
 again (`npm run test:visual:docker` in `webapp/`), because the library's sizes changed there.
 
-- #11539 lint and verify check what they claim to (Vue rules on vue-demi components, import boundaries, colour check gap, one shared `checkA11y`, `v8 ignore` only with a reason)
+- #11539 lint and verify check what they claim to (Vue rules on vue-demi components, import boundaries, colour check gap, one shared `checkA11y`)
 - #11540 components require the texts they render (#11313)
 - #11541 arbitrary values the Tailwind scale has exactly are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
 - [x] Decision: the library sizes in `rem` like the Tailwind scale and follows the root font size, so a user's browser font setting reaches its components; in the webapp (`html { font-size: 15px }`) they come out 15/16 of the library's size until the root follows the browser

@@ -1,20 +1,10 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { STORY_ROOT, checkA11y, waitForReady } from '#src/test/visual'
 
 import type { Page } from '@playwright/test'
 
 const STORY_URL = '/iframe.html?id=components-ostogglegroup'
-const STORY_ROOT = '#storybook-root'
-
-async function waitForReady(page: Page) {
-  await page.evaluate(async () => document.fonts.ready)
-}
-
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).analyze()
-
-  expect(results.violations).toEqual([])
-}
 
 async function open(page: Page, story: string) {
   await page.goto(`${STORY_URL}--${story}&viewMode=story`)

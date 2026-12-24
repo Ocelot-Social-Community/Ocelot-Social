@@ -29,9 +29,13 @@ const TAILWIND_COLOUR = new RegExp(
   'g',
 )
 
-/** Hex colours and colour functions — anywhere: in CSS, in a Tailwind arbitrary value, in a string */
+/**
+ * Hex colours and colour functions — anywhere: in CSS, in a Tailwind arbitrary value, in a string.
+ * `_` counts as a separator, not as part of a word: Tailwind writes spaces in arbitrary values as
+ * `_`, so `shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)]` holds a colour.
+ */
 const COLOUR_VALUE =
-  /(?<![\w&])#[\da-f]{3,8}(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/gi
+  /(?<![A-Za-z\d&])#[\da-f]{3,8}(?![\w-])|(?<![A-Za-z\d-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/gi
 
 /** Named colours as a CSS value: `background: white;`, `border: 1px solid black` */
 const NAMED_COLOUR = /(?<![\w-])(?:white|black)(?![\w-])/g

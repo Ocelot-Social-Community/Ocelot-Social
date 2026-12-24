@@ -10,8 +10,12 @@
  * 5. All variant values are demonstrated in stories (coverage)
  * 6. All stories have visual regression tests (coverage)
  * 7. No literal colours in component source — they have no dark-theme counterpart (theming)
+ * 8. Every component carries the `// @vue/component` marker, without which eslint-plugin-vue
+ *    skips it: it only recognises `defineComponent` from `vue`, ours comes from `vue-demi` (lint)
+ * 9. Visual tests use the shared `checkA11y` of `src/test/visual.ts`, so every component is
+ *    checked with the same axe configuration (quality)
  *
- * Note: JSDoc comments on props are checked via ESLint (jsdoc/require-jsdoc)
+ * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
  */
 
 import { readFile } from 'node:fs/promises'
@@ -56,6 +60,12 @@ function checkVisualTests(
     errors.push(`Missing visual test file: ${visualTestPath}`)
   } else if (!visualTestContent.includes('checkA11y(')) {
     errors.push(`Missing checkA11y() calls in visual tests: ${visualTestPath}`)
+  } else if (
+    !/import \{[^}]*\bcheckA11y\b[^}]*\} from '#src\/test\/visual'/.test(visualTestContent)
+  ) {
+    errors.push(
+      `checkA11y() must come from '#src/test/visual', not a local copy: ${visualTestPath}`,
+    )
   }
 }
 
@@ -125,6 +135,14 @@ for (const componentPath of components) {
     tryReadFile(unitTestPath),
     tryReadFile(variantsPath),
   ])
+
+  // Check 8: eslint-plugin-vue sees the component
+  const componentSource = (await tryReadFile(componentPath)) ?? ''
+  if (!/\/\/ @vue\/component\b.*\r?\n\s*export default defineComponent\(/.test(componentSource)) {
+    result.errors.push(
+      `Missing "// @vue/component" right above "export default defineComponent(": ${componentPath}`,
+    )
+  }
 
   // Check 1: Story file exists
   if (storyContent === null) {
@@ -226,6 +244,11 @@ for (const storyPath of ocelotStories) {
 // Each exception names the file, the literal and why it is not a token. Keep it short: an entry
 // that no longer matches fails the check too, so the list cannot outlive its reason.
 const LITERAL_COLOUR_EXCEPTIONS: { file: string; literal: string; reason: string }[] = [
+  {
+    file: 'src/components/OsButton/button.variants.ts',
+    literal: 'rgba(0,0,0,0.05)',
+    reason: 'Inset edge of a filled button: darkens its own colour in both themes, like a backdrop',
+  },
   {
     file: 'src/components/OsDrawer/OsDrawer.vue',
     literal: 'bg-black/50',

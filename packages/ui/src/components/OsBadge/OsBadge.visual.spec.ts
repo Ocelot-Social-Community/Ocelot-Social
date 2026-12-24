@@ -1,20 +1,8 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-import type { Page } from '@playwright/test'
+import { STORY_ROOT, checkA11y, waitForReady } from '#src/test/visual'
 
 const STORY_URL = '/iframe.html?id=components-osbadge'
-const STORY_ROOT = '#storybook-root'
-
-async function waitForReady(page: Page) {
-  await page.evaluate(async () => document.fonts.ready)
-}
-
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).analyze()
-
-  expect(results.violations).toEqual([])
-}
 
 test.describe('OsBadge keyboard accessibility', () => {
   test('badge is not focusable (non-interactive element)', async ({ page }) => {

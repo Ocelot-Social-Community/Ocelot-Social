@@ -1,9 +1,21 @@
 import config, { css, vue3, vitest } from 'eslint-config-it4c'
-import jsdocPlugin from 'eslint-plugin-jsdoc'
 import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
-import vuejsAccessibilityPlugin from 'eslint-plugin-vuejs-accessibility'
 import { tailwind4 } from 'tailwind-csstree'
+
+const TEST_AND_DOCS = ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/test/**']
+const VUE_DEMI_ONLY = {
+  name: 'vue',
+  message: 'Import from vue-demi: the library also runs on Vue 2.7.',
+}
+const NO_APP = {
+  regex: '^(vue-router|vuex|pinia|vue-i18n|@nuxt/|#app|#imports)',
+  message: 'The library is presentational: texts, links and state come in as props.',
+}
+const NO_OCELOT = {
+  regex: '^#src/ocelot|/ocelot(/|$)',
+  message: 'Generic components must not depend on the ocelot entry point.',
+}
 
 export default [
   {
@@ -29,31 +41,40 @@ export default [
   // eslint-disable-next-line import-x/no-named-as-default-member -- flat config access pattern
   ...storybookPlugin.configs['flat/recommended'],
   {
-    // Vue components - accessibility and JSDoc
-    files: ['src/components/**/*.vue'],
-    plugins: {
-      jsdoc: jsdocPlugin,
-      'vuejs-accessibility': vuejsAccessibilityPlugin,
-    },
+    // Library components, both entry points. They are render functions (`h()`), so template-based
+    // rules (vuejs-accessibility, vue/no-bare-strings-in-template) have nothing to inspect; the
+    // accessibility checks live in the axe run of the visual tests. eslint-plugin-vue only sees a
+    // component when `defineComponent` comes from `vue`; ours comes from `vue-demi`, so every
+    // component carries a `// @vue/component` marker (enforced by `npm run verify`).
+    files: ['src/**/*.vue'],
     rules: {
-      // Require JSDoc comments on Props interface properties
-      'jsdoc/require-jsdoc': [
-        'error',
-        {
-          contexts: ['TSPropertySignature'],
-          require: {
-            ClassDeclaration: false,
-            ClassExpression: false,
-            ArrowFunctionExpression: false,
-            FunctionDeclaration: false,
-            FunctionExpression: false,
-            MethodDefinition: false,
-          },
-        },
-      ],
-      // Accessibility rules
-      ...vuejsAccessibilityPlugin.configs.recommended.rules,
+      'vue/require-prop-comment': ['error', { type: 'JSDoc' }],
+      'vue/require-name-property': 'error',
+      'vue/no-unused-emit-declarations': 'error',
+      'vue/no-unused-properties': ['error', { groups: ['props'] }],
+      'vue/require-default-prop': 'error',
+      'vue/require-explicit-emits': 'error',
     },
+  },
+  {
+    // What ships: no app binding (ARCHITECTURE.md §6.1) and Vue only through vue-demi (§7).
+    // Stories, specs and test helpers run on Vue 3 alone and may import `vue`.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    rules: { 'no-restricted-imports': ['error', { paths: [VUE_DEMI_ONLY], patterns: [NO_APP] }] },
+  },
+  {
+    // Dependency direction: the ocelot entry point builds on the generic components, never the
+    // other way round, not even in a story. `src/index.ts` is the one place that re-exports both.
+    files: ['src/components/**/*.{ts,vue}', 'src/utils/**/*.ts', 'src/plugin.ts'],
+    ignores: TEST_AND_DOCS,
+    rules: {
+      'no-restricted-imports': ['error', { paths: [VUE_DEMI_ONLY], patterns: [NO_APP, NO_OCELOT] }],
+    },
+  },
+  {
+    files: ['src/components/**/*.stories.ts', 'src/components/**/*.spec.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [NO_OCELOT] }] },
   },
   {
     // Allow .svg?icon imports (custom Vite plugin)

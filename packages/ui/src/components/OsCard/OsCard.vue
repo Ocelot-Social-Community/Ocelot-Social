@@ -26,6 +26,7 @@
    * @slot default - Card content
    * @slot heroImage - Full-width image at the top of the card
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsCard',
     inheritAttrs: false,

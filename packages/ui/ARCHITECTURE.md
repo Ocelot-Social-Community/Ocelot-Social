@@ -117,11 +117,12 @@ Closing the gap is a task in [PLAN.md](./PLAN.md).
 
 Icons are split in two:
 
-- **System icons in the library** (`src/components/OsIcon/icons/svgs/`: `check`, `close`, `plus`):
-  what a library component itself needs, e.g. the close button of a modal. It must work without
-  any icon configuration of the app. More come only when a component needs them.
-- **ocelot icons in the separate entry point** (`src/ocelot/icons/svgs/`, currently 88): the
-  feature and category icons the webapp migrated from its own `BaseIcon`. They are a migration aid
+- **System icons in the library** (`src/components/OsIcon/icons/svgs/`: `check`, `close`, `plus`,
+  `questionCircle`, `warning`): what a library component itself needs, e.g. the close button of a
+  modal or the icons of `OsValidationHint`. It must work without any icon configuration of the app.
+  More come only when a component needs them.
+- **ocelot icons in the separate entry point** (`src/ocelot/icons/svgs/`, currently 86;
+  `ocelotIcons` contains the system icons too): the feature and category icons the webapp migrated from its own `BaseIcon`. They are a migration aid
   and will leave the library after the move to Vue 3. The styleguide's 616 Font Awesome 4 icons
   were not taken over.
 
