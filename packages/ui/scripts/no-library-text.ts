@@ -158,7 +158,9 @@ const rule: Rule.RuleModule = {
       if (value.type === 'ArrayExpression') {
         return at(
           value.elements.flatMap((element) =>
-            element && element.type !== 'SpreadElement' ? textsIn(element, seen) : [],
+            element
+              ? textsIn(element.type === 'SpreadElement' ? element.argument : element, seen)
+              : [],
           ),
         )
       }
@@ -166,6 +168,10 @@ const rule: Rule.RuleModule = {
         return at([...textsIn(value.consequent, seen), ...textsIn(value.alternate, seen)])
       }
       if (value.type === 'LogicalExpression') {
+        return at([...textsIn(value.left, seen), ...textsIn(value.right, seen)])
+      }
+      // Concatenation (`'Loading ' + count`); a comparison or arithmetic yields no text
+      if (value.type === 'BinaryExpression' && value.operator === '+') {
         return at([...textsIn(value.left, seen), ...textsIn(value.right, seen)])
       }
       return []
@@ -199,24 +205,37 @@ const rule: Rule.RuleModule = {
     }
 
     /** Slots: Vue 3's third argument `{ default: () => [...] }`, Vue 2's `scopedSlots` */
-    function checkSlots(slots: ObjectExpression, visited = new Set<Node>()) {
+    function checkSlots(
+      slots: ObjectExpression,
+      visited = new Set<Node>(),
+      replaced = new Set<string>(),
+    ) {
       if (visited.has(slots)) {
         return
       }
       visited.add(slots)
-      for (const property of slots.properties) {
+      slots.properties.forEach((property, index) => {
         if (property.type === 'SpreadElement') {
           const spread = dataObject(property.argument)
+          // A slot a later property of this object names never renders from the spread
+          const later = slots.properties
+            .slice(index + 1)
+            .map((next) => (next.type === 'Property' ? keyName(next) : undefined))
+            .filter((name): name is string => name !== undefined)
           if (spread) {
-            checkSlots(spread, visited)
+            checkSlots(spread, visited, new Set([...replaced, ...later]))
           }
-          continue
+          return
+        }
+        const name = keyName(property)
+        if (name && replaced.has(name)) {
+          return
         }
         const slot = resolve(property.value, new Set())
         if (slot && isFunction(slot)) {
           returnedValues((slot as { body: Node }).body).forEach(checkChild)
         }
-      }
+      })
     }
 
     function checkData(data: ObjectExpression, visited = new Set<Node>()) {
@@ -308,7 +327,7 @@ const rule: Rule.RuleModule = {
           return
         }
         const name = keyName(prop)
-        if (name && TEXT_PROP.test(name) && !isAllowedDefault(node.value)) {
+        if (name && TEXT_PROP.test(name) && !isAllowedDefault(unwrap(node.value))) {
           context.report({ node: node.value, messageId: 'textDefault' })
         }
       },

@@ -82,11 +82,28 @@ describe('no-library-text', () => {
       "const { attrs } = { attrs: { 'aria-label': props.label }, title: 'metadata' }; h('b', { attrs })",
       // Spread slots that come from the caller, and spreads that name each other
       'h(C, {}, { ...slots })',
+      'h(C, {}, { ...slots, ...more })',
       'const a = { ...b }; const b = { ...a }; h(C, {}, { ...a })',
       'const a = { ...b }; const b = { ...a }; h(C, { ...a })',
       // Wrapped prop declarations without a text default
       {
         code: 'export default { props: { closeLabel: { type: String, default: undefined } } as const }',
+        languageOptions: typescript,
+      },
+      // Spreads of the caller's arrays, arithmetic and comparisons
+      "h('span', [...props.items, ...rest])",
+      "h('span', props.count + 1)",
+      "h('span', { class: 'os-a ' + props.size })",
+      // A slot that a later property replaces never renders from the spread
+      "const slots = { default: () => 'Close' }; h(C, {}, { ...slots, default: () => props.label })",
+      "const slots = { footer: () => 'Close' }; h(C, { scopedSlots: { ...slots, footer: props.footer } })",
+      // Allowed defaults behind TypeScript's wrappers
+      {
+        code: 'export default { props: { closeLabel: { type: String, default: undefined as undefined } } }',
+        languageOptions: typescript,
+      },
+      {
+        code: "export default { props: { closeLabel: { type: String, default: '' as string } } }",
         languageOptions: typescript,
       },
       // Constants that name each other end the search instead of looping
@@ -213,6 +230,22 @@ describe('no-library-text', () => {
       },
       {
         code: "defineProps({ closeLabel: { type: String, default: 'Close' } } satisfies Props)",
+        languageOptions: typescript,
+        errors: [textDefault],
+      },
+      // Spread into a child array, and concatenation
+      { code: "const labels = ['Close']; h('span', [...labels])", errors: [renderText] },
+      { code: "h('span', 'Loading ' + count)", errors: [renderText] },
+      { code: "h('span', count + ' items')", errors: [renderText] },
+      { code: "h('button', { 'aria-label': 'Close ' + props.name })", errors: [renderText] },
+      // A spread slot without a later replacement still counts
+      {
+        code: "const slots = { default: () => 'Close' }; h(C, {}, { ...slots, icon: () => [props.icon] })",
+        errors: [renderText],
+      },
+      // A wrapped text default stays rejected
+      {
+        code: "export default { props: { closeLabel: { type: String, default: 'Close' as string } } }",
         languageOptions: typescript,
         errors: [textDefault],
       },
