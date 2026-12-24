@@ -220,6 +220,90 @@ describe('osLocationMap', () => {
 
       expect(takeVueWarnings()).toStrictEqual([])
     })
+
+    it('warns when a control is switched on after mount without its label, once', async () => {
+      const { pickLocationLabel: _, ...labels } = LABELS
+      const wrapper = mount(OsLocationMap, {
+        props: { ...labels, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+
+      expect(takeVueWarnings()).toStrictEqual([])
+
+      await wrapper.setProps({ editable: true })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: `editable` needs `pickLocationLabel`',
+      ])
+
+      await wrapper.setProps({ viewOnMapLabel: 'Open the map' })
+
+      expect(takeVueWarnings()).toStrictEqual([])
+    })
+
+    it('warns when the label of a shown control is cleared after mount', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+      })
+
+      await wrapper.setProps({ searchClearLabel: undefined })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: `show-search` needs `searchClearLabel`',
+      ])
+    })
+
+    // mapbox-gl builds these controls outside Vue's render; a label that arrives later (a
+    // translation loaded after mount) must still reach them.
+    it('names its controls with labels that change after mount', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          lat: 52.5,
+          lng: 13.4,
+          editable: true,
+          viewOnMap: true,
+          styles: STYLES,
+        },
+      })
+
+      await wrapper.setProps({
+        pickLocationLabel: 'Ort wählen',
+        viewOnMapLabel: 'Auf der Karte zeigen',
+        styleSwitcherLabel: 'Kartenstil',
+      })
+
+      const control = (selector: string) =>
+        ctx.controlContainers
+          .map((container) => container.querySelector<HTMLElement>(selector))
+          .find((el): el is HTMLElement => el !== null)
+      const named = (el: HTMLElement | null | undefined) => [
+        el?.title,
+        el?.getAttribute('aria-label'),
+      ]
+
+      expect(named(control('.os-location-map-picker-toggle'))).toStrictEqual([
+        'Ort wählen',
+        'Ort wählen',
+      ])
+      expect(named(control('.os-location-map-view-on-map-toggle'))).toStrictEqual([
+        'Auf der Karte zeigen',
+        'Auf der Karte zeigen',
+      ])
+      expect(named(ctx.markerElement)).toStrictEqual([
+        'Auf der Karte zeigen',
+        'Auf der Karte zeigen',
+      ])
+      expect(named(control('.os-location-map-style-switcher-toggle'))).toStrictEqual([
+        'Kartenstil',
+        'Kartenstil',
+      ])
+      // The listbox is named, but has no tooltip of its own
+      expect(
+        named(document.querySelector<HTMLElement>('.os-location-map-style-popover')),
+      ).toStrictEqual(['', 'Kartenstil'])
+    })
   })
 
   // A browser without WebGL: mapbox-gl's constructor throws "Failed to initialize WebGL". Thrown

@@ -210,18 +210,56 @@
     emits: ['pin-change', 'search-input', 'search-select', 'view-on-map', 'unavailable'],
     setup(props, { emit, attrs }) {
       // The library ships no texts: a control the configuration shows needs its label from the app.
-      const missingLabels = (
-        [
-          [props.styles.length >= 2, props.styleSwitcherLabel, 'styleSwitcherLabel', 'styles'],
-          [props.editable, props.pickLocationLabel, 'pickLocationLabel', 'editable'],
-          [props.viewOnMap, props.viewOnMapLabel, 'viewOnMapLabel', 'view-on-map'],
-          [props.showSearch, props.searchAriaLabel, 'searchAriaLabel', 'show-search'],
-          [props.showSearch, props.searchClearLabel, 'searchClearLabel', 'show-search'],
-        ] as const
-      ).filter(([shown, text]) => shown && !text)
-      for (const [, , label, option] of missingLabels) {
-        warn(`OsLocationMap: \`${option}\` needs \`${label}\``)
+      // Checked again whenever the configuration or a label changes (a control switched on after
+      // mount, a label cleared); each omission warns when it begins, not on every change.
+      const missingLabels = computed(() =>
+        (
+          [
+            [props.styles.length >= 2, props.styleSwitcherLabel, 'styleSwitcherLabel', 'styles'],
+            [props.editable, props.pickLocationLabel, 'pickLocationLabel', 'editable'],
+            [props.viewOnMap, props.viewOnMapLabel, 'viewOnMapLabel', 'view-on-map'],
+            [props.showSearch, props.searchAriaLabel, 'searchAriaLabel', 'show-search'],
+            [props.showSearch, props.searchClearLabel, 'searchClearLabel', 'show-search'],
+          ] as const
+        )
+          .filter(([shown, text]) => shown && !text)
+          .map(([, , label, option]) => `\`${option}\` needs \`${label}\``),
+      )
+      watch(
+        missingLabels,
+        (missing, before: string[] = []) => {
+          for (const omission of missing.filter((m) => !before.includes(m))) {
+            warn(`OsLocationMap: ${omission}`)
+          }
+        },
+        { immediate: true },
+      )
+
+      // The map's controls are built by mapbox-gl, outside Vue's render: their names follow the
+      // label props by hand. One entry per control, replaced when the control is built again.
+      type NamedElement = { el: HTMLElement; label: () => string | undefined; tooltip: boolean }
+      const namedElements = new Map<string, NamedElement>()
+      function nameElement({ el, label, tooltip }: NamedElement) {
+        const text = label() ?? ''
+        if (tooltip) {
+          el.title = text
+        }
+        el.setAttribute('aria-label', text)
       }
+      function keepNamed(
+        slot: string,
+        el: HTMLElement,
+        label: () => string | undefined,
+        tooltip = true,
+      ) {
+        const entry = { el, label, tooltip }
+        namedElements.set(slot, entry)
+        nameElement(entry)
+      }
+      watch(
+        () => [props.pickLocationLabel, props.viewOnMapLabel, props.styleSwitcherLabel],
+        () => namedElements.forEach(nameElement),
+      )
 
       /* v8 ignore start -- Vue 2 only */
       const instance = isVue2 ? getCurrentInstance() : null
@@ -356,8 +394,7 @@
           if (props.viewOnMap) {
             const el = marker.getElement()
             el.style.cursor = 'pointer'
-            el.title = props.viewOnMapLabel ?? ''
-            el.setAttribute('aria-label', props.viewOnMapLabel ?? '')
+            keepNamed('marker', el, () => props.viewOnMapLabel)
             el.setAttribute('role', 'button')
             el.setAttribute('tabindex', '0')
             const triggerViewOnMap = (e: Event) => {
@@ -471,8 +508,7 @@
             const toggle = document.createElement('button')
             toggle.type = 'button'
             toggle.className = 'os-location-map-picker-toggle'
-            toggle.title = props.pickLocationLabel ?? ''
-            toggle.setAttribute('aria-label', props.pickLocationLabel ?? '')
+            keepNamed('picker', toggle, () => props.pickLocationLabel)
             toggle.setAttribute('aria-pressed', 'false')
             // Same filled map-pin glyph as the cursor above — a solid shape
             // reads more clearly at this small toolbar size than the thin
@@ -556,8 +592,7 @@
             const button = document.createElement('button')
             button.type = 'button'
             button.className = 'os-location-map-view-on-map-toggle'
-            button.title = props.viewOnMapLabel ?? ''
-            button.setAttribute('aria-label', props.viewOnMapLabel ?? '')
+            keepNamed('view-on-map', button, () => props.viewOnMapLabel)
             button.innerHTML =
               '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
               'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -616,8 +651,7 @@
             const toggle = document.createElement('button')
             toggle.type = 'button'
             toggle.className = 'os-location-map-style-switcher-toggle'
-            toggle.title = props.styleSwitcherLabel ?? ''
-            toggle.setAttribute('aria-label', props.styleSwitcherLabel ?? '')
+            keepNamed('style-switcher', toggle, () => props.styleSwitcherLabel)
             toggle.setAttribute('aria-expanded', 'false')
             toggle.innerHTML =
               '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
@@ -652,7 +686,7 @@
             popoverEl = document.createElement('div')
             popoverEl.className = 'os-location-map-style-popover'
             popoverEl.setAttribute('role', 'listbox')
-            popoverEl.setAttribute('aria-label', props.styleSwitcherLabel ?? '')
+            keepNamed('style-popover', popoverEl, () => props.styleSwitcherLabel, false)
 
             props.styles.forEach((style) => {
               const btn = document.createElement('button')
