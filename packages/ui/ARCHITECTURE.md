@@ -43,9 +43,9 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
   always shows is `required` (`closeLabel` of `OsModal`, `OsConfirmDialog`, `OsDrawer`); one only a
   configuration needs warns in development when that configuration comes without it (`OsModal`
   without `title` needs `ariaLabel`, a semantic `OsSpinner` needs `aria-label`, `OsLocationMap`'s
-  controls their labels). Lint rejects a default on a text prop and a literal text in `h()`, as a
-  child or a text attribute. Controls mapbox-gl builds outside the render follow their label props
-  by hand.
+  controls their labels). Lint (`ui/no-library-text`) rejects a default on a text prop and a literal
+  text in `h()`, as a child or a text attribute. Controls mapbox-gl builds outside the render follow
+  their label props by hand.
 - Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
   `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component offers the subset of a
   scale it needs, but only values of the shared vocabulary, and a value means the same in every

@@ -3,21 +3,8 @@ import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
 import { tailwind4 } from 'tailwind-csstree'
 
-/** Props that hold a text the user reads or hears */
-const TEXT_PROP =
-  '/^(label|text|title|message|placeholder|legend)$|(Label|Text|Title|Message|Placeholder)$/'
-/** A string with a word in it — not a class, an id or a number */
-const WORDS = '/[A-Za-z]{2,}/'
-/** A key that names a text prop, plain or quoted (`label:` and `'label':`) */
-const TEXT_KEY = `:matches([key.name=${TEXT_PROP}], [key.value=${TEXT_PROP}])`
-/** An attribute the user reads or hears, as a key of h()'s data (also camelCase `ariaLabel`) */
-const TEXT_ATTR = `:matches(${TEXT_KEY}, [key.value=/^(aria-(label|description|placeholder|roledescription|valuetext)|alt)$/], [key.name=/^(ariaLabel|alt)$/])`
-/** Literal text: a string with a word in it, or a template literal whose fixed part has one */
-const TEXT = `:matches(Literal[value=${WORDS}], TemplateLiteral:has(TemplateElement[value.raw=${WORDS}]))`
-/** A call of the render function */
-const H = "CallExpression[callee.name='h']"
-const NO_DEFAULT = 'A text prop has no default: the app passes the text, the library has none.'
-const NO_RENDER_TEXT = 'No literal text in a render function: take it from a prop.'
+import noLibraryText from './scripts/no-library-text'
+
 const TEST_AND_DOCS = ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/test/**']
 const VUE_DEMI_ONLY = {
   name: 'vue',
@@ -78,43 +65,8 @@ export default [
     // stories render fixture text.
     files: ['src/**/*.{ts,vue}'],
     ignores: TEST_AND_DOCS,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        // A default of a text prop: a value, a constant (`default: CLOSE`), or a function
-        // (`default: () => 'Close'`) returning one; `default: undefined` stays allowed
-        {
-          selector: `Property${TEXT_KEY} > ObjectExpression > Property[key.name='default'] > :matches(Literal[value=/\\S/], TemplateLiteral, Identifier:not([name='undefined']), MemberExpression).value`,
-          message: NO_DEFAULT,
-        },
-        {
-          selector: `Property${TEXT_KEY} > ObjectExpression > Property[key.name='default'] > :matches(ArrowFunctionExpression, FunctionExpression) :matches(Literal[value=/\\S/], TemplateLiteral)`,
-          message: NO_DEFAULT,
-        },
-        // A child of h(): direct, in the children array, or one branch of `?:`, `||`, `&&`.
-        // Never the tag (first argument); data objects are checked by their keys below.
-        { selector: `${H} > ${TEXT}:not(:first-child)`, message: NO_RENDER_TEXT },
-        { selector: `${H} > ArrayExpression > ${TEXT}`, message: NO_RENDER_TEXT },
-        {
-          selector: `${H} > :matches(ConditionalExpression, LogicalExpression):not(:first-child) > ${TEXT}`,
-          message: NO_RENDER_TEXT,
-        },
-        {
-          selector: `${H} > ArrayExpression > :matches(ConditionalExpression, LogicalExpression) > ${TEXT}`,
-          message: NO_RENDER_TEXT,
-        },
-        // A text attribute or prop in h()'s data, also Vue 2's nested `attrs`/`props`/`domProps`;
-        // structural values (`class`, `id`, `role`) stay allowed
-        {
-          selector: `${H} > ObjectExpression > Property${TEXT_ATTR} > ${TEXT}.value`,
-          message: NO_RENDER_TEXT,
-        },
-        {
-          selector: `${H} > ObjectExpression > Property[key.name=/^(attrs|props|domProps)$/] > ObjectExpression > Property${TEXT_ATTR} > ${TEXT}.value`,
-          message: NO_RENDER_TEXT,
-        },
-      ],
-    },
+    plugins: { ui: { rules: { 'no-library-text': noLibraryText } } },
+    rules: { 'ui/no-library-text': 'error' },
   },
   {
     // What ships: no app binding (ARCHITECTURE.md §6.1) and Vue only through vue-demi (§7).
