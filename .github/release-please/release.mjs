@@ -9,23 +9,22 @@
 // action's, for the root path — unprefixed, as the action writes them for `.`. publish.yml reads
 // only `version`.
 //
-// release-please is not a dependency of this repository (see lint.mjs on why); the workflow installs
-// it into a throwaway prefix and passes it in as RP_MODULES, at the version the action bundles.
+// release-please comes from this directory's own package.json/package-lock.json, not the root one
+// (see lint.mjs on why); Dependabot keeps it current, and the lint validates against the same lock.
 //
-//   GH_TOKEN=… GITHUB_REPOSITORY=owner/name RP_MODULES=<prefix> \
-//     node release.mjs <config file> <manifest file> [--dry-run]
+//   npm ci --prefix .github/release-please
+//   GH_TOKEN=… GITHUB_REPOSITORY=owner/name node release.mjs <config file> <manifest file> [--dry-run]
 //
 // `--dry-run` writes nothing: it prints the release pull request(s) the run would open or refresh —
 // title, version, notes — which is how a config change is checked before it lands.
 
 import { appendFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { PLUGIN_NAME, demotePackageBreaking } from './package-breaking.mjs'
 
-const usage = 'usage: GH_TOKEN=… GITHUB_REPOSITORY=owner/name RP_MODULES=<prefix> node release.mjs <config file> <manifest file> [--dry-run]'
+const usage = 'usage: GH_TOKEN=… GITHUB_REPOSITORY=owner/name node release.mjs <config file> <manifest file> [--dry-run]'
 
 /**
  * The action's outputs for the releases a run created, root path only — this script releases the
@@ -111,13 +110,13 @@ export function registerPackageBreakingPlugin(require) {
 export async function main({ argv, env, out }) {
   const dryRun = argv.includes('--dry-run')
   const [configFile, manifestFile, ...rest] = argv.filter((arg) => arg !== '--dry-run')
-  const { GH_TOKEN: token, GITHUB_REPOSITORY: repository, RP_MODULES: modules } = env
-  if (!configFile || !manifestFile || rest.length > 0 || !token || !repository?.includes('/') || !modules) {
+  const { GH_TOKEN: token, GITHUB_REPOSITORY: repository } = env
+  if (!configFile || !manifestFile || rest.length > 0 || !token || !repository?.includes('/')) {
     out(usage)
     return 2
   }
 
-  const require = createRequire(path.join(modules, '/'))
+  const require = createRequire(import.meta.url)
   const { GitHub, Manifest, VERSION } = require('release-please')
   registerPackageBreakingPlugin(require)
   out(`release-please ${VERSION}, ${configFile}${dryRun ? ' (dry run)' : ''}`)

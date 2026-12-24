@@ -89,14 +89,13 @@ test('registers the plugin under the name the config lists, demoting package bre
 })
 
 test('refuses to run without its arguments and environment', async () => {
-  const env = { GH_TOKEN: 't', GITHUB_REPOSITORY: 'o/r', RP_MODULES: '/tmp/x' }
+  const env = { GH_TOKEN: 't', GITHUB_REPOSITORY: 'o/r' }
   for (const [argv, environment] of [
     [[], env],
     [['root-config.json'], env],
     [['root-config.json', 'root-manifest.json', 'extra'], env],
     [['root-config.json', 'root-manifest.json'], { ...env, GH_TOKEN: undefined }],
     [['root-config.json', 'root-manifest.json'], { ...env, GITHUB_REPOSITORY: 'no-slash' }],
-    [['root-config.json', 'root-manifest.json'], { ...env, RP_MODULES: undefined }],
   ]) {
     const lines = []
     assert.equal(await main({ argv, env: environment, out: (l) => lines.push(l) }), 2, JSON.stringify(argv))

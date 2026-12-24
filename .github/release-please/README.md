@@ -66,9 +66,10 @@ The lockstep set is what the configs list, nothing is discovered: `styleguide/pa
 its own unrelated version and is deliberately absent. A **newly added** chart or application
 directory is therefore not noticed by the lint — add it to `extra-files` when you add it.
 
-The lint pins its own `release-please` version rather than reading the one the action bundles. A
-bump there may legitimately turn it red — that is the point, and the pull request that bumps it is a
-better place to find out than a release run.
+The lint takes `release-please` from this directory's own `package.json`/`package-lock.json` — the
+same lockfile `release.mjs` releases the application with — rather than from the version the action
+bundles. Dependabot bumps it there, and a bump may legitimately turn the lint red — that is the
+point, and the pull request that bumps it is a better place to find out than a release run.
 
 ### Why the workflow has no `paths:` filter
 
@@ -131,13 +132,15 @@ application itself — `feat(webapp)!`, `feat!` — still cuts a major.
 release-please-action cannot load a plugin of one's own, so `publish.yml` runs
 [`release.mjs`](./release.mjs) instead: it registers the plugin and then does what the action does —
 create the releases of merged release pull requests, then create or refresh the release pull request
-— with the same outputs. It installs `release-please` at the version the action it replaced bundled
-(17.13.1, release-please-action v5.0.4). Dependabot does not see that pin; bump it by hand together
-with the package workflows' action. To see what a config change would do before it lands:
+— with the same outputs. `release-please` comes from this directory's own
+[`package.json`](./package.json)/`package-lock.json` (started at 17.13.1, what release-please-action
+v5.0.4 bundles), which Dependabot keeps current — the bumps the action would have brought arrive as
+pull requests of their own, with the lint and the plugin tests run against the new version. The
+packages stay on the action. To see what the next run would do:
 
 ```sh
-npm install --prefix /tmp/rp --no-save release-please@17.13.1
-GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=Ocelot-Social-Community/Ocelot-Social RP_MODULES=/tmp/rp \
+npm ci --prefix .github/release-please
+GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=Ocelot-Social-Community/Ocelot-Social \
   node .github/release-please/release.mjs .github/release-please/root-config.json .github/release-please/root-manifest.json --dry-run
 ```
 

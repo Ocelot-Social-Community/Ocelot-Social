@@ -289,6 +289,22 @@ updates:
     timezone: "Europe/Berlin"
     time: "03:00"
 
+# release-please for the application's release (publish.yml runs .github/release-please/release.mjs
+# on it) and for the config lint. Its own lockfile instead of release-please-action, because the
+# application's release needs a plugin the action cannot load — see .github/release-please/README.md.
+# A bump runs the config lint and the plugin tests in its pull request (release-please-lint.yml).
+# picomatch is ignored: it must stay at the version dorny/paths-filter bundles, which the lint
+# matches the filter rule with; a newer one would answer a slightly different question.
+- package-ecosystem: npm
+  open-pull-requests-limit: 99
+  directory: "/.github/release-please"
+  schedule:
+    interval: daily
+    timezone: "Europe/Berlin"
+    time: "03:00"
+  ignore:
+    - dependency-name: "picomatch"
+
 # ui examples
 - package-ecosystem: npm
   open-pull-requests-limit: 99

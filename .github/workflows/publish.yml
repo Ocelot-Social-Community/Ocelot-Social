@@ -110,11 +110,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
-      # release-please at the version release-please-action v5.0.4 bundles, into a throwaway
-      # prefix: it is not a dependency of this repository (same reasoning as in
-      # release-please-lint.yml). `--ignore-scripts`, because nothing in it needs an install script.
+      # release-please from .github/release-please's own lockfile, which Dependabot keeps current
+      # and the config lint validates against — see release-please-lint.yml. `--omit=dev` leaves out
+      # the lint's own dependencies; `--ignore-scripts`, because nothing here needs an install script.
       - name: Install release-please
-        run: npm install --prefix "${RUNNER_TEMP}/release-please" --no-audit --no-fund --no-save --ignore-scripts release-please@17.13.1
+        run: npm ci --prefix .github/release-please --omit=dev --no-audit --no-fund --ignore-scripts
 
       # release.mjs instead of release-please-action, for one reason: root-config.json lists the
       # plugin of package-breaking.mjs, so that a `feat(package/ui)!` cuts a major of the package
@@ -131,7 +131,6 @@ jobs:
         run: node .github/release-please/release.mjs .github/release-please/root-config.json .github/release-please/root-manifest.json
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          RP_MODULES: ${{ runner.temp }}/release-please
 
   ##############################################################################
   # JOB: GITHUB TAG LATEST VERSION #############################################

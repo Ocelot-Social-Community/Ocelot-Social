@@ -6,9 +6,11 @@
 // out of sync — none of those make a release workflow red. They just quietly release the wrong
 // thing, or stop releasing, or drop half the changelog.
 //
-// ajv and the release-please schema are not dependencies of this repository; the workflow installs
-// them into a throwaway prefix and passes it in, because pulling release-please into the root
-// package.json for a lint would put a release tool into the application's dependency tree.
+// ajv, the release-please schema & co. come from this directory's own package.json/package-lock.json
+// (`npm ci --prefix .github/release-please`), not from the root one: pulling release-please into the
+// root package.json for a lint would put a release tool into the application's dependency tree.
+// The same lockfile pins the release-please release.mjs runs, so the lint validates against exactly
+// the version that releases.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,12 +23,11 @@ import { flattenRule, resolveFilterGate } from './workflow-gate.mjs'
 const HERE = path.dirname(new URL(import.meta.url).pathname)
 const WORKFLOWS = path.join(HERE, '..', 'workflows')
 
-const modulesPrefix = process.env.RP_LINT_MODULES
-if (!modulesPrefix) {
-  console.error('RP_LINT_MODULES is not set — it must point at the prefix holding node_modules')
+if (!fs.existsSync(path.join(HERE, 'node_modules'))) {
+  console.error(`${path.join(HERE, 'node_modules')} is missing — run \`npm ci --prefix .github/release-please\` first`)
   process.exit(2)
 }
-const require = createRequire(path.join(modulesPrefix, '/'))
+const require = createRequire(import.meta.url)
 const Ajv = require('ajv')
 const addFormats = require('ajv-formats')
 const { JSONPath } = require('jsonpath-plus')
