@@ -4010,6 +4010,9 @@ export default {
     // beside the spotlighted one has no step of its own to go down.
     canShrinkTile(tile) {
       if (this.phase !== 'in-call' || this.minimized) return false
+      // Beside the open chat on a phone the spotlighted tile is small already: "smaller" would
+      // change nothing to see. "Larger" closes the chat there.
+      if (this.mobileChatOpen && this.spotlightKey === tile.key) return false
       return !this.spotlightKey || this.spotlightKey === tile.key
     },
     // On a phone the parked call is the bar below the header, and the tile out of sight with the
@@ -4107,9 +4110,11 @@ export default {
       if (now && now !== document.body && now.isConnected && !this.tileGone(now)) return
       this.$el?.querySelector?.(selector)?.focus()
     },
-    // A focus still in a tile out of sight (the docked call's) or in a closed menu is a lost one.
+    // A focus still in a tile out of sight (the docked call's) or in a closed menu is a lost one —
+    // not one in a menu still open, another tile's say. The popover says itself whether it is
+    // open (aria-hidden).
     tileGone(el) {
-      if (el.closest?.('.video-tile__menu-popover')) return true
+      if (el.closest?.('.video-tile__menu-popover')) return !!el.closest('[aria-hidden="true"]')
       return this.docked && !!el.closest?.('.video-tile')
     },
     showVideos() {

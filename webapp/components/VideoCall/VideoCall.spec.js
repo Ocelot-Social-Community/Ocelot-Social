@@ -4140,6 +4140,17 @@ describe('VideoCall', () => {
         expect(can({ mobileChatOpen: true, minimized: true })).toBe(false)
       })
 
+      it('offers no smaller to the spotlighted tile beside the open chat on a phone', () => {
+        const can = (state, key = 'bob/main') =>
+          VideoCall.methods.canShrinkTile.call(
+            { phase: 'in-call', minimized: false, spotlightKey: 'bob/main', ...state },
+            { key },
+          )
+        expect(can({ mobileChatOpen: false })).toBe(true)
+        expect(can({ mobileChatOpen: true })).toBe(false)
+        expect(can({ mobileChatOpen: true, spotlightKey: null })).toBe(true)
+      })
+
       it('offers no step outside a call', async () => {
         const { wrapper, tile } = await connected()
         wrapper.vm.phase = 'connecting'
@@ -4367,6 +4378,33 @@ describe('VideoCall', () => {
           root.querySelector('.stop').focus()
           await VideoCall.methods.switchOffTile.call(state, ownScreen)
           expect(document.activeElement).toBe(root.querySelector('.video-call__show-bars-button'))
+        })
+
+        // Another tile's menu, opened meanwhile, keeps its focus; a closed one does not.
+        const meanwhileInMenu = async (open) => {
+          const state = setUp()
+          const menu = document.createElement('div')
+          menu.setAttribute('aria-hidden', open ? 'false' : 'true')
+          menu.innerHTML =
+            '<div class="video-tile__menu-popover"><button class="entry"></button></div>'
+          root.appendChild(menu)
+          root.querySelector('.stop').focus()
+          state.switchOff.mockImplementation(async () => {
+            menu.querySelector('.entry').focus()
+            root.querySelector('[data-tile-key]').remove()
+          })
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          return menu.querySelector('.entry')
+        }
+
+        it("not from another tile's menu that is open", async () => {
+          const entry = await meanwhileInMenu(true)
+          expect(document.activeElement).toBe(entry)
+        })
+
+        it('but from a menu that is closed', async () => {
+          await meanwhileInMenu(false)
+          expect(document.activeElement).toBe(root.querySelector('.video-call__control--screen'))
         })
 
         it('not when it went on elsewhere meanwhile', async () => {
