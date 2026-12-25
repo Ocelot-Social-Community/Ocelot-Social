@@ -891,6 +891,34 @@ describe('VideoTile', () => {
         )
       })
 
+      // The picture ends, the avatar shows: the mirror goes, and the focus it held stays.
+      it('from mirroring, once the picture is gone', async () => {
+        const listeners = {}
+        const mediaStreamTrack = {
+          readyState: 'live',
+          addEventListener: jest.fn((event, cb) => {
+            listeners[event] = cb
+          }),
+          removeEventListener: jest.fn(),
+        }
+        mountIn({
+          canMirror: true,
+          tile: buildTile({ videoTrack: { ...buildTrack(), mediaStreamTrack } }),
+        })
+        await settle()
+        dropTestIds()
+        const mirror = wrapper.find('.video-tile__button--toggle-mirror')
+        mirror.element.focus()
+        expect(document.activeElement).toBe(mirror.element)
+
+        listeners.ended()
+        await settle()
+        expect(wrapper.find('.video-tile__button--toggle-mirror').exists()).toBe(false)
+        expect(document.activeElement).toBe(
+          wrapper.find('.video-tile__button--toggle-video').element,
+        )
+      })
+
       // The whole way, with the call's own hand-over: the menu's entry stops the share, the call
       // takes the tile away, the focus goes to the button below that shares the screen again.
       it('from stopping a screen share in the menu, to the button below, once the tile is gone', async () => {

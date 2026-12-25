@@ -541,6 +541,18 @@ export default {
         this.$nextTick(() => this.handFocusOn())
       }
     },
+    // The picture ended: the mirror goes with it, and with it the focus it may hold. Run before
+    // the render that takes it away, so whether it holds the focus is still to see.
+    hasVideo(has) {
+      const active = document.activeElement
+      if (
+        !has &&
+        this.$el.contains(active) &&
+        active.closest('.video-tile__button--toggle-mirror')
+      ) {
+        this.$nextTick(() => this.handFocusOn())
+      }
+    },
   },
   beforeDestroy() {
     this.detachAll()
