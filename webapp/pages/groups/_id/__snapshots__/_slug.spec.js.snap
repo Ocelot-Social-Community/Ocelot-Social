@@ -340,7 +340,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -351,7 +351,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -2462,7 +2462,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -2473,7 +2473,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -3393,7 +3393,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -3404,7 +3404,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                   4
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -3999,7 +3999,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -4010,7 +4010,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                   4
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -4511,7 +4511,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -4522,7 +4522,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                   4
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -5163,7 +5163,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -5174,7 +5174,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                   4
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -6034,7 +6034,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -6045,7 +6045,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>
@@ -6914,7 +6914,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -6925,7 +6925,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   group.membersCount
                 </span>

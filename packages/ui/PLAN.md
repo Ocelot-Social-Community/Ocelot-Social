@@ -24,7 +24,8 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
 - [x] Decision: the library sizes in `rem` like the Tailwind scale and follows the root font size, so a user's browser font setting reaches its components; in the webapp (`html { font-size: 15px }`) they come out 15/16 of the library's size until the root follows the browser
 - [ ] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
   - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
-    - [ ] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
+    - [x] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
+      - [x] Decision: `text-2xl` and `text-xs` bring the scale's line height (about 1.33) instead of inheriting one
     - #11547 OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
       - [x] Decision: medium text `text-base` (16px, at the webapp's 15px root exactly today's 15px), not `text-sm` (13.1px there)
     - #11543 OsCard: `rounded-[5px]` on the scale, or kept with a reason

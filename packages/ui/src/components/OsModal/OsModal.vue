@@ -187,7 +187,7 @@
             h(
               'h2',
               elementData({
-                class: 'os-modal__title text-[1.5rem] font-semibold m-0',
+                class: 'os-modal__title text-2xl font-semibold m-0',
                 id: titleId,
               }),
               props.title,
