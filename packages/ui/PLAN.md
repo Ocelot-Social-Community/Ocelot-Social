@@ -30,7 +30,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
     - #11543 OsCard: `rounded-[5px]` on the scale, or kept with a reason
       - [x] Decision: `rounded-md` (containers round more than controls), not `rounded-sm` like OsButton
     - #11544 OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` on the scale, or kept with a reason
-      - [ ] Decision: `rounded-md` or `rounded-sm`, the same as OsCard
+      - [x] Decision: `rounded-md`, the same as OsCard
     - #11546 OsBadge: `leading-[1.3]` on the scale, or kept with a reason
       - [x] Decision: `leading-tight` (1.25), not `leading-snug` (1.375); the pill keeps `rounded-[2em]`, so wrapping text stays on the background
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
