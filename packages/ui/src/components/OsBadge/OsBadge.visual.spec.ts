@@ -61,6 +61,63 @@ test.describe('OsBadge visual regression', () => {
     await checkA11y(page)
   })
 
+  test('wrapping', async ({ page }) => {
+    await page.goto(`${STORY_URL}--wrapping&viewMode=story`)
+    const root = page.locator(STORY_ROOT)
+    await root.waitFor()
+    await waitForReady(page)
+
+    // The glyphs at the corners of the first and last lines must lie inside the rounded
+    // background, else they stand on the parent's colour: a radius growing with the height
+    // (rounded-full) cuts into them once the text wraps onto several lines. Measured at the
+    // capitals' top and the baseline, as a line's box reaches above the capitals.
+    const badges = await root.locator('[data-testid="wrapping"] .os-badge').evaluateAll((els) =>
+      els.map((el) => {
+        const style = getComputedStyle(el)
+        const context = document
+          .createElement('canvas')
+          .getContext('2d') as CanvasRenderingContext2D
+        context.font = style.font
+        const metrics = context.measureText('H')
+        const box = el.getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const lines = [...range.getClientRects()].filter((r) => r.width > 0)
+        const first = lines[0]
+        const last = lines[lines.length - 1]
+        const capTop = first.top + metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent
+        const baseline = last.bottom - metrics.fontBoundingBoxDescent
+        const radius = Math.min(
+          parseFloat(style.borderTopLeftRadius),
+          box.width / 2,
+          box.height / 2,
+        )
+        // How far a point, given by its distances to the nearest vertical and horizontal edge,
+        // lies outside the corner's circle (0 when inside)
+        const outside = (dx: number, dy: number) =>
+          dx >= radius || dy >= radius
+            ? 0
+            : Math.max(0, Math.hypot(radius - dx, radius - dy) - radius)
+        const overshoot = Math.max(
+          outside(first.left - box.left, capTop - box.top),
+          outside(box.right - first.right, capTop - box.top),
+          outside(last.left - box.left, box.bottom - baseline),
+          outside(box.right - last.right, box.bottom - baseline),
+        )
+        return { lines: new Set(lines.map((r) => Math.round(r.top))).size, overshoot }
+      }),
+    )
+
+    for (const badge of badges) {
+      expect(badge.lines).toBeGreaterThanOrEqual(4)
+      expect(badge.overshoot).toBe(0)
+    }
+
+    await expect(root.locator('[data-testid="wrapping"]')).toHaveScreenshot('wrapping.png')
+
+    await checkA11y(page)
+  })
+
   test('form counter', async ({ page }) => {
     await page.goto(`${STORY_URL}--form-counter&viewMode=story`)
     const root = page.locator(STORY_ROOT)

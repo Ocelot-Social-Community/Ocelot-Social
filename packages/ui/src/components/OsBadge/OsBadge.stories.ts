@@ -111,6 +111,20 @@ export const AllShapes: Story = {
   }),
 }
 
+/** Text that wraps, as a group's description does in the webapp: the glyphs at the corners stay on the background. */
+export const Wrapping: Story = {
+  render: () => ({
+    components: { OsBadge },
+    template: `
+      <div data-testid="wrapping" class="flex w-40 flex-col items-start gap-3">
+        <OsBadge size="sm">A description long enough to wrap onto four lines in a narrow column</OsBadge>
+        <OsBadge size="md">A description long enough to wrap onto four lines in a narrow column</OsBadge>
+        <OsBadge size="lg">A description long enough to wrap onto four lines in a narrow column</OsBadge>
+      </div>
+    `,
+  }),
+}
+
 export const FormCounter: Story = {
   render: () => ({
     components: { OsBadge, OsIcon },
