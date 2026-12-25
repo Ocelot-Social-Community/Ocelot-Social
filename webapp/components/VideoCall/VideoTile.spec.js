@@ -2,6 +2,7 @@ import { mount, createLocalVue } from '@vue/test-utils'
 import VTooltip from 'v-tooltip'
 import VideoTile from './VideoTile.vue'
 import VideoCall from './VideoCall.vue'
+import { iconRegistry } from '~/utils/iconRegistry'
 
 const localVue = createLocalVue()
 localVue.use(VTooltip)
@@ -629,12 +630,14 @@ describe('VideoTile', () => {
       )
     })
 
-    // A new button would drop the keyboard's focus, and with it the bar shown for it.
     // A camera's picture, turned round for the viewer alone: the picture only.
-    it('mirror a camera, and stop mirroring it, where the call offers it', async () => {
-      expect(button(factory({ controls: true }), 'mirror').exists()).toBe(false)
+    const camera = () => buildTile({ videoTrack: buildTrack() })
+    const actionIcon = (wrapper) => wrapper.vm.actions.find((a) => a.key === 'toggle-mirror').icon
 
-      const wrapper = factory({ controls: true, canMirror: true })
+    it('mirror a camera, and stop mirroring it, where the call offers it', async () => {
+      expect(button(factory({ controls: true, tile: camera() }), 'mirror').exists()).toBe(false)
+
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
       const video = () => wrapper.find('video')
       expect(video().classes('video-tile__video--mirrored')).toBe(false)
       const mirror = button(wrapper, 'mirror')
@@ -649,14 +652,51 @@ describe('VideoTile', () => {
       expect(button(wrapper, 'unmirror').attributes('aria-label')).toBe('videoCall.tile.unmirror')
     })
 
+    // As the eye's: what a click does, struck through to stop.
+    it('strike the mirror through to stop mirroring', async () => {
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
+      expect(actionIcon(wrapper)).toBe(iconRegistry.mirror)
+      await wrapper.setProps({ mirrored: true })
+      expect(actionIcon(wrapper)).toBe(iconRegistry.mirrorSlash)
+      expect(iconRegistry.mirrorSlash).toBeTruthy()
+    })
+
+    // The track ended, the avatar shows: nothing to mirror, until a new picture comes.
+    it('offer no mirroring while the picture is gone', async () => {
+      const listeners = {}
+      const mediaStreamTrack = {
+        readyState: 'live',
+        addEventListener: jest.fn((event, cb) => {
+          listeners[event] = cb
+        }),
+        removeEventListener: jest.fn(),
+      }
+      const wrapper = factory({
+        controls: true,
+        canMirror: true,
+        tile: buildTile({ videoTrack: { ...buildTrack(), mediaStreamTrack } }),
+      })
+      await wrapper.vm.$nextTick()
+      expect(button(wrapper, 'mirror').exists()).toBe(true)
+
+      listeners.ended()
+      await wrapper.vm.$nextTick()
+      expect(button(wrapper, 'mirror').exists()).toBe(false)
+
+      await wrapper.setProps({ tile: camera() })
+      await wrapper.vm.$nextTick()
+      expect(button(wrapper, 'mirror').exists()).toBe(true)
+    })
+
     it('offer mirroring in the menu behind three dots too', async () => {
-      const wrapper = factory({ controls: true, canMirror: true })
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
       await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
       await wrapper.find('[data-test="video-tile-menu-mirror"]').trigger('click')
       expect(wrapper.emitted('toggle-mirror')).toHaveLength(1)
       expect(wrapper.emitted('select')).toBeFalsy()
     })
 
+    // A new button would drop the keyboard's focus, and with it the bar shown for it.
     it('keep the same button when hiding turns into showing, for the focus on it', async () => {
       const wrapper = factory({ controls: true })
       const hide = button(wrapper, 'hide-video').element

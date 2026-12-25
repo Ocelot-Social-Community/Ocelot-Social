@@ -470,12 +470,15 @@ export default {
               () => this.$emit('toggle-video', this.tile),
               'toggle-video',
             ),
-        // One key for both, as hide and show: the button keeps the focus as it turns.
+        // One key for both, as hide and show: the button keeps the focus as it turns. Its icon
+        // says what a click does, as the eye's: struck through to stop. Not while the picture is
+        // gone (its track ended) and the avatar shows: there is nothing to mirror.
         this.canMirror &&
+          this.hasVideo &&
           action(
             this.mirrored ? 'unmirror' : 'mirror',
             this.mirrored ? this.$t('videoCall.tile.unmirror') : this.$t('videoCall.tile.mirror'),
-            this.icons.mirror,
+            this.mirrored ? this.icons.mirrorSlash : this.icons.mirror,
             () => this.$emit('toggle-mirror', this.tile),
             'toggle-mirror',
           ),
