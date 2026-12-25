@@ -2278,6 +2278,13 @@
     "showNotices": "Meldingen tonen",
     "showVideos": "Video's tonen",
     "spotlightExit": "Spotlight verlaten",
+    "tile": {
+      "enlarge": "Groter tonen",
+      "hideVideo": "Video verbergen",
+      "showVideo": "Video tonen",
+      "shrink": "Kleiner tonen",
+      "videoHidden": "Video van {name} verborgen"
+    },
     "title": "Groepsvideogesprek",
     "you": "jij",
     "youAreSharingScreen": "Je deelt je scherm"

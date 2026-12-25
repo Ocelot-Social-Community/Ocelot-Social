@@ -171,7 +171,17 @@ const stubs = {
     ],
   }),
   VideoTile: Stub('VideoTile', {
-    props: ['tile', 'cameraStarting', 'micStarting', 'qualityLimit'],
+    props: [
+      'tile',
+      'cameraStarting',
+      'micStarting',
+      'qualityLimit',
+      'controls',
+      'canEnlarge',
+      'canShrink',
+      'videoHidden',
+      'canSwitchOff',
+    ],
   }),
   Chat: Stub('Chat'),
   ClientOnly: Stub('ClientOnly'),
@@ -3788,6 +3798,649 @@ describe('VideoCall', () => {
     })
   })
 
+  describe('tiles the viewer hides, enlarges or shrinks', () => {
+    const remoteParticipant = (identity, pubs = []) => ({
+      identity,
+      name: identity,
+      connectionQuality: 'excellent',
+      isCameraEnabled: true,
+      isScreenShareEnabled: true,
+      audioTrackPublications: new Map(),
+      videoTrackPublications: new Map(pubs.map((pub, i) => [`${identity}-${i}`, pub])),
+    })
+    // isDesired mirrors LiveKit: true until setSubscribed(false), then whatever was asked.
+    const videoPub = (source) => {
+      const pub = { source, track: { sid: source }, isDesired: true }
+      pub.setSubscribed = jest.fn((subscribed) => {
+        pub.isDesired = subscribed
+      })
+      return pub
+    }
+
+    const connected = async (state = {}) => {
+      const built = factory({ show: true, groupId: 'g1', groupSlug: 'yoga', ...state })
+      built.wrapper.vm.$apollo = {
+        mutate: jest
+          .fn()
+          .mockResolvedValue({ data: { joinGroupVideoCall: { url: 'ws://lk', token: 'tok' } } }),
+      }
+      await built.wrapper.vm.connect()
+      const room = built.wrapper.vm.room
+      const camera = videoPub('camera')
+      const screen = videoPub('screen_share')
+      const bob = remoteParticipant('bob', [camera, screen])
+      room.remoteParticipants.set('bob', bob)
+      built.wrapper.vm.refreshTiles()
+      const tile = (key) => built.wrapper.vm.tiles.find((t) => t.key === key)
+      return { ...built, room, bob, camera, screen, tile }
+    }
+
+    it("hides somebody's camera for the viewer alone, and no longer receives it", async () => {
+      const { wrapper, camera, screen, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+
+      expect(camera.setSubscribed).toHaveBeenCalledWith(false)
+      expect(screen.setSubscribed).not.toHaveBeenCalled()
+      expect(tile('bob/main').videoTrack).toBe(null)
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/main': true })
+
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      expect(camera.setSubscribed).toHaveBeenLastCalledWith(true)
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    it('keeps a hidden camera hidden when sound only goes off again', async () => {
+      const { wrapper, camera, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      wrapper.vm.setAudioOnly(true)
+      wrapper.vm.setAudioOnly(false)
+
+      expect(camera.isDesired).toBe(false)
+    })
+
+    it('hides a screen share, keeps its tile without a picture, and forgets it once it ends', async () => {
+      const { wrapper, bob, screen, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(screen.setSubscribed).toHaveBeenCalledWith(false)
+
+      // LiveKit drops the track of a publication unsubscribed: the tile stays, to show it again.
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      expect(tile('bob/screen').videoTrack).toBe(null)
+
+      bob.isScreenShareEnabled = false
+      wrapper.vm.refreshTiles()
+      expect(tile('bob/screen')).toBeUndefined()
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    // A reconnect may take somebody out of the call for a moment: back with their share, it is
+    // still hidden.
+    it('keeps a screen share hidden while its sharer is away for a moment', async () => {
+      const { wrapper, room, bob, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      room.remoteParticipants.delete('bob')
+      wrapper.vm.refreshTiles()
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+
+      room.remoteParticipants.set('bob', bob)
+      wrapper.vm.refreshTiles()
+      expect(tile('bob/screen').videoTrack).toBe(null)
+    })
+
+    // Between asking for it again and receiving it, the share has no track: its tile would go,
+    // and a spotlight on it with it.
+    it('keeps a screen share shown again hidden until its picture is there', async () => {
+      const { wrapper, room, bob, screen, tile } = await connected({ minimized: false })
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      wrapper.vm.spotlightKey = 'bob/screen'
+
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(screen.setSubscribed).toHaveBeenLastCalledWith(true)
+      expect(tile('bob/screen')).toBeDefined()
+      expect(tile('bob/screen').videoTrack).toBe(null)
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.spotlightKey).toBe('bob/screen')
+
+      // Received: shown, and no longer hidden.
+      screen.track = { sid: 'screen_share' }
+      room.handlers.TrackSubscribed(screen.track, screen, bob)
+      expect(tile('bob/screen').videoTrack).toBe(screen.track)
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+
+      // Asked for again while still on its way — the button still says "show": it stays so.
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      expect(screen.setSubscribed).toHaveBeenLastCalledWith(true)
+    })
+
+    // LiveKit holds the track of a publication unsubscribed until the server confirms: shown again
+    // before that, the share shows what still comes, and its tile stays when it is taken away.
+    it('keeps a screen share shown again before its unsubscribe was through', async () => {
+      const { wrapper, room, bob, screen, tile } = await connected({ minimized: false })
+      const held = screen.track
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+      expect(tile('bob/screen').videoTrack).toBe(held)
+      expect(wrapper.vm.tileVideoHidden(tile('bob/screen'))).toBe(false)
+      wrapper.vm.spotlightKey = 'bob/screen'
+
+      // The unsubscribe comes through after all: the tile stays, hidden, until the picture is back.
+      screen.track = null
+      wrapper.vm.refreshTiles()
+      await wrapper.vm.$nextTick()
+      expect(tile('bob/screen')).toBeDefined()
+      expect(wrapper.vm.tileVideoHidden(tile('bob/screen'))).toBe(true)
+      expect(wrapper.vm.spotlightKey).toBe('bob/screen')
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': 'showing' })
+
+      screen.track = { sid: 'fresh' }
+      room.handlers.TrackSubscribed(screen.track, screen, bob)
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+      expect(tile('bob/screen').videoTrack).toBe(screen.track)
+    })
+
+    it('hides again a screen share shown again whose picture still comes', async () => {
+      const { wrapper, screen, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+      expect(screen.setSubscribed).toHaveBeenLastCalledWith(false)
+    })
+
+    // LiveKit tells of a participant before it fills in what they publish.
+    it('keeps a screen share hidden when its sharer is told of before what they publish', async () => {
+      const { wrapper, room, bob, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      room.remoteParticipants.delete('bob')
+      wrapper.vm.refreshTiles()
+
+      bob.isScreenShareEnabled = false
+      room.remoteParticipants.set('bob', bob)
+      room.handlers.ParticipantConnected(bob)
+      bob.isScreenShareEnabled = true
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.hiddenVideos).toEqual({ 'bob/screen': true })
+      expect(tile('bob/screen').videoTrack).toBe(null)
+    })
+
+    it('forgets a hidden screen share whose sharer is back without it', async () => {
+      const { wrapper, room, bob, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/screen'))
+      room.remoteParticipants.delete('bob')
+      wrapper.vm.refreshTiles()
+
+      bob.isScreenShareEnabled = false
+      room.remoteParticipants.set('bob', bob)
+      room.handlers.ParticipantConnected(bob)
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    it('unsubscribes again what is published or subscribed after the tile was hidden', async () => {
+      const { wrapper, room, camera, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      // Published anew, and auto-subscribed.
+      camera.isDesired = true
+      room.handlers.TrackPublished()
+      expect(camera.isDesired).toBe(false)
+
+      camera.isDesired = true
+      room.handlers.TrackSubscribed({}, camera)
+      expect(camera.isDesired).toBe(false)
+    })
+
+    it('starts every call with everything shown', async () => {
+      const { wrapper, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      await wrapper.vm.connect()
+
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    it('hands the tile what is hidden and which steps it has', async () => {
+      const { wrapper, tile } = await connected()
+      wrapper.vm.toggleTileVideo(tile('bob/main'))
+      wrapper.vm.phase = 'in-call'
+      await wrapper.vm.$nextTick()
+      const bobTile = wrapper
+        .findAllComponents({ name: 'VideoTile' })
+        .wrappers.find((t) => t.props('tile').key === 'bob/main')
+
+      expect(bobTile.props('videoHidden')).toBe(true)
+      expect(bobTile.props('controls')).toBe(true)
+      expect(bobTile.props('canEnlarge')).toBe(true)
+
+      bobTile.vm.$emit('toggle-video', bobTile.props('tile'))
+      expect(wrapper.vm.hiddenVideos).toEqual({})
+    })
+
+    describe('one step larger or smaller', () => {
+      it('goes from the grid onto the stage and back, and from the grid into the parked window', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        const bob = tile('bob/main')
+
+        expect(wrapper.vm.canEnlargeTile(bob)).toBe(true)
+        expect(wrapper.vm.canShrinkTile(bob)).toBe(true)
+        wrapper.vm.enlargeTile(bob)
+        expect(wrapper.vm.spotlightKey).toBe('bob/main')
+        expect(wrapper.vm.canEnlargeTile(bob)).toBe(false)
+
+        // A small tile beside the spotlighted one has no step of its own to go down.
+        expect(wrapper.vm.canShrinkTile(tile('bob/screen'))).toBe(false)
+
+        wrapper.vm.shrinkTile(bob)
+        expect(wrapper.vm.spotlightKey).toBe(null)
+        expect(wrapper.vm.minimized).toBe(false)
+
+        wrapper.vm.shrinkTile(bob)
+        expect(wrapper.vm.minimized).toBe(true)
+        expect(wrapper.vm.canShrinkTile(bob)).toBe(false)
+      })
+
+      it('shows the tile made smaller in the parked window, until the call comes back up', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        // Without a choice the parked window would show the screen share.
+        expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
+
+        wrapper.vm.shrinkTile(tile('bob/main'))
+        expect(wrapper.vm.minimized).toBe(true)
+        expect(wrapper.vm.primaryTile.key).toBe('bob/main')
+
+        await wrapper.vm.$nextTick()
+        wrapper.vm.toggleMinimize()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.parkedKey).toBe(null)
+        expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
+      })
+
+      it('falls back to what the parked window shows anyway once that tile is gone', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        wrapper.vm.shrinkTile(tile('bob/main'))
+        wrapper.vm.tiles = wrapper.vm.tiles.filter((t) => t.key !== 'bob/main')
+        expect(wrapper.vm.primaryTile.key).toBe('bob/screen')
+      })
+
+      // The parked window's header, which comes with the mouse, lies over a tile's controls and
+      // brings the call up itself.
+      it('gives the tiles of the parked window no controls', async () => {
+        const { wrapper, tile } = await connected({ minimized: true })
+        wrapper.vm.phase = 'in-call'
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.canEnlargeTile(tile('bob/main'))).toBe(false)
+        expect(wrapper.vm.canShrinkTile(tile('bob/main'))).toBe(false)
+        const tiles = wrapper.findAllComponents({ name: 'VideoTile' }).wrappers
+        expect(tiles.length).toBeGreaterThan(0)
+        tiles.forEach((t) => expect(t.props('controls')).toBe(false))
+      })
+
+      it('forgets the tile chosen for the parked window once it is gone, but not on a reconnect', async () => {
+        const { wrapper, tile } = await connected({ minimized: false })
+        wrapper.vm.phase = 'in-call'
+        wrapper.vm.shrinkTile(tile('bob/main'))
+        const all = wrapper.vm.tiles
+
+        wrapper.vm.reconnecting = true
+        wrapper.vm.tiles = all.filter((t) => t.key !== 'bob/main')
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.parkedKey).toBe('bob/main')
+
+        wrapper.vm.reconnecting = false
+        wrapper.vm.tiles = all.filter((t) => t.key !== 'bob/main')
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.parkedKey).toBe(null)
+      })
+
+      // Beside the open chat on a phone the stage shows only the one speaking: the chat goes.
+      it('closes the chat on a phone, where the stage beside it shows one tile only', () => {
+        const call = {
+          minimized: false,
+          mobileChatOpen: true,
+          spotlightKey: null,
+          closeInCallChat: jest.fn(),
+          toggleMinimize: jest.fn(),
+        }
+        VideoCall.methods.enlargeTile.call(call, { key: 'bob/main' })
+
+        expect(call.closeInCallChat).toHaveBeenCalled()
+        expect(call.toggleMinimize).not.toHaveBeenCalled()
+        expect(call.spotlightKey).toBe('bob/main')
+
+        call.mobileChatOpen = false
+        call.closeInCallChat.mockClear()
+        VideoCall.methods.enlargeTile.call(call, { key: 'anna/main' })
+        expect(call.closeInCallChat).not.toHaveBeenCalled()
+      })
+
+      // Beside the open chat even the spotlighted tile is small: larger closes the chat.
+      it('offers larger to the spotlighted tile beside the open chat on a phone', () => {
+        const can = (state) =>
+          VideoCall.methods.canEnlargeTile.call(
+            { phase: 'in-call', minimized: false, spotlightKey: 'bob/main', ...state },
+            { key: 'bob/main' },
+          )
+        expect(can({ mobileChatOpen: false })).toBe(false)
+        expect(can({ mobileChatOpen: true })).toBe(true)
+        expect(can({ mobileChatOpen: true, minimized: true })).toBe(false)
+      })
+
+      it('offers no smaller to the spotlighted tile beside the open chat on a phone', () => {
+        const can = (state, key = 'bob/main') =>
+          VideoCall.methods.canShrinkTile.call(
+            { phase: 'in-call', minimized: false, spotlightKey: 'bob/main', ...state },
+            { key },
+          )
+        expect(can({ mobileChatOpen: false })).toBe(true)
+        expect(can({ mobileChatOpen: true })).toBe(false)
+        expect(can({ mobileChatOpen: true, spotlightKey: null })).toBe(true)
+      })
+
+      it('offers no step outside a call', async () => {
+        const { wrapper, tile } = await connected()
+        wrapper.vm.phase = 'connecting'
+        expect(wrapper.vm.canEnlargeTile(tile('bob/main'))).toBe(false)
+        expect(wrapper.vm.canShrinkTile(tile('bob/main'))).toBe(false)
+      })
+    })
+
+    describe('the names of who speaks, over the buttons of a tile', () => {
+      const rect = (left, top, width, height) => ({
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+        height,
+      })
+      // Names centred at the top of a stage 1000px wide; tiles in two columns, buttons 26px high.
+      const names = { getBoundingClientRect: () => rect(400, 8, 200, 24) }
+      const tileWithButtonsAt = (left, top) => ({
+        isConnected: true,
+        querySelector: () => ({ getBoundingClientRect: () => rect(left, top, 60, 26) }),
+      })
+      const leftTop = tileWithButtonsAt(430, 4)
+      const rightTop = tileWithButtonsAt(935, 4)
+      const leftBelow = tileWithButtonsAt(430, 504)
+      const call = (state = {}) => ({
+        $refs: { speakersEl: names },
+        pointerTileEl: null,
+        focusTileEl: null,
+        speakersBelowControls: false,
+        pointsWithMouse: VideoCall.methods.pointsWithMouse,
+        ...state,
+      })
+      const place = (state) => {
+        const vm = call(state)
+        VideoCall.methods.updateSpeakersPlace.call(vm)
+        return vm.speakersBelowControls
+      }
+      let matchMedia
+      beforeEach(() => {
+        matchMedia = window.matchMedia
+        window.matchMedia = jest.fn(() => ({ matches: true }))
+      })
+      afterEach(() => {
+        window.matchMedia = matchMedia
+      })
+
+      it('move down where they lie on the buttons of the tile pointed at or focused', () => {
+        expect(place({ pointerTileEl: leftTop })).toBe(true)
+        expect(place({ focusTileEl: leftTop })).toBe(true)
+      })
+
+      it('stay where the buttons are elsewhere: beside them, or in a row further down', () => {
+        expect(place({ pointerTileEl: rightTop })).toBe(false)
+        expect(place({ pointerTileEl: leftBelow })).toBe(false)
+        expect(place({})).toBe(false)
+        expect(place({ pointerTileEl: { ...leftTop, isConnected: false } })).toBe(false)
+        expect(place({ $refs: {}, pointerTileEl: leftTop })).toBe(false)
+      })
+
+      // On a touch screen the three dots are there all the time, on every tile.
+      it('move down on a touch screen where they lie on the three dots of any tile', () => {
+        window.matchMedia = jest.fn(() => ({ matches: false }))
+        const stage = (...tiles) => ({ querySelectorAll: () => tiles })
+        expect(place({ $refs: { speakersEl: names, stageEl: stage(rightTop, leftTop) } })).toBe(
+          true,
+        )
+        expect(place({ $refs: { speakersEl: names, stageEl: stage(rightTop, leftBelow) } })).toBe(
+          false,
+        )
+        // Not the tile last tapped: a touch screen keeps it as hovered.
+        expect(place({ pointerTileEl: leftTop })).toBe(false)
+      })
+
+      it('follow the mouse from tile to tile and off the videos', () => {
+        const vm = call({ updateSpeakersPlace: jest.fn() })
+        const target = { closest: () => leftTop }
+        VideoCall.methods.onStagePointer.call(vm, { target })
+        expect(vm.pointerTileEl).toBe(leftTop)
+        // Still on the same tile: nothing to measure again.
+        VideoCall.methods.onStagePointer.call(vm, { target })
+        expect(vm.updateSpeakersPlace).toHaveBeenCalledTimes(1)
+        VideoCall.methods.onStagePointer.call(vm, null)
+        expect(vm.pointerTileEl).toBe(null)
+        expect(vm.updateSpeakersPlace).toHaveBeenCalledTimes(2)
+      })
+
+      it('follow the focus to where it goes next', () => {
+        const vm = call({ updateSpeakersPlace: jest.fn() })
+        VideoCall.methods.onStageFocus.call(vm, {
+          type: 'focusin',
+          target: { closest: () => leftTop },
+        })
+        expect(vm.focusTileEl).toBe(leftTop)
+        VideoCall.methods.onStageFocus.call(vm, { type: 'focusout', relatedTarget: null })
+        expect(vm.focusTileEl).toBe(null)
+      })
+
+      // A tile may move under a mouse that stays where it is: larger, smaller, the window resized.
+      it('measure again after every render, with a mouse too', async () => {
+        const { wrapper } = await connected()
+        const update = jest.spyOn(wrapper.vm, 'updateSpeakersPlace')
+        wrapper.vm.spotlightKey = 'bob/main'
+        await wrapper.vm.$nextTick()
+        expect(window.matchMedia().matches).toBe(true)
+        expect(update).toHaveBeenCalled()
+      })
+
+      it('measure again when other names make the row wider or narrower', async () => {
+        const { wrapper } = await connected()
+        const update = jest.spyOn(wrapper.vm, 'updateSpeakersPlace')
+        wrapper.vm.activeSpeakerIds = ['bob']
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        expect(update).toHaveBeenCalled()
+      })
+    })
+
+    const { tileHoldsFocus, focusIfLost, tileGone } = VideoCall.methods
+    const focusMethods = { tileHoldsFocus, focusIfLost, tileGone }
+
+    // On a phone the parked call is the bar below the header, the tile out of sight with the rest.
+    describe('a tile made smaller into the parked call, from the keyboard', () => {
+      let root
+      const setUp = (docked) => {
+        root = document.createElement('div')
+        root.innerHTML =
+          '<div class="video-tile" data-tile-key="bob/main"><button class="shrink"></button></div>' +
+          '<button class="video-call__dock-info"></button>'
+        document.body.appendChild(root)
+        const state = {
+          ...focusMethods,
+          $el: root,
+          spotlightKey: null,
+          minimized: false,
+          docked: false,
+          parkedKey: null,
+          $nextTick: (fn) => Promise.resolve().then(fn),
+        }
+        state.toggleMinimize = jest.fn(() => {
+          state.minimized = true
+          state.docked = docked
+        })
+        root.querySelector('.shrink').focus()
+        return state
+      }
+      const flush = () => new Promise((resolve) => setTimeout(resolve))
+      afterEach(() => root.remove())
+
+      it('hands the focus on to the bar on a phone', async () => {
+        const state = setUp(true)
+        VideoCall.methods.shrinkTile.call(state, { key: 'bob/main' })
+        await flush()
+        expect(state.parkedKey).toBe('bob/main')
+        expect(document.activeElement).toBe(root.querySelector('.video-call__dock-info'))
+      })
+
+      it('leaves it to the tile in the corner window', async () => {
+        const state = setUp(false)
+        VideoCall.methods.shrinkTile.call(state, { key: 'bob/main' })
+        await flush()
+        expect(document.activeElement).toBe(root.querySelector('.shrink'))
+      })
+    })
+
+    describe("one's own camera or screen share, switched off from its tile", () => {
+      const call = (state = {}) => ({
+        ...focusMethods,
+        phase: 'in-call',
+        cameraEnabled: true,
+        screenShareEnabled: true,
+        switchOff: jest.fn(),
+        ...state,
+      })
+      const own = { key: 'me/main', isLocal: true, isScreen: false }
+      const ownScreen = { key: 'me/screen', isLocal: true, isScreen: true }
+
+      it("is offered on one's own tiles only, while the camera is on or the screen shared", () => {
+        const can = (state, tile) => VideoCall.methods.canSwitchOffTile.call(call(state), tile)
+        expect(can({}, own)).toBe(true)
+        expect(can({}, ownScreen)).toBe(true)
+        expect(can({}, { key: 'bob/main', isLocal: false, isScreen: false })).toBe(false)
+        expect(can({ cameraEnabled: false }, own)).toBe(false)
+        expect(can({ screenShareEnabled: false }, ownScreen)).toBe(false)
+        expect(can({ phase: 'connecting' }, own)).toBe(false)
+      })
+
+      it('switches off as the control bar does', () => {
+        const state = call()
+        VideoCall.methods.switchOffTile.call(state, own)
+        VideoCall.methods.switchOffTile.call(state, ownScreen)
+        expect(state.switchOff.mock.calls).toEqual([['camera'], ['screen']])
+      })
+
+      // The shared screen goes with its tile, and with it the focus.
+      describe('hands the focus on to the button that shares the screen', () => {
+        let root
+        const setUp = () => {
+          root = document.createElement('div')
+          root.innerHTML =
+            '<div data-tile-key="me/screen"><button class="stop"></button></div>' +
+            '<button class="video-call__control--screen"></button><input class="elsewhere" />' +
+            '<button class="video-call__show-bars-button"></button>'
+          document.body.appendChild(root)
+          return call({
+            $el: root,
+            $nextTick: () => Promise.resolve(),
+            switchOff: jest.fn(async () => root.querySelector('[data-tile-key]').remove()),
+          })
+        }
+        afterEach(() => root.remove())
+
+        it('when the tile held it', async () => {
+          const state = setUp()
+          root.querySelector('.stop').focus()
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(state.switchOff).toHaveBeenCalledWith('screen')
+          expect(document.activeElement).toBe(root.querySelector('.video-call__control--screen'))
+        })
+
+        // With the bars folded away the screen's button is out of sight.
+        it('or to the one that brings the bars back, when they are folded away', async () => {
+          const state = setUp()
+          Object.assign(state, { barsManual: true, barsCollapsed: true })
+          root.querySelector('.stop').focus()
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(document.activeElement).toBe(root.querySelector('.video-call__show-bars-button'))
+        })
+
+        // Another tile's menu, opened meanwhile, keeps its focus; a closed one does not.
+        const meanwhileInMenu = async (open) => {
+          const state = setUp()
+          const menu = document.createElement('div')
+          menu.setAttribute('aria-hidden', open ? 'false' : 'true')
+          menu.innerHTML =
+            '<div class="video-tile__menu-popover"><button class="entry"></button></div>'
+          root.appendChild(menu)
+          root.querySelector('.stop').focus()
+          state.switchOff.mockImplementation(async () => {
+            menu.querySelector('.entry').focus()
+            root.querySelector('[data-tile-key]').remove()
+          })
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          return menu.querySelector('.entry')
+        }
+
+        it("not from another tile's menu that is open", async () => {
+          const entry = await meanwhileInMenu(true)
+          expect(document.activeElement).toBe(entry)
+        })
+
+        it('but from a menu that is closed', async () => {
+          await meanwhileInMenu(false)
+          expect(document.activeElement).toBe(root.querySelector('.video-call__control--screen'))
+        })
+
+        it('not when it went on elsewhere meanwhile', async () => {
+          const state = setUp()
+          root.querySelector('.stop').focus()
+          state.switchOff.mockImplementation(async () => {
+            root.querySelector('.elsewhere').focus()
+            root.querySelector('[data-tile-key]').remove()
+          })
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(document.activeElement).toBe(root.querySelector('.elsewhere'))
+        })
+
+        it('not when the tile did not hold it', async () => {
+          const state = setUp()
+          root.querySelector('.elsewhere').focus()
+          root.querySelector('.elsewhere').blur()
+          await VideoCall.methods.switchOffTile.call(state, ownScreen)
+          expect(document.activeElement).toBe(document.body)
+        })
+      })
+
+      it('reaches the call from the tile', async () => {
+        const { wrapper } = await connected()
+        wrapper.vm.phase = 'in-call'
+        await wrapper.vm.$nextTick()
+        const switchOff = jest.spyOn(wrapper.vm, 'switchOff').mockImplementation(() => {})
+        const ownTile = wrapper
+          .findAllComponents({ name: 'VideoTile' })
+          .wrappers.find((t) => t.props('tile').isLocal)
+        ownTile.vm.$emit('switch-off', ownTile.props('tile'))
+        expect(switchOff).toHaveBeenCalledWith('camera')
+      })
+    })
+  })
+
   describe('connection quality', () => {
     const remoteParticipant = (identity, pubs = []) => ({
       identity,
@@ -3986,9 +4639,9 @@ describe('VideoCall', () => {
       expect(untouched.setSubscribed).not.toHaveBeenCalled()
     })
 
-    it('applyAudioOnly is a no-op without a room', () => {
+    it('applyVideoSubscriptions is a no-op without a room', () => {
       const { wrapper } = factory({ show: true })
-      expect(() => wrapper.vm.applyAudioOnly()).not.toThrow()
+      expect(() => wrapper.vm.applyVideoSubscriptions()).not.toThrow()
     })
 
     it('starts every call with videos on', async () => {
@@ -6816,6 +7469,30 @@ describe('VideoCall', () => {
             tap(target)
             expect(wrapper.vm.barsHidden).toBe(false)
           })
+        })
+
+        // The bars coming in would lie over the controls of the top tile, and catch the tap.
+        it("stay as they are at a tap on a tile's controls or the menu they open", () => {
+          const controls = document.createElement('div')
+          controls.className = 'video-tile__controls'
+          tile.appendChild(controls)
+          const menu = document.createElement('div')
+          menu.className = 'video-tile__menu-popover'
+          document.body.appendChild(menu)
+          const eye = document.createElement('button')
+          eye.className = 'video-tile__show-video'
+          tile.appendChild(eye)
+
+          jest.advanceTimersByTime(4000)
+          tap(controls)
+          tap(menu)
+          tap(eye)
+          expect(wrapper.vm.barsHidden).toBe(true)
+
+          tap(stage)
+          tap(controls)
+          expect(wrapper.vm.barsHidden).toBe(false)
+          menu.remove()
         })
 
         it('stay at a tap on a tile, which is spotlighted as ever', () => {

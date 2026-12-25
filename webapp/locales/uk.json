@@ -2278,6 +2278,13 @@
     "showNotices": "Показати сповіщення",
     "showVideos": "Показати відео",
     "spotlightExit": "Вийти зі спотлайту",
+    "tile": {
+      "enlarge": "Показати більше",
+      "hideVideo": "Приховати відео",
+      "showVideo": "Показати відео",
+      "shrink": "Показати менше",
+      "videoHidden": "Відео {name} приховано"
+    },
     "title": "Груповий відеовиклик",
     "you": "ви",
     "youAreSharingScreen": "Ви демонструєте свій екран"

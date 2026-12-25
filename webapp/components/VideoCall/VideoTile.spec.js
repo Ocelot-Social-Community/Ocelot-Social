@@ -1,6 +1,7 @@
 import { mount, createLocalVue } from '@vue/test-utils'
 import VTooltip from 'v-tooltip'
 import VideoTile from './VideoTile.vue'
+import VideoCall from './VideoCall.vue'
 
 const localVue = createLocalVue()
 localVue.use(VTooltip)
@@ -10,6 +11,30 @@ const stubs = {
   OsIcon: Stub('OsIcon'),
   OsSpinner: Stub('OsSpinner'),
   AvatarImage: Stub('AvatarImage'),
+  // The menu behind the three dots, opened: its trigger and its entries side by side.
+  Dropdown: {
+    name: 'Dropdown',
+    // Open and closed as the real one: the popover is there only while open.
+    data: () => ({ open: false }),
+    methods: {
+      toggle() {
+        this.open = !this.open
+      },
+    },
+    template:
+      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot v-if="open" name="popover" :toggleMenu="toggle" /></div>',
+  },
+  OsMenu: {
+    name: 'OsMenu',
+    props: ['routes'],
+    template:
+      '<div><template v-for="route in routes"><slot name="menuitem" :route="route" :parents="[]" /></template></div>',
+  },
+  OsMenuItem: {
+    name: 'OsMenuItem',
+    props: ['route', 'parents'],
+    template: '<button @click="$emit(\'click\', $event)"><slot /></button>',
+  },
 }
 
 const buildTrack = () => {
@@ -105,9 +130,12 @@ describe('VideoTile', () => {
       expect(wrapper.html()).toContain('videoCall.screenShare')
     })
 
-    it('renders the own-screen placeholder for local screen shares only', () => {
-      const wrapper = factory({ tile: buildTile({ isScreen: true, isLocal: true }) })
-      expect(wrapper.html()).toContain('videoCall.youAreSharingScreen')
+    // Live by default, the mirror included when the shared surface holds the call; hidden, the
+    // placeholder of before.
+    it('renders the own-screen placeholder once the own screen share is hidden', () => {
+      const tile = buildTile({ isScreen: true, isLocal: true, videoTrack: buildTrack() })
+      expect(factory({ tile }).html()).not.toContain('videoCall.youAreSharingScreen')
+      expect(factory({ tile, videoHidden: true }).html()).toContain('videoCall.youAreSharingScreen')
     })
 
     it('renders the avatar fallback when no video track is attached', () => {
@@ -134,6 +162,12 @@ describe('VideoTile', () => {
     it('renders the spotlight marker when isSpotlighted', () => {
       const wrapper = factory({ isSpotlighted: true })
       expect(wrapper.find('.video-tile__pin').exists()).toBe(true)
+    })
+
+    // In a call the tile has controls, and "show smaller" there says what the marker said.
+    it('leaves the spotlight marker out where the tile has controls', () => {
+      const wrapper = factory({ isSpotlighted: true, controls: true })
+      expect(wrapper.find('.video-tile__pin').exists()).toBe(false)
     })
 
     it('does not render the audio element for the local participant', () => {
@@ -397,13 +431,33 @@ describe('VideoTile', () => {
       expect(newTrack.attach).toHaveBeenCalled()
     })
 
-    it('does not attach video for the own-screen placeholder', async () => {
-      const videoTrack = buildTrack()
-      const wrapper = factory({
-        tile: buildTile({ videoTrack, isScreen: true, isLocal: true }),
+    it("attaches one's own screen share, and not once it is hidden", async () => {
+      const shown = buildTrack()
+      factory({ tile: buildTile({ videoTrack: shown, isScreen: true, isLocal: true }) })
+      const hidden = buildTrack()
+      factory({
+        tile: buildTile({ videoTrack: hidden, isScreen: true, isLocal: true }),
+        videoHidden: true,
       })
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(shown.attach).toHaveBeenCalled()
+      expect(hidden.attach).not.toHaveBeenCalled()
+    })
+
+    // Hidden while shown: the same track must not keep painting; shown again, it is back.
+    it('detaches a video once it is hidden, and attaches it again when shown', async () => {
+      const videoTrack = buildTrack()
+      const wrapper = factory({ tile: buildTile({ videoTrack, isLocal: true }) })
       await wrapper.vm.$nextTick()
-      expect(videoTrack.attach).not.toHaveBeenCalled()
+      expect(videoTrack.attach).toHaveBeenCalledTimes(1)
+
+      await wrapper.setProps({ videoHidden: true })
+      await wrapper.vm.$nextTick()
+      expect(videoTrack.detach).toHaveBeenCalled()
+
+      await wrapper.setProps({ videoHidden: false })
+      await wrapper.vm.$nextTick()
+      expect(videoTrack.attach).toHaveBeenCalledTimes(2)
     })
 
     it('swallows attach errors gracefully', async () => {
@@ -527,6 +581,407 @@ describe('VideoTile', () => {
       const wrapper = factory({ sinkId: 'speaker-1' })
       wrapper.vm.$refs.audioEl.setSinkId = jest.fn().mockRejectedValue(new Error('nope'))
       await expect(wrapper.vm.applySinkId()).resolves.toBeUndefined()
+    })
+  })
+
+  describe("the viewer's controls", () => {
+    const CONTROLS = '[data-test="video-tile-controls"]'
+    const button = (wrapper, name) => wrapper.find(`[data-test="video-tile-${name}"]`)
+
+    it('are there only in a call', () => {
+      expect(factory().find(CONTROLS).exists()).toBe(false)
+      expect(factory({ controls: true }).find(CONTROLS).exists()).toBe(true)
+    })
+
+    it('offer larger and smaller only where there is a step to go', () => {
+      const none = factory({ controls: true })
+      expect(button(none, 'enlarge').exists()).toBe(false)
+      expect(button(none, 'shrink').exists()).toBe(false)
+      expect(button(none, 'hide-video').exists()).toBe(true)
+
+      const both = factory({ controls: true, canEnlarge: true, canShrink: true })
+      expect(button(both, 'enlarge').exists()).toBe(true)
+      expect(button(both, 'shrink').exists()).toBe(true)
+    })
+
+    it('ask for each step, and do not select the tile on the way', async () => {
+      const wrapper = factory({
+        controls: true,
+        canEnlarge: true,
+        canShrink: true,
+        clickable: true,
+      })
+      await button(wrapper, 'enlarge').trigger('click')
+      await button(wrapper, 'shrink').trigger('click')
+      await button(wrapper, 'hide-video').trigger('click')
+
+      expect(wrapper.emitted('enlarge')[0]).toEqual([wrapper.props('tile')])
+      expect(wrapper.emitted('shrink')).toHaveLength(1)
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
+    it('show the video again with the open eye', () => {
+      const wrapper = factory({ controls: true, videoHidden: true })
+      expect(button(wrapper, 'hide-video').exists()).toBe(false)
+      expect(button(wrapper, 'show-video').attributes('aria-label')).toBe(
+        'videoCall.tile.showVideo',
+      )
+    })
+
+    // A new button would drop the keyboard's focus, and with it the bar shown for it.
+    it('keep the same button when hiding turns into showing, for the focus on it', async () => {
+      const wrapper = factory({ controls: true })
+      const hide = button(wrapper, 'hide-video').element
+      await wrapper.setProps({ videoHidden: true })
+      expect(button(wrapper, 'show-video').element).toBe(hide)
+    })
+
+    // The eye goes with the video it showed again: the focus must not fall back to the page.
+    describe('hand the focus on when the eye that holds it goes', () => {
+      const mountIn = (props) =>
+        mount(VideoTile, {
+          propsData: { tile: buildTile(), videoHidden: true, ...props },
+          localVue,
+          stubs,
+          mocks: { $t: (k) => k },
+          attachTo: document.body,
+        })
+      // As in production, which drops data-test: found by what stays.
+      const showAgain = async (wrapper) => {
+        wrapper.find('[data-test="video-tile-show-video-eye"]').element.focus()
+        wrapper.element
+          .querySelectorAll('[data-test]')
+          .forEach((el) => el.removeAttribute('data-test'))
+        await wrapper.setProps({ videoHidden: false })
+        await wrapper.vm.$nextTick()
+      }
+
+      it('to the button that hides it again', async () => {
+        const wrapper = mountIn({ controls: true })
+        const hide = button(wrapper, 'show-video').element
+        await showAgain(wrapper)
+        expect(document.activeElement).toBe(hide)
+        wrapper.destroy()
+      })
+
+      // The parked window, or a phone with the chat open: the tile, for the moment only.
+      it('to the tile, without controls and not to click', async () => {
+        const wrapper = mountIn({})
+        await showAgain(wrapper)
+        expect(document.activeElement).toBe(wrapper.element)
+        expect(wrapper.element.getAttribute('tabindex')).toBe('-1')
+
+        wrapper.element.blur()
+        expect(wrapper.element.hasAttribute('tabindex')).toBe(false)
+        wrapper.destroy()
+      })
+
+      it('keeps the tab stop of a tile that turned clickable meanwhile', async () => {
+        const wrapper = mountIn({})
+        await showAgain(wrapper)
+        await wrapper.setProps({ clickable: true })
+        expect(wrapper.element.getAttribute('tabindex')).toBe('0')
+
+        wrapper.element.blur()
+        expect(wrapper.element.getAttribute('tabindex')).toBe('0')
+        wrapper.destroy()
+      })
+
+      it('to the tile, where it has no controls', async () => {
+        const wrapper = mountIn({ clickable: true })
+        await showAgain(wrapper)
+        expect(document.activeElement).toBe(wrapper.element)
+        wrapper.destroy()
+      })
+
+      it('not while the focus is elsewhere', async () => {
+        const wrapper = mountIn({ controls: true })
+        await wrapper.setProps({ videoHidden: false })
+        await wrapper.vm.$nextTick()
+        expect(document.activeElement).toBe(document.body)
+        wrapper.destroy()
+      })
+    })
+
+    // "Larger" takes its own button away, the menu its own entry: the focus must not fall back
+    // to the page.
+    describe('keep the focus in the tile after an action', () => {
+      let wrapper
+      // As the call does: enlarged, the tile can only go smaller.
+      const mountIn = (props = {}) => {
+        wrapper = mount(VideoTile, {
+          propsData: { tile: buildTile(), controls: true, canEnlarge: true, ...props },
+          localVue,
+          stubs,
+          mocks: { $t: (k) => k },
+          attachTo: document.body,
+          listeners: {
+            enlarge: () => wrapper.setProps({ canEnlarge: false, canShrink: true }),
+          },
+        })
+        return wrapper
+      }
+      // As in production, which drops data-test: found by what stays.
+      const dropTestIds = () =>
+        wrapper.element
+          .querySelectorAll('[data-test]')
+          .forEach((el) => el.removeAttribute('data-test'))
+      const settle = async () => {
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+      }
+
+      afterEach(() => wrapper.destroy())
+
+      it('from "larger" to "smaller", which comes in its place', async () => {
+        mountIn()
+        const enlarge = button(wrapper, 'enlarge')
+        enlarge.element.focus()
+        dropTestIds()
+        await enlarge.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(wrapper.find('.video-tile__button--shrink').element)
+      })
+
+      it('from an entry of the menu back to the three dots', async () => {
+        mountIn()
+        const trigger = wrapper.find('[data-test="video-tile-menu"]')
+        await trigger.trigger('click')
+        const entry = wrapper.find('[data-test="video-tile-menu-enlarge"]')
+        entry.element.focus()
+        dropTestIds()
+        await entry.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(trigger.element)
+      })
+
+      it('not where the action left it in its place', async () => {
+        mountIn()
+        const hide = button(wrapper, 'hide-video')
+        hide.element.focus()
+        await hide.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(hide.element)
+      })
+
+      // The real menu, closed, may stay there hidden, with the focus still in it.
+      it('from an entry of a menu that stays there hidden', async () => {
+        wrapper = mount(VideoTile, {
+          propsData: { tile: buildTile(), controls: true, canEnlarge: true },
+          localVue,
+          stubs: {
+            ...stubs,
+            Dropdown: {
+              name: 'Dropdown',
+              data: () => ({ open: false }),
+              methods: {
+                toggle() {
+                  this.open = !this.open
+                },
+              },
+              template:
+                '<div class="dropdown"><slot :toggleMenu="toggle" /><div v-show="open"><slot name="popover" :toggleMenu="toggle" /></div></div>',
+            },
+          },
+          mocks: { $t: (k) => k },
+          attachTo: document.body,
+        })
+        const trigger = wrapper.find('[data-test="video-tile-menu"]')
+        await trigger.trigger('click')
+        const entry = wrapper.find('[data-test="video-tile-menu-hide-video"]')
+        entry.element.focus()
+        await entry.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(trigger.element)
+      })
+
+      it('not from what holds the focus outside the menu', async () => {
+        mountIn()
+        const input = document.createElement('input')
+        document.body.appendChild(input)
+        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        input.focus()
+        await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(input)
+        input.remove()
+      })
+
+      // LiveKit is through only well after the click: the button goes then.
+      it("from switching one's own camera off, once it is off", async () => {
+        mountIn({ canSwitchOff: true, tile: buildTile({ isLocal: true }) })
+        const off = button(wrapper, 'camera-off')
+        off.element.focus()
+        await off.trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(off.element)
+
+        await wrapper.setProps({ canSwitchOff: false })
+        await settle()
+        expect(document.activeElement).toBe(
+          wrapper.find('.video-tile__button--toggle-video').element,
+        )
+      })
+
+      // The whole way, with the call's own hand-over: the menu's entry stops the share, the call
+      // takes the tile away, the focus goes to the button below that shares the screen again.
+      it('from stopping a screen share in the menu, to the button below, once the tile is gone', async () => {
+        const { switchOffTile, tileHoldsFocus, focusIfLost, tileGone } = VideoCall.methods
+        const Call = {
+          components: { VideoTile },
+          data: () => ({
+            sharing: true,
+            screenShareEnabled: true,
+            barsManual: false,
+            barsCollapsed: false,
+            docked: false,
+            tile: buildTile({ key: 'me/screen', isLocal: true, isScreen: true }),
+          }),
+          methods: {
+            switchOffTile,
+            tileHoldsFocus,
+            focusIfLost,
+            tileGone,
+            switchOff() {
+              return Promise.resolve().then(() => {
+                this.sharing = false
+              })
+            },
+          },
+          template: `<div>
+            <video-tile v-if="sharing" :tile="tile" :data-tile-key="tile.key" controls can-switch-off @switch-off="switchOffTile" />
+            <button class="video-call__control--screen" />
+          </div>`,
+        }
+        wrapper = mount(Call, { localVue, stubs, mocks: { $t: (k) => k }, attachTo: document.body })
+        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        const entry = wrapper.find('[data-test="video-tile-menu-stop-sharing"]')
+        entry.element.focus()
+        dropTestIds()
+        await entry.trigger('click')
+        for (let i = 0; i < 5; i++) await wrapper.vm.$nextTick()
+
+        expect(wrapper.findComponent(VideoTile).exists()).toBe(false)
+        expect(document.activeElement).toBe(wrapper.find('.video-call__control--screen').element)
+      })
+
+      it('not after a click that gave the focus to nothing', async () => {
+        mountIn()
+        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        document.activeElement.blur()
+        await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+        await settle()
+        expect(document.activeElement).toBe(document.body)
+      })
+    })
+
+    // On a touch screen, with nothing to hover: the same behind three dots.
+    it('offer the same in the menu behind three dots', async () => {
+      const wrapper = factory({ controls: true, canEnlarge: true })
+      const trigger = wrapper.find('[data-test="video-tile-menu"]')
+      const POPOVER = '.video-tile__menu-popover'
+      expect(trigger.attributes('aria-label')).toBe('videoCall.participants.actionsFor')
+      expect(wrapper.find(POPOVER).exists()).toBe(false)
+
+      // Each entry closes the menu again.
+      await trigger.trigger('click')
+      expect(wrapper.find(POPOVER).exists()).toBe(true)
+      await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+      expect(wrapper.find(POPOVER).exists()).toBe(false)
+      await trigger.trigger('click')
+      await wrapper.find('[data-test="video-tile-menu-hide-video"]').trigger('click')
+      expect(wrapper.find(POPOVER).exists()).toBe(false)
+
+      expect(wrapper.emitted('enlarge')).toHaveLength(1)
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
+    it("switch off one's own camera, or stop sharing one's own screen", async () => {
+      const camera = factory({
+        controls: true,
+        canSwitchOff: true,
+        tile: buildTile({ isLocal: true }),
+      })
+      expect(button(camera, 'camera-off').attributes('aria-label')).toBe(
+        'videoCall.participants.cameraOffAction',
+      )
+      expect(button(camera, 'stop-sharing').exists()).toBe(false)
+      await button(camera, 'camera-off').trigger('click')
+      expect(camera.emitted('switch-off')[0]).toEqual([camera.props('tile')])
+
+      const screen = factory({
+        controls: true,
+        canSwitchOff: true,
+        tile: buildTile({ isLocal: true, isScreen: true }),
+      })
+      expect(button(screen, 'stop-sharing').attributes('aria-label')).toBe(
+        'videoCall.participants.stopSharing',
+      )
+      await screen.find('[data-test="video-tile-menu"]').trigger('click')
+      await screen.find('[data-test="video-tile-menu-stop-sharing"]').trigger('click')
+      expect(screen.emitted('switch-off')).toHaveLength(1)
+
+      expect(button(factory({ controls: true }), 'camera-off').exists()).toBe(false)
+    })
+  })
+
+  describe('a video hidden by the viewer', () => {
+    const HIDDEN = '[data-test="video-tile-video-hidden"]'
+
+    it('leaves the avatar and says whose video is hidden', () => {
+      const wrapper = factory({ tile: buildTile({ videoTrack: buildTrack() }), videoHidden: true })
+      expect(wrapper.find(HIDDEN).attributes('aria-label')).toBe('videoCall.tile.videoHidden')
+      // With the name filled in: without it the placeholder would be read out as it is.
+      const $t = jest.fn((key) => key)
+      mount(VideoTile, {
+        propsData: { tile: buildTile(), videoHidden: true },
+        localVue,
+        stubs,
+        mocks: { $t },
+      })
+      expect($t).toHaveBeenCalledWith('videoCall.tile.videoHidden', { name: 'Alice' })
+      expect(wrapper.find(`${HIDDEN} .avatarimage`).exists()).toBe(true)
+      expect(wrapper.find('video').isVisible()).toBe(false)
+    })
+
+    // The crossed-out eye on it undoes what it says — without selecting the tile.
+    it('is shown again by a click on its crossed-out eye', async () => {
+      const wrapper = factory({ videoHidden: true, clickable: true })
+      const eye = wrapper.find('[data-test="video-tile-show-video-eye"]')
+      expect(eye.attributes('aria-label')).toBe('videoCall.tile.showVideo')
+      // Crossed out at rest, open when pointed at (CSS).
+      expect(eye.find('.video-tile__hidden-icon').exists()).toBe(true)
+      expect(eye.find('.video-tile__show-icon').exists()).toBe(true)
+      await eye.trigger('click')
+
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
+    it('is not attached at all', async () => {
+      const videoTrack = buildTrack()
+      factory({ tile: buildTile({ videoTrack }), videoHidden: true })
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(videoTrack.attach).not.toHaveBeenCalled()
+    })
+
+    // One's own screen share, hidden: the placeholder of before, and the eye below it.
+    it("is shown again from one's own hidden screen share as well", async () => {
+      const wrapper = factory({
+        tile: buildTile({ isScreen: true, isLocal: true, videoTrack: buildTrack() }),
+        videoHidden: true,
+      })
+      expect(wrapper.find(HIDDEN).text()).toContain('videoCall.youAreSharingScreen')
+      await wrapper.find('[data-test="video-tile-show-video-eye"]').trigger('click')
+      expect(wrapper.emitted('toggle-video')).toHaveLength(1)
+    })
+
+    it('is also a hidden screen share of somebody else', () => {
+      const wrapper = factory({ tile: buildTile({ isScreen: true }), videoHidden: true })
+      expect(wrapper.find(HIDDEN).exists()).toBe(true)
+      expect(wrapper.html()).not.toContain('videoCall.screenShareEnded')
     })
   })
 })

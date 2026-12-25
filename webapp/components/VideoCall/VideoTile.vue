@@ -16,14 +16,45 @@
   >
     <video v-show="hasVideo" ref="videoEl" autoplay playsinline :muted="tile.isLocal" />
     <audio v-if="!tile.isLocal" ref="audioEl" autoplay />
+    <!--
+      Hidden by the viewer, for themselves (VideoCall's hiddenVideos): the person stays — avatar,
+      name, voice — only the picture goes. One's own screen share says what it always said. The
+      crossed-out eye below shows the video again: what it says is what undoes it.
+    -->
     <div
-      v-if="showOwnScreenPlaceholder"
-      class="video-tile__fallback video-tile__fallback--own-screen"
+      v-if="videoHidden"
+      class="video-tile__fallback"
+      :class="
+        showOwnScreenPlaceholder
+          ? 'video-tile__fallback--own-screen'
+          : 'video-tile__fallback--hidden'
+      "
+      role="group"
+      :aria-label="$t('videoCall.tile.videoHidden', { name: tile.name })"
+      data-test="video-tile-video-hidden"
     >
-      <os-icon :icon="icons.desktop" class="video-tile__fallback-icon" />
-      <span class="video-tile__fallback-text">
-        {{ $t('videoCall.youAreSharingScreen') }}
-      </span>
+      <template v-if="showOwnScreenPlaceholder">
+        <os-icon :icon="icons.desktop" class="video-tile__fallback-icon" />
+        <span class="video-tile__fallback-text">
+          {{ $t('videoCall.youAreSharingScreen') }}
+        </span>
+      </template>
+      <avatar-image v-else :profile="tile.profile" :size="avatarSize" loading="eager" />
+      <button
+        v-tooltip="{ content: $t('videoCall.tile.showVideo'), placement: 'top', html: false }"
+        type="button"
+        ref="showVideoEye"
+        class="video-tile__show-video"
+        :aria-label="$t('videoCall.tile.showVideo')"
+        data-test="video-tile-show-video-eye"
+        @click.stop="$emit('toggle-video', tile)"
+        @keydown.stop
+      >
+        <!-- Pointed at, the green button with the open eye says what a click does. -->
+        <!-- Plain wrappers: the scoped CSS reaches them, not always OsIcon's own root. -->
+        <span class="video-tile__hidden-icon"><os-icon :icon="icons.eyeSlash" /></span>
+        <span class="video-tile__show-icon"><os-icon :icon="icons.eye" /></span>
+      </button>
     </div>
     <div
       v-else-if="!hasVideo && tile.isScreen"
@@ -133,20 +164,106 @@
         — {{ $t('videoCall.screenShare') }}
       </span>
     </div>
-    <div v-if="isSpotlighted" class="video-tile__pin" :aria-label="$t('videoCall.spotlightExit')">
+    <!-- Only where the tile has no controls of its own: there, "show smaller" says it. -->
+    <div
+      v-if="isSpotlighted && !controls"
+      class="video-tile__pin"
+      :aria-label="$t('videoCall.spotlightExit')"
+    >
       <os-icon :icon="icons.expand" />
+    </div>
+    <!--
+      What the viewer can do with this tile: show it larger or smaller, hide or show its video.
+      With a pointer the buttons come on hovering or focusing the tile; on a touch screen, with
+      nothing to hover, they wait in a menu behind three dots. A click on them is theirs alone —
+      it does not reach the tile, which spotlights on a click of its own.
+    -->
+    <div
+      v-if="controls"
+      class="video-tile__controls"
+      data-test="video-tile-controls"
+      @click.stop
+      @keydown.stop
+    >
+      <div class="video-tile__buttons">
+        <os-button
+          v-for="action in actions"
+          :key="action.key"
+          v-tooltip="{ content: action.label, placement: 'top', html: false }"
+          :data-test="'video-tile-' + action.name"
+          class="video-tile__button"
+          :class="'video-tile__button--' + action.key"
+          variant="primary"
+          appearance="filled"
+          size="sm"
+          circle
+          :aria-label="action.label"
+          @click="runAction(action)"
+        >
+          <template #icon>
+            <os-icon :icon="action.icon" />
+          </template>
+        </os-button>
+      </div>
+      <dropdown class="video-tile__menu" placement="bottom-end" offset="5">
+        <template #default="{ toggleMenu, isOpen }">
+          <!-- A wrapper of this template's own: the scoped CSS reaches it with either compiler,
+               not always OsButton's root (see the narrow tiles below). -->
+          <span
+            class="video-tile__menu-handle"
+            :class="{ 'video-tile__menu-handle--open': isOpen }"
+          >
+            <os-button
+              data-test="video-tile-menu"
+              class="video-tile__button video-tile__menu-trigger"
+              variant="primary"
+              appearance="filled"
+              size="sm"
+              circle
+              :aria-label="$t('videoCall.participants.actionsFor', { name: tile.name })"
+              @click.prevent="toggleMenu"
+            >
+              <template #icon>
+                <os-icon :icon="icons.ellipsisV" />
+              </template>
+            </os-button>
+          </span>
+        </template>
+        <template #popover="{ toggleMenu }">
+          <os-menu class="video-tile__menu-popover" dropdown :routes="actions">
+            <template #menuitem="item">
+              <os-menu-item
+                :route="item.route"
+                :parents="item.parents"
+                :data-test="'video-tile-menu-' + item.route.name"
+                @click.stop.prevent="runFromMenu(item.route, toggleMenu)"
+              >
+                <os-icon :icon="item.route.icon" />
+                {{ item.route.label }}
+              </os-menu-item>
+            </template>
+          </os-menu>
+        </template>
+      </dropdown>
     </div>
   </div>
 </template>
 
 <script>
-import { OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsButton, OsIcon, OsMenu, OsMenuItem, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import Dropdown from '~/components/Dropdown'
+
+// The button that comes in the place of one that goes with its own action.
+const COUNTERPART = {
+  enlarge: '.video-tile__button--shrink',
+  shrink: '.video-tile__button--enlarge',
+}
 
 export default {
   name: 'VideoTile',
-  components: { AvatarImage, OsIcon, OsSpinner },
+  components: { AvatarImage, Dropdown, OsButton, OsIcon, OsMenu, OsMenuItem, OsSpinner },
   props: {
     tile: {
       type: Object,
@@ -183,6 +300,30 @@ export default {
       type: Object,
       default: null,
     },
+    // The viewer's own controls on the tile (enlarge, shrink, hide the video): only in a call.
+    controls: {
+      type: Boolean,
+      default: false,
+    },
+    // One step up or down: parked window → large window → spotlight (VideoCall decides which).
+    canEnlarge: {
+      type: Boolean,
+      default: false,
+    },
+    canShrink: {
+      type: Boolean,
+      default: false,
+    },
+    // One's own camera on, or one's own screen shared: the tile switches it off for everyone.
+    canSwitchOff: {
+      type: Boolean,
+      default: false,
+    },
+    // The viewer hid this tile's video for themselves.
+    videoHidden: {
+      type: Boolean,
+      default: false,
+    },
     avatarSize: {
       // Forwarded to AvatarImage. 'small' renders the round avatar at the
       // round 40-ish px size, 'large' at the much larger one. Pass 'small'
@@ -192,7 +333,7 @@ export default {
       validator: (value) => !value || /^(small|large)$/.test(value),
     },
   },
-  emits: ['select'],
+  emits: ['select', 'enlarge', 'shrink', 'toggle-video', 'switch-off'],
   data() {
     return {
       attachedVideo: null,
@@ -262,16 +403,70 @@ export default {
           return null
       }
     },
+    // One's own screen share shows live — the shared surface may hold the call itself, and with
+    // it an endless mirror. Whom that bothers hides it, and gets back the placeholder. Remote
+    // participants always see the actual shared screen.
     showOwnScreenPlaceholder() {
-      // Rendering the local screen share back to the user creates an infinite
-      // mirror (the tab being captured shows the captured tab…). Show a
-      // static placeholder instead. Remote participants still see the actual
-      // shared screen.
-      return this.tile.isScreen && this.tile.isLocal
+      return this.tile.isScreen && this.tile.isLocal && this.videoHidden
+    },
+    // The picture goes onto the tile: not while it is hidden. For remote tiles the call stops
+    // receiving it as well (VideoCall), for one's own it is not shown back.
+    showsVideo() {
+      return !!this.tile.videoTrack && !this.videoHidden
     },
     hasVideo() {
-      if (this.showOwnScreenPlaceholder) return false
-      return !!this.tile.videoTrack && !this.videoEnded
+      return this.showsVideo && !this.videoEnded
+    },
+    actions() {
+      // key: the button's identity for Vue. Hide and show share one, so that the button holding
+      // the keyboard's focus stays when it turns into the other — a new one would drop the focus,
+      // and with it the bar shown for it.
+      const action = (name, label, icon, callback, key = name) => ({
+        name,
+        label,
+        icon,
+        callback,
+        key,
+      })
+      return [
+        this.canEnlarge &&
+          action('enlarge', this.$t('videoCall.tile.enlarge'), this.icons.expand, () =>
+            this.$emit('enlarge', this.tile),
+          ),
+        this.canShrink &&
+          action('shrink', this.$t('videoCall.tile.shrink'), this.icons.compress, () =>
+            this.$emit('shrink', this.tile),
+          ),
+        this.videoHidden
+          ? action(
+              'show-video',
+              this.$t('videoCall.tile.showVideo'),
+              this.icons.eye,
+              () => this.$emit('toggle-video', this.tile),
+              'toggle-video',
+            )
+          : action(
+              'hide-video',
+              this.$t('videoCall.tile.hideVideo'),
+              this.icons.eyeSlash,
+              () => this.$emit('toggle-video', this.tile),
+              'toggle-video',
+            ),
+        this.canSwitchOff &&
+          (this.tile.isScreen
+            ? action(
+                'stop-sharing',
+                this.$t('videoCall.participants.stopSharing'),
+                this.icons.desktopSlash,
+                () => this.$emit('switch-off', this.tile),
+              )
+            : action(
+                'camera-off',
+                this.$t('videoCall.participants.cameraOffAction'),
+                this.icons.videoCameraSlash,
+                () => this.$emit('switch-off', this.tile),
+              )),
+      ].filter(Boolean)
     },
   },
   watch: {
@@ -293,11 +488,99 @@ export default {
     sinkId() {
       this.applySinkId()
     },
+    // Run before the render that takes the eye away: whether it holds the focus is still to see.
+    videoHidden(hidden) {
+      if (
+        !hidden &&
+        this.$refs.showVideoEye &&
+        this.$refs.showVideoEye === document.activeElement
+      ) {
+        this.$nextTick(this.keepFocusAfterEye)
+      }
+      this.$nextTick(this.attachVideo)
+    },
+    // One's own camera goes off only once LiveKit is through, well after the click: the button
+    // that switched it off goes then, and with it the focus it may hold.
+    canSwitchOff(can) {
+      const active = document.activeElement
+      if (
+        !can &&
+        this.$el.contains(active) &&
+        active.closest('.video-tile__button--camera-off, .video-tile__button--stop-sharing')
+      ) {
+        this.$nextTick(() => this.handFocusOn())
+      }
+    },
   },
   beforeDestroy() {
     this.detachAll()
   },
   methods: {
+    // The eye went with the video it showed again: the keyboard's focus goes on within the tile.
+    keepFocusAfterEye() {
+      this.handFocusOn()
+    },
+    // The keyboard's focus goes on to the given controls first, then to what hides or shows the
+    // video, else to the three dots, else to the tile — rather than back to the top of the page.
+    // What is not to see (display: none) takes no focus, so the next one is tried. Found by class:
+    // the production build drops data-test.
+    handFocusOn(first = []) {
+      const tileEl = this.$el
+      if (!tileEl?.isConnected) return
+      const candidates = [
+        ...first,
+        '.video-tile__button--toggle-video',
+        '.video-tile__menu-trigger',
+      ].map((selector) => tileEl.querySelector(selector))
+      for (const el of candidates) {
+        if (!el) continue
+        el.focus()
+        if (document.activeElement === el) return
+      }
+      // Without controls (the parked window) or not to click (chat open on a phone), the tile
+      // takes the focus for the moment — not in the tab order, nor after, where a click on it would
+      // keep the buttons out.
+      if (tileEl.hasAttribute('tabindex')) {
+        tileEl.focus()
+        return
+      }
+      tileEl.setAttribute('tabindex', '-1')
+      // Only the -1 of the moment: a tile that turned clickable meanwhile keeps its tab stop.
+      tileEl.addEventListener(
+        'blur',
+        () => {
+          if (tileEl.getAttribute('tabindex') === '-1') tileEl.removeAttribute('tabindex')
+        },
+        { once: true },
+      )
+      tileEl.focus()
+    },
+    // An action may take away the button that held the focus ("larger" turns into "smaller"):
+    // the focus then goes on within the tile, first to the button that came in its place.
+    runAction(action) {
+      const held = this.$el.contains(document.activeElement)
+      action.callback()
+      if (held) this.$nextTick(() => this.keepFocusInTile([COUNTERPART[action.name]]))
+    },
+    // The menu lies outside the tile, under <body>, and closes with its entry: the focus goes back
+    // to the three dots that opened it. Not after a click that gave no entry the focus, nor from
+    // whatever holds it outside the menu.
+    runFromMenu(action, toggleMenu) {
+      const held = !!document.activeElement?.closest?.('.video-tile__menu-popover')
+      toggleMenu()
+      action.callback()
+      if (held) this.$nextTick(() => this.keepFocusInTile(['.video-tile__menu-trigger']))
+    },
+    // After the render that the action brought: only if the focus was lost, or is still in the
+    // menu, which closed but may stay there hidden. Not where it is still in the tile, nor where
+    // the call took it on (to the bar of a call parked on a phone).
+    keepFocusInTile(first) {
+      if (!this.$el?.isConnected) return
+      const active = document.activeElement
+      const lost = !active || active === document.body
+      if (!lost && !active.closest('.video-tile__menu-popover')) return
+      this.handFocusOn(first.filter(Boolean))
+    },
     onSelect() {
       if (!this.clickable) return
       this.$emit('select', this.tile)
@@ -322,7 +605,8 @@ export default {
     attachVideo() {
       const el = this.$refs.videoEl
       if (!el) return
-      if (this.attachedVideo && this.attachedVideo !== this.tile.videoTrack) {
+      // Also the same track, once it is hidden: it must not keep painting.
+      if (this.attachedVideo && (this.attachedVideo !== this.tile.videoTrack || !this.showsVideo)) {
         try {
           this.attachedVideo.detach(el)
         } catch (_e) {
@@ -330,8 +614,7 @@ export default {
         }
       }
       this.stopObservingTrackEnd()
-      // Local screen share is never attached locally to avoid the mirror loop.
-      if (this.tile.videoTrack && !this.showOwnScreenPlaceholder) {
+      if (this.showsVideo) {
         try {
           this.tile.videoTrack.attach(el)
           this.attachedVideo = this.tile.videoTrack
@@ -423,6 +706,9 @@ export default {
 <style scoped>
 .video-tile {
   position: relative;
+  /*  Its width decides between the row of buttons and the three dots (see below). */
+  container-type: inline-size;
+  container-name: video-tile;
   /*  Confine the speaking frame and the pin badge to this tile. Without an own */
   /*  stacking context their z-indexes compete with the call's overlays (the */
   /*  active-speaker chips), where a tie is decided by DOM order — and the tiles */
@@ -529,14 +815,61 @@ export default {
   }
 }
 
+.video-tile__show-video {
+  /* The fallback lets clicks through to the tile; this takes them back. */
+  pointer-events: auto;
+  /* Both eyes in one cell, one above the other: switching shows the other at the same size. */
+  display: inline-grid;
+  place-items: center;
+  padding: var(--space-xx-small);
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  /* Coloured as the filled primary OsButton above, the one with the same open eye. */
+  &:hover,
+  &:focus-visible {
+    background: var(--color-primary-hover);
+    color: var(--color-primary-contrast);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .video-tile__hidden-icon,
+  .video-tile__show-icon {
+    grid-area: 1 / 1;
+    display: inline-flex;
+  }
+
+  .video-tile__show-icon,
+  &:hover .video-tile__hidden-icon,
+  &:focus-visible .video-tile__hidden-icon {
+    visibility: hidden;
+  }
+
+  &:hover .video-tile__show-icon,
+  &:focus-visible .video-tile__show-icon {
+    visibility: visible;
+  }
+}
+
+/* No width or height of its own: OsIcon's height class outranks this CSS, and a width here alone
+   only widened the box beside the icon, which then sat off centre. */
+.video-tile__hidden-icon {
+  opacity: 0.8;
+}
+
 .video-tile__fallback--own-screen {
   background: var(--video-surface);
   color: var(--video-text-soft);
 }
 
 .video-tile__fallback-icon {
-  width: 48px;
-  height: 48px;
   opacity: 0.7;
 }
 
@@ -582,10 +915,104 @@ export default {
   transition: top 0.3s ease;
 }
 
+/*  Top right, where the pin badge was, down below the header with it (--video-tile-inset-top). */
+.video-tile__controls {
+  position: absolute;
+  top: calc(var(--space-x-small) / 2 + var(--video-tile-inset-top, 0px));
+  right: calc(var(--space-x-small) / 2);
+  z-index: 3;
+  transition: top 0.3s ease;
+}
+
+/*  With a pointer: there while the tile is hovered or holds the focus, out of the way else. */
+.video-tile__buttons {
+  display: flex;
+  gap: var(--space-xxx-small);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.video-tile:hover .video-tile__buttons,
+.video-tile:focus-within .video-tile__buttons {
+  opacity: 1;
+}
+
+/*  After the rules it undoes: of the same weight, the later one wins. */
 @media (prefers-reduced-motion: reduce) {
   .video-tile__label,
   .video-tile__mic-starting,
-  .video-tile__pin {
+  .video-tile__pin,
+  .video-tile__controls,
+  .video-tile__buttons {
+    transition: none;
+  }
+}
+
+/*  On a touch screen there is nothing to hover: three dots, always there, open the same. */
+.video-tile__menu {
+  display: none;
+}
+
+@media (hover: none) {
+  .video-tile__buttons {
+    display: none;
+  }
+
+  .video-tile__menu {
+    display: block;
+  }
+
+  /*  A finger is broader than the 26px dots: a tap just beside them opens the menu all the same,
+      rather than reaching the tile and enlarging it. 44px in all, as far as it is the button's
+      own; nothing of it to see, nor to measure (the names of who speak go by the controls). */
+  .video-tile__menu ::v-deep .video-tile__button::before {
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+
+  /*  The small button clips what lies beyond it (OsButton's overflow-hidden), the 44px with it.
+      !important: the UI library's utility classes outweigh component CSS. */
+  .video-tile__menu ::v-deep .video-tile__button {
+    overflow: visible !important;
+  }
+}
+
+/*  With a pointer on a narrow tile, the row of up to four buttons (about 114px) would be cut off
+    at its left: the three dots instead, coming and going as the row does. Open, they stay.
+    Written to hold with either compiler: Vue 2.6's toolchain leaves rules inside @container
+    unscoped, Vue 2.7's compiler scopes them (#11653). So plain selectors, one tile class ahead to
+    outweigh the scoped rules above, and only on elements of this template. */
+@media (hover: hover) {
+  @container video-tile (max-width: 120px) {
+    .video-tile .video-tile__buttons {
+      display: none;
+    }
+
+    .video-tile .video-tile__menu {
+      display: block;
+    }
+
+    .video-tile .video-tile__menu-handle {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .video-tile:hover .video-tile__menu-handle,
+    .video-tile:focus-within .video-tile__menu-handle,
+    .video-tile .video-tile__menu-handle--open {
+      opacity: 1;
+    }
+  }
+}
+
+/*  The wrapper of the dots: of the button's size, so the menu opens where it did. */
+.video-tile__menu-handle {
+  display: inline-flex;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .video-tile .video-tile__menu-handle {
     transition: none;
   }
 }

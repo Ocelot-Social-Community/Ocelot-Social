@@ -2278,6 +2278,13 @@
     "showNotices": "Mostrar avisos",
     "showVideos": "Mostrar vídeos",
     "spotlightExit": "Salir del foco",
+    "tile": {
+      "enlarge": "Mostrar más grande",
+      "hideVideo": "Ocultar vídeo",
+      "showVideo": "Mostrar vídeo",
+      "shrink": "Mostrar más pequeño",
+      "videoHidden": "Vídeo de {name} oculto"
+    },
     "title": "Videollamada de grupo",
     "you": "tú",
     "youAreSharingScreen": "Estás compartiendo tu pantalla"

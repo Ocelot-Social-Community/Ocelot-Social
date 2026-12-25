@@ -2278,6 +2278,13 @@
     "showNotices": "Hinweise anzeigen",
     "showVideos": "Videos anzeigen",
     "spotlightExit": "Spotlight beenden",
+    "tile": {
+      "enlarge": "Größer anzeigen",
+      "hideVideo": "Video ausblenden",
+      "showVideo": "Video einblenden",
+      "shrink": "Kleiner anzeigen",
+      "videoHidden": "Video von {name} ausgeblendet"
+    },
     "title": "Gruppen-Videoanruf",
     "you": "du",
     "youAreSharingScreen": "Du teilst gerade Deinen Bildschirm"
