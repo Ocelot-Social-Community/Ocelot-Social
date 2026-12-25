@@ -21,7 +21,7 @@ const PALETTE =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
 
 const UTILITY =
-  'bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|shadow|divide|placeholder|accent|caret|decoration'
+  'bg|text|border(?:-[trblxyse])?|(?:inset-)?ring(?:-offset)?|outline|fill|stroke|from|via|to|(?:inset-)?shadow|divide|placeholder|accent|caret|decoration'
 
 /** Tailwind colour utilities from the default palette: `bg-white`, `text-gray-500`, `bg-black/70` */
 const TAILWIND_COLOUR = new RegExp(

@@ -19,6 +19,8 @@ describe(findLiteralColours, () => {
       'border-slate-300',
       'border-t-red-500',
       'ring-offset-blue-600',
+      'inset-ring-black/5',
+      'inset-shadow-gray-200',
       'hover:bg-black/70',
     ])('finds the Tailwind colour %s', (cls) => {
       expect(literals(`'flex ${cls} p-2'`)).toStrictEqual([cls.replace('hover:', '')])
