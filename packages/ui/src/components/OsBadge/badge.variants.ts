@@ -22,7 +22,10 @@ export const badgeVariants = cva(['inline-flex w-fit items-center gap-[0.25em] f
       lg: 'text-base/tight py-[0.15em] px-[1.2em]',
     },
     shape: {
-      pill: 'rounded-full',
+      // 2em, not rounded-full: a wrapping badge (e.g. a group's "about") keeps a radius bound
+      // to its text, so the first and last glyphs stay on the background. rounded-full grows
+      // with the height and cuts into them from four lines on; one or two lines look the same.
+      pill: 'rounded-[2em]',
       square: 'rounded-[0.25em]',
     },
     /**

@@ -497,7 +497,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.owner
@@ -518,7 +518,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.closed
@@ -539,7 +539,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.national
@@ -629,7 +629,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-full word-break-all"
+                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em] word-break-all"
               >
                 Our children shall receive education for life.
               </span>
@@ -1174,7 +1174,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.closed
@@ -1195,7 +1195,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.national
@@ -1285,7 +1285,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-full word-break-all"
+                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em] word-break-all"
               >
                 Our children shall receive education for life.
               </span>
@@ -1792,7 +1792,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.pending
@@ -1813,7 +1813,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.closed
@@ -1834,7 +1834,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.national
@@ -1924,7 +1924,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-full word-break-all"
+                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em] word-break-all"
               >
                 Our children shall receive education for life.
               </span>
@@ -2619,7 +2619,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.usual
@@ -2640,7 +2640,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.closed
@@ -2661,7 +2661,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.national
@@ -2751,7 +2751,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               class="chip"
             >
               <span
-                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-full word-break-all"
+                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em] word-break-all"
               >
                 Our children shall receive education for life.
               </span>
@@ -3519,7 +3519,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.owner
@@ -3540,7 +3540,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.public
@@ -3561,7 +3561,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.interplanetary
@@ -4087,7 +4087,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.public
@@ -4108,7 +4108,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.interplanetary
@@ -4597,7 +4597,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.pending
@@ -4618,7 +4618,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.public
@@ -4639,7 +4639,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.interplanetary
@@ -5289,7 +5289,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.usual
@@ -5310,7 +5310,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.public
@@ -5331,7 +5331,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.interplanetary
@@ -6160,7 +6160,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.owner
@@ -6181,7 +6181,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.hidden
@@ -6202,7 +6202,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.global
@@ -6322,7 +6322,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-full word-break-all"
+                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em] word-break-all"
               >
                 Investigative journalists share ideas and insights and can collaborate.
               </span>
@@ -7040,7 +7040,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
                 group.roles.usual
@@ -7061,7 +7061,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.types.hidden
@@ -7082,7 +7082,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-full"
+                class="os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-primary-contrast)] bg-[var(--color-primary-fill,var(--color-primary))] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em]"
               >
                 
               group.actionRadii.global
@@ -7202,7 +7202,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               class="chip"
             >
               <span
-                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-full word-break-all"
+                class="word-break-all os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[2em] word-break-all"
               >
                 Investigative journalists share ideas and insights and can collaborate.
               </span>

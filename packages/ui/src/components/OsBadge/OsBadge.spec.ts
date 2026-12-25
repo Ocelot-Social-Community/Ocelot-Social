@@ -110,7 +110,7 @@ describe('osBadge', () => {
     it('applies pill shape by default', () => {
       const wrapper = mount(OsBadge)
 
-      expect(wrapper.classes()).toContain('rounded-full')
+      expect(wrapper.classes()).toContain('rounded-[2em]')
     })
 
     it('applies square shape', () => {
