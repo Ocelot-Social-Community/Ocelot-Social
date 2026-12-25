@@ -249,7 +249,7 @@ for (const storyPath of ocelotStories) {
 const LITERAL_COLOUR_EXCEPTIONS: { file: string; literal: string; reason: string }[] = [
   {
     file: 'src/components/OsButton/button.variants.ts',
-    literal: 'rgba(0,0,0,0.05)',
+    literal: 'inset-ring-black/5',
     reason: 'Inset edge of a filled button: darkens its own colour in both themes, like a backdrop',
   },
   {

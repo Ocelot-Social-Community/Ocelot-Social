@@ -17,7 +17,7 @@ export const buttonVariants = cva(
     'relative appearance-none',
     'font-semibold tracking-wider', // 0.8px at 16px font-size
     'rounded-sm',
-    'transition-[color,background-color] duration-80 ease-out',
+    'transition-colors duration-80 ease-out',
     'cursor-pointer select-none',
     'border border-solid border-transparent', // consistent border across all appearances
     'focus:outline-1', // outline width, style set per variant
@@ -37,12 +37,12 @@ export const buttonVariants = cva(
       },
       appearance: {
         filled: [
-          'shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)]',
+          'inset-ring inset-ring-black/5',
           // Disabled: gray background with white text, as the webapp's retired
           // buttonStates SCSS mixin rendered it
-          // Keep inset shadow to prevent layout shift
+          // Keep the inset ring, transparent, to prevent layout shift
           'disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)]',
-          'disabled:border-[var(--color-disabled)] disabled:shadow-[inset_0_0_0_1px_transparent]',
+          'disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent',
           // Override hover/active when disabled (hover persists until mouse leaves)
           'disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)]',
           'disabled:hover:border-[var(--color-disabled)]',
