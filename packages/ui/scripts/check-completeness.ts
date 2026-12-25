@@ -275,7 +275,9 @@ const LITERAL_COLOUR_EXCEPTIONS: { file: string; literal: string; reason: string
   },
 ]
 
+// posix: forward slashes on Windows too, as in the exception keys
 const colourFiles = await glob('src/**/*.{vue,ts,css}', {
+  posix: true,
   ignore: ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/**/*.d.ts', 'src/test/**'],
 })
 const usedExceptions = new Set<(typeof LITERAL_COLOUR_EXCEPTIONS)[number]>()
@@ -342,7 +344,8 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
     reason: 'until: moved to Tailwind (PLAN.md)',
   },
 ]
-const cssFiles = await glob('src/**/*.{vue,css}')
+// posix: forward slashes on Windows too, as in the exception keys
+const cssFiles = await glob('src/**/*.{vue,css}', { posix: true })
 const customCssFiles = new Set<string>()
 // A file that does not parse is reported on its own and says nothing about its exception
 const unparsedCssFiles = new Set<string>()
