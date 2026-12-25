@@ -122,6 +122,17 @@ describe('osButton', () => {
     expect(wrapper.classes()).toContain('my-custom-class')
   })
 
+  // in Tailwind v4 the inset ring is its own box-shadow layer: `shadow-none` leaves it,
+  // `inset-ring-0` replaces it
+  it('lets a caller remove the inset ring of a filled button with inset-ring-0', () => {
+    const wrapper = mount(OsButton, {
+      attrs: { class: 'inset-ring-0' },
+    })
+
+    expect(wrapper.classes()).toContain('inset-ring-0')
+    expect(wrapper.classes()).not.toContain('inset-ring')
+  })
+
   it('sets disabled attribute', () => {
     const wrapper = mount(OsButton, {
       props: { disabled: true },
