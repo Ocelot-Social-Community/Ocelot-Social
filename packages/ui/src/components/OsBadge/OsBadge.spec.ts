@@ -83,7 +83,7 @@ describe('osBadge', () => {
     it('applies sm size classes by default', () => {
       const wrapper = mount(OsBadge)
 
-      expect(wrapper.classes()).toContain('text-[0.75rem]')
+      expect(wrapper.classes()).toContain('text-xs/tight')
       expect(wrapper.classes()).toContain('px-[0.8em]')
     })
 
@@ -92,7 +92,7 @@ describe('osBadge', () => {
         props: { size: 'md' },
       })
 
-      expect(wrapper.classes()).toContain('text-[0.875rem]')
+      expect(wrapper.classes()).toContain('text-sm/tight')
       expect(wrapper.classes()).toContain('px-[1em]')
     })
 
@@ -101,7 +101,7 @@ describe('osBadge', () => {
         props: { size: 'lg' },
       })
 
-      expect(wrapper.classes()).toContain('text-[1rem]')
+      expect(wrapper.classes()).toContain('text-base/tight')
       expect(wrapper.classes()).toContain('px-[1.2em]')
     })
   })
