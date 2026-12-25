@@ -201,7 +201,7 @@
           headerChildren.push(
             h('div', {
               class:
-                'absolute bottom-0 left-0 w-[calc(100%-10px)] h-7.5 translate-y-full bg-linear-to-b from-[var(--background-color-base,white)] to-transparent pointer-events-none z-10',
+                'absolute bottom-0 left-0 right-2.5 h-7.5 translate-y-full bg-linear-to-b from-[var(--background-color-base,white)] to-transparent pointer-events-none z-10',
             }),
           )
         }

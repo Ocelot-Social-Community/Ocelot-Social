@@ -42,7 +42,7 @@ describe('osButton', () => {
     it('applies filled appearance by default', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)]')
+      expect(wrapper.classes()).toContain('inset-ring')
     })
 
     it('applies outline appearance classes', () => {
