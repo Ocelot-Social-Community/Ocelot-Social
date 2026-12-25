@@ -71,7 +71,10 @@ test.describe('OsBadge visual regression', () => {
     // background, else they stand on the parent's colour: a radius growing with the height
     // (rounded-full) cuts into them once the text wraps onto several lines. Measured at the
     // capitals' top and the baseline, as a line's box reaches above the capitals.
-    const badges = await root.locator('[data-testid="wrapping"] .os-badge').evaluateAll((els) =>
+    // evaluateAll does not wait: without this, a story that renders no badges would check nothing
+    const wrapping = root.locator('[data-testid="wrapping"] .os-badge')
+    await expect(wrapping).toHaveCount(3)
+    const badges = await wrapping.evaluateAll((els) =>
       els.map((el) => {
         const style = getComputedStyle(el)
         const context = document
