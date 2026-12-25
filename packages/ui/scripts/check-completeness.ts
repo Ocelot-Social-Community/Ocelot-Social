@@ -25,7 +25,7 @@ import { basename, dirname, join } from 'node:path'
 
 import { glob } from 'glob'
 
-import { hasCustomCss } from './custom-css'
+import { UnparsableStyleError, hasCustomCss } from './custom-css'
 import { findLiteralColours } from './literal-colours'
 
 /**
@@ -344,9 +344,26 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
 ]
 const cssFiles = await glob('src/**/*.{vue,css}')
 const customCssFiles = new Set<string>()
+// A file that does not parse is reported on its own and says nothing about its exception
+const unparsedCssFiles = new Set<string>()
 for (const file of cssFiles.sort()) {
   const content = (await tryReadFile(file)) ?? ''
-  if (!hasCustomCss(content, file)) {
+  let custom: boolean
+  try {
+    custom = hasCustomCss(content, file)
+  } catch (error) {
+    if (!(error instanceof UnparsableStyleError)) {
+      throw error
+    }
+    unparsedCssFiles.add(file)
+    results.push({
+      component: file,
+      errors: [`${file} does not parse, so its CSS cannot be checked — ${error.message}`],
+      warnings: [],
+    })
+    continue
+  }
+  if (!custom) {
     continue
   }
   customCssFiles.add(file)
@@ -363,7 +380,7 @@ for (const file of cssFiles.sort()) {
   }
 }
 const staleCssExceptions = CUSTOM_CSS_EXCEPTIONS.filter(
-  ({ file }) => !customCssFiles.has(file),
+  ({ file }) => !customCssFiles.has(file) && !unparsedCssFiles.has(file),
 ).map(({ file }) => `Custom CSS exception for ${file} no longer matches — remove it`)
 if (staleCssExceptions.length > 0) {
   results.push({ component: 'Custom CSS exceptions', errors: staleCssExceptions, warnings: [] })

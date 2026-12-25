@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasCustomCss } from './custom-css'
+import { UnparsableStyleError, hasCustomCss } from './custom-css'
+
+// The parser requires a <template> or <script>, as every component of ours has
+const SCRIPT = '<script>\nexport default {}\n</script>\n'
 
 describe(hasCustomCss, () => {
   describe('in a single-file component', () => {
@@ -10,8 +13,21 @@ describe(hasCustomCss, () => {
       ).toBe(true)
     })
 
+    it.each([
+      ['an empty <style> block', `${SCRIPT}<style></style>\n`],
+      ['a whitespace-only <style> block', `${SCRIPT}<style>\n  \n</style>\n`],
+    ])('finds %s', (_, sfc) => {
+      expect(hasCustomCss(sfc, 'Os.vue')).toBe(true)
+    })
+
+    it('throws on a component that does not parse, as it may have lost its <style>', () => {
+      expect(() =>
+        hasCustomCss('<script>\nexport default {}\n<style>\n.x {}\n</style>\n', 'Os.vue'),
+      ).toThrow(new UnparsableStyleError('Element is missing end tag.'))
+    })
+
     it('finds a scoped <style> block', () => {
-      expect(hasCustomCss('<style scoped>\n.x {}\n</style>\n', 'Os.vue')).toBe(true)
+      expect(hasCustomCss(`${SCRIPT}<style scoped>\n.x {}\n</style>\n`, 'Os.vue')).toBe(true)
     })
 
     it('ignores the text <style> in a script comment', () => {
@@ -53,6 +69,19 @@ describe(hasCustomCss, () => {
       ['an empty stylesheet', ''],
     ])('passes %s', (_, css) => {
       expect(hasCustomCss(css, 'styles.css')).toBe(false)
+    })
+
+    it('rethrows an error that is no syntax error, so a bug does not pass as "does not parse"', () => {
+      const notCss = undefined as unknown as string
+
+      expect(() => hasCustomCss(notCss, 'styles.css')).toThrow('instead of CSS string')
+      expect(() => hasCustomCss(notCss, 'styles.css')).not.toThrow(UnparsableStyleError)
+    })
+
+    it('throws on a stylesheet that does not parse', () => {
+      expect(() => hasCustomCss('.foo { display: block;', 'styles.css')).toThrow(
+        new UnparsableStyleError('Unclosed block'),
+      )
     })
   })
 })
