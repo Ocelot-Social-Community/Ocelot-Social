@@ -16,6 +16,23 @@ const VUE_DEMI_ONLY = {
 const PALETTE =
   'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|taupe|mauve|mist|olive'
 
+// the content of a bracket group, nested brackets up to two levels deep (`[&[data-x="[a]"]]`,
+// `grid-cols-[[first]_20px_[last]]`); a regex cannot balance brackets of any depth
+const BRACKET_CONTENT = String.raw`(?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*`
+// variant prefixes as whole segments, each ending in a top-level `:`, bracket groups taken whole
+// (`[&[data-x]]:`), so a check on the utility is not fooled by a `-[` or `:` inside a variant
+const VARIANTS = String.raw`(?:(?:[^:\[\]]|\[${BRACKET_CONTENT}\])*:)*`
+// arbitrary values the library allows: a token, alone or in an expression (`bg-[var(--x)]`,
+// `z-[calc(var(--z-index-modal)-1)]`), and `em` sizes that grow with the text (`h-[1.2em]`)
+const ARBITRARY_VALUES = [String.raw`[^\]]*var\([^\]]*`, String.raw`-?[\d.]+em`]
+// arbitrary values without a scale equivalent, each with its reason
+const ARBITRARY_CLASSES = [
+  // the overlays size to the viewport: OsModal's width and content height, OsDrawer's cap
+  String.raw`w-\[90vw\]`,
+  String.raw`max-h-\[50vh\]`,
+  String.raw`max-w-\[85vw\]`,
+]
+
 const NO_APP = {
   regex: '^(vue-router|vuex|pinia|vue-i18n|@nuxt/|#app|#imports)',
   message: 'The library is presentational: texts, links and state come in as props.',
@@ -160,13 +177,16 @@ export default [
               message: 'No Tailwind palette colours: use a token, `bg-[var(--color-…)]`',
             },
             {
-              // `focus:` as a variant only: the prefix is whole variant segments, each ending in a
-              // top-level `:`, with bracket groups (one nesting level, `[&[data-x]]`) taken as a
-              // whole, so a `focus:` inside `[&[data-state='x:focus:y']]` is left alone
-              pattern: String.raw`^((?:(?:[^:\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*:)*)focus:(.*)$`,
+              // `focus:` as a variant only, so a `focus:` inside `[&[data-state='x:focus:y']]` is left alone
+              pattern: `^(${VARIANTS})focus:(.*)$`,
               fix: '$1focus-visible:$2',
               message:
                 'Use `focus-visible:`: the focus ring is for keyboard users, a mouse click shows none',
+            },
+            {
+              pattern: `^${VARIANTS}!?(?!(?:${ARBITRARY_CLASSES.join('|')})!?$)-?[a-z][a-z\\d-]*-\\[(?!(?:${ARBITRARY_VALUES.join('|')})\\])${BRACKET_CONTENT}\\](?:/\\S*)?!?$`,
+              message:
+                'Arbitrary values only for `var()` and `em` sizes: use the scale, or list the class with its reason in ARBITRARY_CLASSES',
             },
           ],
         },
