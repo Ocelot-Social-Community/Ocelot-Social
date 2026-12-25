@@ -53,13 +53,13 @@ exports[`UserAvatarPopover does not show badges when disabled 1`] = `
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 2ch;"
           >
             42
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             profile.followers
           </span>
@@ -71,13 +71,13 @@ exports[`UserAvatarPopover does not show badges when disabled 1`] = `
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 1ch;"
           >
             7
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             common.post
           </span>
@@ -89,13 +89,13 @@ exports[`UserAvatarPopover does not show badges when disabled 1`] = `
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 2ch;"
           >
             13
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             profile.commented
           </span>
@@ -204,13 +204,13 @@ exports[`UserAvatarPopover renders correctly for a fresh user with zero counts 1
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 1ch;"
           >
             0
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             profile.followers
           </span>
@@ -222,13 +222,13 @@ exports[`UserAvatarPopover renders correctly for a fresh user with zero counts 1
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 1ch;"
           >
             0
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             common.post
           </span>
@@ -240,13 +240,13 @@ exports[`UserAvatarPopover renders correctly for a fresh user with zero counts 1
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 1ch;"
           >
             0
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             profile.commented
           </span>
@@ -355,13 +355,13 @@ exports[`UserAvatarPopover shows badges when enabled 1`] = `
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 2ch;"
           >
             42
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             profile.followers
           </span>
@@ -373,13 +373,13 @@ exports[`UserAvatarPopover shows badges when enabled 1`] = `
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 1ch;"
           >
             7
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             common.post
           </span>
@@ -391,13 +391,13 @@ exports[`UserAvatarPopover shows badges when enabled 1`] = `
           class="os-number flex flex-col items-center text-center"
         >
           <span
-            class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+            class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
             style="min-width: 2ch;"
           >
             13
           </span>
           <span
-            class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+            class="os-number-label text-xs text-[var(--color-text-soft)]"
           >
             profile.commented
           </span>

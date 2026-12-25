@@ -61,7 +61,7 @@
         )
 
         const textClass = cn(
-          'os-validation-hint__text text-[0.75rem] leading-none m-0 flex-1 min-w-0',
+          'os-validation-hint__text text-xs/none m-0 flex-1 min-w-0',
           props.variant === 'warning' && 'text-[var(--color-warning)]',
           props.variant === 'error' && 'text-[var(--color-danger)]',
         )
