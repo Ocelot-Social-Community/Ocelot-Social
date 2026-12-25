@@ -26,13 +26,13 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
   - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
     - [ ] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
     - #11547 OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
-      - [ ] Decision: medium text `text-sm` (14px, 13.1px at the webapp's 15px root) as in the PR, or `text-base`
+      - [x] Decision: medium text `text-base` (16px, at the webapp's 15px root exactly today's 15px), not `text-sm` (13.1px there)
     - #11543 OsCard: `rounded-[5px]` on the scale, or kept with a reason
-      - [ ] Decision: `rounded-md` (containers round more than controls) as in the PR, or `rounded-sm` like OsButton
+      - [x] Decision: `rounded-md` (containers round more than controls), not `rounded-sm` like OsButton
     - #11544 OsFieldset: `rounded-[5px]`, `tracking-[0.03em]` on the scale, or kept with a reason
-      - [ ] Decision: `rounded-md` or `rounded-sm`, the same as OsCard
+      - [x] Decision: `rounded-md`, the same as OsCard
     - #11546 OsBadge: `leading-[1.3]` on the scale, or kept with a reason
-      - [ ] Decision: `leading-tight` (1.25) as in the PR, or `leading-snug` (1.375)
+      - [x] Decision: `leading-tight` (1.25), not `leading-snug` (1.375); the pill keeps `rounded-[2em]`, so wrapping text stays on the background
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
   - [x] Decision: layout expressions go on the scale where they can (`w-[min(320px,85vw)]` → `w-80 max-w-[85vw]`), the rest become named theme values of the library (`@theme`) or listed exceptions
   - [ ] The drawer and modal layout expressions are written that way
