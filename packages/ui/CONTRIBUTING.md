@@ -116,6 +116,8 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
   Vue's object form) and in constants named `…_BASE`,
   `…_CLASS`, `…Class`; name a new class constant like that so it is checked. `bg-[var(--x)]` stays
   as written, the colour check reads `var(`
+- no `dark:` variants and no Tailwind palette colours (`bg-red-500`): the theme and the brand live
+  in the tokens, so a colour is always `var(--…)`
 
 ## Code Standards
 
