@@ -25,6 +25,7 @@ import { basename, dirname, join } from 'node:path'
 
 import { glob } from 'glob'
 
+import { hasCustomCss } from './custom-css'
 import { findLiteralColours } from './literal-colours'
 
 /**
@@ -341,14 +342,11 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
     reason: 'until: moved to Tailwind (PLAN.md)',
   },
 ]
-// A top-level selector rule: a line that opens a block and is no at-rule (@keyframes, @theme, …)
-const SELECTOR_RULE = /^[^\s@/*}][^{]*\{/m
 const cssFiles = await glob('src/**/*.{vue,css}')
 const customCssFiles = new Set<string>()
 for (const file of cssFiles.sort()) {
   const content = (await tryReadFile(file)) ?? ''
-  const custom = file.endsWith('.vue') ? /<style\b/.test(content) : SELECTOR_RULE.test(content)
-  if (!custom) {
+  if (!hasCustomCss(content, file)) {
     continue
   }
   customCssFiles.add(file)
