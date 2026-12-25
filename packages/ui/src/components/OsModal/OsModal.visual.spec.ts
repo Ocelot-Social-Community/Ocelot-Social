@@ -153,3 +153,15 @@ test.describe('OsModal visual regression', () => {
     await checkA11y(page)
   })
 })
+
+test.describe('OsModal layering', () => {
+  test('covers the page at the app level --z-index-modal, the backdrop one below', async ({
+    page,
+  }) => {
+    await page.goto(`${STORY_URL}--default-size&viewMode=story`)
+    await page.addStyleTag({ content: ':root { --z-index-modal: 1234; }' })
+
+    await expect(page.locator('.os-modal__overlay')).toHaveCSS('z-index', '1234')
+    await expect(page.locator('[data-testid="os-modal-backdrop"]')).toHaveCSS('z-index', '1233')
+  })
+})
