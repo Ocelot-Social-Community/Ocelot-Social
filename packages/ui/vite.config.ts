@@ -84,6 +84,7 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     include: [
       'src/**/*.{test,spec}.{js,ts}',
+      'scripts/custom-css.spec.ts',
       'scripts/literal-colours.spec.ts',
       'scripts/no-library-text.spec.ts',
     ],
@@ -91,7 +92,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'json-summary', 'html'],
-      include: ['src/**/*.{ts,vue}', 'scripts/literal-colours.ts', 'scripts/no-library-text.ts'],
+      include: [
+        'src/**/*.{ts,vue}',
+        'scripts/custom-css.ts',
+        'scripts/literal-colours.ts',
+        'scripts/no-library-text.ts',
+      ],
       exclude: [
         'src/**/*.d.ts',
         'src/**/*.{test,spec}.ts',
