@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Pokaż większy obraz",
       "hideVideo": "Ukryj wideo",
+      "mirror": "Odbij lustrzanie",
       "showVideo": "Pokaż wideo",
       "shrink": "Pokaż mniejszy obraz",
+      "unmirror": "Wyłącz odbicie lustrzane",
       "videoHidden": "Wideo użytkownika {name} ukryte"
     },
     "title": "Rozmowa wideo grupowa",

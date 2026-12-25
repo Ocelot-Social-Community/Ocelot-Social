@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Mostrar más grande",
       "hideVideo": "Ocultar vídeo",
+      "mirror": "Reflejar",
       "showVideo": "Mostrar vídeo",
       "shrink": "Mostrar más pequeño",
+      "unmirror": "Dejar de reflejar",
       "videoHidden": "Vídeo de {name} oculto"
     },
     "title": "Videollamada de grupo",

@@ -630,6 +630,33 @@ describe('VideoTile', () => {
     })
 
     // A new button would drop the keyboard's focus, and with it the bar shown for it.
+    // A camera's picture, turned round for the viewer alone: the picture only.
+    it('mirror a camera, and stop mirroring it, where the call offers it', async () => {
+      expect(button(factory({ controls: true }), 'mirror').exists()).toBe(false)
+
+      const wrapper = factory({ controls: true, canMirror: true })
+      const video = () => wrapper.find('video')
+      expect(video().classes('video-tile__video--mirrored')).toBe(false)
+      const mirror = button(wrapper, 'mirror')
+      expect(mirror.attributes('aria-label')).toBe('videoCall.tile.mirror')
+      await mirror.trigger('click')
+      expect(wrapper.emitted('toggle-mirror')[0]).toEqual([wrapper.props('tile')])
+
+      await wrapper.setProps({ mirrored: true })
+      expect(video().classes('video-tile__video--mirrored')).toBe(true)
+      // The same button, for the focus on it.
+      expect(button(wrapper, 'unmirror').element).toBe(mirror.element)
+      expect(button(wrapper, 'unmirror').attributes('aria-label')).toBe('videoCall.tile.unmirror')
+    })
+
+    it('offer mirroring in the menu behind three dots too', async () => {
+      const wrapper = factory({ controls: true, canMirror: true })
+      await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+      await wrapper.find('[data-test="video-tile-menu-mirror"]').trigger('click')
+      expect(wrapper.emitted('toggle-mirror')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
     it('keep the same button when hiding turns into showing, for the focus on it', async () => {
       const wrapper = factory({ controls: true })
       const hide = button(wrapper, 'hide-video').element

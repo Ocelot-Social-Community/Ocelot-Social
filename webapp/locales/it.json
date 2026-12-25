@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Mostra più grande",
       "hideVideo": "Nascondi video",
+      "mirror": "Specchia",
       "showVideo": "Mostra video",
       "shrink": "Mostra più piccolo",
+      "unmirror": "Non specchiare più",
       "videoHidden": "Video di {name} nascosto"
     },
     "title": "Videochiamata di gruppo",

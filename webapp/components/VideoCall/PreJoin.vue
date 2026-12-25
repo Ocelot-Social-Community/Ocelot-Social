@@ -1,7 +1,15 @@
 <template>
   <div class="prejoin">
     <div class="prejoin__preview">
-      <video v-show="hasVideo" ref="previewEl" autoplay muted playsinline class="prejoin__video" />
+      <video
+        v-show="hasVideo"
+        ref="previewEl"
+        autoplay
+        muted
+        playsinline
+        class="prejoin__video"
+        :class="{ 'prejoin__video--mirrored': mirrored }"
+      />
       <div v-if="!hasVideo" class="prejoin__placeholder" :role="cameraStarting ? 'status' : null">
         <os-spinner
           v-if="cameraStarting"
@@ -133,6 +141,7 @@ import { deviceErrorMessage, deviceErrorReason } from './deviceError'
 import {
   findPreferredDevice,
   loadDevicePreferences,
+  loadMirrorOwn,
   saveDevicePreference,
 } from './devicePreferences'
 
@@ -141,6 +150,8 @@ export default {
   components: { OsButton, OsIcon, OsSpinner, AvatarImage, DeviceSelectors },
   data() {
     return {
+      // As the call will show one's own camera (its tile switches it).
+      mirrored: loadMirrorOwn(),
       cameras: [],
       mics: [],
       speakers: [],
@@ -674,6 +685,9 @@ export default {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.prejoin__video--mirrored {
   transform: scaleX(-1);
 }
 

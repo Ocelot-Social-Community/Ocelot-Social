@@ -180,6 +180,8 @@ const stubs = {
       'canEnlarge',
       'canShrink',
       'videoHidden',
+      'canMirror',
+      'mirrored',
       'canSwitchOff',
     ],
   }),
@@ -4313,6 +4315,79 @@ describe('VideoCall', () => {
         VideoCall.methods.shrinkTile.call(state, { key: 'bob/main' })
         await flush()
         expect(document.activeElement).toBe(root.querySelector('.shrink'))
+      })
+    })
+
+    // A camera's picture, turned round for the viewer alone: one's own as in a mirror, and kept
+    // for the next calls; somebody else's for this call. Not a screen share.
+    describe('cameras the viewer mirrors', () => {
+      const STORAGE_KEY = 'ocelot-video-call-devices'
+      const cam = (state = {}) => ({
+        key: 'bob/main',
+        isLocal: false,
+        isScreen: false,
+        videoTrack: {},
+        ...state,
+      })
+      const call = (state = {}) => ({
+        hiddenVideos: {},
+        mirroredVideos: {},
+        mirrorOwn: true,
+        tileVideoHidden: VideoCall.methods.tileVideoHidden,
+        ...state,
+      })
+      beforeEach(() => localStorage.clear())
+
+      it('is offered on a camera with a picture to see, not on a screen share', () => {
+        const can = (tile, state) => VideoCall.methods.canMirrorTile.call(call(state), tile)
+        expect(can(cam())).toBe(true)
+        expect(can(cam({ isLocal: true, key: 'me/main' }))).toBe(true)
+        expect(can(cam({ isScreen: true, key: 'bob/screen' }))).toBe(false)
+        expect(can(cam({ videoTrack: null }))).toBe(false)
+        expect(can(cam(), { hiddenVideos: { 'bob/main': true } })).toBe(false)
+      })
+
+      it("mirrors one's own as before joining, and keeps the choice for the next calls", () => {
+        const state = call()
+        const own = cam({ isLocal: true, key: 'me/main' })
+        expect(VideoCall.methods.tileMirrored.call(state, own)).toBe(true)
+
+        VideoCall.methods.toggleTileMirror.call(state, own)
+        expect(VideoCall.methods.tileMirrored.call(state, own)).toBe(false)
+        expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).mirrorOwn).toBe(false)
+        expect(state.mirroredVideos).toEqual({})
+      })
+
+      it("mirrors somebody else's for the viewer, for this call", () => {
+        const state = call()
+        expect(VideoCall.methods.tileMirrored.call(state, cam())).toBe(false)
+        VideoCall.methods.toggleTileMirror.call(state, cam())
+        expect(VideoCall.methods.tileMirrored.call(state, cam())).toBe(true)
+        expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+        VideoCall.methods.toggleTileMirror.call(state, cam())
+        expect(VideoCall.methods.tileMirrored.call(state, cam())).toBe(false)
+      })
+
+      it('never mirrors a screen share', () => {
+        const state = call({ mirroredVideos: { 'bob/screen': true } })
+        const screen = cam({ isScreen: true, key: 'bob/screen' })
+        expect(VideoCall.methods.tileMirrored.call(state, screen)).toBe(false)
+        VideoCall.methods.toggleTileMirror.call(state, screen)
+        expect(state.mirroredVideos).toEqual({ 'bob/screen': true })
+      })
+
+      it('reaches the call from the tile, and starts each call unmirrored for the others', async () => {
+        const { wrapper, tile } = await connected()
+        wrapper.vm.phase = 'in-call'
+        await wrapper.vm.$nextTick()
+        const bobTile = wrapper
+          .findAllComponents({ name: 'VideoTile' })
+          .wrappers.find((t) => t.props('tile').key === 'bob/main')
+        bobTile.vm.$emit('toggle-mirror', tile('bob/main'))
+        expect(wrapper.vm.mirroredVideos).toEqual({ 'bob/main': true })
+
+        await wrapper.vm.connect()
+        expect(wrapper.vm.mirroredVideos).toEqual({})
       })
     })
 

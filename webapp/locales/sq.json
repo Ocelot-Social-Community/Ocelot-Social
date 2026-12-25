@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Shfaq më të madh",
       "hideVideo": "Fshih videon",
+      "mirror": "Pasqyro",
       "showVideo": "Shfaq videon",
       "shrink": "Shfaq më të vogël",
+      "unmirror": "Mos pasqyro më",
       "videoHidden": "Videoja e {name} është fshehur"
     },
     "title": "Telefonatë me video në grup",
