@@ -63,26 +63,12 @@
 
         const label = h(
           'span',
-          { class: 'os-labeled-button__label' },
+          { class: 'os-labeled-button__label mt-2 text-sm text-center' },
           /* v8 ignore next -- Vue 2 */ isVue2 ? [props.label] : props.label,
         )
 
-        return h('div', { class: 'os-labeled-button' }, [button, label])
+        return h('div', { class: 'os-labeled-button flex flex-col items-center' }, [button, label])
       }
     },
   })
 </script>
-
-<style>
-  .os-labeled-button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .os-labeled-button__label {
-    margin-top: 8px;
-    font-size: 0.875rem;
-    text-align: center;
-  }
-</style>
