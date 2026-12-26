@@ -328,10 +328,6 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
       'until: OsMenu moves to Tailwind (PLAN.md). The :where(.os-fieldset) reset stays: zero specificity, which a utility class cannot have',
   },
   {
-    file: 'src/ocelot/components/OsActionButton/OsActionButton.vue',
-    reason: 'until: moved to Tailwind (PLAN.md)',
-  },
-  {
     file: 'src/ocelot/components/OsCounterIcon/OsCounterIcon.vue',
     reason: 'until: moved to Tailwind (PLAN.md)',
   },
