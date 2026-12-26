@@ -146,6 +146,13 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     )
   }
 
+  function keepDescribing(element: Element) {
+    const describedBy = element.getAttribute('aria-describedby')
+    if (!hasToken(describedBy, id)) {
+      element.setAttribute('aria-describedby', addToken(describedBy, id))
+    }
+  }
+
   function undescribeChild() {
     if (!describedChild) {
       return
@@ -308,10 +315,11 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     if (!floating) {
       createElement()
     }
-    // A bound `aria-describedby` that changed replaced the attribute, the tooltip's id with it.
-    const describedBy = reference.getAttribute('aria-describedby')
-    if (!hasToken(describedBy, id)) {
-      reference.setAttribute('aria-describedby', addToken(describedBy, id))
+    // A bound `aria-describedby` that changed replaced the attribute, the tooltip's id with it:
+    // on the element, and on the focused child it describes while shown.
+    keepDescribing(reference)
+    if (describedChild) {
+      keepDescribing(describedChild)
     }
     // Always plain text: no markup gets in, whatever the content holds.
     const content = options.content as string

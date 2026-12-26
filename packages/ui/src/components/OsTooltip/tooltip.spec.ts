@@ -323,6 +323,24 @@ describe(createTooltip, () => {
       expect(child.getAttribute('aria-describedby')).toBe('own-hint')
     })
 
+    it('keeps describing the focused child when its own description changes', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      child.setAttribute('aria-describedby', 'first-hint')
+      reference.append(child)
+      const instance = attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+      child.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+
+      child.setAttribute('aria-describedby', 'second-hint')
+      instance.update('Delete')
+
+      expect(child.getAttribute('aria-describedby')).toBe(
+        `second-hint ${tooltipElement()?.id ?? ''}`,
+      )
+    })
+
     it('moves the description to the child the focus goes on to', () => {
       const first = document.createElement('a')
       const second = document.createElement('a')
