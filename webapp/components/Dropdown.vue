@@ -33,6 +33,9 @@ export default {
     disabled: { type: Boolean, default: false },
     offset: { type: [String, Number], default: '16' },
     noMouseLeaveClosing: { type: Boolean, default: false },
+    // Fixed rather than absolute: what sticks out past the viewport's edge does not widen the
+    // page then. Firefox on a phone widens the page for it, and a call fixed over it with it.
+    positionFixed: { type: Boolean, default: false },
   },
   data() {
     return {
@@ -48,6 +51,7 @@ export default {
     },
     popperOptions() {
       return {
+        positionFixed: this.positionFixed,
         modifiers: {
           preventOverflow: {
             boundariesElement: 'viewport',

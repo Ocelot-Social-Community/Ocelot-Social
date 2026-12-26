@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Größer anzeigen",
       "hideVideo": "Video ausblenden",
+      "mirror": "Spiegeln",
       "showVideo": "Video einblenden",
       "shrink": "Kleiner anzeigen",
+      "unmirror": "Nicht mehr spiegeln",
       "videoHidden": "Video von {name} ausgeblendet"
     },
     "title": "Gruppen-Videoanruf",

@@ -2,6 +2,7 @@ import { mount, createLocalVue } from '@vue/test-utils'
 import VTooltip from 'v-tooltip'
 import VideoTile from './VideoTile.vue'
 import VideoCall from './VideoCall.vue'
+import { iconRegistry } from '~/utils/iconRegistry'
 
 const localVue = createLocalVue()
 localVue.use(VTooltip)
@@ -14,6 +15,7 @@ const stubs = {
   // The menu behind the three dots, opened: its trigger and its entries side by side.
   Dropdown: {
     name: 'Dropdown',
+    props: { positionFixed: Boolean },
     // Open and closed as the real one: the popover is there only while open.
     data: () => ({ open: false }),
     methods: {
@@ -629,6 +631,79 @@ describe('VideoTile', () => {
       )
     })
 
+    // A camera's picture, turned round for the viewer alone: the picture only.
+    const camera = () => buildTile({ videoTrack: buildTrack() })
+    const actionIcon = (wrapper) => wrapper.vm.actions.find((a) => a.key === 'toggle-mirror').icon
+
+    it('mirror a camera, and stop mirroring it, where the call offers it', async () => {
+      expect(button(factory({ controls: true, tile: camera() }), 'mirror').exists()).toBe(false)
+
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
+      const video = () => wrapper.find('video')
+      expect(video().classes('video-tile__video--mirrored')).toBe(false)
+      const mirror = button(wrapper, 'mirror')
+      expect(mirror.attributes('aria-label')).toBe('videoCall.tile.mirror')
+      await mirror.trigger('click')
+      expect(wrapper.emitted('toggle-mirror')[0]).toEqual([wrapper.props('tile')])
+
+      await wrapper.setProps({ mirrored: true })
+      expect(video().classes('video-tile__video--mirrored')).toBe(true)
+      // The same button, for the focus on it.
+      expect(button(wrapper, 'unmirror').element).toBe(mirror.element)
+      expect(button(wrapper, 'unmirror').attributes('aria-label')).toBe('videoCall.tile.unmirror')
+    })
+
+    // As the eye's: what a click does, struck through to stop.
+    it('strike the mirror through to stop mirroring', async () => {
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
+      expect(actionIcon(wrapper)).toBe(iconRegistry.mirror)
+      await wrapper.setProps({ mirrored: true })
+      expect(actionIcon(wrapper)).toBe(iconRegistry.mirrorSlash)
+      expect(iconRegistry.mirrorSlash).toBeTruthy()
+    })
+
+    // The track ended, the avatar shows: nothing to mirror, until a new picture comes.
+    it('offer no mirroring while the picture is gone', async () => {
+      const listeners = {}
+      const mediaStreamTrack = {
+        readyState: 'live',
+        addEventListener: jest.fn((event, cb) => {
+          listeners[event] = cb
+        }),
+        removeEventListener: jest.fn(),
+      }
+      const wrapper = factory({
+        controls: true,
+        canMirror: true,
+        tile: buildTile({ videoTrack: { ...buildTrack(), mediaStreamTrack } }),
+      })
+      await wrapper.vm.$nextTick()
+      expect(button(wrapper, 'mirror').exists()).toBe(true)
+
+      listeners.ended()
+      await wrapper.vm.$nextTick()
+      expect(button(wrapper, 'mirror').exists()).toBe(false)
+
+      await wrapper.setProps({ tile: camera() })
+      await wrapper.vm.$nextTick()
+      expect(button(wrapper, 'mirror').exists()).toBe(true)
+    })
+
+    // Absolute, the menu at the screen's edge would widen the page in Firefox on a phone, and the
+    // call over it with it, for a moment.
+    it('hold the menu fixed, so that it does not widen the page', () => {
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
+      expect(wrapper.findComponent({ name: 'Dropdown' }).props('positionFixed')).toBe(true)
+    })
+
+    it('offer mirroring in the menu behind three dots too', async () => {
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
+      await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+      await wrapper.find('[data-test="video-tile-menu-mirror"]').trigger('click')
+      expect(wrapper.emitted('toggle-mirror')).toHaveLength(1)
+      expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
     // A new button would drop the keyboard's focus, and with it the bar shown for it.
     it('keep the same button when hiding turns into showing, for the focus on it', async () => {
       const wrapper = factory({ controls: true })
@@ -819,6 +894,34 @@ describe('VideoTile', () => {
 
         await wrapper.setProps({ canSwitchOff: false })
         await settle()
+        expect(document.activeElement).toBe(
+          wrapper.find('.video-tile__button--toggle-video').element,
+        )
+      })
+
+      // The picture ends, the avatar shows: the mirror goes, and the focus it held stays.
+      it('from mirroring, once the picture is gone', async () => {
+        const listeners = {}
+        const mediaStreamTrack = {
+          readyState: 'live',
+          addEventListener: jest.fn((event, cb) => {
+            listeners[event] = cb
+          }),
+          removeEventListener: jest.fn(),
+        }
+        mountIn({
+          canMirror: true,
+          tile: buildTile({ videoTrack: { ...buildTrack(), mediaStreamTrack } }),
+        })
+        await settle()
+        dropTestIds()
+        const mirror = wrapper.find('.video-tile__button--toggle-mirror')
+        mirror.element.focus()
+        expect(document.activeElement).toBe(mirror.element)
+
+        listeners.ended()
+        await settle()
+        expect(wrapper.find('.video-tile__button--toggle-mirror').exists()).toBe(false)
         expect(document.activeElement).toBe(
           wrapper.find('.video-tile__button--toggle-video').element,
         )

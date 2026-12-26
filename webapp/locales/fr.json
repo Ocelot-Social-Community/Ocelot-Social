@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Afficher en plus grand",
       "hideVideo": "Masquer la vidéo",
+      "mirror": "Mettre en miroir",
       "showVideo": "Afficher la vidéo",
       "shrink": "Afficher en plus petit",
+      "unmirror": "Ne plus mettre en miroir",
       "videoHidden": "Vidéo de {name} masquée"
     },
     "title": "Appel vidéo de groupe",

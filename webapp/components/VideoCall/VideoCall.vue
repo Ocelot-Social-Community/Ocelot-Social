@@ -434,6 +434,8 @@
               :can-enlarge="canEnlargeTile(tile)"
               :can-shrink="canShrinkTile(tile)"
               :video-hidden="tileVideoHidden(tile)"
+              :can-mirror="canMirrorTile(tile)"
+              :mirrored="tileMirrored(tile)"
               :can-switch-off="canSwitchOffTile(tile)"
               :data-tile-key="tile.key"
               :style="tileBarInsetStyle(tile)"
@@ -445,6 +447,7 @@
               @enlarge="enlargeTile"
               @shrink="shrinkTile"
               @toggle-video="toggleTileVideo"
+              @toggle-mirror="toggleTileMirror"
               @switch-off="switchOffTile"
             />
           </div>
@@ -850,7 +853,7 @@ const withDeadline = (request) => {
   })
   return Promise.race([request, deadline]).finally(() => clearTimeout(timer))
 }
-import { saveDevicePreference } from './devicePreferences'
+import { loadMirrorOwn, saveDevicePreference, saveMirrorOwn } from './devicePreferences'
 import { createAudioWatchdog } from './audioWatchdog'
 import { createAudioPlayoutGuard } from './audioPlayoutGuard'
 import { loadLiveKit } from './loadLiveKit'
@@ -1133,6 +1136,10 @@ export default {
       // tile, not a person: somebody in the call on two devices has a camera on each, and a
       // screen share is a tile of its own.
       hiddenVideos: {},
+      // The cameras the viewer turned round for themselves, for this call: tile key -> true. One's
+      // own is kept apart (mirrorOwn), and for the next calls too.
+      mirroredVideos: {},
+      mirrorOwn: loadMirrorOwn(),
       // The question who moderates on, while the last moderator hangs up.
       handover: null,
       // How wide the sidebar is beside the videos, and how high below them on a phone. Null
@@ -3106,6 +3113,7 @@ export default {
       this.moderation = { moderators: [], everyone: false, speakers: [] }
       this.locallyMuted = {}
       this.hiddenVideos = {}
+      this.mirroredVideos = {}
       this.parkedKey = null
       this.removalTold = false
       this.handover = null
@@ -3991,6 +3999,27 @@ export default {
       } else hidden[tile.key] = true
       this.hiddenVideos = hidden
       this.applyVideoSubscriptions()
+    },
+    // A camera's picture, mirrored for the viewer alone — not a screen share, whose text would read
+    // back to front. Offered where there is a picture to see.
+    canMirrorTile(tile) {
+      return !tile.isScreen && !!tile.videoTrack && !this.tileVideoHidden(tile)
+    },
+    tileMirrored(tile) {
+      if (tile.isScreen) return false
+      return tile.isLocal ? this.mirrorOwn : !!this.mirroredVideos[tile.key]
+    },
+    toggleTileMirror(tile) {
+      if (tile.isScreen) return
+      if (tile.isLocal) {
+        this.mirrorOwn = !this.mirrorOwn
+        saveMirrorOwn(this.mirrorOwn)
+        return
+      }
+      const mirrored = { ...this.mirroredVideos }
+      if (mirrored[tile.key]) delete mirrored[tile.key]
+      else mirrored[tile.key] = true
+      this.mirroredVideos = mirrored
     },
     // One step larger: from the grid onto the stage. The tile that is spotlighted is as large as
     // it gets. The parked window has no controls on its tiles: its header, which comes with the

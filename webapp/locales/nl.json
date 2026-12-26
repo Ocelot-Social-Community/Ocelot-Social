@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Groter tonen",
       "hideVideo": "Video verbergen",
+      "mirror": "Spiegelen",
       "showVideo": "Video tonen",
       "shrink": "Kleiner tonen",
+      "unmirror": "Niet meer spiegelen",
       "videoHidden": "Video van {name} verborgen"
     },
     "title": "Groepsvideogesprek",

@@ -1197,6 +1197,14 @@ describe('PreJoin', () => {
       })
     })
 
+    // As the call will show one's own camera.
+    it('mirrors the preview, unless switched off on a tile', async () => {
+      const mirrored = (wrapper) => wrapper.find('video').classes('prejoin__video--mirrored')
+      expect(mirrored(mountWith().wrapper)).toBe(true)
+      remember({ mirrorOwn: false })
+      expect(mirrored(mountWith().wrapper)).toBe(false)
+    })
+
     it('captures once when nothing is remembered', async () => {
       const { wrapper, mediaDevices } = mountWith(mediaDevicesWith(), { runMounted: true })
       await flushPromises()

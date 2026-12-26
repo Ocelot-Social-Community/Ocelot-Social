@@ -35,6 +35,19 @@ export function saveDevicePreference(kind, device) {
   storePreferences(preferences)
 }
 
+// Whether one sees one's own camera as in a mirror: unless switched off, as the preview before
+// joining always showed it. The others receive the picture as the camera takes it, either way.
+export function loadMirrorOwn() {
+  return loadDevicePreferences().mirrorOwn !== false
+}
+
+export function saveMirrorOwn(mirrored) {
+  const preferences = loadDevicePreferences()
+  if (mirrored) delete preferences.mirrorOwn
+  else preferences.mirrorOwn = false
+  storePreferences(preferences)
+}
+
 export function findPreferredDevice(devices, preference) {
   if (!preference) return null
   // Safari hands out new device ids with every session, so the id alone would

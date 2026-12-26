@@ -14,7 +14,14 @@
     @keydown.enter="onSelect"
     @keydown.space="onSpaceKey"
   >
-    <video v-show="hasVideo" ref="videoEl" autoplay playsinline :muted="tile.isLocal" />
+    <video
+      v-show="hasVideo"
+      ref="videoEl"
+      :class="{ 'video-tile__video--mirrored': mirrored }"
+      autoplay
+      playsinline
+      :muted="tile.isLocal"
+    />
     <audio v-if="!tile.isLocal" ref="audioEl" autoplay />
     <!--
       Hidden by the viewer, for themselves (VideoCall's hiddenVideos): the person stays — avatar,
@@ -205,7 +212,7 @@
           </template>
         </os-button>
       </div>
-      <dropdown class="video-tile__menu" placement="bottom-end" offset="5">
+      <dropdown class="video-tile__menu" placement="bottom-end" offset="5" position-fixed>
         <template #default="{ toggleMenu, isOpen }">
           <!-- A wrapper of this template's own: the scoped CSS reaches it with either compiler,
                not always OsButton's root (see the narrow tiles below). -->
@@ -324,6 +331,17 @@ export default {
       type: Boolean,
       default: false,
     },
+    // A camera's picture, mirrored for the viewer alone (VideoCall's tileMirrored): one's own as
+    // in a mirror, somebody else's turned round. Not a screen share, whose text would read back
+    // to front.
+    canMirror: {
+      type: Boolean,
+      default: false,
+    },
+    mirrored: {
+      type: Boolean,
+      default: false,
+    },
     avatarSize: {
       // Forwarded to AvatarImage. 'small' renders the round avatar at the
       // round 40-ish px size, 'large' at the much larger one. Pass 'small'
@@ -333,7 +351,7 @@ export default {
       validator: (value) => !value || /^(small|large)$/.test(value),
     },
   },
-  emits: ['select', 'enlarge', 'shrink', 'toggle-video', 'switch-off'],
+  emits: ['select', 'enlarge', 'shrink', 'toggle-video', 'toggle-mirror', 'switch-off'],
   data() {
     return {
       attachedVideo: null,
@@ -452,6 +470,18 @@ export default {
               () => this.$emit('toggle-video', this.tile),
               'toggle-video',
             ),
+        // One key for both, as hide and show: the button keeps the focus as it turns. Its icon
+        // says what a click does, as the eye's: struck through to stop. Not while the picture is
+        // gone (its track ended) and the avatar shows: there is nothing to mirror.
+        this.canMirror &&
+          this.hasVideo &&
+          action(
+            this.mirrored ? 'unmirror' : 'mirror',
+            this.mirrored ? this.$t('videoCall.tile.unmirror') : this.$t('videoCall.tile.mirror'),
+            this.mirrored ? this.icons.mirrorSlash : this.icons.mirror,
+            () => this.$emit('toggle-mirror', this.tile),
+            'toggle-mirror',
+          ),
         this.canSwitchOff &&
           (this.tile.isScreen
             ? action(
@@ -507,6 +537,18 @@ export default {
         !can &&
         this.$el.contains(active) &&
         active.closest('.video-tile__button--camera-off, .video-tile__button--stop-sharing')
+      ) {
+        this.$nextTick(() => this.handFocusOn())
+      }
+    },
+    // The picture ended: the mirror goes with it, and with it the focus it may hold. Run before
+    // the render that takes it away, so whether it holds the focus is still to see.
+    hasVideo(has) {
+      const active = document.activeElement
+      if (
+        !has &&
+        this.$el.contains(active) &&
+        active.closest('.video-tile__button--toggle-mirror')
       ) {
         this.$nextTick(() => this.handFocusOn())
       }
@@ -732,6 +774,11 @@ export default {
     height: 100%;
     object-fit: cover;
   }
+}
+
+/*  The picture alone: name, badges and buttons read as ever. */
+.video-tile__video--mirrored {
+  transform: scaleX(-1);
 }
 
 .video-tile--screen {
@@ -978,13 +1025,13 @@ export default {
   }
 }
 
-/*  With a pointer on a narrow tile, the row of up to four buttons (about 114px) would be cut off
+/*  With a pointer on a narrow tile, the row of up to five buttons (about 142px) would be cut off
     at its left: the three dots instead, coming and going as the row does. Open, they stay.
     Written to hold with either compiler: Vue 2.6's toolchain leaves rules inside @container
     unscoped, Vue 2.7's compiler scopes them (#11653). So plain selectors, one tile class ahead to
     outweigh the scoped rules above, and only on elements of this template. */
 @media (hover: hover) {
-  @container video-tile (max-width: 120px) {
+  @container video-tile (max-width: 150px) {
     .video-tile .video-tile__buttons {
       display: none;
     }

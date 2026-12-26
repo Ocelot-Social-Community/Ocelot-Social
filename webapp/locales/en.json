@@ -2281,8 +2281,10 @@
     "tile": {
       "enlarge": "Show larger",
       "hideVideo": "Hide video",
+      "mirror": "Mirror",
       "showVideo": "Show video",
       "shrink": "Show smaller",
+      "unmirror": "Stop mirroring",
       "videoHidden": "Video of {name} hidden"
     },
     "title": "Group video call",

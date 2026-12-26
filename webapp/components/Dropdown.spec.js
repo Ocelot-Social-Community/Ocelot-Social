@@ -380,6 +380,13 @@ describe('Dropdown.vue', () => {
       }
     }
 
+    it('positions absolutely, unless asked for fixed', async () => {
+      wrapper = Wrapper()
+      expect(wrapper.vm.popperOptions.positionFixed).toBe(false)
+      await wrapper.setProps({ positionFixed: true })
+      expect(wrapper.vm.popperOptions.positionFixed).toBe(true)
+    })
+
     it('uses viewport as the overflow boundary', () => {
       wrapper = Wrapper()
       expect(wrapper.vm.popperOptions.modifiers.preventOverflow.boundariesElement).toBe('viewport')
