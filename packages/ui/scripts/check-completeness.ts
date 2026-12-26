@@ -332,10 +332,6 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
     reason: 'until: moved to Tailwind (PLAN.md)',
   },
   {
-    file: 'src/ocelot/components/OsLabeledButton/OsLabeledButton.vue',
-    reason: 'until: moved to Tailwind (PLAN.md)',
-  },
-  {
     file: 'src/ocelot/components/OsRibbon/OsRibbon.vue',
     reason: 'until: moved to Tailwind (PLAN.md)',
   },
