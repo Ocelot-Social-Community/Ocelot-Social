@@ -2,6 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { Comment, Text, defineComponent, h, markRaw } from 'vue-demi'
 
+import { IconPlus } from '#src/components/OsIcon'
+import OsIcon from '#src/components/OsIcon/OsIcon.vue'
+
 import OsButton from './OsButton.vue'
 
 describe('osButton', () => {
@@ -564,20 +567,34 @@ describe('osButton', () => {
     })
 
     it.each([
-      ['sm', 'h-3.5'],
-      ['md', 'h-5'],
-      ['lg', 'h-6.5'],
-      ['xl', 'h-7.5'],
-    ] as const)('sizes the icon of a %s circle to about half the button (%s)', (size, height) => {
+      ['sm', 'text-xs'],
+      ['md', 'text-base'],
+      ['lg', 'text-xl'],
+      ['xl', 'text-2xl'],
+    ] as const)(
+      'sizes the icon of a %s circle to about half the button (%s)',
+      (size, textClass) => {
+        const wrapper = mount(OsButton, {
+          props: { circle: true, size },
+          slots: { icon: '<svg></svg>' },
+          attrs: { 'aria-label': 'Add' },
+        })
+
+        expect(wrapper.find('.os-button__icon').classes()).toContain(textClass)
+      },
+    )
+
+    it('scales an OsIcon in a circle through the text size, as its height is in em', () => {
       const wrapper = mount(OsButton, {
-        props: { circle: true, size },
-        slots: { icon: '<svg></svg>' },
+        props: { circle: true, size: 'xl' },
+        slots: { icon: () => h(OsIcon, { icon: markRaw(IconPlus) }) },
         attrs: { 'aria-label': 'Add' },
       })
       const iconWrapper = wrapper.find('.os-button__icon')
 
-      expect(iconWrapper.classes()).toContain(height)
-      expect(iconWrapper.classes()).not.toContain('h-[1.2em]')
+      expect(iconWrapper.classes()).toContain('text-2xl')
+      expect(iconWrapper.classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.find('.os-icon').classes()).toContain('h-[1.2em]')
     })
 
     it('keeps the icon of a button with text at 1.2em of the text', () => {

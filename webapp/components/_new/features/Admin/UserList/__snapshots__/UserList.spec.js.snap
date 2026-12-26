@@ -96,7 +96,7 @@ exports[`UserList given badges are disabled renders 1`] = `
               class="inline-flex items-center"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
               >
                 <span
                   aria-hidden="true"
@@ -364,7 +364,7 @@ exports[`UserList given badges are disabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -400,7 +400,7 @@ exports[`UserList given badges are disabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -547,7 +547,7 @@ exports[`UserList given badges are disabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -583,7 +583,7 @@ exports[`UserList given badges are disabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -624,7 +624,7 @@ exports[`UserList given badges are disabled renders 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
           >
             <span
               aria-hidden="true"
@@ -659,7 +659,7 @@ exports[`UserList given badges are disabled renders 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
           >
             <span
               aria-hidden="true"
@@ -781,7 +781,7 @@ exports[`UserList given badges are enabled renders 1`] = `
               class="inline-flex items-center"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
               >
                 <span
                   aria-hidden="true"
@@ -1053,7 +1053,7 @@ exports[`UserList given badges are enabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -1089,7 +1089,7 @@ exports[`UserList given badges are enabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -1125,7 +1125,7 @@ exports[`UserList given badges are enabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -1269,7 +1269,7 @@ exports[`UserList given badges are enabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -1305,7 +1305,7 @@ exports[`UserList given badges are enabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -1341,7 +1341,7 @@ exports[`UserList given badges are enabled renders 1`] = `
                   class="inline-flex items-center"
                 >
                   <span
-                    class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                    class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                   >
                     <span
                       aria-hidden="true"
@@ -1382,7 +1382,7 @@ exports[`UserList given badges are enabled renders 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
           >
             <span
               aria-hidden="true"
@@ -1417,7 +1417,7 @@ exports[`UserList given badges are enabled renders 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
           >
             <span
               aria-hidden="true"

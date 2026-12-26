@@ -65,7 +65,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-3.5"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -824,7 +824,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-3.5"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -1650,7 +1650,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-3.5"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -2067,7 +2067,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               class="inline-flex items-center"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
               >
                 <span
                   aria-hidden="true"
@@ -2332,7 +2332,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-3.5"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -2793,7 +2793,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               class="inline-flex items-center"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current h-5"
+                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
               >
                 <span
                   aria-hidden="true"

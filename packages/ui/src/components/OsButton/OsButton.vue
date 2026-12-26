@@ -33,12 +33,14 @@
   }
 
   // An icon alone in a round button follows the button, about half its height; next to text it
-  // stays `1.2em` of the text, which grows slower than the button (26px → 56px, text 12px → 20px)
+  // stays `1.2em` of the text, which grows slower than the button (26px → 56px, text 12px → 20px).
+  // A text size rather than a height, so everything sized in `em` follows: a bare SVG, OsIcon and
+  // an OsIcon with an explicit size (1.2em: 14 / 19 / 24 / 29px)
   const CIRCLE_ICON_CLASS: Record<ButtonSize, string> = {
-    sm: 'h-3.5',
-    md: 'h-5',
-    lg: 'h-6.5',
-    xl: 'h-7.5',
+    sm: 'text-xs',
+    md: 'text-base',
+    lg: 'text-xl',
+    xl: 'text-2xl',
   }
 
   const SLOT_BASE =

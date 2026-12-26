@@ -104,7 +104,7 @@
           size="xl"
         >
           <template #icon>
-            <os-icon :icon="icons.plus" />
+            <os-icon :icon="icons.plus" size="lg" />
           </template>
         </os-button>
       </client-only>
@@ -461,7 +461,6 @@ export default {
   width: 54px !important;
   min-height: 54px !important;
   min-width: 54px !important;
-  font-size: 26px !important;
   box-shadow: var(--box-shadow-x-large) !important;
   z-index: var(--z-index-sticky-float) !important;
   position: fixed !important;
