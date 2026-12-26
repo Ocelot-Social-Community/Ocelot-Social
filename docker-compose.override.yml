@@ -235,6 +235,10 @@ services:
     image: ghcr.io/ocelot-social-community/ocelot-social/ui:local-development
     build:
       target: development
+    # Storybook listens on all interfaces in the container (--host 0.0.0.0, see the Dockerfile) and
+    # can write files in the project: publish it on the host's loopback only, not to the whole LAN.
+    ports: !override
+      - 127.0.0.1:6006:6006
     volumes:
       - ./packages/ui:/app
       - /app/node_modules
