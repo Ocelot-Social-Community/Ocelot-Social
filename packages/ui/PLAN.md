@@ -22,8 +22,8 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
 - #11540 components require the texts they render (#11313)
 - #11541 arbitrary values the Tailwind scale has exactly are written as the scale, and lint (`eslint-plugin-better-tailwindcss`) keeps it that way
 - [x] Decision: the library sizes in `rem` like the Tailwind scale and follows the root font size, so a user's browser font setting reaches its components; in the webapp (`html { font-size: 15px }`) they come out 15/16 of the library's size until the root follows the browser
-- [ ] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
-  - [ ] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
+- [x] Lint allows arbitrary values only for `var()`, `em` sizes that grow with the text, listed layout expressions and listed exceptions with a reason
+  - [x] Decision: values without a scale equivalent snap to the nearest scale value, decided per component on the screenshots
     - [x] OsNumber, the OsModal title and OsValidationHint: `text-[12px]`, `text-[1.5rem]`, `text-[0.75rem]` on the scale (`text-xs/none` is exact for the hint)
       - [x] Decision: `text-2xl` and `text-xs` bring the scale's line height (about 1.33) instead of inheriting one
     - #11547 OsButton: `rounded-[5px]`, `text-[15px]`, `tracking-[0.6px]`, `border-[0.8px]`, `leading-[normal]`, `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
@@ -35,8 +35,10 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
     - #11546 OsBadge: `leading-[1.3]` on the scale, or kept with a reason
       - [x] Decision: `leading-tight` (1.25), not `leading-snug` (1.375); the pill keeps `rounded-[2em]`, so wrapping text stays on the background
     - #11545 OsMenu: `ease-[cubic-bezier(…)]` on the scale, or kept with a reason
+    - #11673 OsButton's inset ring (`inset-ring`) and transition (`transition-colors`), OsModal's scroll fade (`right-2.5`) on the scale
+      - [x] Decision: `transition-colors` also fades border and outline; the modal's viewport sizes are listed exceptions, not theme values
   - [x] Decision: layout expressions go on the scale where they can (`w-[min(320px,85vw)]` → `w-80 max-w-[85vw]`), the rest become named theme values of the library (`@theme`) or listed exceptions
-  - [ ] The drawer and modal layout expressions are written that way
+  - [x] The drawer and modal layout expressions are written that way
   - #11551 OsModal and OsDrawer take their z-index from `--z-index-modal`, listed in `requiredCssVariables`, instead of `z-9998`/`z-9999`; the webapp defines it in its z-index scale as today, the library has no value and no variable of its own
 - [ ] `eslint-plugin-vuejs-accessibility` is back in the lint config with the library's first `<template>` (#11539 removed it, because all components render with `h()` and axe covers the rendered result)
 - #11548 lint forbids `dark:` variants and Tailwind palette colours in the library
@@ -47,6 +49,11 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
 - [x] Decision: no `<style>` blocks in the library, except for DOM that Tailwind cannot reach (the controls Mapbox creates in OsLocationMap)
   - #11549 `verify` fails on custom CSS outside the listed exceptions
   - [ ] OsActionButton, OsRibbon, OsCounterIcon and OsLabeledButton styled with Tailwind, their `<style>` blocks removed
+    - [x] OsActionButton
+      - [x] Decision: the count badge scales in `em` of the button's text (18/24/27/30px for sm to xl, was 18/25/32/38px)
+    - [ ] OsLabeledButton
+    - [ ] OsCounterIcon
+    - [x] OsRibbon
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow
