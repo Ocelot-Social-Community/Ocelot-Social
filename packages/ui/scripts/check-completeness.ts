@@ -327,10 +327,6 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
     reason:
       'until: OsMenu moves to Tailwind (PLAN.md). The :where(.os-fieldset) reset stays: zero specificity, which a utility class cannot have',
   },
-  {
-    file: 'src/ocelot/components/OsRibbon/OsRibbon.vue',
-    reason: 'until: moved to Tailwind (PLAN.md)',
-  },
 ]
 // posix: forward slashes on Windows too, as in the exception keys
 const cssFiles = await glob('src/**/*.{vue,css}', { posix: true })

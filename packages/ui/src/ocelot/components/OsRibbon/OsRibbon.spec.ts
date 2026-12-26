@@ -63,6 +63,18 @@ describe('osRibbon', () => {
       expect(pinned.classes()).toContain('--pinned')
     })
 
+    it.each([
+      [{ type: 'Article' }, 'bg-[var(--os-ribbon-bg,'],
+      [{ type: 'Event' }, 'bg-[var(--os-ribbon-event-bg,'],
+      [{ type: 'Event', pinned: true }, 'bg-[var(--os-ribbon-pinned-bg,'],
+    ])('paints %o in one colour, pinned before event', (props, background) => {
+      const wrapper = mount(OsRibbon, { props: { text: 'Post', ...props } })
+      const backgrounds = wrapper.classes().filter((name) => name.startsWith('bg-'))
+
+      expect(backgrounds).toHaveLength(1)
+      expect(backgrounds[0].startsWith(background)).toBe(true)
+    })
+
     it('applies both modifier classes when an event is pinned', () => {
       const wrapper = mount(OsRibbon, { props: { text: 'Event', type: 'Event', pinned: true } })
 

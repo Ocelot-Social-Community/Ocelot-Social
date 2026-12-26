@@ -1,6 +1,46 @@
 <script lang="ts">
   import { defineComponent, h, isVue2 } from 'vue-demi'
 
+  // `[:where(&)]:relative` has no specificity: a consumer that positions the ribbon itself (e.g. the
+  // webapp's `.post-detail-ribbon { position: absolute }`) always wins. It is only the fallback that
+  // anchors the fold below to the ribbon.
+  const RIBBON_CLASS = [
+    'os-ribbon [:where(&)]:relative',
+    'p-[var(--os-ribbon-padding,0.375rem)] rounded-l-[var(--os-ribbon-radius,0.125rem)]',
+    'text-[color:var(--os-ribbon-color,rgb(255,255,255))]',
+    'text-[length:var(--os-ribbon-font-size,0.7rem)] font-[number:var(--os-ribbon-font-weight,600)]',
+  ].join(' ')
+
+  // The folded corner: a triangle of borders right below the ribbon, in its own text colour.
+  // Borders are in px like Tailwind's: the browser rounds them down to whole pixels, in rem the
+  // fold would lose a third of its size at the webapp's 15px root
+  const FOLD_CLASS = [
+    'before:absolute before:top-full before:right-0 before:border-solid',
+    'before:border-[length:var(--os-ribbon-shadow-size,3px)] before:border-r-4',
+    'before:border-transparent before:border-t-current before:border-l-current',
+  ].join(' ')
+
+  // The literal fallbacks are only seen without the app's tokens (Storybook, axe). Those of article
+  // and event are deliberately darker than the app's --color-ribbon-* colours, which are under 4.5:1
+  // with white text.
+  // Pinned reads --color-ribbon-announcement and its shadow; both default to the shared warning
+  // colour, so a brand overriding that re-themes this ribbon too.
+  const COLORS = {
+    article:
+      'bg-[var(--os-ribbon-bg,var(--color-ribbon-article,rgb(0,119,182)))] before:text-[color:var(--os-ribbon-bg-shadow,var(--color-ribbon-article-shadow,#0064a3))]',
+    event:
+      'bg-[var(--os-ribbon-event-bg,var(--color-ribbon-event,rgb(111,66,193)))] before:text-[color:var(--os-ribbon-event-bg-shadow,var(--color-ribbon-event-shadow,#6001ff))]',
+    pinned:
+      'bg-[var(--os-ribbon-pinned-bg,var(--color-ribbon-announcement,var(--color-warning,rgb(230,121,25))))] before:text-[color:var(--os-ribbon-pinned-bg-shadow,var(--color-ribbon-announcement-shadow,color-mix(in_srgb,var(--color-warning,rgb(230,121,25)),black_20%)))]',
+  }
+
+  function colorsOf(props: { type: string; pinned: boolean }) {
+    if (props.pinned) {
+      return COLORS.pinned
+    }
+    return props.type === 'Event' ? COLORS.event : COLORS.article
+  }
+
   /**
    * Small corner ribbon indicating a post's type (e.g. "Article", "Event").
    * Pure presentation — background color and the diagonal shadow triangle are
@@ -32,7 +72,9 @@
             // component replaced it. A brand stylesheet written against them (`.ribbon.--pinned`,
             // `.ribbon.eventBg`) keeps working; new styling belongs in the --color-ribbon-* tokens.
             class: [
-              'os-ribbon',
+              RIBBON_CLASS,
+              FOLD_CLASS,
+              colorsOf(props),
               'ribbon',
               props.type === 'Event' && 'os-ribbon--event eventBg',
               props.pinned && 'os-ribbon--pinned --pinned',
@@ -41,7 +83,7 @@
           [
             h(
               'p',
-              { class: 'os-ribbon__text' },
+              { class: 'os-ribbon__text m-0' },
               /* v8 ignore next -- Vue 2 */ isVue2 ? [props.text] : props.text,
             ),
           ],
@@ -49,86 +91,3 @@
     },
   })
 </script>
-
-<style>
-  /* :where() keeps this at 0 specificity, so a consumer positioning the
-     ribbon itself (e.g. webapp's .post-detail-ribbon { position: absolute })
-     still wins outright — this is only a fallback so the ::before triangle
-     below still anchors to the ribbon and not some unrelated ancestor when
-     no such consumer rule applies. */
-  :where(.os-ribbon) {
-    position: relative;
-  }
-
-  .os-ribbon {
-    padding: var(--os-ribbon-padding, 6px);
-    border-radius: var(--os-ribbon-radius, 2px) 0 0 var(--os-ribbon-radius, 2px);
-    color: var(--os-ribbon-color, rgb(255, 255, 255));
-    /* Literal fallback is deliberately darker than the app's own
-       --color-ribbon-article (rgb(10, 161, 255)) — that brighter blue is
-       under 4.5:1 contrast with white text, which only matters here
-       (Storybook/axe never see --color-ribbon-article, since it's a
-       webapp-only token) — the real app is unaffected either way. */
-    background-color: var(--os-ribbon-bg, var(--color-ribbon-article, rgb(0, 119, 182)));
-    font-size: var(--os-ribbon-font-size, 0.7rem);
-    font-weight: var(--os-ribbon-font-weight, 600);
-  }
-
-  .os-ribbon__text {
-    margin: 0;
-  }
-
-  .os-ribbon::before {
-    content: ' ';
-    position: absolute;
-    right: 0;
-    bottom: calc(-1 * var(--os-ribbon-padding, 6px));
-    border-width: var(--os-ribbon-shadow-size, 3px) 4px var(--os-ribbon-shadow-size, 3px)
-      var(--os-ribbon-shadow-size, 3px);
-    border-style: solid;
-    border-color: var(--os-ribbon-bg-shadow, var(--color-ribbon-article-shadow, #0064a3))
-      transparent transparent
-      var(--os-ribbon-bg-shadow, var(--color-ribbon-article-shadow, #0064a3));
-  }
-
-  .os-ribbon--event {
-    /* Same reasoning as .os-ribbon's own background above — darker than the
-       app's --color-ribbon-event so the Storybook/axe-only literal fallback
-       clears 4.5:1 contrast with white text. */
-    background-color: var(--os-ribbon-event-bg, var(--color-ribbon-event, rgb(111, 66, 193)));
-  }
-
-  .os-ribbon--event::before {
-    border-color: var(--os-ribbon-event-bg-shadow, var(--color-ribbon-event-shadow, #6001ff))
-      transparent transparent
-      var(--os-ribbon-event-bg-shadow, var(--color-ribbon-event-shadow, #6001ff));
-  }
-
-  /* The pinned ribbon reads --color-ribbon-announcement and its shadow, as the source app's did;
-     both default to the shared warning color, so a brand overriding that re-themes this ribbon
-     too. The warning color itself is the fallback for an app that defines none of these. */
-  .os-ribbon--pinned {
-    background-color: var(
-      --os-ribbon-pinned-bg,
-      var(--color-ribbon-announcement, var(--color-warning, rgb(230, 121, 25)))
-    );
-  }
-
-  .os-ribbon--pinned::before {
-    border-color: var(
-        --os-ribbon-pinned-bg-shadow,
-        var(
-          --color-ribbon-announcement-shadow,
-          color-mix(in srgb, var(--color-warning, rgb(230, 121, 25)), black 20%)
-        )
-      )
-      transparent transparent
-      var(
-        --os-ribbon-pinned-bg-shadow,
-        var(
-          --color-ribbon-announcement-shadow,
-          color-mix(in srgb, var(--color-warning, rgb(230, 121, 25)), black 20%)
-        )
-      );
-  }
-</style>
