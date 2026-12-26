@@ -72,7 +72,7 @@ export const Sizes: Story = {
         <div>
           <h3 class="text-sm font-bold mb-2">Small (26px button)</h3>
           <!-- The count badge floats above the button (see OsActionButton's
-               BADGE_DIAMETER) — pt-4 keeps it clear of the heading above,
+               BADGE_CLASS) — pt-4 keeps it clear of the heading above,
                enough even for xl's larger badge. -->
           <div class="pt-4">
             <OsActionButton size="sm" :count="3" aria-label="Like" :icon="icon" />

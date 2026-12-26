@@ -47,6 +47,11 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
 - [x] Decision: no `<style>` blocks in the library, except for DOM that Tailwind cannot reach (the controls Mapbox creates in OsLocationMap)
   - #11549 `verify` fails on custom CSS outside the listed exceptions
   - [ ] OsActionButton, OsRibbon, OsCounterIcon and OsLabeledButton styled with Tailwind, their `<style>` blocks removed
+    - [x] OsActionButton
+      - [x] Decision: the count badge scales in `em` of the button's text (18/24/27/30px for sm to xl, was 18/25/32/38px)
+    - [ ] OsLabeledButton
+    - [ ] OsCounterIcon
+    - [ ] OsRibbon
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow
