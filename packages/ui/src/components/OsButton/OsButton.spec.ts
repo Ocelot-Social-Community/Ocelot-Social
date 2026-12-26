@@ -563,6 +563,32 @@ describe('osButton', () => {
       expect(iconWrapper.classes()).not.toContain('-mx-1')
     })
 
+    it.each([
+      ['sm', 'h-3.5'],
+      ['md', 'h-5'],
+      ['lg', 'h-6.5'],
+      ['xl', 'h-7.5'],
+    ] as const)('sizes the icon of a %s circle to about half the button (%s)', (size, height) => {
+      const wrapper = mount(OsButton, {
+        props: { circle: true, size },
+        slots: { icon: '<svg></svg>' },
+        attrs: { 'aria-label': 'Add' },
+      })
+      const iconWrapper = wrapper.find('.os-button__icon')
+
+      expect(iconWrapper.classes()).toContain(height)
+      expect(iconWrapper.classes()).not.toContain('h-[1.2em]')
+    })
+
+    it('keeps the icon of a button with text at 1.2em of the text', () => {
+      const wrapper = mount(OsButton, {
+        props: { size: 'xl' },
+        slots: { icon: '<svg></svg>', default: 'Add' },
+      })
+
+      expect(wrapper.find('.os-button__icon').classes()).toContain('h-[1.2em]')
+    })
+
     it('uses gap-1 for circle with icon and text', () => {
       const wrapper = mount(OsButton, {
         props: { circle: true },
