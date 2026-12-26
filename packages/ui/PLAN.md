@@ -52,7 +52,8 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
     - [x] OsActionButton
       - [x] Decision: the count badge scales in `em` of the button's text (18/24/27/30px for sm to xl, was 18/25/32/38px)
     - [ ] OsLabeledButton
-    - [ ] OsCounterIcon
+    - [x] OsCounterIcon
+      - [x] Decision: the count has a fixed size (`text-xs`, 18px high, was 10px and 16px), not `em` like OsActionButton: in the small text of the search results it would become unreadable
     - [ ] OsRibbon
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
