@@ -302,6 +302,86 @@ describe('the e-mail stylesheet', () => {
     assert.equal(readTarGz((await buildBrandArchive(dir)).gz).has(EMAIL_CSS), false)
   })
 
+  describe('with theme.emailColorScheme "dark"', () => {
+    const darkThemed = (css: string, files = {}) =>
+      brandDir({
+        config: `export default (d) => d({
+          metadata: { applicationName: 'Acme' },
+          theme: { colorScheme: 'light dark', emailColorScheme: 'dark' },
+          assets: { css: ['assets/theme.css'] },
+        })
+`,
+        assets: { 'theme.css': css },
+        files,
+      })
+
+    // Even a brand that overrides nothing gets one: a dark mail is a different look from the first
+    // declaration, the ground included.
+    test('is generated from the dark halves, and carries the ground', async () => {
+      const css = readTarGz(
+        (await buildBrandArchive(darkThemed(':root { --color-neutral-50: pink; }'))).gz,
+      )
+        .get(EMAIL_CSS)
+        .toString()
+
+      assert.match(css, /\.mail-ground \{\n {2}background: rgb\(/)
+      assert.match(css, /body \{\n {2}background: rgb\(/)
+      assert.equal(css.includes('light-dark('), false)
+      assert.equal(css.includes('var('), false)
+    })
+
+    test('takes the dark half of a pair the brand set', async () => {
+      const css = readTarGz(
+        (await buildBrandArchive(darkThemed(':root { --text-color-base: light-dark(red, blue); }')))
+          .gz,
+      )
+        .get(EMAIL_CSS)
+        .toString()
+
+      assert.match(css, /h2 \{\n {2}color: blue;\n\}/)
+      assert.equal(css.includes('red'), false)
+    })
+
+    // Nothing chosen, and only a dark theme: the mails are dark.
+    test('is the default of a brand with only a dark theme', async () => {
+      const dir = brandDir({
+        config: `export default (d) => d({
+          metadata: { applicationName: 'Acme' },
+          theme: { colorScheme: 'dark' },
+        })
+`,
+      })
+
+      const css = readTarGz((await buildBrandArchive(dir)).gz)
+        .get(EMAIL_CSS)
+        .toString()
+
+      assert.match(css, /\.mail-ground \{\n {2}background: rgb\(/)
+    })
+
+    test('is not generated for a brand with both themes and nothing chosen', async () => {
+      const dir = brandDir({
+        config: `export default (d) => d({
+          metadata: { applicationName: 'Acme' },
+          theme: { colorScheme: 'light dark' },
+        })
+`,
+      })
+
+      assert.equal(readTarGz((await buildBrandArchive(dir)).gz).has(EMAIL_CSS), false)
+    })
+
+    test('never overwrites one the brand wrote itself', async () => {
+      const css = readTarGz(
+        (await buildBrandArchive(darkThemed('', { [EMAIL_CSS]: 'a { color: hotpink; }' }))).gz,
+      )
+        .get(EMAIL_CSS)
+        .toString()
+
+      assert.equal(css, 'a { color: hotpink; }')
+    })
+  })
+
   // A hand-written file is a deliberate choice and has to win over anything derived.
   test('never overwrites one the brand wrote itself', async () => {
     const dir = themed(':root { --color-primary: rgb(239, 124, 0); }', {
@@ -1145,14 +1225,10 @@ test('unusedThemeLogos: a theme the brand does not have never shows its logos', 
   assert.deepEqual(unusedThemeLogos('b', config('light', {}, { signupPath: 'd.svg' })), [
     "  ! b: logos.dark.signupPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
   ])
-  // dark only: the light logos are, except the one the e-mails take
-  assert.deepEqual(unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg' }, {})), [])
-  assert.deepEqual(
-    unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg', headerPath: 'l.svg' }, {})),
-    [
-      "  ! b: logos.light.headerPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
-    ],
-  )
+  // dark only: the light logos are
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { headerPath: 'l.svg' }, {})), [
+    "  ! b: logos.light.headerPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+  ])
   // several are named in one line
   const [line] = unusedThemeLogos('b', {
     theme: { colorScheme: 'light' },
@@ -1184,6 +1260,20 @@ test('the header button icon of a theme is namespaced and checked like a logo', 
   assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/missing\.svg/)
 })
 
+test('unusedThemeLogos: the welcome logos of the theme a brand does not have are unused, the mails included', () => {
+  const config = (colorScheme, light, dark) => ({
+    theme: { colorScheme, emailColorScheme: null },
+    logos: { light, dark },
+  })
+  // a brand with only a dark theme sends dark mails: its light welcome logo is never shown
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg' }, {})), [
+    "  ! b: logos.light.welcomePath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+  ])
+  assert.deepEqual(unusedThemeLogos('b', config('light', {}, { welcomePath: 'mail.svg' })), [
+    "  ! b: logos.dark.welcomePath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
+  ])
+})
+
 test('unusedThemeLogos: a resolved config without theme blocks names nothing', () => {
   assert.deepEqual(unusedThemeLogos('b', { theme: { colorScheme: 'light' }, logos: {} }), [])
   assert.deepEqual(unusedThemeLogos('b', { theme: { colorScheme: 'dark' }, logos: {} }), [])
@@ -1191,11 +1281,53 @@ test('unusedThemeLogos: a resolved config without theme blocks names nothing', (
 
 // A `.mjs` config can export the object a branding package of an older version resolved: it has every
 // field of that version, but no `logos.light` and `logos.dark`. It still builds, with its plain logos.
+// A resolved config never passes defineBranding, so the build asks itself.
+describe('the theme of the e-mails of a resolved config', () => {
+  const resolved = (theme) => {
+    const config = JSON.parse(JSON.stringify(brandingDefaults))
+    Object.assign(config.theme, theme)
+    return `export default ${JSON.stringify(config)}\n`
+  }
+
+  test('fails for a theme the brand does not have', async () => {
+    await assert.rejects(
+      buildBrandArchive(
+        brandDir({ config: resolved({ colorScheme: 'light', emailColorScheme: 'dark' }) }),
+      ),
+      /theme\.emailColorScheme is 'dark', but theme\.colorScheme is 'light'/,
+    )
+  })
+
+  // The generated stylesheet is skipped for a file the brand wrote, but the choice is still wrong.
+  test('fails even when the brand wrote its own e-mail stylesheet', async () => {
+    await assert.rejects(
+      buildBrandArchive(
+        brandDir({
+          config: resolved({ colorScheme: 'dark', emailColorScheme: 'light' }),
+          files: { 'emails/templates/includes/branding.css': 'a { color: hotpink; }' },
+        }),
+      ),
+      /the brand has no light theme to lay its e-mails out in/,
+    )
+  })
+
+  test('builds for a theme the brand has, and for none chosen', async () => {
+    for (const theme of [
+      { colorScheme: 'light dark', emailColorScheme: 'dark' },
+      { colorScheme: 'dark', emailColorScheme: 'dark' },
+      { colorScheme: 'light', emailColorScheme: null },
+    ]) {
+      await assert.doesNotReject(buildBrandArchive(brandDir({ config: resolved(theme) })))
+    }
+  })
+})
+
 for (const colorScheme of ['light dark', 'light']) {
   test(`buildBrandArchive builds a resolved config without theme logos (${colorScheme})`, async () => {
     const resolved = JSON.parse(JSON.stringify(brandingDefaults))
     delete resolved.logos.light
     delete resolved.logos.dark
+    delete resolved.theme.emailColorScheme
     resolved.theme.colorScheme = colorScheme
     const built = await buildBrandArchive(
       brandDir({ config: `export default ${JSON.stringify(resolved)}\n` }),
@@ -1203,7 +1335,10 @@ for (const colorScheme of ['light dark', 'light']) {
     const config = composeArchive(readTarGz(built.gz))
     assert.equal(config.logos.headerPath, brandingDefaults.logos.headerPath)
     // The brand names no logo: the archive carries no `logos` instance of its own.
-    assert.ok(!readManifest(readTarGz(built.gz)).instances.some((i) => i.type === 'logos'))
+    const types = readManifest(readTarGz(built.gz)).instances.map((i) => i.type)
+    assert.ok(!types.includes('logos'))
+    // Nor a `theme` one, unless the brand's own colour scheme makes it differ from the default.
+    assert.equal(types.includes('theme'), colorScheme !== 'light')
   })
 }
 

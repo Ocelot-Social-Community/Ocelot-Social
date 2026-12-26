@@ -11,7 +11,7 @@ import { createTransport } from 'nodemailer'
 
 import CONFIG, { nodemailerTransportOptions } from '@config/index'
 import { SUPPORTED_LOCALES } from '@config/locales'
-import { branding, resolveLogos } from '@src/branding'
+import { branding, emailColorSchemeOf, resolveLogos } from '@src/branding'
 
 import type { User } from '@db/schema/entities/User'
 import type { EntityProperties } from '@db/schema/types'
@@ -36,9 +36,17 @@ const settingsUrl = new URL('/settings/notifications', CONFIG.CLIENT_URI)
  * "without support" variant, and the tests reach the latter via `delete defaultParams.SUPPORT_EMAIL`.
  */
 export const defaultParams = {
-  // The light logo: the mails have no dark layout, they stand on the mail client's ground (mostly white).
+  // The theme the brand lays its mails out in (`theme.emailColorScheme`): a light mail stands on the
+  // mail client's own ground (mostly white), a dark one on a ground of its own. The logo is the one of
+  // that theme, and the layout wraps a dark mail (templates/layout.pug).
+  get EMAIL_DARK(): boolean {
+    return emailColorSchemeOf(branding) === 'dark'
+  },
   get welcomeImageUrl(): URL {
-    return new URL(resolveLogos(branding.logos, 'light').welcomePath, CONFIG.CLIENT_URI)
+    return new URL(
+      resolveLogos(branding.logos, emailColorSchemeOf(branding)).welcomePath,
+      CONFIG.CLIENT_URI,
+    )
   },
   APPLICATION_NAME: CONFIG.APPLICATION_NAME,
   get ORGANIZATION_NAME(): string {

@@ -4,7 +4,12 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { buildEmailBrandingCss, EMAIL_THEME, resolveTokens } from './emailTheme.ts'
+import {
+  buildEmailBrandingCss,
+  EMAIL_DARK_GROUND,
+  EMAIL_THEME,
+  resolveTokens,
+} from './emailTheme.ts'
 
 describe('resolveTokens', () => {
   test('passes literal values through untouched', () => {
@@ -359,4 +364,67 @@ test('resolveTokens leaves light-dark( inside a quoted string alone', () => {
 test('resolveTokens flattens a light-dark() token to its light value, references inside it too', () => {
   const out = resolveTokens({ a: 'rgb(1, 2, 3)', b: 'light-dark(var(--a), rgb(9, 9, 9))' })
   assert.equal(out.b, 'rgb(1, 2, 3)')
+})
+
+describe('buildEmailBrandingCss for the dark theme', () => {
+  const FRAMEWORK = {
+    'background-color-base': 'light-dark(rgb(255, 255, 255), rgb(30, 29, 34))',
+    'color-primary': 'rgb(23, 181, 63)',
+    'color-primary-inverse': 'light-dark(rgb(241, 253, 244), rgb(10, 10, 10))',
+    'text-color-link': 'var(--color-primary)',
+    'text-color-base': 'light-dark(rgb(75, 69, 84), rgb(212, 208, 218))',
+    'text-color-soft': 'light-dark(rgb(112, 103, 126), rgb(160, 154, 170))',
+    'font-family-text': "'LatoWeb', sans-serif",
+  }
+
+  test('paints the ground and sets the text colour, which a light mail leaves to the client', () => {
+    const css = buildEmailBrandingCss(FRAMEWORK, {}, 'dark')
+
+    assert.match(
+      css,
+      /body \{\n {2}background: rgb\(30, 29, 34\);\n {2}color: rgb\(212, 208, 218\);/,
+    )
+    assert.match(css, /\.mail-ground \{\n {2}background: rgb\(30, 29, 34\);\n\}/)
+  })
+
+  // A light mail restates nothing that stayed as it was; a dark one is a different look from the
+  // first declaration, so what the brand did not touch is written as well.
+  test('writes the dark half of tokens the brand did not set', () => {
+    const css = buildEmailBrandingCss(FRAMEWORK, {}, 'dark')
+
+    assert.match(css, /h2 \{\n {2}color: rgb\(212, 208, 218\);/)
+    assert.match(css, /footer \{\n {2}color: rgb\(160, 154, 170\);/)
+    assert.match(css, /a\.button \{[^}]*color: rgb\(10, 10, 10\);/)
+  })
+
+  test("takes the brand's own values over the framework's", () => {
+    const css = buildEmailBrandingCss(FRAMEWORK, { 'color-primary': 'rgb(239, 124, 0)' }, 'dark')
+
+    assert.match(css, /a \{\n {2}color: rgb\(239, 124, 0\);/)
+    assert.equal(css.includes('rgb(23, 181, 63)'), false)
+  })
+
+  test('has no light-dark() or var() left in it', () => {
+    const css = buildEmailBrandingCss(FRAMEWORK, {}, 'dark')
+
+    assert.equal(css.includes('light-dark('), false)
+    assert.equal(css.includes('var('), false)
+    assert.match(css, /dark values of the tokens/)
+  })
+
+  test('is the light stylesheet, unchanged, when no scheme is given', () => {
+    assert.equal(buildEmailBrandingCss(FRAMEWORK, {}), '')
+    assert.equal(buildEmailBrandingCss(FRAMEWORK, {}, 'light'), '')
+  })
+
+  test('is empty when no token it needs exists', () => {
+    assert.equal(buildEmailBrandingCss({}, {}, 'dark'), '')
+  })
+
+  test('the ground selectors are the ones the layout renders', () => {
+    assert.deepEqual(
+      [...new Set(EMAIL_DARK_GROUND.map(({ selector }) => selector))],
+      ['body', '.mail-ground'],
+    )
+  })
 })

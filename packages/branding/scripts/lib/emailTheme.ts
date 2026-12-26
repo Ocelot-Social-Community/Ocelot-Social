@@ -51,6 +51,18 @@ export const EMAIL_THEME: readonly Mapping[] = [
 ]
 
 /**
+ * What a DARK mail adds. webflow.css sets no ground at all: a light mail stands on the mail client's
+ * own (mostly white), so there is nothing to override. A dark one has to paint it — and many clients
+ * ignore the background of `body`, so the layout wraps the mail in a full-width table of its own
+ * (`.mail-ground`, only rendered for a dark mail, see templates/layout.pug) that carries it as well.
+ */
+export const EMAIL_DARK_GROUND: readonly Mapping[] = [
+  { selector: 'body', property: 'background', token: 'background-color-base' },
+  { selector: 'body', property: 'color', token: 'text-color-base' },
+  { selector: '.mail-ground', property: 'background', token: 'background-color-base' },
+]
+
+/**
  * One `var(…)` expression located in a declaration: where it starts, where its OWN closing paren is,
  * which token it names and what it falls back to.
  *
@@ -311,22 +323,31 @@ export function resolveTokens(
  * `--color-primary` must still move `--text-color-link`, which the FRAMEWORK declares as
  * `var(--color-primary)`. `framework` is raw (its values reference each other); `brand` may be either,
  * since flattening an already-literal value is a no-op.
+ *
+ * `scheme` is the theme the mails are laid out in (`theme.emailColorScheme`). `'light'` is the mail as
+ * webflow.css draws it, so only what the brand CHANGED is written. `'dark'` is a different look from
+ * the first declaration on: the dark half of every token, and the ground, are all written, whether or
+ * not the brand set them. `brand` then holds the brand's tokens with their dark halves in place.
  */
 export function buildEmailBrandingCss(
   framework: Record<string, string>,
   brand: Record<string, string>,
+  scheme: 'light' | 'dark' = 'light',
 ): string {
+  const dark = scheme === 'dark'
   const before = resolveTokens(framework)
-  const after = resolveTokens({ ...framework, ...brand })
+  const after = resolveTokens({ ...framework, ...brand }, scheme)
 
   // Grouped by selector so the output reads like a stylesheet someone wrote, not like a dump.
   const rules = new Map<string, string[]>()
-  for (const { selector, property, token } of EMAIL_THEME) {
+  for (const { selector, property, token } of dark
+    ? [...EMAIL_DARK_GROUND, ...EMAIL_THEME]
+    : EMAIL_THEME) {
     if (!Object.hasOwn(after, token)) {
       continue
     }
     const value = after[token]
-    if (Object.hasOwn(before, token) && value === before[token]) {
+    if (!dark && Object.hasOwn(before, token) && value === before[token]) {
       continue
     }
     const declarations = rules.get(selector) ?? []
@@ -340,8 +361,10 @@ export function buildEmailBrandingCss(
   const body = [...rules]
     .map(([selector, declarations]) => `${selector} {\n${declarations.join('\n')}\n}`)
     .join('\n\n')
+  const only = dark
+    ? 'This brand lays its mails out in the dark theme, so the dark values of the tokens appear here.'
+    : "Only tokens this brand overrides appear here; everything else keeps the framework's e-mail styling."
   return `/* Generated from this brand's theme tokens — see packages/branding/scripts/lib/emailTheme.ts.
-   Values are resolved literals: e-mail clients do not implement CSS custom properties. Only tokens
-   this brand overrides appear here; everything else keeps the framework's e-mail styling. */
+   Values are resolved literals: e-mail clients do not implement CSS custom properties. ${only} */
 ${body}\n`
 }

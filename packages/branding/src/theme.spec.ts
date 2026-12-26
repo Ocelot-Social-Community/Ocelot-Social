@@ -5,6 +5,7 @@ import { FRAMEWORK_TOKENS } from '../dist/frameworkTokens.js'
 import {
   DEFAULT_COLOR_PRIMARY,
   colorSchemeOf,
+  emailColorSchemeOf,
   resolveBackgroundColors,
   resolveColorPair,
   resolveThemeColor,
@@ -168,5 +169,24 @@ test("resolveBackgroundColors: the page background follows the brand's repainted
   assert.deepEqual(
     resolveBackgroundColors({ tokens: { 'color-neutral-100': 'rgb(1, 2, 3)' } }).light,
     'rgb(1, 2, 3)',
+  )
+})
+
+test('emailColorSchemeOf: the one chosen, else light where the brand has a light theme, else dark', () => {
+  assert.equal(emailColorSchemeOf({}), 'light')
+  assert.equal(emailColorSchemeOf({ theme: { colorScheme: 'light' } }), 'light')
+  assert.equal(emailColorSchemeOf({ theme: { colorScheme: 'light dark' } }), 'light')
+  assert.equal(emailColorSchemeOf({ theme: { colorScheme: 'dark' } }), 'dark')
+  assert.equal(
+    emailColorSchemeOf({ theme: { colorScheme: 'dark', emailColorScheme: null } }),
+    'dark',
+  )
+  assert.equal(
+    emailColorSchemeOf({ theme: { colorScheme: 'light dark', emailColorScheme: 'dark' } }),
+    'dark',
+  )
+  assert.equal(
+    emailColorSchemeOf({ theme: { colorScheme: 'light dark', emailColorScheme: 'light' } }),
+    'light',
   )
 })

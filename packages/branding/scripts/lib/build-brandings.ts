@@ -14,7 +14,8 @@ import { brandingDefaults } from '../../dist/defaults.js'
 import { FRAMEWORK_TOKENS } from '../../dist/frameworkTokens.js'
 import { deepMerge } from '../../dist/internal.js'
 import { writeTarGz } from '../../dist/tar.js'
-import { THEME_COLOR_TOKEN } from '../../dist/theme.js'
+import { emailColorSchemeOf, THEME_COLOR_TOKEN } from '../../dist/theme.js'
+import { emailColorSchemeViolation } from '../../dist/validate.js'
 import { SCHEMA_VERSION } from '../../dist/version.js'
 import { catalogAvailable, computeCatalog } from '../theme-catalog.ts'
 
@@ -99,8 +100,8 @@ const LOGO_KEYS = [
  * The logos of a theme the brand does not have: `logos.dark` (and the header button's
  * `customButton.dark` icon) with `theme.colorScheme: 'light'`, or `light` with `'dark'`. They would
  * never be shown, which is most likely a forgotten
- * `colorScheme`. `logos.light.welcomePath` is left out for a brand with only a dark theme: the e-mails
- * have no dark layout yet, so that is where such a brand gives them a logo for a light ground.
+ * `colorScheme`. The mails are no exception: they are laid out in a theme the brand has (a validation
+ * error otherwise), and a brand with only a dark theme sends dark mails.
  */
 export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
   const scheme = config.theme.colorScheme
@@ -111,9 +112,7 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
   // A resolved config of an older package (a `.mjs` export) has no theme blocks: nothing named.
   const own =
     (config.logos[unused] as unknown as Record<string, string | null | undefined> | undefined) ?? {}
-  const named = LOGO_KEYS.filter(
-    (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
-  ).map((k) => `logos.${unused}.${k}`)
+  const named = LOGO_KEYS.filter((k) => own[k] != null).map((k) => `logos.${unused}.${k}`)
   // The header button's icon of that theme is as unused.
   const button = (config.headerMenu as { customButton?: CustomButton } | undefined)?.customButton
   if (button?.[unused]?.iconPath != null) {
@@ -129,11 +128,14 @@ export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
 }
 
 /**
- * A resolved config of an older package (a `.mjs` export) has no `logos.light` and `logos.dark`. Fill
- * them with the framework's own empty blocks, so that every reader sees them and a brand that names
- * no logo of a theme is not taken for one that customises its logos. Explicit blocks stay unchanged.
+ * A resolved config of an older package (a `.mjs` export) has no `logos.light` and `logos.dark`, and
+ * no `theme.emailColorScheme`. Fill them with the framework's own values, so that every reader sees
+ * them and a brand that names none is not taken for one that customises its logos or its theme.
+ * Explicit values stay unchanged.
  */
 function withThemeLogoBlocks(config: BrandingConfig): void {
+  const themeBlock = config.theme as Partial<BrandingConfig['theme']>
+  themeBlock.emailColorScheme ??= brandingDefaults.theme.emailColorScheme
   const logos = config.logos as Partial<Pick<BrandingConfig['logos'], 'light' | 'dark'>>
   for (const theme of ['light', 'dark'] as const) {
     logos[theme] ??= structuredClone(brandingDefaults.logos[theme])
@@ -987,6 +989,11 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   }
   const config = await loadConfig(configPath)
   withThemeLogoBlocks(config)
+  // A resolved config never passed defineBranding, which rejects a theme the brand does not have.
+  const mailTheme = emailColorSchemeViolation(config.theme)
+  if (mailTheme) {
+    throw new Error(`${id}: ${mailTheme}`)
+  }
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
@@ -1066,7 +1073,16 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
     // From `theme.tokens`, not from the raw declarations: those are already resolved AND already
     // narrowed to unconditional ones, which is what a mail needs too — no client evaluates a media
     // query in a <style> block reliably enough to hang a brand's colour on it.
-    const css = buildEmailBrandingCss(FRAMEWORK_TOKENS, config.theme.tokens)
+    // A dark mail takes the dark half of what the brand set as well (`darkTokens` is sparse: only
+    // where the two halves differ).
+    const mailScheme = emailColorSchemeOf(config)
+    const css = buildEmailBrandingCss(
+      FRAMEWORK_TOKENS,
+      mailScheme === 'dark'
+        ? { ...config.theme.tokens, ...config.theme.darkTokens }
+        : config.theme.tokens,
+      mailScheme,
+    )
     if (css) {
       entries.push({ name: EMAIL_BRANDING_CSS, data: Buffer.from(css) })
     }

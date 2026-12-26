@@ -26,6 +26,7 @@ vi.mock('@src/branding', () => {
     setBranding: actual.setBranding,
     getBranding: actual.getBranding,
     resolveLogos: actual.resolveLogos,
+    emailColorSchemeOf: actual.emailColorSchemeOf,
   }
 })
 
