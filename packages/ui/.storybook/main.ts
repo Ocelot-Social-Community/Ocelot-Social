@@ -4,6 +4,10 @@ const config: StorybookConfig = {
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   core: {
     disableTelemetry: true,
+    // The development container starts Storybook with `--host 0.0.0.0` (see the Dockerfile), which
+    // turns the host check (DNS rebinding protection) off when this list is empty. `localhost` and
+    // IP addresses always pass; this keeps the check on and also allows the compose service name.
+    allowedHosts: ['ui'],
   },
   framework: {
     name: '@storybook/vue3-vite',
