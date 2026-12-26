@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.2.6](https://github.com/Ocelot-Social-Community/Ocelot-Social/compare/branding-v0.2.5...branding-v0.2.6) (2026-12-26)
+
+
+### Features
+
+* **other:** a brand has logos and a header button icon of its own for the light and the dark theme ([#11560](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11560)) ([6a3ffbe](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/6a3ffbe8c48e92b4302b9f503ecad36cf1ec8e4f))
+* **other:** a brand lays its e-mails out in the dark theme ([#11682](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11682)) ([0a27eee](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/0a27eeec71d528be039cbfabb003ca03c923da50))
+* **package/branding:** assets.tokens checks framework token overrides in a file of their own ([#11197](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11197)) ([4cb761f](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/4cb761f5101de998a72a83ea7c3b3a7632b43d84))
+* **package/branding:** the browser chrome follows the header background in light and dark ([#11614](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11614)) ([252a03c](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/252a03c172c673aa0d56f18379064a59e60768f2))
+* **webapp:** on a phone a running video call minimizes to a bar below the page header ([#11250](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11250)) ([4131890](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/4131890e3d94f33237320487439e510160a0460c))
+* **webapp:** the group card shows the group's avatar next to its name ([#11255](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11255)) ([29e7921](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/29e7921d45505b400a3d8754ffa9d313be22c07a))
+
+
+### Bug Fixes
+
+* **other:** docker compose builds branding and ui on a fresh checkout ([#11160](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11160)) ([e7c9d6f](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/e7c9d6faa6a544ab845f07cecd74e84f43d6ac12))
+* **webapp:** the image actions sit in a frame beside the post form, not on the image ([#11379](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11379)) ([7e4b784](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/7e4b784fe002e0d6b5ec723a148f8b4779a092d8))
+
+
+### Build System & Dependencies
+
+* **deps-dev:** bump @arethetypeswrong/cli from 0.18.5 to 0.18.6 in /packages/branding ([#11488](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11488)) ([0f1afa6](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/0f1afa624cbcdd0235f5ff073da805479e18762e))
+* **deps-dev:** bump @types/node from 26.6.11 to 26.6.12 in /packages/branding ([#11495](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11495)) ([ed53dbe](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/ed53dbe4fa23f6c32478807ff99ac25b0aa84e73))
+* **deps-dev:** bump @types/node from 26.6.6 to 26.6.7 in /packages/branding ([#11168](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11168)) ([a19d0ac](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/a19d0ac2f4a1bb1c13d8d6e869e900aed7fc00d9))
+* **deps-dev:** bump @types/node from 26.6.7 to 26.6.11 in /packages/branding ([#11228](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11228)) ([6d6b6ed](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/6d6b6ed1ab07a1526903ffa26ace4e689b28bc87))
+* **deps-dev:** bump eslint from 10.15.0 to 10.16.0 in /packages/branding ([#11231](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11231)) ([f78d917](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/f78d917ac2e694f8d47ec25b9327d5ceb458dc67))
+* **deps-dev:** bump eslint from 10.16.0 to 10.17.0 in /packages/branding ([#11497](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11497)) ([97e5fde](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/97e5fdecf9ecec50ecda368bd67b57bfe4577070))
+* **deps-dev:** bump eslint-config-it4c from 0.14.1 to 0.15.0 in /packages/branding ([#11176](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11176)) ([25e270e](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/25e270e4f745192f84289607a4bb29b522e64f79))
+* **deps-dev:** bump typescript-eslint from 8.73.0 to 8.74.0 in /packages/branding ([#11174](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11174)) ([24853cf](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/24853cf28f9a323756260161afabd52351cb7d22))
+* **deps-dev:** bump typescript-eslint from 8.74.0 to 8.75.0 in /packages/branding ([#11373](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11373)) ([90b3b89](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/90b3b89b1310e81897303c28dd683ecc88c1ff4f))
+* **deps-dev:** bump typescript-eslint from 8.75.0 to 8.76.0 in /packages/branding ([#11487](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11487)) ([bca53f7](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/bca53f75cf7821954a94fea02f4ab66b340298a6))
+* **deps-dev:** bump typescript-eslint from 8.76.0 to 8.77.0 in /packages/branding ([#11668](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11668)) ([c7f9458](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/c7f9458fc20d26c8e1fd4c757a15fedec34d860e))
+* **deps:** bump postcss from 8.5.33 to 8.5.34 in /packages/branding ([#11230](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11230)) ([0065bd7](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/0065bd7d3398236e4e777910fa42c66207025bf2))
+* **deps:** bump postcss from 8.5.34 to 8.5.35 in /packages/branding ([#11492](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11492)) ([d51d175](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/d51d175dc5b84ca39a91dfe2670e71840d2f060a))
+* **other:** bump eslint-config-it4c from 0.15.0 to 0.16.1 ([#11629](https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/11629)) ([bb8d650](https://github.com/Ocelot-Social-Community/Ocelot-Social/commit/bb8d650562b4a7a5645b855f5c65627476b4f0c8))
+
 ## [0.2.5](https://github.com/Ocelot-Social-Community/Ocelot-Social/compare/branding-v0.2.4...branding-v0.2.5) (2026-11-25)
 
 
