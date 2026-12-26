@@ -9,6 +9,16 @@ html(lang=locale)
       name="viewport"
       content="width=device-width, initial-scale=1"
       )
+    //- A dark mail says so, or Apple Mail and Gmail darken it a second time on their own.
+    if EMAIL_DARK
+      meta(
+        name="color-scheme"
+        content="dark"
+        )
+      meta(
+        name="supported-color-schemes"
+        content="dark"
+        )
     style.
       .wf-force-outline-none[tabindex="-1"]:focus{outline:none;}
     style
@@ -17,6 +27,11 @@ html(lang=locale)
 
   - var name = name
   body
+    //- Many clients ignore the background of body: a dark mail stands in a full-width table of its own,
+    //- which carries the ground (`.mail-ground`, see branding.css). A light mail renders none, so its
+    //- markup stays as it was.
+    if EMAIL_DARK
+      | <table class="mail-ground" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td>
     div.container
       include includes/header.pug
       if name
@@ -34,3 +49,5 @@ html(lang=locale)
           include includes/support.pug
 
       include includes/footer.pug
+    if EMAIL_DARK
+      | </td></tr></table>

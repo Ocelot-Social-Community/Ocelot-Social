@@ -33,6 +33,8 @@ export const brandingDefaults: BrandingConfig = {
     darkTokens: {},
     // A brand has the one look it always had; vanilla offers both (index.ts → vanilla).
     colorScheme: 'light',
+    // The e-mails stay light until a brand chooses the dark layout.
+    emailColorScheme: 'light',
   },
   group: {
     nameLengthMin: 3,

@@ -135,6 +135,18 @@ test('theme.colorScheme must be a supported color-scheme value', () => {
   )
 })
 
+test('theme.emailColorScheme is light or dark, and light unless a brand says otherwise', () => {
+  assert.equal(brandingDefaults.theme.emailColorScheme, 'light')
+  for (const emailColorScheme of ['light', 'dark']) {
+    assert.doesNotThrow(() => defineBranding({ theme: { emailColorScheme } }))
+  }
+  // A mail cannot follow the reader's theme, so `light dark` is no choice.
+  assert.throws(
+    () => defineBranding({ theme: { emailColorScheme: 'light dark' } }),
+    /theme\.emailColorScheme must be one of 'light', 'dark' \(got 'light dark'\)/,
+  )
+})
+
 test('map.defaultStyle must be a map style the maps offer, for the light and the dark theme', () => {
   for (const id of ['outdoors', 'navigation-night', 'streets', 'satellite', 'dark']) {
     assert.doesNotThrow(() => defineBranding({ map: { defaultStyle: { light: id, dark: id } } }))

@@ -83,9 +83,11 @@ logo of the same theme. Widths and the click target are shared.
   their theme, and a theme without one shows the plain `iconPath`. Width, alt text and link are shared.
 - **A brand with the dark theme only** (`theme.colorScheme: 'dark'`) needs nothing: its logos are the
   plain fields.
-- **E-mails** have no dark layout yet and use the light logo: `logos.light.welcomePath`, else
-  `welcomePath`. A brand with only a dark theme gives them a logo for a light ground there; that is the
-  one `logos.light` path the build does not report as unused for such a brand.
+- **E-mails** are light unless the brand chooses otherwise ([below](#e-mails-in-the-dark-theme)); their
+  logo is the one of the theme they are laid out in. For the light layout that is
+  `logos.light.welcomePath`, else `welcomePath`. A brand with only a dark theme gives its light mails a
+  logo for a light ground there; that is the one `logos.light` path the build does not report as unused
+  for such a brand.
 - The build warns when a brand names logos, or a button icon, for a theme it does not have.
 - Not changed: the Open Graph image, the maintenance page and the logo preview in the admin.
 
@@ -94,6 +96,36 @@ raised to it. `OCELOT_VERSION` names the release of the application, which carri
 not this package's own version, which is numbered separately. The brand's image builds use the version
 it pins, and with an older one a `brand.config.ts` that sets the fields does not build (unknown
 property), and a `brand.config.mjs` ignores them.
+
+### E-mails in the dark theme
+
+Optional. A mail has no way to follow the reader's theme reliably, so the brand chooses the one its
+e-mails are laid out in:
+
+```ts
+theme: {
+  emailColorScheme: 'dark', // 'light' (default) | 'dark'
+}
+```
+
+The default is `'light'` for every brand, one with only a dark theme (`theme.colorScheme: 'dark'`)
+included, so no brand sends other mails than before until it says so. With `'dark'`:
+
+- The stylesheet the build generates for the mails (`emails/templates/includes/branding.css`, from the
+  brand's theme tokens) uses the **dark half** of every `light-dark()` pair, and it paints the ground
+  and sets the text colour, which a light mail leaves to the mail client. A light mail gets only what
+  the brand changed; a dark one gets all of it, whether the brand set the tokens or not.
+- The templates wrap the mail in a full-width table that carries the ground, because many clients
+  ignore the background of `body`, and they say `color-scheme: dark`, so that Apple Mail and Gmail do
+  not darken the mail a second time. A light mail renders none of this.
+- The logo is `logos.dark.welcomePath`, else `welcomePath`.
+- A hand-written `emails/templates/includes/branding.css` still outranks the generated one, and may
+  adjust the look.
+
+Mail clients differ a lot. Check a dark layout in the common ones (Apple Mail, Gmail, Outlook); the
+colours are literals taken from the tokens, because most clients do not know CSS variables. A mail that
+follows the reader's theme (`prefers-color-scheme` inside the mail) is not offered: its support is too
+uneven.
 
 ### Several brands in one repo
 

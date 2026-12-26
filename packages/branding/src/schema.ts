@@ -114,6 +114,9 @@ export interface LinkPageOverride {
 /** A CSS `color-scheme` value the webapp supports — see `theme.colorScheme`. */
 export type ColorScheme = 'light' | 'dark' | 'light dark'
 
+/** The theme the e-mails of a brand are laid out in — see `theme.emailColorScheme`. */
+export type EmailColorScheme = 'light' | 'dark'
+
 /**
  * A map style the webapp's maps offer (the ids of `MAP_STYLES` in `webapp/constants/mapStyles.js`; the
  * label of each is the translation `map.styles.<id>`). `map.defaultStyle` is chosen from them.
@@ -201,6 +204,14 @@ export interface BrandingConfig {
      * opts in once its stylesheets carry dark values — as `light-dark(light, dark)` pairs.
      */
     colorScheme: ColorScheme
+    /**
+     * The theme the brand's e-mails are laid out in: `'light'` (the mail client's own ground, dark
+     * text) or `'dark'` (a dark ground, light text, the dark half of the theme tokens, and the logo
+     * of the dark theme). A mail has no way to follow the reader's theme reliably, so the brand
+     * chooses one. The default is `'light'` for every brand, one with only a dark theme included, so
+     * no existing brand sends other mails than before.
+     */
+    emailColorScheme: EmailColorScheme
   }
   group: {
     nameLengthMin: number

@@ -7,7 +7,7 @@
 // invariant lives inside ONE bucket domain (group/user/post/category/comment → behavior), so
 // cross-brand composition cannot violate them — no need (and it would be wrong) to re-validate +
 // throw at runtime.
-import { COLOR_SCHEMES, MAP_STYLE_IDS } from './theme.js'
+import { COLOR_SCHEMES, EMAIL_COLOR_SCHEMES, MAP_STYLE_IDS } from './theme.js'
 
 import type { BrandingConfig } from './schema.js'
 
@@ -110,6 +110,12 @@ export function validateBranding(config: BrandingConfig): string[] {
   // Intl.DateTimeFormat needs one of them; with neither the absolute timestamp has nothing to show.
   if (dateTime.dateStyle === null && dateTime.timeStyle === null) {
     violations.push('dateTime.dateStyle and dateTime.timeStyle must not both be null')
+  }
+
+  if (!EMAIL_COLOR_SCHEMES.includes(config.theme.emailColorScheme)) {
+    violations.push(
+      `theme.emailColorScheme must be one of ${EMAIL_COLOR_SCHEMES.map((s) => `'${s}'`).join(', ')} (got '${config.theme.emailColorScheme}')`,
+    )
   }
 
   if (!COLOR_SCHEMES.includes(config.theme.colorScheme)) {

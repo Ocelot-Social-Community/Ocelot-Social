@@ -16,10 +16,13 @@
 import { FRAMEWORK_TOKENS } from './frameworkTokens.js'
 import { darkOf, lightOf } from './lightDark.js'
 
-import type { BrandingConfig, ColorScheme, MapStyleId } from './schema.js'
+import type { BrandingConfig, ColorScheme, EmailColorScheme, MapStyleId } from './schema.js'
 
 /** The colour schemes a brand may declare (`theme.colorScheme`). */
 export const COLOR_SCHEMES: readonly ColorScheme[] = ['light', 'dark', 'light dark']
+
+/** The themes a brand may lay its e-mails out in (`theme.emailColorScheme`). */
+export const EMAIL_COLOR_SCHEMES: readonly EmailColorScheme[] = ['light', 'dark']
 
 /** The map styles a brand may choose as a default (`map.defaultStyle`): the ones the maps offer. */
 export const MAP_STYLE_IDS: readonly MapStyleId[] = [

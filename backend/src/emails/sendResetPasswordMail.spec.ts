@@ -1,6 +1,7 @@
-import { describe, beforeEach, it, expect } from 'vitest'
+import { describe, afterEach, beforeEach, it, expect } from 'vitest'
 
 import CONFIG from '@config/index'
+import { brandingDefaults, setBranding } from '@src/branding'
 
 CONFIG.SUPPORT_EMAIL = 'devops@ocelot.social'
 
@@ -35,6 +36,34 @@ describe('sendResetPasswordMail', () => {
   describe('German', () => {
     beforeEach(() => {
       data.locale = 'de'
+    })
+
+    it('renders correctly', async () => {
+      await expect(sendResetPasswordMail(data)).resolves.toMatchSnapshot()
+    })
+  })
+
+  // A brand that lays its mails out in the dark theme (`theme.emailColorScheme`). The stylesheet of a
+  // brand is generated at its archive build, so here the mail shows the layout: the dark meta tags, the
+  // wrapper that carries the ground, and the logo of the dark theme.
+  describe('dark layout', () => {
+    beforeEach(() => {
+      data.locale = 'en'
+      setBranding({
+        ...brandingDefaults,
+        theme: { ...brandingDefaults.theme, emailColorScheme: 'dark' },
+        logos: {
+          ...brandingDefaults.logos,
+          dark: {
+            ...brandingDefaults.logos.dark,
+            welcomePath: '/img/custom/logo-squared-dark.svg',
+          },
+        },
+      })
+    })
+
+    afterEach(() => {
+      setBranding(undefined)
     })
 
     it('renders correctly', async () => {

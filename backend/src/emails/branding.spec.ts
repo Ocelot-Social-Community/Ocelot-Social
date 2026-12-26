@@ -64,7 +64,7 @@ describe('branding in rendered mails', () => {
     })
   })
 
-  // The mails have no dark layout: whatever logos the brand has for the dark theme, they take the light one.
+  // A light mail (the default) takes the light logo, whatever logos the brand has for the dark theme.
   describe('with logos for the themes', () => {
     const themed = (logos: Partial<typeof BRAND.logos>): typeof BRAND => ({
       ...BRAND,
@@ -96,6 +96,58 @@ describe('branding in rendered mails', () => {
 
       expect(html).toContain(src('/branding/acme/assets/logo-squared.svg'))
       expect(html).not.toContain('/branding/acme/assets/dark.svg')
+    })
+  })
+
+  // `theme.emailColorScheme`: the brand chooses the theme its mails are laid out in.
+  describe('with a dark layout', () => {
+    const dark: typeof BRAND = {
+      ...BRAND,
+      theme: { ...BRAND.theme, emailColorScheme: 'dark' },
+      logos: {
+        ...BRAND.logos,
+        light: { ...BRAND.logos.light, welcomePath: '/branding/acme/assets/mail.svg' },
+        dark: { ...BRAND.logos.dark, welcomePath: '/branding/acme/assets/dark.svg' },
+      },
+    }
+    const src = (path: string): string => `src="${new URL(path, CONFIG.CLIENT_URI).toString()}"`
+
+    it('renders the logo of the dark theme', async () => {
+      setBranding(dark)
+
+      const html = await render()
+
+      expect(html).toContain(src('/branding/acme/assets/dark.svg'))
+      expect(html).not.toContain('/branding/acme/assets/mail.svg')
+    })
+
+    it('renders the plain welcome logo when the dark theme has none of its own', async () => {
+      setBranding({
+        ...dark,
+        logos: { ...dark.logos, dark: { ...dark.logos.dark, welcomePath: null } },
+      })
+
+      expect(await render()).toContain(src('/branding/acme/assets/logo-squared.svg'))
+    })
+
+    // Many clients ignore the background of body, so a dark mail stands in a table that carries it.
+    it('wraps the mail in the ground and says that it is dark', async () => {
+      setBranding(dark)
+
+      const html = await render()
+
+      expect(html).toContain('class="mail-ground"')
+      expect(html).toContain('name="color-scheme" content="dark"')
+      expect(html).toContain('name="supported-color-schemes" content="dark"')
+    })
+
+    it('renders none of it for a light mail', async () => {
+      setBranding(BRAND)
+
+      const html = await render()
+
+      expect(html).not.toContain('mail-ground')
+      expect(html).not.toContain('color-scheme')
     })
   })
 
