@@ -15,7 +15,7 @@ export const modalPanelVariants = cva(
     'flex flex-col',
     'w-[90vw]',
     // The panel itself receives focus on open when nothing inside asks for it
-    'focus:outline-none',
+    'outline-none',
   ],
   {
     variants: {

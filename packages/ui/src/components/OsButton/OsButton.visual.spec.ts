@@ -44,6 +44,25 @@ test.describe('OsButton keyboard accessibility', () => {
       expect(outline, `Button "${label}" must have visible focus outline`).not.toBe('none')
     }
   })
+
+  test('a mouse click focuses without a focus ring, the keyboard brings it back', async ({
+    page,
+  }) => {
+    await page.goto(`${STORY_URL}--all-appearances&viewMode=story`)
+    const root = page.locator(STORY_ROOT)
+    await root.waitFor()
+    const button = root.locator('button:not([disabled])').first()
+    const outlineStyle = async () => button.evaluate((el) => getComputedStyle(el).outlineStyle)
+
+    await button.click()
+    await expect(button).toBeFocused()
+    expect(await outlineStyle()).toBe('none')
+
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    expect(await outlineStyle()).not.toBe('none')
+  })
 })
 
 test.describe('OsButton visual regression', () => {

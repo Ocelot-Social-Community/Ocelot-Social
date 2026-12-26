@@ -123,6 +123,7 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
   as written, the colour check reads `var(`
 - no `dark:` variants and no Tailwind palette colours (`bg-red-500`): the theme and the brand live
   in the tokens, so a colour is always `var(--…)`
+- `focus-visible:`, never `focus:`: the focus ring is for keyboard users, a mouse click shows none
 
 ## Code Standards
 
