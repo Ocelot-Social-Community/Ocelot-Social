@@ -35,6 +35,7 @@
    *
    * @slot default - Exactly one element, the one the tooltip describes
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsTooltip',
     props: {

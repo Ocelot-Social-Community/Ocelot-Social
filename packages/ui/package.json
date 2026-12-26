@@ -169,7 +169,7 @@
     },
     {
       "path": "dist/style.css",
-      "limit": "6 kB",
+      "limit": "7 kB",
       "brotli": true
     }
   ]

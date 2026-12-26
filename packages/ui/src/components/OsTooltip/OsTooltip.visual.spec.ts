@@ -1,23 +1,13 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { STORY_ROOT, checkA11y, waitForReady } from '#src/test/visual'
 
 import type { Page } from '@playwright/test'
 
 const STORY_URL = '/iframe.html?id=components-ostooltip'
-const STORY_ROOT = '#storybook-root'
+// The tooltips live under <body>, outside the story's root: axe checks them too.
 const TOOLTIP = '[role="tooltip"]'
 const SHOWN = '.os-tooltip--visible'
-
-async function waitForReady(page: Page) {
-  await page.evaluate(async () => document.fonts.ready)
-}
-
-/** The story and its tooltips, which live under <body>, outside the story's root. */
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).include(TOOLTIP).analyze()
-
-  expect(results.violations).toEqual([])
-}
 
 async function open(page: Page, story: string) {
   await page.goto(`${story}&viewMode=story`)
@@ -97,7 +87,7 @@ test.describe('OsTooltip visual regression', () => {
 
     await expect(root.locator('[data-testid="placements"]')).toHaveScreenshot('placements.png')
 
-    await checkA11y(page)
+    await checkA11y(page, [TOOLTIP])
   })
 
   test('multiline', async ({ page }) => {
@@ -105,7 +95,7 @@ test.describe('OsTooltip visual regression', () => {
 
     await expect(root.locator('[data-testid="multiline"]')).toHaveScreenshot('multiline.png')
 
-    await checkA11y(page)
+    await checkA11y(page, [TOOLTIP])
   })
 
   test('narrow', async ({ page }) => {
@@ -113,7 +103,7 @@ test.describe('OsTooltip visual regression', () => {
 
     await expect(root.locator('[data-testid="narrow"]')).toHaveScreenshot('narrow.png')
 
-    await checkA11y(page)
+    await checkA11y(page, [TOOLTIP])
   })
 
   test('plain text', async ({ page }) => {
@@ -121,7 +111,7 @@ test.describe('OsTooltip visual regression', () => {
 
     await expect(root.locator('[data-testid="plain-text"]')).toHaveScreenshot('plain-text.png')
 
-    await checkA11y(page)
+    await checkA11y(page, [TOOLTIP])
   })
 
   test('directive', async ({ page }) => {
@@ -131,6 +121,6 @@ test.describe('OsTooltip visual regression', () => {
 
     await expect(root.locator('[data-testid="directive"]')).toHaveScreenshot('directive.png')
 
-    await checkA11y(page)
+    await checkA11y(page, [TOOLTIP])
   })
 })
