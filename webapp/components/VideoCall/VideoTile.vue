@@ -212,7 +212,7 @@
           </template>
         </os-button>
       </div>
-      <dropdown class="video-tile__menu" placement="bottom-end" offset="5">
+      <dropdown class="video-tile__menu" placement="bottom-end" offset="5" position-fixed>
         <template #default="{ toggleMenu, isOpen }">
           <!-- A wrapper of this template's own: the scoped CSS reaches it with either compiler,
                not always OsButton's root (see the narrow tiles below). -->

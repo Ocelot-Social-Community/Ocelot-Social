@@ -15,6 +15,7 @@ const stubs = {
   // The menu behind the three dots, opened: its trigger and its entries side by side.
   Dropdown: {
     name: 'Dropdown',
+    props: { positionFixed: Boolean },
     // Open and closed as the real one: the popover is there only while open.
     data: () => ({ open: false }),
     methods: {
@@ -686,6 +687,13 @@ describe('VideoTile', () => {
       await wrapper.setProps({ tile: camera() })
       await wrapper.vm.$nextTick()
       expect(button(wrapper, 'mirror').exists()).toBe(true)
+    })
+
+    // Absolute, the menu at the screen's edge would widen the page in Firefox on a phone, and the
+    // call over it with it, for a moment.
+    it('hold the menu fixed, so that it does not widen the page', () => {
+      const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
+      expect(wrapper.findComponent({ name: 'Dropdown' }).props('positionFixed')).toBe(true)
     })
 
     it('offer mirroring in the menu behind three dots too', async () => {
