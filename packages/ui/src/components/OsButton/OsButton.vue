@@ -32,9 +32,9 @@
     xl: 'w-14',
   }
 
-  // An icon alone in a round button follows the button, about half its height; next to text it
-  // stays `1.2em` of the text, which grows slower than the button (26px → 56px, text 12px → 20px).
-  // A text size rather than a height, so everything sized in `em` follows: a bare SVG, OsIcon and
+  // An icon alone in a round button follows the button, about half its height; next to text or a
+  // suffix it stays `1.2em` of the text, which grows slower than the button (26px → 56px, text
+  // 12px → 20px). A text size rather than a height, so everything sized in `em` follows: a bare SVG, OsIcon and
   // an OsIcon with an explicit size (1.2em: 14 / 19 / 24 / 29px)
   const CIRCLE_ICON_CLASS: Record<ButtonSize, string> = {
     sm: 'text-xs',
@@ -163,7 +163,7 @@
               {
                 class: cn(
                   ICON_CLASS,
-                  props.circle && CIRCLE_ICON_CLASS[size], // eslint-disable-line security/detect-object-injection
+                  props.circle && !hasText && !hasSuffix && CIRCLE_ICON_CLASS[size], // eslint-disable-line security/detect-object-injection
                   !isSmall && (hasText || hasSuffix ? '-ml-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),

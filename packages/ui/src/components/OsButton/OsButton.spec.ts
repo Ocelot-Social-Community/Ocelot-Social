@@ -597,13 +597,20 @@ describe('osButton', () => {
       expect(iconWrapper.find('.os-icon').classes()).toContain('h-[1.2em]')
     })
 
-    it('keeps the icon of a button with text at 1.2em of the text', () => {
+    it.each([
+      ['a button with text', { size: 'xl' }, { default: 'Add' }],
+      ['a circle with text', { size: 'xl', circle: true }, { default: 'Add' }],
+      ['a circle with a suffix', { size: 'xl', circle: true }, { suffix: '<svg></svg>' }],
+    ] as const)('keeps the icon of %s at 1.2em of the text', (_, props, slots) => {
       const wrapper = mount(OsButton, {
-        props: { size: 'xl' },
-        slots: { icon: '<svg></svg>', default: 'Add' },
+        props,
+        slots: { icon: '<svg></svg>', ...slots },
+        attrs: { 'aria-label': 'Add' },
       })
+      const iconWrapper = wrapper.find('.os-button__icon')
 
-      expect(wrapper.find('.os-button__icon').classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.classes()).not.toContain('text-2xl')
     })
 
     it('uses gap-1 for circle with icon and text', () => {
