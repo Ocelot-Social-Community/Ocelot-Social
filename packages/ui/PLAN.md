@@ -49,7 +49,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
   - [ ] OsActionButton, OsRibbon, OsCounterIcon and OsLabeledButton styled with Tailwind, their `<style>` blocks removed
     - [x] OsActionButton
       - [x] Decision: the count badge scales in `em` of the button's text (18/24/27/30px for sm to xl, was 18/25/32/38px)
-    - [ ] OsLabeledButton
+    - [x] OsLabeledButton
     - [ ] OsCounterIcon
     - [ ] OsRibbon
 
