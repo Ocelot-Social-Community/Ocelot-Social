@@ -47,11 +47,30 @@ describe('osCounterIcon', () => {
     expect(wrapper.find('.os-counter-icon__count').text()).toBe('99')
   })
 
+  it('keeps its own text size, whatever text it stands in', () => {
+    const wrapper = mount(OsCounterIcon, { props: defaultProps })
+
+    expect(wrapper.find('.os-counter-icon__count').classes()).toContain('text-xs/none')
+  })
+
   describe('variants', () => {
+    it('is painted in the primary fill by default', () => {
+      const wrapper = mount(OsCounterIcon, { props: defaultProps })
+
+      expect(wrapper.find('.os-counter-icon__count').classes()).toContain(
+        'bg-[var(--os-counter-icon-bg,var(--color-primary-fill,var(--color-primary)))]',
+      )
+    })
+
     it('applies danger class', () => {
       const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, danger: true } })
 
-      expect(wrapper.find('.os-counter-icon__count--danger').exists()).toBe(true)
+      const count = wrapper.find('.os-counter-icon__count--danger')
+
+      expect(count.exists()).toBe(true)
+      expect(count.classes().filter((name) => name.startsWith('bg-'))).toStrictEqual([
+        'bg-[var(--os-counter-icon-danger-bg,var(--color-danger-fill,var(--color-danger)))]',
+      ])
     })
 
     it('applies soft class', () => {

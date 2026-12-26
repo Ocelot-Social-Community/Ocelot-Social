@@ -365,7 +365,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
@@ -1163,7 +1163,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"

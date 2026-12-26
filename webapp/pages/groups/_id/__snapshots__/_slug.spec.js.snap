@@ -449,7 +449,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
@@ -2571,7 +2571,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
@@ -3471,7 +3471,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
@@ -5241,7 +5241,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
@@ -6112,7 +6112,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
@@ -6992,7 +6992,7 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                   class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current -ml-1"
                 >
                   <span
-                    class="os-counter-icon"
+                    class="os-counter-icon relative inline-flex"
                   >
                     <span
                       aria-hidden="true"
