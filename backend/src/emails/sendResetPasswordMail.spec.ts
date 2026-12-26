@@ -51,7 +51,7 @@ describe('sendResetPasswordMail', () => {
       data.locale = 'en'
       setBranding({
         ...brandingDefaults,
-        theme: { ...brandingDefaults.theme, emailColorScheme: 'dark' },
+        theme: { ...brandingDefaults.theme, colorScheme: 'light dark', emailColorScheme: 'dark' },
         logos: {
           ...brandingDefaults.logos,
           dark: {

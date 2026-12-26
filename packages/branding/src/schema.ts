@@ -208,10 +208,13 @@ export interface BrandingConfig {
      * The theme the brand's e-mails are laid out in: `'light'` (the mail client's own ground, dark
      * text) or `'dark'` (a dark ground, light text, the dark half of the theme tokens, and the logo
      * of the dark theme). A mail has no way to follow the reader's theme reliably, so the brand
-     * chooses one. The default is `'light'` for every brand, one with only a dark theme included, so
-     * no existing brand sends other mails than before.
+     * chooses one — and only among the themes it has: a theme the brand does not have (see
+     * `colorScheme`) is an error.
+     *
+     * `null` (the default) means: light, wherever the brand has a light theme, and dark for a brand
+     * with only a dark theme. See `emailColorSchemeOf`.
      */
-    emailColorScheme: EmailColorScheme
+    emailColorScheme: EmailColorScheme | null
   }
   group: {
     nameLengthMin: number

@@ -103,7 +103,7 @@ describe('branding in rendered mails', () => {
   describe('with a dark layout', () => {
     const dark: typeof BRAND = {
       ...BRAND,
-      theme: { ...BRAND.theme, emailColorScheme: 'dark' },
+      theme: { ...BRAND.theme, colorScheme: 'light dark', emailColorScheme: 'dark' },
       logos: {
         ...BRAND.logos,
         light: { ...BRAND.logos.light, welcomePath: '/branding/acme/assets/mail.svg' },

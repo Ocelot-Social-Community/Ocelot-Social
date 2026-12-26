@@ -83,11 +83,8 @@ logo of the same theme. Widths and the click target are shared.
   their theme, and a theme without one shows the plain `iconPath`. Width, alt text and link are shared.
 - **A brand with the dark theme only** (`theme.colorScheme: 'dark'`) needs nothing: its logos are the
   plain fields.
-- **E-mails** are light unless the brand chooses otherwise ([below](#e-mails-in-the-dark-theme)); their
-  logo is the one of the theme they are laid out in. For the light layout that is
-  `logos.light.welcomePath`, else `welcomePath`. A brand with only a dark theme gives its light mails a
-  logo for a light ground there; that is the one `logos.light` path the build does not report as unused
-  for such a brand.
+- **E-mails** are laid out in one theme of the brand ([below](#e-mails-in-the-dark-theme)), and their
+  logo is that theme's `welcomePath`, else the plain one.
 - The build warns when a brand names logos, or a button icon, for a theme it does not have.
 - Not changed: the Open Graph image, the maintenance page and the logo preview in the admin.
 
@@ -100,16 +97,21 @@ property), and a `brand.config.mjs` ignores them.
 ### E-mails in the dark theme
 
 Optional. A mail has no way to follow the reader's theme reliably, so the brand chooses the one its
-e-mails are laid out in:
+e-mails are laid out in, among the themes it has:
 
 ```ts
 theme: {
-  emailColorScheme: 'dark', // 'light' (default) | 'dark'
+  colorScheme: 'light dark',
+  emailColorScheme: 'dark', // 'light' | 'dark'; left out: see below
 }
 ```
 
-The default is `'light'` for every brand, one with only a dark theme (`theme.colorScheme: 'dark'`)
-included, so no brand sends other mails than before until it says so. With `'dark'`:
+Left out, the mails are **light wherever the brand has a light theme**, and dark for a brand with only a
+dark theme (`theme.colorScheme: 'dark'`). So a brand with a light theme sends the mails it always did
+until it says otherwise. A theme the brand does not have is an **error**: `emailColorScheme: 'dark'`
+with `colorScheme: 'light'`, or `'light'` with `'dark'`, fails the build.
+
+With `'dark'`:
 
 - The stylesheet the build generates for the mails (`emails/templates/includes/branding.css`, from the
   brand's theme tokens) uses the **dark half** of every `light-dark()` pair, and it paints the ground

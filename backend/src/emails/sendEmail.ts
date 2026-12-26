@@ -11,7 +11,7 @@ import { createTransport } from 'nodemailer'
 
 import CONFIG, { nodemailerTransportOptions } from '@config/index'
 import { SUPPORTED_LOCALES } from '@config/locales'
-import { branding, resolveLogos } from '@src/branding'
+import { branding, emailColorSchemeOf, resolveLogos } from '@src/branding'
 
 import type { User } from '@db/schema/entities/User'
 import type { EntityProperties } from '@db/schema/types'
@@ -40,11 +40,11 @@ export const defaultParams = {
   // mail client's own ground (mostly white), a dark one on a ground of its own. The logo is the one of
   // that theme, and the layout wraps a dark mail (templates/layout.pug).
   get EMAIL_DARK(): boolean {
-    return branding.theme.emailColorScheme === 'dark'
+    return emailColorSchemeOf(branding) === 'dark'
   },
   get welcomeImageUrl(): URL {
     return new URL(
-      resolveLogos(branding.logos, branding.theme.emailColorScheme).welcomePath,
+      resolveLogos(branding.logos, emailColorSchemeOf(branding)).welcomePath,
       CONFIG.CLIENT_URI,
     )
   },

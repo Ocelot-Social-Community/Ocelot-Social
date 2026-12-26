@@ -15,5 +15,6 @@ export {
   setBranding,
   getBranding,
   resolveLogos,
+  emailColorSchemeOf,
 } from '@ocelot-social/branding'
 export type { BrandingConfig } from '@ocelot-social/branding'

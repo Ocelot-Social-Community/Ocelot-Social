@@ -112,9 +112,20 @@ export function validateBranding(config: BrandingConfig): string[] {
     violations.push('dateTime.dateStyle and dateTime.timeStyle must not both be null')
   }
 
-  if (!EMAIL_COLOR_SCHEMES.includes(config.theme.emailColorScheme)) {
+  const { emailColorScheme, colorScheme } = config.theme
+  if (emailColorScheme !== null && !EMAIL_COLOR_SCHEMES.includes(emailColorScheme)) {
     violations.push(
-      `theme.emailColorScheme must be one of ${EMAIL_COLOR_SCHEMES.map((s) => `'${s}'`).join(', ')} (got '${config.theme.emailColorScheme}')`,
+      `theme.emailColorScheme must be one of ${EMAIL_COLOR_SCHEMES.map((s) => `'${s}'`).join(', ')} or null (got '${emailColorScheme}')`,
+    )
+  } else if (
+    emailColorScheme !== null &&
+    colorScheme !== 'light dark' &&
+    colorScheme !== emailColorScheme
+  ) {
+    // The mails can only be laid out in a theme the brand has: a dark mail takes the dark half of the
+    // brand's tokens, and a brand with only a light theme has none.
+    violations.push(
+      `theme.emailColorScheme is '${emailColorScheme}', but theme.colorScheme is '${colorScheme}': the brand has no ${emailColorScheme} theme to lay its e-mails out in`,
     )
   }
 

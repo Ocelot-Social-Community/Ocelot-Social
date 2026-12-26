@@ -342,6 +342,35 @@ describe('the e-mail stylesheet', () => {
       assert.equal(css.includes('red'), false)
     })
 
+    // Nothing chosen, and only a dark theme: the mails are dark.
+    test('is the default of a brand with only a dark theme', async () => {
+      const dir = brandDir({
+        config: `export default (d) => d({
+          metadata: { applicationName: 'Acme' },
+          theme: { colorScheme: 'dark' },
+        })
+`,
+      })
+
+      const css = readTarGz((await buildBrandArchive(dir)).gz)
+        .get(EMAIL_CSS)
+        .toString()
+
+      assert.match(css, /\.mail-ground \{\n {2}background: rgb\(/)
+    })
+
+    test('is not generated for a brand with both themes and nothing chosen', async () => {
+      const dir = brandDir({
+        config: `export default (d) => d({
+          metadata: { applicationName: 'Acme' },
+          theme: { colorScheme: 'light dark' },
+        })
+`,
+      })
+
+      assert.equal(readTarGz((await buildBrandArchive(dir)).gz).has(EMAIL_CSS), false)
+    })
+
     test('never overwrites one the brand wrote itself', async () => {
       const css = readTarGz(
         (await buildBrandArchive(darkThemed('', { [EMAIL_CSS]: 'a { color: hotpink; }' }))).gz,
@@ -1196,14 +1225,10 @@ test('unusedThemeLogos: a theme the brand does not have never shows its logos', 
   assert.deepEqual(unusedThemeLogos('b', config('light', {}, { signupPath: 'd.svg' })), [
     "  ! b: logos.dark.signupPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
   ])
-  // dark only: the light logos are, except the one the e-mails take
-  assert.deepEqual(unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg' }, {})), [])
-  assert.deepEqual(
-    unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg', headerPath: 'l.svg' }, {})),
-    [
-      "  ! b: logos.light.headerPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
-    ],
-  )
+  // dark only: the light logos are
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { headerPath: 'l.svg' }, {})), [
+    "  ! b: logos.light.headerPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+  ])
   // several are named in one line
   const [line] = unusedThemeLogos('b', {
     theme: { colorScheme: 'light' },
@@ -1235,38 +1260,18 @@ test('the header button icon of a theme is namespaced and checked like a logo', 
   assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/missing\.svg/)
 })
 
-test('unusedThemeLogos: the welcome logo of the theme the e-mails are laid out in is used', () => {
-  const config = (colorScheme, emailColorScheme, light, dark) => ({
-    theme: { colorScheme, emailColorScheme },
+test('unusedThemeLogos: the welcome logos of the theme a brand does not have are unused, the mails included', () => {
+  const config = (colorScheme, light, dark) => ({
+    theme: { colorScheme, emailColorScheme: null },
     logos: { light, dark },
   })
-  // light mails of a dark-only brand: logos.light.welcomePath is the mail's logo
-  assert.deepEqual(
-    unusedThemeLogos('b', config('dark', 'light', { welcomePath: 'mail.svg' }, {})),
-    [],
-  )
-  // dark mails of a light-only brand: logos.dark.welcomePath is the mail's logo
-  assert.deepEqual(
-    unusedThemeLogos('b', config('light', 'dark', {}, { welcomePath: 'mail.svg' })),
-    [],
-  )
-  // but only that one place: the others of that theme are still never shown
-  assert.deepEqual(
-    unusedThemeLogos(
-      'b',
-      config('light', 'dark', {}, { welcomePath: 'mail.svg', headerPath: 'h.svg' }),
-    ),
-    [
-      "  ! b: logos.dark.headerPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
-    ],
-  )
-  // light mails of a light-only brand: its dark welcome logo is unused
-  assert.deepEqual(
-    unusedThemeLogos('b', config('light', 'light', {}, { welcomePath: 'mail.svg' })),
-    [
-      "  ! b: logos.dark.welcomePath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
-    ],
-  )
+  // a brand with only a dark theme sends dark mails: its light welcome logo is never shown
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg' }, {})), [
+    "  ! b: logos.light.welcomePath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+  ])
+  assert.deepEqual(unusedThemeLogos('b', config('light', {}, { welcomePath: 'mail.svg' })), [
+    "  ! b: logos.dark.welcomePath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
+  ])
 })
 
 test('unusedThemeLogos: a resolved config without theme blocks names nothing', () => {

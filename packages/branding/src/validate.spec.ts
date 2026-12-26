@@ -135,15 +135,35 @@ test('theme.colorScheme must be a supported color-scheme value', () => {
   )
 })
 
-test('theme.emailColorScheme is light or dark, and light unless a brand says otherwise', () => {
-  assert.equal(brandingDefaults.theme.emailColorScheme, 'light')
-  for (const emailColorScheme of ['light', 'dark']) {
-    assert.doesNotThrow(() => defineBranding({ theme: { emailColorScheme } }))
+test('theme.emailColorScheme is not chosen by default, and must be a theme the brand has', () => {
+  assert.equal(brandingDefaults.theme.emailColorScheme, null)
+  // both themes: either one
+  for (const emailColorScheme of ['light', 'dark', null]) {
+    assert.doesNotThrow(() =>
+      defineBranding({ theme: { colorScheme: 'light dark', emailColorScheme } }),
+    )
   }
-  // A mail cannot follow the reader's theme, so `light dark` is no choice.
+  // one theme: that one, or none chosen
+  assert.doesNotThrow(() =>
+    defineBranding({ theme: { colorScheme: 'dark', emailColorScheme: 'dark' } }),
+  )
+  assert.doesNotThrow(() =>
+    defineBranding({ theme: { colorScheme: 'light', emailColorScheme: 'light' } }),
+  )
+  assert.doesNotThrow(() => defineBranding({ theme: { colorScheme: 'dark' } }))
+  // a mail cannot follow the reader's theme, so `light dark` is no choice
   assert.throws(
-    () => defineBranding({ theme: { emailColorScheme: 'light dark' } }),
-    /theme\.emailColorScheme must be one of 'light', 'dark' \(got 'light dark'\)/,
+    () => defineBranding({ theme: { colorScheme: 'light dark', emailColorScheme: 'light dark' } }),
+    /theme\.emailColorScheme must be one of 'light', 'dark' or null \(got 'light dark'\)/,
+  )
+  // a theme the brand does not have is an error
+  assert.throws(
+    () => defineBranding({ theme: { colorScheme: 'light', emailColorScheme: 'dark' } }),
+    /theme\.emailColorScheme is 'dark', but theme\.colorScheme is 'light': the brand has no dark theme/,
+  )
+  assert.throws(
+    () => defineBranding({ theme: { colorScheme: 'dark', emailColorScheme: 'light' } }),
+    /theme\.emailColorScheme is 'light', but theme\.colorScheme is 'dark': the brand has no light theme/,
   )
 })
 
