@@ -24,7 +24,10 @@ const BRACKET_CONTENT = String.raw`(?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*`
 const VARIANTS = String.raw`(?:(?:[^:\[\]]|\[${BRACKET_CONTENT}\])*:)*`
 // arbitrary values the library allows: a token, alone or in an expression (`bg-[var(--x)]`,
 // `z-[calc(var(--z-index-modal)-1)]`), and `em` sizes that grow with the text (`h-[1.2em]`)
-const ARBITRARY_VALUES = [String.raw`[^\]]*var\([^\]]*`, String.raw`-?[\d.]+em`]
+const ARBITRARY_VALUES = [
+  String.raw`${BRACKET_CONTENT}var\(${BRACKET_CONTENT}`,
+  String.raw`-?[\d.]+em`,
+]
 // arbitrary values without a scale equivalent, each with its reason
 const ARBITRARY_CLASSES = [
   // the overlays size to the viewport: OsModal's width and content height, OsDrawer's cap
