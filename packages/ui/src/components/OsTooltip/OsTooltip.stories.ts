@@ -14,7 +14,7 @@ export default meta
 type Story = StoryObj<typeof OsTooltip>
 
 const BUTTON_STYLE =
-  'padding: 6px 12px; border: 1px solid #b1abba; border-radius: 4px; background: #fff; font: inherit; cursor: pointer;'
+  'padding: 6px 12px; border: 1px solid #b1abba; border-radius: 4px; background: var(--background-color-base); color: inherit; font: inherit; cursor: pointer;'
 
 /** Room around the element, so a shown tooltip falls inside the screenshot. */
 const stage = (testId: string, body: string, style = 'padding: 64px 160px; gap: 96px;') => `
@@ -111,7 +111,7 @@ export const Narrow: Story = {
   }),
 }
 
-/** Plain text unless asked otherwise: markup in the text shows as text. */
+/** Always plain text: markup in the text shows as written, nothing gets in as HTML. */
 export const PlainText: Story = {
   render: () => ({
     components: { OsTooltip },
@@ -122,11 +122,8 @@ export const PlainText: Story = {
         <OsTooltip content="<b>Bold</b> stays text" :show="true">
           <button type="button" :style="style">Plain</button>
         </OsTooltip>
-        <OsTooltip content="<b>Bold</b> as HTML" html :show="true">
-          <button type="button" :style="style">HTML</button>
-        </OsTooltip>
       `,
-      'padding: 64px 112px; gap: 192px;',
+      'padding: 64px 112px;',
     ),
   }),
 }

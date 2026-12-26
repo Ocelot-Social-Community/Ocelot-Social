@@ -105,10 +105,12 @@ describe(createTooltip, () => {
       expect(inner?.querySelector('b')).toBeNull()
     })
 
-    it('reads the content as HTML when asked to', () => {
-      attach({ content: '<b>Mic</b>', html: true })
+    it('keeps the content plain text, even when asked for HTML', () => {
+      // An option that is gone, still passed by an old caller: no markup gets in.
+      attach({ content: '<b>Mic</b>', html: true } as TooltipValue)
 
-      expect(tooltipElement()?.querySelector('.os-tooltip-inner b')?.textContent).toBe('Mic')
+      expect(tooltipElement()?.querySelector('b')).toBeNull()
+      expect(tooltipElement()?.textContent).toBe('<b>Mic</b>')
     })
 
     it('has an arrow', () => {
@@ -267,6 +269,23 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(false)
     })
 
+    // On a wrapper, the keyboard's focus is on a child: `focusin` bubbles up to the wrapper,
+    // and the child is the one that matches `:focus-visible`.
+    it('shows on keyboard focus on a child of the element', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      reference.append(child)
+      attach('Delete')
+      vi.spyOn(reference, 'matches').mockReturnValue(false)
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+
+      child.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+      expect(child.matches).toHaveBeenCalledWith(':focus-visible')
+    })
+
     it('does not show on the focus a click gives', () => {
       attach('Delete')
 
@@ -288,6 +307,26 @@ describe(createTooltip, () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
       expect(isShown()).toBe(false)
+    })
+
+    // The first Esc dismisses only the tooltip, a second one what surrounds it (a modal).
+    it('keeps the Esc that hides it from what is around it', () => {
+      const modal = vi.fn<(event: Event) => void>()
+      reference.addEventListener('keydown', modal)
+      attach('Delete')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      reference.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+      expect(isShown()).toBe(false)
+      expect(modal).not.toHaveBeenCalled()
+
+      reference.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+      expect(modal).toHaveBeenCalledTimes(1)
+
+      reference.removeEventListener('keydown', modal)
     })
   })
 

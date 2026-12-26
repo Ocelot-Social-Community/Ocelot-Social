@@ -14,6 +14,9 @@
   import type { TooltipOptions, TooltipPlacement } from './types'
   import type { PropType } from 'vue-demi'
 
+  // Replaced by the consumer's bundler, as the library build leaves `process.env` alone.
+  declare const process: { env: { NODE_ENV?: string } } | undefined
+
   /** The bit of a component instance read here, the same in Vue 2 and Vue 3. */
   interface ComponentProxy {
     /** The rendered root: here, the slot's element. */
@@ -24,6 +27,11 @@
    * A tooltip on the one element in its slot, which it renders as is: no wrapper, so the
    * layout stays the same. For library components that show a tooltip on their own parts;
    * on a plain element, `v-os-tooltip` does the same.
+   *
+   * A `disabled` button takes no focus, and browsers differ on whether it gets mouse events: a
+   * tooltip on it (to say why it is disabled, say) reaches neither keyboard users nor every
+   * pointer. Put the tooltip on a wrapper around it instead, or use `aria-disabled` in place of
+   * `disabled`, so that the button stays focusable.
    *
    * @slot default - Exactly one element, the one the tooltip describes
    */
@@ -39,11 +47,6 @@
       placement: {
         type: String as PropType<TooltipPlacement>,
         default: 'top',
-      },
-      /** Read `content` as HTML. Never with text from outside: it would be injected as markup. */
-      html: {
-        type: Boolean,
-        default: false,
       },
       /** Keep the line breaks in `content`, left-aligned. */
       multiline: {
@@ -77,7 +80,6 @@
       const options = (): TooltipOptions => ({
         content: props.content,
         placement: props.placement,
-        html: props.html,
         multiline: props.multiline,
         narrow: props.narrow,
         delay: props.delay,
@@ -91,6 +93,20 @@
         const next = el instanceof HTMLElement ? el : null
         if (next === reference) {
           return
+        }
+        // Text or several roots (a Vue 3 fragment, anchored by an empty text): there is no element
+        // to describe, and so no tooltip. Said in development, to save the search for it. Not for
+        // nothing at all (a comment, from a `v-if`): that is meant.
+        if (
+          el instanceof Text &&
+          typeof process !== 'undefined' &&
+          // eslint-disable-next-line n/no-process-env -- left for the consumer's bundler to replace
+          process.env.NODE_ENV !== 'production'
+        ) {
+          // eslint-disable-next-line no-console
+          console.warn(
+            '[@ocelot-social/ui] OsTooltip needs exactly one element in its slot; it shows no tooltip.',
+          )
         }
         tooltip?.destroy()
         reference = next

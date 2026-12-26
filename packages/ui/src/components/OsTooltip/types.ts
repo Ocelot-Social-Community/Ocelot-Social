@@ -5,15 +5,10 @@ export type TooltipPlacement = Placement
 
 /** How a tooltip is shown and what it says. */
 export interface TooltipOptions {
-  /** The text. Empty, blank or missing: no tooltip at all. */
+  /** The text, always as plain text: markup shows as written. Empty, blank or missing: no tooltip at all. */
   content?: string | null
   /** Default `top`. */
   placement?: TooltipPlacement
-  /**
-   * Read `content` as HTML instead of plain text. Never with text from outside
-   * (user input, device names, …): that would be injected as markup.
-   */
-  html?: boolean
   /** Keep the line breaks in `content`, left-aligned. */
   multiline?: boolean
   /** Hold the tooltip to a narrow width, so a sentence wraps into a short block. */

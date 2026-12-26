@@ -32,6 +32,11 @@ function detach(el: HTMLElement): void {
  *
  * The value is the text alone or `TooltipOptions`. The hooks of both Vue versions are listed
  * side by side: each version calls its own and ignores the others.
+ *
+ * A `disabled` button takes no focus, and browsers differ on whether it gets mouse events: a
+ * tooltip on it (to say why it is disabled, say) reaches neither keyboard users nor every
+ * pointer. Put the tooltip on a wrapper around it instead, or use `aria-disabled` in place of
+ * `disabled`, so that the button stays focusable.
  */
 export const vOsTooltip = {
   // Vue 3

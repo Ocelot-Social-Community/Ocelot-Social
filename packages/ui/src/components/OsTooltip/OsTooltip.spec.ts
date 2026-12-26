@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
+import { OsButton } from '#src/components/OsButton'
+
 import OsTooltip from './OsTooltip.vue'
 import { vOsTooltip } from './vOsTooltip'
 
@@ -53,11 +55,11 @@ describe('osTooltip', () => {
     })
 
     it('passes its options on', () => {
-      wrapper = mountTooltip({ multiline: true, narrow: true, html: true, content: '<b>A</b>' })
+      wrapper = mountTooltip({ multiline: true, narrow: true, content: '<b>A</b>' })
 
       expect(tooltipElement()?.classList).toContain('os-tooltip--multiline')
       expect(tooltipElement()?.classList).toContain('os-tooltip--narrow')
-      expect(tooltipElement()?.querySelector('b')).not.toBeNull()
+      expect(tooltipElement()?.querySelector('b')).toBeNull()
     })
 
     it('follows changed props', async () => {
@@ -95,10 +97,28 @@ describe('osTooltip', () => {
       expect(tooltipElement()?.id).not.toBe(firstId)
       expect(document.body.querySelectorAll('[role="tooltip"]')).toHaveLength(1)
 
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       kind.value = 'text'
       await nextTick()
 
       expect(tooltipElement()).toBeNull()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('exactly one element'))
+
+      warn.mockRestore()
+    })
+
+    it('says nothing for a slot left empty on purpose', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      wrapper = mount(OsTooltip, {
+        props: { content: 'Hint' },
+        slots: { default: () => null },
+        attachTo: document.body,
+      })
+
+      expect(tooltipElement()).toBeNull()
+      expect(warn).not.toHaveBeenCalled()
+
+      warn.mockRestore()
     })
 
     it('removes the tooltip when unmounted', () => {
@@ -216,6 +236,24 @@ describe('vOsTooltip', () => {
     wrapper = undefined
 
     expect(tooltipElement()).toBeNull()
+  })
+
+  // The most common use: on a library button, the directive lands on its root `<button>`.
+  it('describes the button of an OsButton it sits on', () => {
+    wrapper = mount(
+      {
+        components: { OsButton },
+        directives: { osTooltip: vOsTooltip },
+        template: '<os-button v-os-tooltip="\'Delete the post\'">Delete</os-button>',
+      },
+      { attachTo: document.body },
+    )
+
+    const button = wrapper.find('button')
+
+    expect(button.exists()).toBe(true)
+    expect(button.attributes('aria-describedby')).toBe(tooltipElement()?.id)
+    expect(tooltipElement()?.textContent).toBe('Delete the post')
   })
 
   it('carries the hooks of both Vue versions', () => {

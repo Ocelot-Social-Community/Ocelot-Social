@@ -53,7 +53,7 @@ function classNames(options: TooltipOptions): string {
 }
 
 /** Whether focus came from the keyboard, not from a click (which focuses a button, too). */
-function isFocusVisible(element: HTMLElement): boolean {
+function isFocusVisible(element: Element): boolean {
   return element.matches(':focus-visible')
 }
 
@@ -83,7 +83,7 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
   let floating: HTMLElement | null = null
   let inner: HTMLElement | null = null
   let arrowElement: HTMLElement | null = null
-  let rendered: { content: string; html: boolean } | null = null
+  let rendered: string | null = null
 
   let visible = false
   let showTimer: ReturnType<typeof setTimeout> | undefined
@@ -151,14 +151,17 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
       void position(placed, placedArrow)
     })
     escape = new AbortController()
+    // In the capture phase, before anything around it: the first Esc dismisses only the
+    // tooltip, a second one what surrounds it (a modal, say).
     document.addEventListener(
       'keydown',
       (event) => {
         if (event.key === 'Escape') {
+          event.stopPropagation()
           hide()
         }
       },
-      { signal: escape.signal },
+      { capture: true, signal: escape.signal },
     )
   }
 
@@ -193,8 +196,10 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     }
   }
 
-  function onFocus() {
-    if (!isManual() && isFocusVisible(reference)) {
+  // `focusin` bubbles: on a wrapper, the focus is on a child, which `:focus-visible` matches,
+  // not the wrapper. So the element that took the focus is asked.
+  function onFocus(event: Event) {
+    if (!isManual() && isFocusVisible(event.target as Element)) {
       scheduleShow()
     }
   }
@@ -257,15 +262,11 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     if (!floating) {
       createElement()
     }
+    // Always plain text: no markup gets in, whatever the content holds.
     const content = options.content as string
-    const html = options.html === true
-    if (rendered?.content !== content || rendered.html !== html) {
-      if (html) {
-        ;(inner as HTMLElement).innerHTML = content
-      } else {
-        ;(inner as HTMLElement).textContent = content
-      }
-      rendered = { content, html }
+    if (rendered !== content) {
+      ;(inner as HTMLElement).textContent = content
+      rendered = content
     }
     ;(floating as HTMLElement).className = classNames(options)
     if (visible) {
