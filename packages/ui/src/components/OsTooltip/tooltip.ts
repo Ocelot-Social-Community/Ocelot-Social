@@ -61,6 +61,10 @@ function addToken(list: string | null, token: string): string {
   return [...(list ?? '').split(/\s+/).filter(Boolean), token].join(' ')
 }
 
+function hasToken(list: string | null, token: string): boolean {
+  return (list ?? '').split(/\s+/).includes(token)
+}
+
 function removeToken(list: string | null, token: string): string {
   return (list ?? '')
     .split(/\s+/)
@@ -77,7 +81,9 @@ function removeToken(list: string | null, token: string): string {
  * Framework-free: `v-os-tooltip` and `OsTooltip` are thin layers on top, for Vue 2 and Vue 3.
  */
 export function createTooltip(reference: HTMLElement, value: TooltipValue): Tooltip {
-  let options = normalizeTooltipValue(value)
+  // A copy: a caller that changes its own object and passes it again must not have changed what
+  // was applied before (whether it was manual, say).
+  let options = { ...normalizeTooltipValue(value) }
   const id = `os-tooltip-${String(++lastId)}`
 
   let floating: HTMLElement | null = null
@@ -276,10 +282,7 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     floating.addEventListener('mouseenter', onTooltipEnter)
     floating.addEventListener('mouseleave', onTooltipLeave)
     document.body.append(floating)
-    reference.setAttribute(
-      'aria-describedby',
-      addToken(reference.getAttribute('aria-describedby'), id),
-    )
+    // `aria-describedby` on the element: render() below, on every update.
   }
 
   function removeElement() {
@@ -304,6 +307,11 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     }
     if (!floating) {
       createElement()
+    }
+    // A bound `aria-describedby` that changed replaced the attribute, the tooltip's id with it.
+    const describedBy = reference.getAttribute('aria-describedby')
+    if (!hasToken(describedBy, id)) {
+      reference.setAttribute('aria-describedby', addToken(describedBy, id))
     }
     // Always plain text: no markup gets in, whatever the content holds.
     const content = options.content as string
@@ -335,7 +343,12 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
   return {
     update(next) {
       const previouslyManual = isManual()
-      options = normalizeTooltipValue(next)
+      options = { ...normalizeTooltipValue(next) }
+      // Entering manual mode while shown: `show` decides from now on, so Esc no longer hides it.
+      if (!previouslyManual && isManual()) {
+        escape?.abort()
+        escape = undefined
+      }
       // Leaving manual mode hands the tooltip back to hover and focus, starting hidden.
       if (previouslyManual && !isManual()) {
         hide()

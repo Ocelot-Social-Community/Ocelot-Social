@@ -25,6 +25,15 @@ describe('osTooltip', () => {
     vi.useRealTimers()
   })
 
+  // OsTooltip in a component of its own, whose props and slot follow refs the test changes.
+  const mountHost = (props: () => Record<string, unknown>, slot: () => unknown) =>
+    mount(
+      defineComponent({
+        setup: () => () => h(OsTooltip, props(), slot),
+      }),
+      { attachTo: document.body },
+    )
+
   const mountTooltip = (props: Record<string, unknown> = {}) =>
     mount(OsTooltip, {
       props: { content: 'Chat with the group', ...props },
@@ -78,16 +87,15 @@ describe('osTooltip', () => {
 
     it('moves to a new slot element, and away from a text', async () => {
       const kind = ref<'button' | 'link' | 'text'>('button')
-      const Host = defineComponent({
-        setup: () => () =>
-          h(OsTooltip, { content: 'Hint' }, () => {
-            if (kind.value === 'text') {
-              return 'just text'
-            }
-            return kind.value === 'button' ? h('button', 'A') : h('a', { href: '#' }, 'B')
-          }),
-      })
-      wrapper = mount(Host, { attachTo: document.body })
+      wrapper = mountHost(
+        () => ({ content: 'Hint' }),
+        () => {
+          if (kind.value === 'text') {
+            return 'just text'
+          }
+          return kind.value === 'button' ? h('button', 'A') : h('a', { href: '#' }, 'B')
+        },
+      )
       const firstId = tooltipElement()?.id
 
       kind.value = 'link'
@@ -105,6 +113,38 @@ describe('osTooltip', () => {
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('exactly one element'))
 
       warn.mockRestore()
+    })
+
+    it('warns about a slot that holds text from the start, once', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const content = ref('Hint')
+      wrapper = mountHost(
+        () => ({ content: content.value }),
+        () => 'just text',
+      )
+
+      content.value = 'Another hint'
+      await nextTick()
+
+      expect(tooltipElement()).toBeNull()
+      expect(warn).toHaveBeenCalledTimes(1)
+
+      warn.mockRestore()
+    })
+
+    // The same element, re-rendered with a new bound description: the tooltip's id stays on it.
+    it("keeps describing its element when the element's own description changes", async () => {
+      const hint = ref('first-hint')
+      wrapper = mountHost(
+        () => ({ content: 'Hint' }),
+        () => h('button', { 'aria-describedby': hint.value }),
+      )
+      const id = tooltipElement()?.id ?? ''
+
+      hint.value = 'second-hint'
+      await nextTick()
+
+      expect(wrapper.find('button').attributes('aria-describedby')).toBe(`second-hint ${id}`)
     })
 
     it('says nothing for a slot left empty on purpose', () => {

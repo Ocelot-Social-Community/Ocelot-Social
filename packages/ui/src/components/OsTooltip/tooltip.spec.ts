@@ -113,6 +113,22 @@ describe(createTooltip, () => {
       expect(tooltipElement()?.textContent).toBe('<b>Mic</b>')
     })
 
+    // A re-render that sets a bound `aria-describedby` anew replaces the tooltip's id with it.
+    it('keeps describing the element when its own description changes', () => {
+      reference.setAttribute('aria-describedby', 'first-hint')
+      const instance = attach('Delete')
+      const id = tooltipElement()?.id ?? ''
+
+      reference.setAttribute('aria-describedby', 'second-hint')
+      instance.update('Delete')
+
+      expect(reference.getAttribute('aria-describedby')).toBe(`second-hint ${id}`)
+
+      instance.update('Delete')
+
+      expect(reference.getAttribute('aria-describedby')).toBe(`second-hint ${id}`)
+    })
+
     it('has an arrow', () => {
       attach('Delete')
 
@@ -395,6 +411,28 @@ describe(createTooltip, () => {
     })
 
     // `show` decides: Esc hiding it would leave it hidden while `show` still says shown.
+    it('stays shown on Esc once it turned manual while shown', () => {
+      const instance = attach({ content: 'Leave' })
+      fire(reference, 'mouseenter')
+      vi.advanceTimersByTime(750)
+
+      instance.update({ content: 'Leave', trigger: 'manual', show: true })
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+      expect(isShown()).toBe(true)
+    })
+
+    // What was applied is a copy: the caller's own object changed and passed again is a change.
+    it('starts hidden when a changed options object leaves manual mode', () => {
+      const options: TooltipValue = { content: 'Leave', trigger: 'manual', show: true }
+      const instance = attach(options)
+
+      options.trigger = 'hover focus'
+      instance.update(options)
+
+      expect(isShown()).toBe(false)
+    })
+
     it('stays shown on Esc', () => {
       attach({ content: 'Leave', trigger: 'manual', show: true })
 

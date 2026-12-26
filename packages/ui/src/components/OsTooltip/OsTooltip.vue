@@ -78,6 +78,7 @@
       const instance = getCurrentInstance()
       let tooltip: Tooltip | null = null
       let reference: HTMLElement | null = null
+      let warnedAbout: unknown = null
 
       const options = (): TooltipOptions => ({
         content: props.content,
@@ -93,14 +94,12 @@
       function sync() {
         const el = (instance?.proxy as ComponentProxy | undefined)?.$el
         const next = el instanceof HTMLElement ? el : null
-        if (next === reference) {
-          return
-        }
         // Text or several roots (a Vue 3 fragment, anchored by an empty text): there is no element
-        // to describe, and so no tooltip. Said in development, to save the search for it. Not for
-        // nothing at all (a comment, from a `v-if`): that is meant.
+        // to describe, and so no tooltip. Said in development, once for each such content, to save
+        // the search for it. Not for nothing at all (a comment, from a `v-if`): that is meant.
         if (
           el instanceof Text &&
+          el !== warnedAbout &&
           typeof process !== 'undefined' &&
           // eslint-disable-next-line n/no-process-env -- left for the consumer's bundler to replace
           process.env.NODE_ENV !== 'production'
@@ -109,6 +108,13 @@
           console.warn(
             '[@ocelot-social/ui] OsTooltip needs exactly one element in its slot; it shows no tooltip.',
           )
+          warnedAbout = el
+        }
+        // The same element, re-rendered: the tooltip checks what the render may have replaced
+        // (a bound `aria-describedby`).
+        if (next === reference) {
+          tooltip?.update(options())
+          return
         }
         tooltip?.destroy()
         reference = next
