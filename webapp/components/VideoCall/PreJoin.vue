@@ -825,6 +825,14 @@ export default {
   border-top: 1px solid var(--border-color-softest);
 }
 
+/*  Side by side, the buttons share the height of the one whose label wraps. */
+.prejoin__device-toggles,
+.prejoin__actions {
+  .os-button {
+    height: auto;
+  }
+}
+
 @media (--vp-mobile) {
   .prejoin {
     flex-direction: column;

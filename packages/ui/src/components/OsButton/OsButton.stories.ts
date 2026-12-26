@@ -353,6 +353,23 @@ export const FullWidth: Story = {
   }),
 }
 
+export const Multiline: Story = {
+  render: () => ({
+    components: { OsButton, IconPlus },
+    template: `
+      <div class="flex flex-col items-start gap-4">
+        <div v-for="size in ['md', 'lg', 'xl']" :key="size" class="flex w-60 gap-2">
+          <OsButton :size="size" variant="primary" class="w-36">
+            <template #icon><IconPlus /></template>
+            Join the call
+          </OsButton>
+          <OsButton :size="size" variant="primary" appearance="outline">OK</OsButton>
+        </div>
+      </div>
+    `,
+  }),
+}
+
 export const Icon: Story = {
   render: () => ({
     components: { OsButton, IconCheck, IconPlus, IconClose },
