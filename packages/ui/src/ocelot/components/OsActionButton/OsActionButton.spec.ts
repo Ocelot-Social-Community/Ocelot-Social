@@ -48,16 +48,23 @@ describe('osActionButton', () => {
       expect(wrapper.find('button').classes()).toContain('w-6.5')
     })
 
-    it('scales the count badge down with a smaller button, not just the button itself', () => {
-      const mdBadge = mount(OsActionButton, { props: defaultProps }).find(
-        '.os-action-button__count',
-      )
-      const smBadge = mount(OsActionButton, {
-        props: { ...defaultProps, size: 'sm' },
-      }).find('.os-action-button__count')
+    it.each([
+      ['sm', 'text-xs'],
+      ['md', 'text-base'],
+      ['lg', 'text-lg'],
+      ['xl', 'text-xl'],
+    ] as const)('gives the wrapper the text size of a %s button', (size, textClass) => {
+      const wrapper = mount(OsActionButton, { props: { ...defaultProps, size } })
 
-      expect(mdBadge.attributes('style')).toContain('--os-action-button-badge-diameter: 25px')
-      expect(smBadge.attributes('style')).toContain('--os-action-button-badge-diameter: 18px')
+      expect(wrapper.classes()).toContain(textClass)
+    })
+
+    it('sizes the count badge in em, so it scales with the button, not just the button itself', () => {
+      const badge = mount(OsActionButton, { props: defaultProps }).find('.os-action-button__count')
+
+      expect(badge.classes()).toContain('text-[0.72em]')
+      expect(badge.classes()).toContain('h-[2.08em]')
+      expect(badge.classes()).toContain('min-w-[2.08em]')
     })
   })
 

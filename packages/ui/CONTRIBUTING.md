@@ -124,6 +124,10 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
 - no `dark:` variants and no Tailwind palette colours (`bg-red-500`): the theme and the brand live
   in the tokens, so a colour is always `var(--…)`
 - `focus-visible:`, never `focus:`: the focus ring is for keyboard users, a mouse click shows none
+- arbitrary values (`-[…]`) only for a token (`bg-[var(--x)]`, also inside `calc()`) and for `em`
+  sizes that grow with the text (`h-[1.2em]`); a value without a scale equivalent snaps to the
+  nearest scale value, and what cannot (viewport sizes of the overlays) is listed with its reason
+  in `ARBITRARY_CLASSES` in `eslint.config.ts`
 
 ## Code Standards
 
