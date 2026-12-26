@@ -111,6 +111,10 @@ dark theme (`theme.colorScheme: 'dark'`). So a brand with a light theme sends th
 until it says otherwise. A theme the brand does not have is an **error**: `emailColorScheme: 'dark'`
 with `colorScheme: 'light'`, or `'light'` with `'dark'`, fails the build.
 
+A brand with only a dark theme that sets nothing sends dark mails from the release that brings this
+field on. The stylesheet of a mail is written when the archive is built, so such a brand **rebuilds its
+archive** once; with an archive from before, the mail says it is dark but has no ground painted.
+
 With `'dark'`:
 
 - The stylesheet the build generates for the mails (`emails/templates/includes/branding.css`, from the

@@ -49,6 +49,26 @@ export const USER_SLUG_LENGTH_MAX_FLOOR = 8
  * Check a fully-resolved config against its value invariants. Returns a list of human-readable
  * violations — EMPTY when the config is valid (all violations are collected, not just the first).
  */
+/**
+ * What is wrong with the theme a brand lays its e-mails out in, or `null`. Its own function because
+ * the archive build asks it too: a resolved config (a `.mjs` export) never passes `defineBranding`.
+ */
+export function emailColorSchemeViolation(theme: BrandingConfig['theme']): string | null {
+  const { emailColorScheme, colorScheme } = theme
+  if (emailColorScheme === null) {
+    return null
+  }
+  if (!EMAIL_COLOR_SCHEMES.includes(emailColorScheme)) {
+    return `theme.emailColorScheme must be one of ${EMAIL_COLOR_SCHEMES.map((s) => `'${s}'`).join(', ')} or null (got '${emailColorScheme}')`
+  }
+  if (colorScheme !== 'light dark' && colorScheme !== emailColorScheme) {
+    // The mails can only be laid out in a theme the brand has: a dark mail takes the dark half of the
+    // brand's tokens, and a brand with only a light theme has none.
+    return `theme.emailColorScheme is '${emailColorScheme}', but theme.colorScheme is '${colorScheme}': the brand has no ${emailColorScheme} theme to lay its e-mails out in`
+  }
+  return null
+}
+
 export function validateBranding(config: BrandingConfig): string[] {
   const violations: string[] = []
   const atLeast = (path: string, n: number, lo: number): void => {
@@ -112,21 +132,9 @@ export function validateBranding(config: BrandingConfig): string[] {
     violations.push('dateTime.dateStyle and dateTime.timeStyle must not both be null')
   }
 
-  const { emailColorScheme, colorScheme } = config.theme
-  if (emailColorScheme !== null && !EMAIL_COLOR_SCHEMES.includes(emailColorScheme)) {
-    violations.push(
-      `theme.emailColorScheme must be one of ${EMAIL_COLOR_SCHEMES.map((s) => `'${s}'`).join(', ')} or null (got '${emailColorScheme}')`,
-    )
-  } else if (
-    emailColorScheme !== null &&
-    colorScheme !== 'light dark' &&
-    colorScheme !== emailColorScheme
-  ) {
-    // The mails can only be laid out in a theme the brand has: a dark mail takes the dark half of the
-    // brand's tokens, and a brand with only a light theme has none.
-    violations.push(
-      `theme.emailColorScheme is '${emailColorScheme}', but theme.colorScheme is '${colorScheme}': the brand has no ${emailColorScheme} theme to lay its e-mails out in`,
-    )
+  const emailViolation = emailColorSchemeViolation(config.theme)
+  if (emailViolation) {
+    violations.push(emailViolation)
   }
 
   if (!COLOR_SCHEMES.includes(config.theme.colorScheme)) {

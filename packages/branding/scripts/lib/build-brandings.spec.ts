@@ -1281,6 +1281,47 @@ test('unusedThemeLogos: a resolved config without theme blocks names nothing', (
 
 // A `.mjs` config can export the object a branding package of an older version resolved: it has every
 // field of that version, but no `logos.light` and `logos.dark`. It still builds, with its plain logos.
+// A resolved config never passes defineBranding, so the build asks itself.
+describe('the theme of the e-mails of a resolved config', () => {
+  const resolved = (theme) => {
+    const config = JSON.parse(JSON.stringify(brandingDefaults))
+    Object.assign(config.theme, theme)
+    return `export default ${JSON.stringify(config)}\n`
+  }
+
+  test('fails for a theme the brand does not have', async () => {
+    await assert.rejects(
+      buildBrandArchive(
+        brandDir({ config: resolved({ colorScheme: 'light', emailColorScheme: 'dark' }) }),
+      ),
+      /theme\.emailColorScheme is 'dark', but theme\.colorScheme is 'light'/,
+    )
+  })
+
+  // The generated stylesheet is skipped for a file the brand wrote, but the choice is still wrong.
+  test('fails even when the brand wrote its own e-mail stylesheet', async () => {
+    await assert.rejects(
+      buildBrandArchive(
+        brandDir({
+          config: resolved({ colorScheme: 'dark', emailColorScheme: 'light' }),
+          files: { 'emails/templates/includes/branding.css': 'a { color: hotpink; }' },
+        }),
+      ),
+      /the brand has no light theme to lay its e-mails out in/,
+    )
+  })
+
+  test('builds for a theme the brand has, and for none chosen', async () => {
+    for (const theme of [
+      { colorScheme: 'light dark', emailColorScheme: 'dark' },
+      { colorScheme: 'dark', emailColorScheme: 'dark' },
+      { colorScheme: 'light', emailColorScheme: null },
+    ]) {
+      await assert.doesNotReject(buildBrandArchive(brandDir({ config: resolved(theme) })))
+    }
+  })
+})
+
 for (const colorScheme of ['light dark', 'light']) {
   test(`buildBrandArchive builds a resolved config without theme logos (${colorScheme})`, async () => {
     const resolved = JSON.parse(JSON.stringify(brandingDefaults))

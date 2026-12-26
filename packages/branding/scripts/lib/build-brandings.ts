@@ -15,6 +15,7 @@ import { FRAMEWORK_TOKENS } from '../../dist/frameworkTokens.js'
 import { deepMerge } from '../../dist/internal.js'
 import { writeTarGz } from '../../dist/tar.js'
 import { emailColorSchemeOf, THEME_COLOR_TOKEN } from '../../dist/theme.js'
+import { emailColorSchemeViolation } from '../../dist/validate.js'
 import { SCHEMA_VERSION } from '../../dist/version.js'
 import { catalogAvailable, computeCatalog } from '../theme-catalog.ts'
 
@@ -988,6 +989,11 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   }
   const config = await loadConfig(configPath)
   withThemeLogoBlocks(config)
+  // A resolved config never passed defineBranding, which rejects a theme the brand does not have.
+  const mailTheme = emailColorSchemeViolation(config.theme)
+  if (mailTheme) {
+    throw new Error(`${id}: ${mailTheme}`)
+  }
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
