@@ -53,7 +53,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
       - [x] Decision: the count badge scales in `em` of the button's text (18/24/27/30px for sm to xl, was 18/25/32/38px)
     - [ ] OsLabeledButton
     - [ ] OsCounterIcon
-    - [ ] OsRibbon
+    - [x] OsRibbon
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow

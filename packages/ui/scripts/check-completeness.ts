@@ -335,10 +335,6 @@ const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
     file: 'src/ocelot/components/OsLabeledButton/OsLabeledButton.vue',
     reason: 'until: moved to Tailwind (PLAN.md)',
   },
-  {
-    file: 'src/ocelot/components/OsRibbon/OsRibbon.vue',
-    reason: 'until: moved to Tailwind (PLAN.md)',
-  },
 ]
 // posix: forward slashes on Windows too, as in the exception keys
 const cssFiles = await glob('src/**/*.{vue,css}', { posix: true })
