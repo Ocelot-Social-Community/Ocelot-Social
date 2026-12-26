@@ -30,8 +30,9 @@
    *
    * A `disabled` button takes no focus, and browsers differ on whether it gets mouse events: a
    * tooltip on it (to say why it is disabled, say) reaches neither keyboard users nor every
-   * pointer. Put the tooltip on a wrapper around it instead, or use `aria-disabled` in place of
-   * `disabled`, so that the button stays focusable.
+   * pointer. Put the tooltip on a wrapper around it instead that the keyboard can
+   * reach (`tabindex="0"`: a plain `<span>` takes no focus either), or use `aria-disabled` in
+   * place of `disabled`, so that the button stays focusable.
    *
    * @slot default - Exactly one element, the one the tooltip describes
    */

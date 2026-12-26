@@ -124,13 +124,43 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
 
   // Esc is listened for only while shown; aborting removes the listener.
   let escape: AbortController | undefined
+  // On a wrapper: the child the keyboard focused, which the tooltip then describes as well, and
+  // the one it does describe while shown.
+  let focusedChild: Element | null = null
+  let describedChild: Element | null = null
+
+  function describeChild() {
+    if (!focusedChild) {
+      return
+    }
+    describedChild = focusedChild
+    describedChild.setAttribute(
+      'aria-describedby',
+      addToken(describedChild.getAttribute('aria-describedby'), id),
+    )
+  }
+
+  function undescribeChild() {
+    if (!describedChild) {
+      return
+    }
+    const describedBy = removeToken(describedChild.getAttribute('aria-describedby'), id)
+    if (describedBy) {
+      describedChild.setAttribute('aria-describedby', describedBy)
+    } else {
+      describedChild.removeAttribute('aria-describedby')
+    }
+    describedChild = null
+  }
 
   function hide() {
     clearTimers()
+    focusedChild = null
     if (!visible) {
       return
     }
     visible = false
+    undescribeChild()
     floating?.classList.remove('os-tooltip--visible')
     stopAutoUpdate?.()
     stopAutoUpdate = undefined
@@ -150,6 +180,12 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     stopAutoUpdate = autoUpdate(reference, placed, () => {
       void position(placed, placedArrow)
     })
+    describeChild()
+    // A manual tooltip follows `show` alone: Esc hiding it would leave it hidden while `show`
+    // still says shown.
+    if (isManual()) {
+      return
+    }
     escape = new AbortController()
     // In the capture phase, before anything around it: the first Esc dismisses only the
     // tooltip, a second one what surrounds it (a modal, say).
@@ -199,7 +235,14 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
   // `focusin` bubbles: on a wrapper, the focus is on a child, which `:focus-visible` matches,
   // not the wrapper. So the element that took the focus is asked.
   function onFocus(event: Event) {
-    if (!isManual() && isFocusVisible(event.target as Element)) {
+    const focused = event.target as Element
+    if (!isManual() && isFocusVisible(focused)) {
+      focusedChild = focused === reference ? null : focused
+      // Already shown (by the pointer, or for the child before): the description moves along.
+      if (visible) {
+        undescribeChild()
+        describeChild()
+      }
       scheduleShow()
     }
   }

@@ -127,6 +127,9 @@ ul.os-menu-item-submenu {
   position: fixed;
   top: 0;
   left: 0;
+  /* Never wider than the screen, less the edge kept free (EDGE_PADDING in tooltip.ts): a long
+     unbroken text (a URL) wraps rather than run off it. */
+  max-width: calc(100vw - 2 * 5px);
   z-index: var(--os-tooltip-z-index, 9997);
   visibility: hidden;
   opacity: 0;

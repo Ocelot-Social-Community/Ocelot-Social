@@ -286,6 +286,45 @@ describe(createTooltip, () => {
       expect(child.matches).toHaveBeenCalledWith(':focus-visible')
     })
 
+    // A screen reader reads the description at the focused control: on a wrapper, the child.
+    it('describes the focused child while shown, and stops when hidden', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      child.setAttribute('aria-describedby', 'own-hint')
+      reference.append(child)
+      attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+
+      child.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+
+      expect(child.getAttribute('aria-describedby')).toBe(`own-hint ${tooltipElement()?.id ?? ''}`)
+
+      child.dispatchEvent(new Event('focusout', { bubbles: true }))
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+      expect(child.getAttribute('aria-describedby')).toBe('own-hint')
+    })
+
+    it('moves the description to the child the focus goes on to', () => {
+      const first = document.createElement('a')
+      const second = document.createElement('a')
+      reference.append(first, second)
+      attach('Delete')
+      vi.spyOn(first, 'matches').mockReturnValue(true)
+      vi.spyOn(second, 'matches').mockReturnValue(true)
+
+      first.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+      first.dispatchEvent(new Event('focusout', { bubbles: true }))
+      second.dispatchEvent(new Event('focusin', { bubbles: true }))
+
+      expect(isShown()).toBe(true)
+      expect(first.hasAttribute('aria-describedby')).toBe(false)
+      expect(second.getAttribute('aria-describedby')).toBe(tooltipElement()?.id)
+    })
+
     it('does not show on the focus a click gives', () => {
       attach('Delete')
 
@@ -353,6 +392,15 @@ describe(createTooltip, () => {
       vi.advanceTimersByTime(1000)
 
       expect(isShown()).toBe(false)
+    })
+
+    // `show` decides: Esc hiding it would leave it hidden while `show` still says shown.
+    it('stays shown on Esc', () => {
+      attach({ content: 'Leave', trigger: 'manual', show: true })
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+      expect(isShown()).toBe(true)
     })
 
     it('keeps the tooltip when the pointer leaves it', () => {
