@@ -72,7 +72,7 @@ exports[`invites.vue renders 1`] = `
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                     >
                       <span
                         aria-hidden="true"
@@ -103,7 +103,7 @@ exports[`invites.vue renders 1`] = `
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                     >
                       <span
                         aria-hidden="true"
@@ -190,7 +190,7 @@ exports[`invites.vue renders 1`] = `
                 class="inline-flex items-center"
               >
                 <span
-                  class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                  class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
                 >
                   <span
                     aria-hidden="true"

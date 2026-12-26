@@ -36,7 +36,7 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
           >
             <span
               aria-hidden="true"
@@ -241,7 +241,7 @@ exports[`GroupContentMenu renders as groupProfile, muted 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
           >
             <span
               aria-hidden="true"
@@ -368,7 +368,7 @@ exports[`GroupContentMenu renders as groupProfile, not muted 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
           >
             <span
               aria-hidden="true"
@@ -495,7 +495,7 @@ exports[`GroupContentMenu renders as groupTeaser 1`] = `
           class="inline-flex items-center"
         >
           <span
-            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+            class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
           >
             <span
               aria-hidden="true"

@@ -2,6 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { Comment, Text, defineComponent, h, markRaw } from 'vue-demi'
 
+import { IconPlus } from '#src/components/OsIcon'
+import OsIcon from '#src/components/OsIcon/OsIcon.vue'
+
 import OsButton from './OsButton.vue'
 
 describe('osButton', () => {
@@ -561,6 +564,53 @@ describe('osButton', () => {
       expect(iconWrapper.classes()).not.toContain('-ml-1')
       expect(iconWrapper.classes()).not.toContain('-mr-1')
       expect(iconWrapper.classes()).not.toContain('-mx-1')
+    })
+
+    it.each([
+      ['sm', 'text-xs'],
+      ['md', 'text-base'],
+      ['lg', 'text-xl'],
+      ['xl', 'text-2xl'],
+    ] as const)(
+      'sizes the icon of a %s circle to about half the button (%s)',
+      (size, textClass) => {
+        const wrapper = mount(OsButton, {
+          props: { circle: true, size },
+          slots: { icon: '<svg></svg>' },
+          attrs: { 'aria-label': 'Add' },
+        })
+
+        expect(wrapper.find('.os-button__icon').classes()).toContain(textClass)
+      },
+    )
+
+    it('scales an OsIcon in a circle through the text size, as its height is in em', () => {
+      const wrapper = mount(OsButton, {
+        props: { circle: true, size: 'xl' },
+        slots: { icon: () => h(OsIcon, { icon: markRaw(IconPlus) }) },
+        attrs: { 'aria-label': 'Add' },
+      })
+      const iconWrapper = wrapper.find('.os-button__icon')
+
+      expect(iconWrapper.classes()).toContain('text-2xl')
+      expect(iconWrapper.classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.find('.os-icon').classes()).toContain('h-[1.2em]')
+    })
+
+    it.each([
+      ['a button with text', { size: 'xl' }, { default: 'Add' }],
+      ['a circle with text', { size: 'xl', circle: true }, { default: 'Add' }],
+      ['a circle with a suffix', { size: 'xl', circle: true }, { suffix: '<svg></svg>' }],
+    ] as const)('keeps the icon of %s at 1.2em of the text', (_, props, slots) => {
+      const wrapper = mount(OsButton, {
+        props,
+        slots: { icon: '<svg></svg>', ...slots },
+        attrs: { 'aria-label': 'Add' },
+      })
+      const iconWrapper = wrapper.find('.os-button__icon')
+
+      expect(iconWrapper.classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.classes()).not.toContain('text-2xl')
     })
 
     it('uses gap-1 for circle with icon and text', () => {

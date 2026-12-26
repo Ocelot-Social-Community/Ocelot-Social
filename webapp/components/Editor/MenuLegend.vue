@@ -11,7 +11,7 @@
           @click="toggleMenu"
         >
           <template #icon>
-            <os-icon :icon="icons.questionCircle" />
+            <os-icon :icon="icons.questionCircle" size="xl" />
           </template>
         </os-button>
       </slot>
@@ -125,7 +125,6 @@ export default {
 <style scoped>
 .legend-question-button {
   color: var(--text-color-soft) !important;
-  font-size: 1.2rem !important;
 }
 .legend-question-button:hover {
   background: none !important;
