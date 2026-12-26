@@ -455,8 +455,9 @@
  */
 
   /* Read by OsTooltip / v-os-tooltip from @ocelot-social/ui; a brand can recolour its tooltips here. */
-  --color-tooltip-background: var(--background-color-inverse-soft);
-  --color-tooltip-text: var(--text-color-inverse);
+  /* The same as the app's other tooltips (--tooltip-*, tooltip.css): inverse in light, dark in dark. */
+  --color-tooltip-background: var(--tooltip-background);
+  --color-tooltip-text: var(--tooltip-color);
   /**
  * @tokens Chat Color
  */
