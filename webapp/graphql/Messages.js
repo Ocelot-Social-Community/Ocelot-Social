@@ -2,8 +2,24 @@ import gql from 'graphql-tag'
 
 export const createMessageMutation = () => {
   return gql`
-    mutation ($roomId: ID, $userId: ID, $content: String, $files: [FileInput]) {
-      CreateMessage(roomId: $roomId, userId: $userId, content: $content, files: $files) {
+    mutation (
+      $roomId: ID
+      $userId: ID
+      $content: String
+      $files: [FileInput]
+      $draftFiles: [ID]
+      $endsDraft: Boolean
+      $keepDraftFiles: [ID]
+    ) {
+      CreateMessage(
+        roomId: $roomId
+        userId: $userId
+        content: $content
+        files: $files
+        draftFiles: $draftFiles
+        endsDraft: $endsDraft
+        keepDraftFiles: $keepDraftFiles
+      ) {
         #_id
         id
         indexId
@@ -94,6 +110,7 @@ export const chatMessageAdded = () => {
         date
         room {
           id
+          unreadCount
         }
         saved
         distributed

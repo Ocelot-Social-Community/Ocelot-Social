@@ -23,8 +23,11 @@ name: Release Please Config Lint
 on:
   push:
     branches: [master]
+  # Every base branch, not only master: a pull request stacked on another one is retargeted to
+  # master when that one merges, and the retargeting fires no event these runs start on. Its
+  # required checks have to exist on the head commit by then, or it waits for them forever. What
+  # reaches master is checked again against master itself, in the merge queue (merge_group).
   pull_request:
-    branches: [master]
   # The merge queue runs the required checks on its temporary gh-readonly-queue/master/* branch.
   merge_group:
 
@@ -106,39 +109,39 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
 
-      # Before the lint, and without any dependency. Two units are tested here, both of them the
-      # kind whose bugs are silent: `path-filter.mjs` reimplements GitHub's filter patterns, which
-      # differ from any classic glob, and `workflow-gate.mjs` resolves the chain from a job's `if:`
-      # to the filter rule that gates it. An approximately-right matcher or a half-resolved chain
-      # would report the trigger list as complete while nothing actually starts a run. Node's
+      # Before the lint, and without any dependency. The units tested here are the kind whose bugs
+      # are silent: `path-filter.mjs` reimplements GitHub's filter patterns, which differ from any
+      # classic glob, and `workflow-gate.mjs` resolves the chain from a job's `if:` to the filter
+      # rule that gates it. An approximately-right matcher or a half-resolved chain would report the
+      # trigger list as complete while nothing actually starts a run. `heal-release-notes.mjs` runs
+      # in the release workflows, not here, but only ever matters on the one run after a failed
+      # notes write — its tests are the only time it is exercised before it is needed. Node's
       # built-in runner picks up `*.test.mjs` only, so `lint.mjs` beside them is not executed here.
       - name: Test the lint's helper modules
         run: node --test .github/release-please/
 
-      # Into a throwaway prefix, never into the repository. release-please is a release tool, not an
-      # application dependency; adding it to the root package.json to satisfy a lint would put it
-      # into the dependency tree of everything built from this repository.
+      # From .github/release-please's own package.json/package-lock.json, never the root one.
+      # release-please is a release tool, not an application dependency; adding it to the root
+      # package.json to satisfy a lint would put it into the dependency tree of everything built
+      # from this repository.
       #
-      # Exact versions, because the point of the check is to compare against a KNOWN schema. Bumping
-      # release-please here is a deliberate act that may legitimately turn the lint red — that is
-      # the signal that an option moved or was dropped, and it is better to see it here than in a
-      # release run. Keep it in the same major as the release-please-action pinned in the release
-      # workflows (v5.0.0 depends on `release-please@^17.6.0`); a newer patch only ever validates
-      # more strictly than what the action bundles, which is the safe direction.
+      # The lockfile is shared with publish.yml, which runs release.mjs on the same release-please:
+      # the lint validates against exactly the version that releases. Dependabot bumps it there, and
+      # a bump that moves or drops an option turns this lint red in its own pull request — better
+      # here than in a release run. The plugin tests above run in that pull request too.
       #
-      # `picomatch` is here for the opposite reason — it must match the version dorny/paths-filter
+      # `picomatch` is pinned for the opposite reason — it must match the version dorny/paths-filter
       # bundles (v4.0.3 depends on `picomatch@^2.3.1`), because the lint uses it to decide whether
       # the `release-please` filter rule covers a file. Any other matcher would answer a slightly
       # different question than the action does, and the disagreement would show up as a lint that
-      # calls the rule complete while the job it gates never runs.
+      # calls the rule complete while the job it gates never runs. Dependabot ignores it for that
+      # reason (.github/dependabot.yml).
       - name: Install lint dependencies
-        run: npm install --prefix "${RUNNER_TEMP}/rp-lint" --no-audit --no-fund --no-save ajv@8.20.0 ajv-formats@3.0.1 jsonpath-plus@10.3.0 yaml@2.9.1 picomatch@2.3.1 release-please@17.11.2
+        run: npm ci --prefix .github/release-please --no-audit --no-fund --ignore-scripts
 
       - name: Lint release-please config
         run: node .github/release-please/lint.mjs
-        env:
-          RP_LINT_MODULES: ${{ runner.temp }}/rp-lint

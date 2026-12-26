@@ -27,6 +27,7 @@
    *
    * @slot default - Not used. Content is derived from the `count` prop.
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsNumber',
     inheritAttrs: false,
@@ -113,7 +114,7 @@
         const rootClass = cn('os-number', numberVariants())
 
         const countAttrs: Record<string, unknown> = {
-          class: 'os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block',
+          class: 'os-number-count font-bold text-2xl tabular-nums text-center inline-block',
           style: { minWidth: `${String(props.count).length}ch` },
         }
 
@@ -140,7 +141,7 @@
 
         if (props.label) {
           children.push(
-            h('span', { class: 'os-number-label text-[12px] text-[var(--color-text-soft)]' }, [
+            h('span', { class: 'os-number-label text-xs text-[var(--color-text-soft)]' }, [
               props.label,
             ]),
           )

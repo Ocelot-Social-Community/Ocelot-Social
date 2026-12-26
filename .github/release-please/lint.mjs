@@ -6,25 +6,28 @@
 // out of sync — none of those make a release workflow red. They just quietly release the wrong
 // thing, or stop releasing, or drop half the changelog.
 //
-// ajv and the release-please schema are not dependencies of this repository; the workflow installs
-// them into a throwaway prefix and passes it in, because pulling release-please into the root
-// package.json for a lint would put a release tool into the application's dependency tree.
+// ajv, the release-please schema & co. come from this directory's own package.json/package-lock.json
+// (`npm ci --prefix .github/release-please`), not from the root one: pulling release-please into the
+// root package.json for a lint would put a release tool into the application's dependency tree.
+// The same lockfile pins the release-please release.mjs runs, so the lint validates against exactly
+// the version that releases.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { PLUGIN_NAME } from './package-breaking.mjs'
 import { triggers } from './path-filter.mjs'
+import { commandArgs, releaseStepOf } from './release-step.mjs'
 import { flattenRule, resolveFilterGate } from './workflow-gate.mjs'
 
 const HERE = path.dirname(new URL(import.meta.url).pathname)
 const WORKFLOWS = path.join(HERE, '..', 'workflows')
 
-const modulesPrefix = process.env.RP_LINT_MODULES
-if (!modulesPrefix) {
-  console.error('RP_LINT_MODULES is not set — it must point at the prefix holding node_modules')
+if (!fs.existsSync(path.join(HERE, 'node_modules'))) {
+  console.error(`${path.join(HERE, 'node_modules')} is missing — run \`npm ci --prefix .github/release-please\` first`)
   process.exit(2)
 }
-const require = createRequire(path.join(modulesPrefix, '/'))
+const require = createRequire(import.meta.url)
 const Ajv = require('ajv')
 const addFormats = require('ajv-formats')
 const { JSONPath } = require('jsonpath-plus')
@@ -74,9 +77,8 @@ const workflows = fs
 
     const jobs = Object.entries(doc?.jobs ?? {})
     const steps = jobs.flatMap(([, job]) => job?.steps ?? [])
-    const releasePlease = steps
-      .filter((step) => typeof step?.uses === 'string' && step.uses.startsWith('googleapis/release-please-action@'))
-      .map((step) => ({ configFile: step.with?.['config-file'], manifestFile: step.with?.['manifest-file'] }))
+    // The action, or release.mjs for a config that needs the plugin — see release-step.mjs.
+    const releasePlease = steps.map(releaseStepOf).filter(Boolean)
     // Which workflow — and which JOB in it — runs this script is discovered, not hard-coded, so
     // renaming the file or moving the step cannot leave the check below silently pointing at
     // nothing. The job id matters because check 6 reads that job's `if:` to find its path filter.
@@ -113,6 +115,10 @@ for (const name of namesFromManifests) {
 }
 
 const sectionLists = new Map()
+
+// `plugins` entries are names or `{ type: name, … }` objects.
+const usesPackageBreakingPlugin = (config) =>
+  (config.plugins ?? []).some((plugin) => (typeof plugin === 'string' ? plugin : plugin?.type) === PLUGIN_NAME)
 
 for (const file of configs) {
   const config = readJson(file)
@@ -163,7 +169,13 @@ for (const file of configs) {
     const step = reader.releasePlease.find((r) => r.configFile === rel(file))
     const expectedManifest = rel(`${name}-manifest.json`)
     if (step.manifestFile !== expectedManifest) {
-      fail(file, `${reader.name} pairs it with \`manifest-file: ${step.manifestFile}\`, expected ${expectedManifest}`)
+      fail(file, `${reader.name} pairs it with ${step.manifestFile ?? 'no manifest'}, expected ${expectedManifest}`)
+    }
+    // A config listing the plugin of package-breaking.mjs has to run through release.mjs, the
+    // only place it is registered. The action would stop at `Unknown plugin type` on every master
+    // push — loud, but only after the merge, and with the release pull request stuck until then.
+    if (usesPackageBreakingPlugin(config) && step.via !== 'script') {
+      fail(file, `lists the \`${PLUGIN_NAME}\` plugin but ${reader.name} runs it through release-please-action, which does not know it — run \`node .github/release-please/release.mjs <config> <manifest>\` instead`)
     }
     // Only meaningful when the workflow filters by path at all: publish.yml runs on every master
     // push and therefore cannot miss a change to its own config.
@@ -348,6 +360,89 @@ if (!linter) {
           }
         }
       }
+    }
+  }
+}
+
+// 7. Release pull request labels. release-please finds "its" release pull requests by label alone:
+//    a pull request belongs to a config when it carries ALL of that config's `label`s
+//    (`hasAllLabels` in manifest.js). With the default `autorelease: pending` everywhere, every
+//    workflow sees every other one's merged-but-not-yet-tagged release pull request — publish.yml
+//    then logs `There are untagged, merged release PRs outstanding - aborting` and leaves the
+//    application's release pull request stale, which is how v3.21.2 missed branding 0.2.4. Nothing
+//    turns red; the changelog just stops updating until the next push. So no config's label set may
+//    be a subset of another's — that is precisely the condition under which it would see them.
+//
+//    A config matches with its `label`s only, but its pull requests carry its `extra-label`s as
+//    well (`strategies/base.js` appends them). Each package takes its own `extra-label`, the top
+//    level is only the fallback for a package without one (`pathConfig.extraLabels ??
+//    defaultConfig.extraLabels`), so a top-level value a package overrides lands on no pull
+//    request. A combined pull request carries the union of its packages' labels. Tagging removes the
+//    `label`s and leaves the `extra-label`s, so a foreign pending label there would match for good,
+//    not only until the tag. Hence a's `label`s are checked against everything b's pull requests carry.
+const DEFAULT_LABEL = 'autorelease: pending'
+const splitLabels = (value) => (value ? value.split(',').map((l) => l.trim()) : [])
+const labelSets = configs.map((file) => {
+  const config = readJson(file)
+  const labels = config.label ? splitLabels(config.label) : [DEFAULT_LABEL]
+  const packages = Object.values(config.packages ?? {})
+  const extraLabels = packages.length
+    ? packages.flatMap((p) => splitLabels(p['extra-label'] ?? config['extra-label']))
+    : splitLabels(config['extra-label'])
+  return { file, labels, prLabels: [...new Set([...labels, ...extraLabels])] }
+})
+for (const a of labelSets) {
+  for (const b of labelSets) {
+    if (a !== b && a.labels.every((l) => b.prLabels.includes(l))) {
+      fail(a.file, `its release pull request label(s) ${JSON.stringify(a.labels)} are all carried by ${b.file}'s release pull requests too (${JSON.stringify(b.prLabels)}, its \`label\` and \`extra-label\`s) — its run would treat those as its own and abort while one is merged but untagged, and for good if the match is an \`extra-label\`, which tagging does not remove. Give it a \`label\` of its own, and keep it out of other configs' \`extra-label\`.`)
+    }
+  }
+}
+
+// 8. The overflow heal. heal-release-notes.mjs is only a repair if it runs BEFORE release-please,
+//    in the same job, for the same config — after it, the run has already failed reading the file;
+//    for another config, it searches the wrong pull requests by label. And it must be
+//    `continue-on-error`, so that it can only ever help. And it recognises the
+//    overflow link by text copied from release-please; if that text moves, the heal silently finds
+//    nothing to heal. Neither mistake turns anything red until the next failed notes write, which
+//    is exactly the situation the heal exists for.
+const HEAL_SCRIPT = 'release-please/heal-release-notes.mjs'
+// Whether a step runs the heal for `configFile`: its whole `run` is `node <heal script> <config>`,
+// each argument bare or quoted as one word. A command that merely mentions both paths (an `echo`,
+// a comment, a second command) is not a heal.
+function runsHealFor(step, configFile) {
+  const args = commandArgs(step?.run)
+  if (!args || !configFile) return false
+  return args.length === 3 && args[0] === 'node' && (args[1] === `.github/${HEAL_SCRIPT}` || args[1] === `./.github/${HEAL_SCRIPT}`) && args[2] === configFile
+}
+for (const { name, doc } of workflows) {
+  for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
+    const steps = job?.steps ?? []
+    steps.forEach((step, index) => {
+      const release = releaseStepOf(step)
+      if (!release) return
+      const { configFile } = release
+      const heal = steps.slice(0, index).find((s) => runsHealFor(s, configFile))
+      if (!heal) {
+        fail(name, `job \`${jobId}\` runs release-please with ${configFile ?? 'no config-file'} but no earlier step runs \`node .github/${HEAL_SCRIPT} <config>\` with that config — one failed write of overflowing release notes would then block every later run`)
+      } else if (heal.if !== step.if) {
+        // Same condition, same verdict: the heal then runs whenever release-please does. Comparing
+        // the expressions is stricter than needed, but evaluating them is not something a lint can do.
+        fail(name, `job \`${jobId}\` runs ${HEAL_SCRIPT} under \`if: ${heal.if ?? '(none)'}\` but release-please under \`if: ${step.if ?? '(none)'}\` — release-please could then run without the heal`)
+      } else if (heal['continue-on-error'] !== true) {
+        // The heal must never be what stops a release: a transient API failure in it would then
+        // block runs that needed no healing at all, which is the failure it exists to remove.
+        fail(name, `job \`${jobId}\` runs ${HEAL_SCRIPT} without \`continue-on-error: true\` — a transient API failure in the heal would then block a release that needed no healing`)
+      }
+    })
+  }
+}
+{
+  const { OVERFLOW_MESSAGE, RELEASE_NOTES_FILENAME } = await import('./heal-release-notes.mjs')
+  const handler = fs.readFileSync(require.resolve('release-please/build/src/util/pull-request-overflow-handler.js'), 'utf8')
+  for (const [what, text] of [['OVERFLOW_MESSAGE', OVERFLOW_MESSAGE], ['RELEASE_NOTES_FILENAME', RELEASE_NOTES_FILENAME]]) {
+    if (!handler.includes(`'${text}'`)) {
+      fail(rel('heal-release-notes.mjs'), `its ${what} (${JSON.stringify(text)}) no longer appears in release-please's pull-request-overflow-handler.js — the heal would no longer recognise an overflowed body`)
     }
   }
 }

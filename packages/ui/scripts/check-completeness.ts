@@ -9,14 +9,24 @@
  * 4. Every component has keyboard accessibility tests (quality)
  * 5. All variant values are demonstrated in stories (coverage)
  * 6. All stories have visual regression tests (coverage)
+ * 7. No literal colours in component source — they have no dark-theme counterpart (theming)
+ * 8. Every component carries the `// @vue/component` marker, without which eslint-plugin-vue
+ *    skips it: it only recognises `defineComponent` from `vue`, ours comes from `vue-demi` (lint)
+ * 9. Visual tests use the shared `checkA11y` of `src/test/visual.ts`, so every component is
+ *    checked with the same axe configuration (quality)
+ * 10. No custom CSS: no `<style>` block in a component and no selector rule in `src/styles`, only
+ *     Tailwind classes, except where listed with a reason (styling)
  *
- * Note: JSDoc comments on props are checked via ESLint (jsdoc/require-jsdoc)
+ * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
  */
 
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
 import { glob } from 'glob'
+
+import { UnparsableStyleError, hasCustomCss } from './custom-css'
+import { findLiteralColours } from './literal-colours'
 
 /**
  * Convert PascalCase to kebab-case (e.g., "AllVariants" -> "all-variants")
@@ -53,6 +63,12 @@ function checkVisualTests(
     errors.push(`Missing visual test file: ${visualTestPath}`)
   } else if (!visualTestContent.includes('checkA11y(')) {
     errors.push(`Missing checkA11y() calls in visual tests: ${visualTestPath}`)
+  } else if (
+    !/import \{[^}]*\bcheckA11y\b[^}]*\} from '#src\/test\/visual'/.test(visualTestContent)
+  ) {
+    errors.push(
+      `checkA11y() must come from '#src/test/visual', not a local copy: ${visualTestPath}`,
+    )
   }
 }
 
@@ -122,6 +138,14 @@ for (const componentPath of components) {
     tryReadFile(unitTestPath),
     tryReadFile(variantsPath),
   ])
+
+  // Check 8: eslint-plugin-vue sees the component
+  const componentSource = (await tryReadFile(componentPath)) ?? ''
+  if (!/\/\/ @vue\/component\b.*\r?\n\s*export default defineComponent\(/.test(componentSource)) {
+    result.errors.push(
+      `Missing "// @vue/component" right above "export default defineComponent(": ${componentPath}`,
+    )
+  }
 
   // Check 1: Story file exists
   if (storyContent === null) {
@@ -216,6 +240,153 @@ for (const storyPath of ocelotStories) {
   if (result.errors.length > 0 || result.warnings.length > 0) {
     results.push(result)
   }
+}
+
+// --- Check 7: Literal colours ---
+// A colour outside a theme token stays the same in light and dark (OsDrawer's white panel, #11092).
+// Each exception names the file, the literal and why it is not a token. Keep it short: an entry
+// that no longer matches fails the check too, so the list cannot outlive its reason.
+const LITERAL_COLOUR_EXCEPTIONS: { file: string; literal: string; reason: string }[] = [
+  {
+    file: 'src/components/OsButton/button.variants.ts',
+    literal: 'inset-ring-black/5',
+    reason: 'Inset edge of a filled button: darkens its own colour in both themes, like a backdrop',
+  },
+  {
+    file: 'src/components/OsDrawer/OsDrawer.vue',
+    literal: 'bg-black/50',
+    reason: 'Backdrop: darkens the page in both themes; a theme colour would lighten it in dark',
+  },
+  {
+    file: 'src/components/OsModal/OsModal.vue',
+    literal: 'bg-black/70',
+    reason: 'Backdrop: darkens the page in both themes; a theme colour would lighten it in dark',
+  },
+  {
+    file: 'src/ocelot/components/OsLocationMap/OsLocationMap.vue',
+    literal: '#fff',
+    reason:
+      'Picker cursor (an SVG data URL, no CSS variables): drawn over map tiles, not a surface',
+  },
+  {
+    file: 'src/ocelot/components/OsLocationMap/OsLocationMap.vue',
+    literal: '#3FB1CE',
+    reason: "pinColor default: mapbox-gl's own marker colour, on map tiles; the app passes its own",
+  },
+]
+
+// posix: forward slashes on Windows too, as in the exception keys
+const colourFiles = await glob('src/**/*.{vue,ts,css}', {
+  posix: true,
+  ignore: ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/**/*.d.ts', 'src/test/**'],
+})
+const usedExceptions = new Set<(typeof LITERAL_COLOUR_EXCEPTIONS)[number]>()
+
+for (const file of colourFiles.sort()) {
+  const content = await tryReadFile(file)
+  const errors = findLiteralColours(content ?? '', file)
+    .filter(({ literal }) => {
+      const exception = LITERAL_COLOUR_EXCEPTIONS.find(
+        (entry) => entry.file === file && entry.literal === literal,
+      )
+      if (exception) {
+        usedExceptions.add(exception)
+      }
+      return !exception
+    })
+    .map(
+      ({ literal, line }) =>
+        `Literal colour "${literal}" at ${file}:${String(line)} — use a theme token, the literal only as var() fallback`,
+    )
+
+  if (errors.length > 0) {
+    results.push({ component: file, errors, warnings: [] })
+  }
+}
+
+const staleExceptions = LITERAL_COLOUR_EXCEPTIONS.filter((entry) => !usedExceptions.has(entry)).map(
+  ({ file, literal }) =>
+    `Literal colour exception "${literal}" in ${file} no longer matches — remove it`,
+)
+if (staleExceptions.length > 0) {
+  results.push({ component: 'Literal colour exceptions', errors: staleExceptions, warnings: [] })
+}
+
+// --- Check 10: Custom CSS ---
+// Components are styled with Tailwind classes, which the scale and colour checks reach; a stylesheet
+// escapes them. An exception names the file and why Tailwind cannot do it. Entries marked
+// `until` are migrations still to do (PLAN.md); an entry that no longer matches fails the check.
+const CUSTOM_CSS_EXCEPTIONS: { file: string; reason: string }[] = [
+  {
+    file: 'src/ocelot/components/OsLocationMap/OsLocationMap.vue',
+    reason:
+      'Styles the controls mapbox-gl creates in the DOM itself, which no class of ours reaches',
+  },
+  {
+    file: 'src/styles/index.css',
+    reason:
+      'until: OsMenu moves to Tailwind (PLAN.md). The :where(.os-fieldset) reset stays: zero specificity, which a utility class cannot have',
+  },
+  {
+    file: 'src/ocelot/components/OsActionButton/OsActionButton.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+  {
+    file: 'src/ocelot/components/OsCounterIcon/OsCounterIcon.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+  {
+    file: 'src/ocelot/components/OsLabeledButton/OsLabeledButton.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+  {
+    file: 'src/ocelot/components/OsRibbon/OsRibbon.vue',
+    reason: 'until: moved to Tailwind (PLAN.md)',
+  },
+]
+// posix: forward slashes on Windows too, as in the exception keys
+const cssFiles = await glob('src/**/*.{vue,css}', { posix: true })
+const customCssFiles = new Set<string>()
+// A file that does not parse is reported on its own and says nothing about its exception
+const unparsedCssFiles = new Set<string>()
+for (const file of cssFiles.sort()) {
+  const content = (await tryReadFile(file)) ?? ''
+  let custom: boolean
+  try {
+    custom = hasCustomCss(content, file)
+  } catch (error) {
+    if (!(error instanceof UnparsableStyleError)) {
+      throw error
+    }
+    unparsedCssFiles.add(file)
+    results.push({
+      component: file,
+      errors: [`${file} does not parse, so its CSS cannot be checked — ${error.message}`],
+      warnings: [],
+    })
+    continue
+  }
+  if (!custom) {
+    continue
+  }
+  customCssFiles.add(file)
+  if (!CUSTOM_CSS_EXCEPTIONS.some((entry) => entry.file === file)) {
+    results.push({
+      component: file,
+      errors: [
+        file.endsWith('.vue')
+          ? `<style> block in ${file} — style with Tailwind classes`
+          : `Selector rule in ${file} — style the component with Tailwind classes`,
+      ],
+      warnings: [],
+    })
+  }
+}
+const staleCssExceptions = CUSTOM_CSS_EXCEPTIONS.filter(
+  ({ file }) => !customCssFiles.has(file) && !unparsedCssFiles.has(file),
+).map(({ file }) => `Custom CSS exception for ${file} no longer matches — remove it`)
+if (staleCssExceptions.length > 0) {
+  results.push({ component: 'Custom CSS exceptions', errors: staleCssExceptions, warnings: [] })
 }
 
 // Output results

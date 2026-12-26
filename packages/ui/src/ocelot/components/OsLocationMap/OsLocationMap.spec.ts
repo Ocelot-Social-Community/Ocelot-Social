@@ -3,10 +3,24 @@
 // ('click', 'dragend', ...), never by anything attacker-controlled.
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, onErrorCaptured } from 'vue'
+
+import { takeVueWarnings } from '#src/test/vueWarnings'
 
 import OsLocationMap from './OsLocationMap.vue'
 
 import type { Mock } from 'vitest'
+
+// Every text a configuration can need: without it the component warns, which fails the test
+// (src/test/setup.ts). The specs about those warnings leave them out.
+const LABELS = {
+  styleSwitcherLabel: 'Map style',
+  pickLocationLabel: 'Pick a location',
+  viewOnMapLabel: 'View on map',
+  searchAriaLabel: 'Search a place',
+  searchClearLabel: 'Clear the search',
+  unavailableLabel: 'The map cannot be shown',
+}
 
 interface MapboxControl {
   onAdd: () => HTMLElement
@@ -158,16 +172,325 @@ describe('osLocationMap', () => {
 
   it('creates a mapbox-gl map on mount using the injected library', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     expect(ctx.mapboxGl.Map).toHaveBeenCalledTimes(1)
     expect(ctx.mapboxGl.accessToken).toBe('test-token')
   })
 
+  describe('texts of the controls a configuration shows', () => {
+    const STYLES = [
+      { id: 'streets', label: 'Streets', url: 'mapbox://a' },
+      { id: 'light', label: 'Light', url: 'mapbox://b' },
+    ]
+
+    it.each([
+      ['styles', { styles: STYLES }, ['styleSwitcherLabel']],
+      ['editable', { editable: true }, ['pickLocationLabel']],
+      ['view-on-map', { viewOnMap: true }, ['viewOnMapLabel']],
+      ['show-search', { showSearch: true }, ['searchAriaLabel', 'searchClearLabel']],
+    ])('warns in development when `%s` comes without its labels', (_, options, labels) => {
+      mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', ...options } as never,
+      })
+
+      expect(takeVueWarnings()).toStrictEqual(
+        labels.map((label) => expect.stringContaining(label) as string),
+      )
+    })
+
+    it('does not warn when the labels are given', () => {
+      mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styles: STYLES,
+          styleSwitcherLabel: 'Style',
+          editable: true,
+          pickLocationLabel: 'Pick',
+          viewOnMap: true,
+          viewOnMapLabel: 'View',
+          showSearch: true,
+          searchAriaLabel: 'Search',
+          searchClearLabel: 'Clear',
+        },
+      })
+
+      expect(takeVueWarnings()).toStrictEqual([])
+    })
+
+    it('warns when a control is switched on after mount without its label, once', async () => {
+      const { pickLocationLabel: _, ...labels } = LABELS
+      const wrapper = mount(OsLocationMap, {
+        props: { ...labels, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+
+      expect(takeVueWarnings()).toStrictEqual([])
+
+      await wrapper.setProps({ editable: true })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: `editable` needs `pickLocationLabel`',
+      ])
+
+      await wrapper.setProps({ viewOnMapLabel: 'Open the map' })
+
+      expect(takeVueWarnings()).toStrictEqual([])
+    })
+
+    it('warns when the label of a shown control is cleared after mount', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+      })
+
+      await wrapper.setProps({ searchClearLabel: undefined })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: `show-search` needs `searchClearLabel`',
+      ])
+    })
+
+    // mapbox-gl builds these controls outside Vue's render; a label that arrives later (a
+    // translation loaded after mount) must still reach them.
+    it('names its controls with labels that change after mount', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          lat: 52.5,
+          lng: 13.4,
+          editable: true,
+          viewOnMap: true,
+          styles: STYLES,
+        },
+      })
+
+      await wrapper.setProps({
+        pickLocationLabel: 'Ort wählen',
+        viewOnMapLabel: 'Auf der Karte zeigen',
+        styleSwitcherLabel: 'Kartenstil',
+      })
+
+      const control = (selector: string) =>
+        ctx.controlContainers
+          .map((container) => container.querySelector<HTMLElement>(selector))
+          .find((el): el is HTMLElement => el !== null)
+      const named = (el: HTMLElement | null | undefined) => [
+        el?.title,
+        el?.getAttribute('aria-label'),
+      ]
+
+      expect(named(control('.os-location-map-picker-toggle'))).toStrictEqual([
+        'Ort wählen',
+        'Ort wählen',
+      ])
+      expect(named(control('.os-location-map-view-on-map-toggle'))).toStrictEqual([
+        'Auf der Karte zeigen',
+        'Auf der Karte zeigen',
+      ])
+      expect(named(ctx.markerElement)).toStrictEqual([
+        'Auf der Karte zeigen',
+        'Auf der Karte zeigen',
+      ])
+      expect(named(control('.os-location-map-style-switcher-toggle'))).toStrictEqual([
+        'Kartenstil',
+        'Kartenstil',
+      ])
+      // The listbox is named, but has no tooltip of its own
+      expect(
+        named(document.querySelector<HTMLElement>('.os-location-map-style-popover')),
+      ).toStrictEqual(['', 'Kartenstil'])
+    })
+
+    it('names a picker built again with the label it has by then', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      })
+
+      await wrapper.setProps({ pickLocationLabel: 'Ort wählen' })
+      await wrapper.setProps({ editable: false })
+      await wrapper.setProps({ editable: true })
+
+      // The control of the latest addControl() call: the picker built again
+      const toggle = ctx.controlContainers
+        .map((container) => container.querySelector('.os-location-map-picker-toggle'))
+        .filter((el): el is HTMLButtonElement => el !== null)
+        .pop()
+
+      expect([toggle?.title, toggle?.getAttribute('aria-label')]).toStrictEqual([
+        'Ort wählen',
+        'Ort wählen',
+      ])
+    })
+
+    // Switching `view-on-map` off after mount leaves its control in the map; clearing the label
+    // with it must not leave that control unnamed.
+    it('keeps the last name of a control whose label is cleared', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          lat: 52.5,
+          lng: 13.4,
+          viewOnMap: true,
+        },
+      })
+
+      await wrapper.setProps({ viewOnMap: false, viewOnMapLabel: undefined })
+
+      expect([ctx.markerElement.title, ctx.markerElement.getAttribute('aria-label')]).toStrictEqual(
+        ['View on map', 'View on map'],
+      )
+      expect(takeVueWarnings()).toStrictEqual([])
+    })
+  })
+
+  // A browser without WebGL: mapbox-gl's constructor throws "Failed to initialize WebGL". Thrown
+  // on from mounted, it ended the rendering of the page around the map (an error page instead of
+  // the form it sat in).
+  describe('when the browser cannot draw a map', () => {
+    // As mapbox-gl 1.13 does: it builds its DOM into the container first, and only then fails.
+    const failing = () => {
+      ctx.mapboxGl.Map.mockImplementation(function (...args: unknown[]) {
+        const [{ container }] = args as [{ container: HTMLElement }]
+        const canvas = document.createElement('canvas')
+        canvas.setAttribute('tabindex', '0')
+        canvas.setAttribute('aria-label', 'Map')
+        container.append(canvas)
+        throw new Error('Failed to initialize WebGL.')
+      })
+    }
+
+    it('says so in place of the map, and throws nothing on', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          unavailableLabel: 'No map here',
+          lat: 52.5,
+          lng: 13.4,
+        },
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.os-location-map__unavailable').text()).toBe('No map here')
+      expect(wrapper.find('.os-location-map__unavailable').attributes('role')).toBe('status')
+      expect(ctx.mapboxGl.NavigationControl).not.toHaveBeenCalled()
+      expect(ctx.mapboxGl.Marker).not.toHaveBeenCalled()
+    })
+
+    it('leaves nothing of the failed map behind for the keyboard to reach', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.os-location-map__container').element.childElementCount).toBe(0)
+      expect(wrapper.find('canvas').exists()).toBe(false)
+    })
+
+    it('tells the host why', () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+
+      const [[error]] = wrapper.emitted('unavailable') as [[Error]]
+
+      expect(error.message).toBe('Failed to initialize WebGL.')
+    })
+
+    it('has no word of its own and warns in development when the host gives none', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.os-location-map__unavailable').text()).toBe('')
+      expect(takeVueWarnings()).toContain(
+        'OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing',
+      )
+    })
+
+    it('warns about the missing word once, not on every render', async () => {
+      failing()
+      const { unavailableLabel: _, ...labels } = LABELS
+      const wrapper = mount(OsLocationMap, {
+        props: { ...labels, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      })
+      await wrapper.vm.$nextTick()
+      await wrapper.setProps({ lat: 52.5, lng: 13.4 })
+      await wrapper.setProps({ lat: 48.1, lng: 11.6 })
+
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: the map cannot be drawn here and `unavailableLabel` is missing',
+      ])
+    })
+
+    it('takes a later pin, theme or unmount without a map in its stride', async () => {
+      failing()
+      const wrapper = mount(OsLocationMap, {
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', mapStyle: 'light' },
+      })
+
+      await wrapper.setProps({ lat: 1, lng: 2, mapStyle: 'dark' })
+      wrapper.unmount()
+
+      expect(ctx.mapInstance.setStyle).not.toHaveBeenCalled()
+      expect(ctx.mapInstance.remove).not.toHaveBeenCalled()
+    })
+  })
+
+  it.each([
+    ['an error not about WebGL', new Error('Container not found.')],
+    ['something that is no error at all', undefined],
+    ['something that only looks like a WebGL error', { message: 'Failed to initialize WebGL.' }],
+  ])('still throws %s, a mistake to hear about', (_case, thrown) => {
+    ctx.mapboxGl.Map.mockImplementation(function () {
+      // A library may throw anything; that is the case under test.
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      throw thrown
+    })
+
+    // Caught by a parent, as a host app's error boundary would: a mount that throws on would
+    // leave Vue's scheduler in a state that breaks every later test in this file.
+    const captured: unknown[] = []
+    const mapboxGl = ctx.mapboxGl
+    mount(
+      defineComponent({
+        setup() {
+          onErrorCaptured((caught) => {
+            captured.push(caught)
+            return false
+          })
+          return () => h(OsLocationMap, { mapboxGl, accessToken: 'test-token' })
+        },
+      }),
+    )
+
+    expect(captured).toStrictEqual([thrown])
+  })
+
+  it('shows no such word while the map is there', () => {
+    const wrapper = mount(OsLocationMap, {
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+    })
+
+    expect(wrapper.find('.os-location-map__unavailable').exists()).toBe(false)
+    expect(wrapper.emitted('unavailable')).toBeUndefined()
+  })
+
   it('adds the standard controls', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     expect(ctx.mapboxGl.NavigationControl).toHaveBeenCalledTimes(1)
@@ -180,6 +503,7 @@ describe('osLocationMap', () => {
   it('adds a style switcher control when 2+ styles are given', () => {
     mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         styles: [
@@ -194,7 +518,7 @@ describe('osLocationMap', () => {
 
   it('does not render a pin when lat/lng are not set', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     expect(ctx.mapboxGl.Marker).not.toHaveBeenCalled()
@@ -202,7 +526,7 @@ describe('osLocationMap', () => {
 
   it('renders a pin when lat/lng are set', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
     })
 
     expect(ctx.mapboxGl.Marker).toHaveBeenCalledTimes(1)
@@ -212,6 +536,7 @@ describe('osLocationMap', () => {
   it('passes pinColor through to the mapbox-gl Marker', () => {
     mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         lat: 52.5,
@@ -225,7 +550,7 @@ describe('osLocationMap', () => {
 
   it('flies to and (re)places the pin when lat/lng change', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     await wrapper.setProps({ lat: 48.87, lng: 9.63 })
@@ -237,7 +562,7 @@ describe('osLocationMap', () => {
   it('does not zoom back out when the pin changes while already zoomed in past pinZoom', async () => {
     ctx.mapInstance.getZoom.mockReturnValue(16)
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     await wrapper.setProps({ lat: 48.87, lng: 9.63 })
@@ -247,7 +572,7 @@ describe('osLocationMap', () => {
 
   it('removes the pin when lat/lng are cleared', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
     })
 
     await wrapper.setProps({ lat: null, lng: null })
@@ -273,7 +598,7 @@ describe('osLocationMap', () => {
 
   it('arms the pick-location tool by default when there is no pin yet', () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
 
     const toggle = getPickerToggle()
@@ -294,6 +619,7 @@ describe('osLocationMap', () => {
   it('ignores a bare map click once a pin already exists, until re-armed', () => {
     const wrapper = mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -319,6 +645,7 @@ describe('osLocationMap', () => {
   it('re-arms the tool automatically once the pin is cleared', async () => {
     const wrapper = mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -339,6 +666,7 @@ describe('osLocationMap', () => {
   it('disarms the pick-location tool on a second toggle click without setting the pin', () => {
     const wrapper = mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -363,7 +691,7 @@ describe('osLocationMap', () => {
     ctx.mapInstance.getContainer().appendChild(untypedButton)
 
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     expect(untypedButton.getAttribute('type')).toBe('button')
@@ -371,7 +699,7 @@ describe('osLocationMap', () => {
 
   it('does not add the pick-location tool when not editable', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
     })
 
     expect(findControlWithOnAdd()).toBeUndefined()
@@ -379,7 +707,7 @@ describe('osLocationMap', () => {
 
   it('places the pick-location tool top-right regardless of whether search is shown', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
     const withoutSearchCall = ctx.mapInstance.addControl.mock.calls.find(
       ([control]) => typeof control?.onAdd === 'function',
@@ -390,6 +718,7 @@ describe('osLocationMap', () => {
     ctx = createMockMapboxGl()
     mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -405,7 +734,7 @@ describe('osLocationMap', () => {
 
   it('does not emit pin-change on map click when not editable', () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
     })
 
     ctx.mapHandlers.click({ lngLat: { lat: 1, lng: 2 } })
@@ -416,6 +745,7 @@ describe('osLocationMap', () => {
   it('emits pin-change when the marker is dragged', () => {
     const wrapper = mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -431,7 +761,7 @@ describe('osLocationMap', () => {
 
   it('repositions the existing marker (rather than recreating it) when lat/lng change again', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
     })
 
     await wrapper.setProps({ lat: 48.87, lng: 9.63 })
@@ -448,7 +778,7 @@ describe('osLocationMap', () => {
   // would never correct the marker back; pinRevision exists to force it.
   it('repositions the marker via pinRevision even when lat/lng come back unchanged', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
     })
     ctx.markerInstance.setLngLat.mockClear()
 
@@ -472,6 +802,7 @@ describe('osLocationMap', () => {
   it('shows a grabbing cursor for the duration of a drag, even with the tool re-armed over an existing pin', () => {
     mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -498,6 +829,7 @@ describe('osLocationMap', () => {
   it('restores the plain (non-armed) cursor after a drag ends with the tool not armed', () => {
     mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -522,6 +854,7 @@ describe('osLocationMap', () => {
   it('updates the existing marker draggable state when editable changes', async () => {
     const wrapper = mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: false,
@@ -538,7 +871,7 @@ describe('osLocationMap', () => {
 
   it('does nothing when editable changes and no marker exists yet', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
     })
 
     await wrapper.setProps({ editable: true })
@@ -548,7 +881,7 @@ describe('osLocationMap', () => {
 
   it('adds the pick-location tool when editable flips from false to true after mount', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: false },
     })
 
     expect(findControlWithOnAdd()).toBeUndefined()
@@ -560,7 +893,7 @@ describe('osLocationMap', () => {
 
   it('removes the pick-location tool and the Escape listener when editable flips from true to false after mount', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
     // Captured before removal — getPickerToggle() looks it up via
     // ctx.controlContainers, which removeControl()'s mock splices the
@@ -579,7 +912,7 @@ describe('osLocationMap', () => {
 
   it('does not add a second pick-location control on a false-then-true editable round trip', async () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
     ctx.mapInstance.addControl.mockClear()
 
@@ -595,7 +928,7 @@ describe('osLocationMap', () => {
 
   it('does not throw when the pick-location toggle is clicked after the map is torn down', () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
     const toggle = getPickerToggle()
 
@@ -608,7 +941,7 @@ describe('osLocationMap', () => {
 
   it('disarms the pick-location tool on Escape', () => {
     mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
     const toggle = getPickerToggle()
 
@@ -622,6 +955,7 @@ describe('osLocationMap', () => {
   it('ignores Escape when the tool is not currently armed', () => {
     mount(OsLocationMap, {
       props: {
+        ...LABELS,
         mapboxGl: ctx.mapboxGl,
         accessToken: 'test-token',
         editable: true,
@@ -641,7 +975,7 @@ describe('osLocationMap', () => {
 
   it('unmounts cleanly with the pick-location tool active (picker control onRemove)', () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
     })
 
     expect(() => {
@@ -652,7 +986,7 @@ describe('osLocationMap', () => {
   describe('keyboard accessibility', () => {
     it('exposes the pick-location toggle as a real, natively focusable button', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
       })
       const toggle = getPickerToggle()
 
@@ -663,7 +997,7 @@ describe('osLocationMap', () => {
 
     it('disarms the pick-location tool on Escape, reachable without a mouse', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', editable: true },
       })
       const toggle = getPickerToggle()
 
@@ -678,7 +1012,13 @@ describe('osLocationMap', () => {
   describe('viewOnMap', () => {
     it('does not add a view-on-map control or clickable pin by default', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', lat: 52.5, lng: 13.4 },
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          lat: 52.5,
+          lng: 13.4,
+        },
       })
 
       const control = ctx.controlContainers
@@ -689,9 +1029,29 @@ describe('osLocationMap', () => {
       expect(ctx.markerElement.style.cursor).not.toBe('pointer')
     })
 
+    // The library has no word for the pin; without the host's label it stays unnamed, and warns.
+    it('leaves the pin unnamed without viewOnMapLabel', () => {
+      mount(OsLocationMap, {
+        props: {
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          lat: 52.5,
+          lng: 13.4,
+          viewOnMap: true,
+        },
+      })
+
+      expect(ctx.markerElement.title).toBe('')
+      expect(ctx.markerElement.getAttribute('aria-label')).toBe('')
+      expect(takeVueWarnings()).toStrictEqual([
+        'OsLocationMap: `view-on-map` needs `viewOnMapLabel`',
+      ])
+    })
+
     it('adds a view-on-map control that emits the current coordinates when clicked', () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           lat: 52.5,
@@ -716,6 +1076,7 @@ describe('osLocationMap', () => {
     it('makes the pin itself clickable and emits view-on-map on click', () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           lat: 52.5,
@@ -734,6 +1095,7 @@ describe('osLocationMap', () => {
     it('exposes the pin as a keyboard-focusable button and activates it on Enter', () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           lat: 52.5,
@@ -753,6 +1115,7 @@ describe('osLocationMap', () => {
     it('activates the pin on Space, preventing the page from scrolling', () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           lat: 52.5,
@@ -771,6 +1134,7 @@ describe('osLocationMap', () => {
     it('ignores other keys on the pin', () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           lat: 52.5,
@@ -787,6 +1151,7 @@ describe('osLocationMap', () => {
     it('unmounts cleanly (the view-on-map control must define onRemove)', () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           lat: 52.5,
@@ -802,7 +1167,7 @@ describe('osLocationMap', () => {
 
     it('does nothing when the view-on-map control is clicked without a pin', () => {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', viewOnMap: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', viewOnMap: true },
       })
 
       const button = ctx.controlContainers
@@ -817,7 +1182,7 @@ describe('osLocationMap', () => {
 
   it('removes the map on unmount', () => {
     const wrapper = mount(OsLocationMap, {
-      props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+      props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
     })
 
     wrapper.unmount()
@@ -838,7 +1203,7 @@ describe('osLocationMap', () => {
 
     try {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
       })
 
       expect(observe).toHaveBeenCalledTimes(1)
@@ -890,7 +1255,7 @@ describe('osLocationMap', () => {
 
     it('opens and positions the popover when the toggle is clicked', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
 
@@ -904,7 +1269,7 @@ describe('osLocationMap', () => {
 
     it('closes again on a second click of the toggle', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
 
@@ -919,7 +1284,7 @@ describe('osLocationMap', () => {
 
     it('selects a style, updates the map, and marks the option active', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -932,9 +1297,83 @@ describe('osLocationMap', () => {
       expect(toggle.getAttribute('aria-expanded')).toBe('false')
     })
 
+    it('follows a changed mapStyle prop (theme switch) while the user picked none', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styles,
+          mapStyle: styles[0].url,
+        },
+      })
+
+      await wrapper.setProps({ mapStyle: styles[1].url })
+
+      expect(ctx.mapInstance.setStyle).toHaveBeenCalledWith(styles[1].url)
+    })
+
+    it('moves the active mark along when the mapStyle prop changes (theme switch)', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styles,
+          mapStyle: styles[0].url,
+        },
+      })
+
+      await wrapper.setProps({ mapStyle: styles[1].url })
+
+      expect(
+        getStyleOption(1).classList.contains('os-location-map-style-popover-btn--active'),
+      ).toBe(true)
+      expect(getStyleOption(1).getAttribute('aria-selected')).toBe('true')
+      expect(
+        getStyleOption(0).classList.contains('os-location-map-style-popover-btn--active'),
+      ).toBe(false)
+      expect(getStyleOption(0).getAttribute('aria-selected')).toBe('false')
+    })
+
+    it('follows a changed mapStyle prop without a switcher (a single style)', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styles: [styles[0]],
+          mapStyle: styles[0].url,
+        },
+      })
+
+      await wrapper.setProps({ mapStyle: styles[1].url })
+
+      expect(ctx.mapInstance.setStyle).toHaveBeenCalledWith(styles[1].url)
+    })
+
+    it('keeps the style the user picked when the mapStyle prop changes', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          ...LABELS,
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styles,
+          mapStyle: styles[0].url,
+        },
+      })
+      getStyleSwitcherToggle().dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      getStyleOption(1).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      ctx.mapInstance.setStyle.mockClear()
+
+      await wrapper.setProps({ mapStyle: styles[0].url + '?dark' })
+
+      expect(ctx.mapInstance.setStyle).not.toHaveBeenCalled()
+    })
+
     it('closes the popover on window scroll (its fixed position would otherwise go stale)', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -949,7 +1388,7 @@ describe('osLocationMap', () => {
 
     it('closes the popover on window resize', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -963,7 +1402,7 @@ describe('osLocationMap', () => {
 
     it('does not react to scroll/resize once the popover is already closed', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -977,7 +1416,7 @@ describe('osLocationMap', () => {
 
     it('closes the popover when clicking elsewhere on the page', () => {
       mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -991,7 +1430,7 @@ describe('osLocationMap', () => {
 
     it('unmounts cleanly (style switcher onRemove tears down its outside-click listener)', () => {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', styles },
       })
       const toggle = getStyleSwitcherToggle()
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -1005,15 +1444,48 @@ describe('osLocationMap', () => {
   describe('search', () => {
     it('does not render a search input by default', () => {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token' },
       })
 
       expect(wrapper.find('.os-location-map__search-input').exists()).toBe(false)
     })
 
+    // The Vue 2 half of this lives in webapp/test/ui/OsLocationMap.spec.js.
+    it('names its input, its clear button and its toggle, and lets no button submit a form', async () => {
+      const labels = {
+        ...LABELS,
+        mapboxGl: ctx.mapboxGl,
+        accessToken: 'test-token',
+        showSearch: true,
+        searchPlaceholder: 'Find a place',
+        searchAriaLabel: 'Search a place',
+        searchClearLabel: 'Clear the search',
+      }
+      const wrapper = mount(OsLocationMap, { props: labels })
+      const input = wrapper.find('.os-location-map__search-input')
+      await input.setValue('Berlin')
+
+      expect(input.attributes()).toMatchObject({
+        type: 'text',
+        placeholder: 'Find a place',
+        'aria-label': 'Search a place',
+      })
+      expect(wrapper.find('.os-location-map__search-clear').attributes()).toMatchObject({
+        type: 'button',
+        'aria-label': 'Clear the search',
+      })
+
+      const collapsed = mount(OsLocationMap, { props: { ...labels, searchCollapsible: true } })
+
+      expect(collapsed.find('.os-location-map__search-toggle').attributes()).toMatchObject({
+        type: 'button',
+        'aria-label': 'Search a place',
+      })
+    })
+
     it('does not show a results list on focus when there are no results yet', async () => {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
       })
 
       await wrapper.find('.os-location-map__search-input').trigger('focus')
@@ -1024,7 +1496,7 @@ describe('osLocationMap', () => {
     it('emits a debounced search-input event while typing', async () => {
       vi.useFakeTimers()
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
       })
 
       await wrapper.find('.os-location-map__search-input').setValue('Berlin')
@@ -1039,6 +1511,7 @@ describe('osLocationMap', () => {
     it('emits search-select when a result is clicked', async () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           showSearch: true,
@@ -1066,7 +1539,7 @@ describe('osLocationMap', () => {
     it('clears the previous debounce timer when typing again quickly', async () => {
       vi.useFakeTimers()
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
       })
 
       await wrapper.find('.os-location-map__search-input').setValue('Berl')
@@ -1079,7 +1552,7 @@ describe('osLocationMap', () => {
     it('clears a pending debounce timer on unmount', async () => {
       vi.useFakeTimers()
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
       })
 
       await wrapper.find('.os-location-map__search-input').setValue('Berlin')
@@ -1091,7 +1564,7 @@ describe('osLocationMap', () => {
 
     it('does nothing on blur when the search is not collapsible', async () => {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
       })
 
       await wrapper.find('.os-location-map__search-input').trigger('blur')
@@ -1102,6 +1575,7 @@ describe('osLocationMap', () => {
     it('shows previously fetched results again when the input regains focus', async () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           showSearch: true,
@@ -1117,6 +1591,7 @@ describe('osLocationMap', () => {
     it('clears the query after selecting a result without having typed anything first', async () => {
       const wrapper = mount(OsLocationMap, {
         props: {
+          ...LABELS,
           mapboxGl: ctx.mapboxGl,
           accessToken: 'test-token',
           showSearch: true,
@@ -1137,7 +1612,7 @@ describe('osLocationMap', () => {
 
     it('clears the search query and emits an empty search-input', async () => {
       const wrapper = mount(OsLocationMap, {
-        props: { mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
+        props: { ...LABELS, mapboxGl: ctx.mapboxGl, accessToken: 'test-token', showSearch: true },
       })
 
       await wrapper.find('.os-location-map__search-input').setValue('Berlin')
@@ -1156,6 +1631,7 @@ describe('osLocationMap', () => {
       it('starts as an icon-only toggle instead of the full input', () => {
         const wrapper = mount(OsLocationMap, {
           props: {
+            ...LABELS,
             mapboxGl: ctx.mapboxGl,
             accessToken: 'test-token',
             showSearch: true,
@@ -1170,6 +1646,7 @@ describe('osLocationMap', () => {
       it('expands to the full input when the toggle is clicked', async () => {
         const wrapper = mount(OsLocationMap, {
           props: {
+            ...LABELS,
             mapboxGl: ctx.mapboxGl,
             accessToken: 'test-token',
             showSearch: true,
@@ -1187,6 +1664,7 @@ describe('osLocationMap', () => {
         vi.useFakeTimers()
         const wrapper = mount(OsLocationMap, {
           props: {
+            ...LABELS,
             mapboxGl: ctx.mapboxGl,
             accessToken: 'test-token',
             showSearch: true,
@@ -1206,6 +1684,7 @@ describe('osLocationMap', () => {
         vi.useFakeTimers()
         const wrapper = mount(OsLocationMap, {
           props: {
+            ...LABELS,
             mapboxGl: ctx.mapboxGl,
             accessToken: 'test-token',
             showSearch: true,

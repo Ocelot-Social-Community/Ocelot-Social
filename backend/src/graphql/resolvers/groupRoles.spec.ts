@@ -15,6 +15,7 @@ import {
   readGroupRoleTemplates,
   renameGroupRole,
   replaceGroupRoles,
+  syncGroupChatRoom,
   readGroupTemplate,
   untouchedGroupIdsByTemplate,
   writeElevation,
@@ -50,6 +51,11 @@ vi.mock('@src/groupRole/repository', () => ({
   readElevation: vi.fn(),
   writeElevation: vi.fn(),
   clearElevation: vi.fn(),
+  syncGroupChatRoom: vi.fn(),
+  // Marks the db context of a running transaction, so a test can tell a write made inside one
+  // from a write made through the request's own context (the repository is mocked, so nothing
+  // runs through it).
+  withinTransaction: vi.fn((transaction: unknown) => ({ inTransaction: true, transaction })),
 }))
 
 // The mocked repository, named once so the tests read as `mocked.writeGroupRole` rather than
@@ -65,6 +71,7 @@ const mocked = {
   readGroupRoleTemplates: vi.mocked(readGroupRoleTemplates),
   renameGroupRole: vi.mocked(renameGroupRole),
   replaceGroupRoles: vi.mocked(replaceGroupRoles),
+  syncGroupChatRoom: vi.mocked(syncGroupChatRoom),
   untouchedGroupIdsByTemplate: vi.mocked(untouchedGroupIdsByTemplate),
   readGroupTemplate: vi.mocked(readGroupTemplate),
   writeGroupTemplate: vi.mocked(writeGroupTemplate),
@@ -103,13 +110,13 @@ interface ContextOptions {
     outranksMembers?: boolean
     callDoor?: 'open' | 'restricted'
   } | null
-  queryRecords?: Array<ReturnType<typeof record>>
-  writeRecords?: Array<ReturnType<typeof record>>
+  queryRecords?: ReturnType<typeof record>[]
+  writeRecords?: ReturnType<typeof record>[]
 }
 
 const contextFor = (options: ContextOptions = {}) => {
-  const queries: Array<{ query: string; variables?: Record<string, unknown> }> = []
-  const published: Array<{ event: string; payload: unknown }> = []
+  const queries: { query: string; variables?: Record<string, unknown> }[] = []
+  const published: { event: string; payload: unknown }[] = []
   const authorization =
     options.authorization === null
       ? null
@@ -170,6 +177,10 @@ const contextFor = (options: ContextOptions = {}) => {
 }
 
 const { Query, Group, Mutation } = resolvers
+
+// A role edit and the chat room that follows it commit together (atomically in groupRoles.ts):
+// the repository is handed the db context of a running transaction, not the request's own.
+const inTransaction: unknown = expect.objectContaining({ inTransaction: true })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -819,7 +830,7 @@ describe('Mutation.updateGroupRole', () => {
       memberCount: 3,
     })
     expect(mocked.writeGroupRole).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       expect.objectContaining({ name: 'admin', permissions: ['group.invite', 'group.leave'] }),
       'actor',
@@ -944,7 +955,7 @@ describe('Mutation.renameGroupRole', () => {
   it('renames it and keeps its members', async () => {
     mocked.readGroupRoles.mockResolvedValue([role('steward', ['group.invite'])])
     mocked.memberCountsByRole.mockResolvedValue(new Map([['curator', 2]]))
-    const { context } = contextFor()
+    const { context, published } = contextFor()
 
     const renamed = await Mutation.renameGroupRole(
       {},
@@ -961,6 +972,14 @@ describe('Mutation.renameGroupRole', () => {
       'actor',
       expect.any(String),
     )
+    // Its members show under the new name in the member lists (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
   })
 })
 
@@ -1063,13 +1082,20 @@ describe('Mutation.deleteGroupRole', () => {
       ),
     ).toBe('steward')
     expect(mocked.deleteGroupRole).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       'steward',
       'usual',
       expect.any(String),
     )
-    expect(published).toHaveLength(1)
+    // Its members hold another role now: the member lists show it (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
   })
 })
 
@@ -1105,7 +1131,7 @@ describe('Mutation.resetGroupRoles', () => {
     await Mutation.resetGroupRoles({}, { groupId: 'g1' }, context)
 
     expect(mocked.replaceGroupRoles).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       template,
       'usual',
@@ -1259,7 +1285,7 @@ describe('Mutation.resetGroupRoles', () => {
     await Mutation.resetGroupRoles({}, { groupId: 'g1' }, context)
 
     expect(mocked.replaceGroupRoles).toHaveBeenCalledWith(
-      context.database,
+      inTransaction,
       'g1',
       template,
       'usual',
@@ -1268,7 +1294,14 @@ describe('Mutation.resetGroupRoles', () => {
     )
     // A reset is not a customisation: the group goes back to running on the template.
     expect(mocked.markGroupRolesCustomized).not.toHaveBeenCalled()
-    expect(published).toHaveLength(1)
+    // Members of a role the template lacks hold another one now (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
   })
 })
 
@@ -1291,24 +1324,23 @@ describe('Mutation.setGroupMemberRole', () => {
     expect(queries).toHaveLength(0)
   })
 
-  it.each([
-    ['usual', 'into', /MERGE \(user\)-\[:CHATS_IN\]->\(room\)/],
-    ['pending', 'out of', /DELETE/],
-  ])(
-    'moves a member set to %s %s the group chat, in the same transaction',
-    async (roleName, _direction, statement) => {
-      // As ChangeGroupMemberRole keeps it: an applicant is not in the group's chat room, every
-      // other role is.
-      mocked.readGroupRoles.mockResolvedValue([role(roleName)])
-      const { context, queries } = contextFor({
-        writeRecords: [record({ user: { id: 'u1' }, membership: { role: roleName } })],
-      })
+  it('lets the group chat follow the new role, in the same transaction', async () => {
+    // As ChangeGroupMemberRole keeps it: in the room while the role may read the chat. Which
+    // roles those are is the sync's business (repository.db.spec.ts); here it is that this
+    // member's room membership is recomputed inside the transaction that changed the role.
+    mocked.readGroupRoles.mockResolvedValue([role('pending')])
+    const { context } = contextFor({
+      writeRecords: [record({ user: { id: 'u1' }, membership: { role: 'pending' } })],
+    })
 
-      await Mutation.setGroupMemberRole({}, { groupId: 'g1', userId: 'u1', roleName }, context)
+    await Mutation.setGroupMemberRole(
+      {},
+      { groupId: 'g1', userId: 'u1', roleName: 'pending' },
+      context,
+    )
 
-      expect(queries.map(({ query }) => query).some((query) => statement.test(query))).toBe(true)
-    },
-  )
+    expect(mocked.syncGroupChatRoom).toHaveBeenCalledWith(expect.anything(), 'g1', 'u1')
+  })
 
   it('refuses when neither the user nor the group is there', async () => {
     mocked.readGroupRoles.mockResolvedValue([role('usual')])
@@ -1333,7 +1365,24 @@ describe('Mutation.setGroupMemberRole', () => {
       ),
     ).toEqual({ user: { id: 'u1' }, membership: { role: 'usual' } })
     expect(queries[0].variables).toMatchObject({ groupId: 'g1', userId: 'u1', roleName: 'usual' })
-    expect(published).toHaveLength(1)
+    // The member's rights changed, and so did the member list (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'g1' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'g1' } } },
+    ])
+  })
+
+  it('announces nothing when the write found nobody', async () => {
+    mocked.readGroupRoles.mockResolvedValue([role('usual')])
+    const { context, published } = contextFor({ writeRecords: [] })
+
+    await expect(
+      Mutation.setGroupMemberRole({}, { groupId: 'g1', userId: 'u1', roleName: 'usual' }, context),
+    ).rejects.toThrow()
+    expect(published).toHaveLength(0)
   })
 })
 
@@ -1509,8 +1558,20 @@ describe('Mutation.applyGroupRoleTemplates', () => {
 
     expect(await Mutation.applyGroupRoleTemplates({}, { template: 'public' }, context)).toBe(2)
     expect(mocked.replaceGroupRoles.mock.calls.map(([, groupId]) => groupId)).toEqual(['a', 'b'])
-    // Each of those groups has to refetch, because its rights may well have changed.
-    expect(published).toHaveLength(2)
+    // Each of those groups has to refetch, because its rights may well have changed — and its
+    // member lists, as members of a role the template lacks hold another one now (#10483).
+    expect(published).toEqual([
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'a' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'a' } } },
+      {
+        event: 'GROUP_PERMISSIONS_CHANGED',
+        payload: { groupPermissionsChanged: { groupId: 'b' } },
+      },
+      { event: 'GROUP_MEMBERS_CHANGED', payload: { groupMembersChanged: { groupId: 'b' } } },
+    ])
   })
 
   it.each([

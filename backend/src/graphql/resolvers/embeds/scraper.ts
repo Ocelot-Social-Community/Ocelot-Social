@@ -6,8 +6,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
 
-/* eslint-disable import-x/no-named-as-default */
-
 import debug from 'debug'
 import isArray from 'lodash/isArray.js'
 import mergeWith from 'lodash/mergeWith.js'
@@ -92,6 +90,8 @@ export default async function scrape(url) {
     if (isArray(objValue)) {
       return objValue.concat(srcValue)
     }
+    // undefined lets mergeWith fall back to its default merge for everything but arrays
+    return undefined
   })
 
   // No NOT_FOUND branch here any more. It could not fire: `fetchResource` stamps

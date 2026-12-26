@@ -12,8 +12,10 @@ import { v4 as uuid } from 'uuid'
 
 import {
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
+  GROUP_MEMBERS_CHANGED,
   GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
+  GROUP_UPDATED,
 } from '@constants/subscriptions'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError, UserInputError } from '@graphql/errors'
@@ -23,6 +25,7 @@ import {
   NONE_ROLE,
   PENDING_ROLE,
   privacyLevelFrom,
+  syncGroupChatRoom,
   templateVisibility,
   USUAL_ROLE,
 } from '@src/groupRole'
@@ -33,8 +36,11 @@ import {
   setNonMemberMemberListAccess,
   withinTransaction,
 } from '@src/groupRole/repository'
+import { removeUserFromGroupCallRooms } from '@src/livekit/callSession'
 
+import { categoriesExist, unknownCategoryIds } from './helpers/categoriesExist'
 import {
+  isActiveMembership,
   nonMemberReadsGroup,
   nonMemberReadsMembers,
   visibilityOf,
@@ -51,23 +57,6 @@ import type { Context } from '@src/context'
 // coarser than an event's exact pin (see NEIGHBORHOOD_REVERSE_GEOCODE_TYPES'
 // own doc comment for the full reasoning).
 const GROUP_REVERSE_GEOCODE_TYPES = NEIGHBORHOOD_REVERSE_GEOCODE_TYPES
-
-// Whether any Category nodes exist. Keeps CreateGroup graceful: the "categories
-// required" rule only applies when the policy is on AND there is at least one
-// category to choose from (mirrors the frontend gating in getCategoriesMixin).
-const categoriesExist = async (context: Context): Promise<boolean> => {
-  const session = context.driver.session()
-  try {
-    return await session.readTransaction(async (txc) => {
-      const result = await txc.run(
-        'MATCH (category:Category) RETURN count(category) > 0 AS hasCategories',
-      )
-      return Boolean(result.records[0]?.get('hasCategories'))
-    })
-  } finally {
-    await session.close()
-  }
-}
 
 // One generated cypher-field resolver, as the overrides below need to call it.
 type GroupFieldResolver = (
@@ -236,7 +225,7 @@ export default {
         return await session.readTransaction(async (txc) => {
           const memberCheckResult = await txc.run(
             `MATCH (:User {id: $viewerId})-[m:MEMBER_OF]->(:Group {id: $groupId})
-             WHERE m.role <> 'pending'
+             WHERE ${isActiveMembership('m')}
              RETURN m.role AS role`,
             { viewerId, groupId },
           )
@@ -262,7 +251,7 @@ export default {
               ELSE 3
             END, user.name`
           if (isMember || managesMembers) {
-            const pendingFilter = includePending ? '' : "AND membership.role <> 'pending'"
+            const pendingFilter = includePending ? '' : `AND ${isActiveMembership('membership')}`
             cypher = `
               MATCH (user:User)-[membership:MEMBER_OF]->(:Group {id: $groupId})
               WHERE true ${pendingFilter} ${nameFilterClause}
@@ -286,7 +275,7 @@ export default {
               MATCH (group:Group {id: $groupId})
               ${readsMembersClause}
               MATCH (user:User)-[membership:MEMBER_OF]->(group)
-              WHERE membership.role <> 'pending'
+              WHERE ${isActiveMembership('membership')}
                 AND coalesce(membership.showOnProfile, true) = true
                 ${nameFilterClause}
               RETURN user {.*}, membership {.*}
@@ -376,6 +365,13 @@ export default {
         categoryIds.length > branding.category.max
       ) {
         throw new AppError(Errors.GROUP_SAVE_TOO_MANY_CATEGORIES, { max: branding.category.max })
+      }
+      if (
+        policy.get('categoriesActive') &&
+        categoryIds?.length &&
+        (await unknownCategoryIds(context, categoryIds)).length
+      ) {
+        throw new AppError(Errors.GROUP_SAVE_CATEGORY_UNKNOWN)
       }
       if (
         params.description === undefined ||
@@ -488,11 +484,16 @@ export default {
       )
 
       if (policy.get('categoriesActive') && categoryIds) {
-        if (categoryIds.length < branding.category.min) {
+        // As in CreateGroup: the minimum only holds while there is a category to choose from —
+        // on an empty category DB a group could otherwise never be saved again.
+        if (categoryIds.length < branding.category.min && (await categoriesExist(context))) {
           throw new AppError(Errors.GROUP_SAVE_TOO_FEW_CATEGORIES, { min: branding.category.min })
         }
         if (categoryIds.length > branding.category.max) {
           throw new AppError(Errors.GROUP_SAVE_TOO_MANY_CATEGORIES, { max: branding.category.max })
+        }
+        if (categoryIds.length && (await unknownCategoryIds(context, categoryIds)).length) {
+          throw new AppError(Errors.GROUP_SAVE_CATEGORY_UNKNOWN)
         }
       }
       if (
@@ -637,6 +638,8 @@ export default {
           query: `MATCH (group:Group {id: $groupId}) RETURN group {.*} AS group`,
           variables: { groupId },
         })
+        // Whoever has the group open sees it as it is now: its picture, name, description (#10681).
+        void context.pubsub.publish(GROUP_UPDATED, { groupUpdated: { groupId } })
         return records[0].get('group')
       } catch (error) {
         if (error.code === 'Neo.ClientError.Schema.ConstraintValidationFailed') {
@@ -662,6 +665,8 @@ export default {
         const result = await session.writeTransaction(async (transaction) => {
           const joinGroupCypher = `
             MATCH (user:User {id: $userId}), (group:Group {id: $groupId})
+            OPTIONAL MATCH (user)-[before:MEMBER_OF]->(group)
+            WITH user, group, before.role AS previousRole
             MERGE (user)-[membership:MEMBER_OF]->(group)
             ON CREATE SET
               membership.createdAt = toString(datetime()),
@@ -683,7 +688,7 @@ export default {
                 WHEN membership.role = $pendingRole AND $role <> $pendingRole THEN $role
                 ELSE membership.role
               END
-            RETURN user {.*}, membership {.*}
+            RETURN user {.*}, membership {.*}, previousRole
           `
           const transactionResponse = await transaction.run(joinGroupCypher, {
             groupId,
@@ -692,18 +697,32 @@ export default {
             pendingRole: PENDING_ROLE,
           })
           const records = transactionResponse.records.map((record) => {
-            return { user: record.get('user'), membership: record.get('membership') }
+            return {
+              user: record.get('user'),
+              membership: record.get('membership'),
+              previousRole: record.get('previousRole') as string | null,
+            }
           })
-          // Add user to group chat room if they are an active member (not pending)
-          if (records[0]?.membership?.role && records[0].membership.role !== 'pending') {
-            await addUserToGroupChatRoom(transaction, groupId, userId)
+          // Into the group's chat room if the role they landed in may read it.
+          if (records[0]?.membership) {
+            await syncGroupChatRoom(transaction, groupId, userId)
           }
           return records
         })
         if (!result[0]) {
           throw new UserInputError('Could not find User or Group')
         }
-        return result[0]
+        const { previousRole, ...joined } = result[0]
+        // A role that changed — somebody new, or an applicant let in — changes what they may do
+        // here: whatever they have open of the group asks anew (as after ChangeGroupMemberRole).
+        // Told after the commit, so what is asked for is the new role.
+        if (previousRole !== (joined.membership as { role?: string }).role) {
+          void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
+            groupPermissionsChanged: { groupId },
+          })
+          announceMembersChanged(context, groupId)
+        }
+        return joined
       } finally {
         await session.close()
       }
@@ -712,7 +731,9 @@ export default {
       const { groupId, userId } = params
       const session = context.driver.session()
       try {
-        return await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        const removed = await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        announceMembershipEnded(context, groupId)
+        return removed
       } finally {
         await session.close()
       }
@@ -721,7 +742,7 @@ export default {
       const { groupId, userId, roleInGroup } = params
       const session = context.driver.session()
       try {
-        return await session.writeTransaction(async (transaction) => {
+        const changed = await session.writeTransaction(async (transaction) => {
           // Setting `membership.role` is the whole operation now. It used to be followed by a
           // FOREACH that deleted or created one CANNOT_SEE edge per post in the group — and
           // the two branches disagreed: the demoting one had no author exception, so losing
@@ -749,14 +770,18 @@ export default {
           const [member] = transactionResponse.records.map((record) => {
             return { user: record.get('user'), membership: record.get('membership') }
           })
-          // Manage group chat room membership based on role
-          if (roleInGroup !== 'pending') {
-            await addUserToGroupChatRoom(transaction, groupId, userId)
-          } else {
-            await removeUserFromGroupChatRoom(transaction, groupId, userId)
-          }
+          // The chat room follows the new role's right to read it.
+          await syncGroupChatRoom(transaction, groupId, userId)
           return member
         })
+        // The member's rights changed with the role: whatever they have open of the group — its
+        // page, its chat, a call in it — asks for them anew. Told after the commit, so what is
+        // asked for is the new role.
+        void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, {
+          groupPermissionsChanged: { groupId },
+        })
+        announceMembersChanged(context, groupId)
+        return changed
       } finally {
         await session.close()
       }
@@ -765,7 +790,9 @@ export default {
       const { groupId, userId } = params
       const session = context.driver.session()
       try {
-        return await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        const removed = await removeUserFromGroupWriteTxResultPromise(session, groupId, userId)
+        announceMembershipEnded(context, groupId)
+        return removed
       } finally {
         await session.close()
       }
@@ -811,7 +838,7 @@ export default {
           const result = await transaction.run(
             `
               MATCH (user:User {id: $userId})-[membership:MEMBER_OF]->(group:Group {id: $groupId})
-              WHERE membership.role <> 'pending'
+              WHERE ${isActiveMembership('membership')}
               SET membership.showOnProfile = $showOnProfile
               SET membership.updatedAt = toString(datetime())
               RETURN membership {.*}
@@ -882,7 +909,7 @@ export default {
           if (isOwnProfile) {
             cypher = `
               MATCH (profileUser:User {id: $profileUserId})-[membership:MEMBER_OF]->(group:Group)
-              WHERE membership.role <> 'pending'
+              WHERE ${isActiveMembership('membership')}
                 AND ($nameFilter = '' OR toLower(group.name) CONTAINS toLower($nameFilter))
               RETURN group {.*, myRole: membership.role, showOnProfile: coalesce(membership.showOnProfile, true)}
               ORDER BY ${visibilityOf('group')} ASC, group.createdAt DESC
@@ -891,7 +918,7 @@ export default {
           } else {
             cypher = `
               MATCH (profileUser:User {id: $profileUserId})-[membership:MEMBER_OF]->(group:Group)
-              WHERE membership.role <> 'pending'
+              WHERE ${isActiveMembership('membership')}
                 AND coalesce(membership.showOnProfile, true) = true
                 AND ($nameFilter = '' OR toLower(group.name) CONTAINS toLower($nameFilter))
               OPTIONAL MATCH (viewer:User {id: $viewerId})-[viewerMembership:MEMBER_OF]->(group)
@@ -903,12 +930,12 @@ export default {
                   ${visibilityOf('group')} = 'hidden'
                   AND coalesce(profileUser.showHiddenGroupsOnProfile, true) = true
                   AND viewerMembership IS NOT NULL
-                  AND viewerMembership.role <> 'pending'
+                  AND ${isActiveMembership('viewerMembership')}
                 )
               )
               RETURN group {.*, myRole: viewerMembership.role, showOnProfile: coalesce(membership.showOnProfile, true)}
               ORDER BY
-                CASE WHEN viewerMembership IS NOT NULL AND viewerMembership.role <> 'pending' THEN 0 ELSE 1 END ASC,
+                CASE WHEN viewerMembership IS NOT NULL AND ${isActiveMembership('viewerMembership')} THEN 0 ELSE 1 END ASC,
                 group.createdAt DESC
               SKIP toInteger($offset) LIMIT toInteger($first)
             `
@@ -1050,7 +1077,7 @@ export default {
         return await session.readTransaction(async (txc) => {
           const cypher = `
             MATCH (:Group {id: $id})<-[membership:MEMBER_OF]-(:User)
-            WHERE membership.role <> 'pending'
+            WHERE ${isActiveMembership('membership')}
             RETURN COUNT(membership) as count
           `
           const result = await txc.run(cypher, { id: parent.id })
@@ -1148,20 +1175,62 @@ export default {
         },
       ),
     },
+    groupMembersChanged: {
+      subscribe: withFilter(
+        (_parent, _args, context: Context) => context.pubsub.asyncIterator(GROUP_MEMBERS_CHANGED),
+        async (
+          payload: { groupMembersChanged: { groupId: string } },
+          args: { groupId: string },
+          context: Context,
+        ) => {
+          if (payload.groupMembersChanged.groupId !== args.groupId) {
+            return false
+          }
+          // See groupShowMembersChanged: the shield does not cover Subscriptions.
+          if (!context.user || !context.policy.getEffective('groupsEnabled')) {
+            return false
+          }
+          // Who may hear that the list changed is who may read it: the same two rights the
+          // GroupMembers query asks for.
+          const authorization = await context.groupAuthorization.forGroup(args.groupId)
+          return !!authorization?.has('group.read') && authorization.has('group.members.read')
+        },
+      ),
+    },
+    groupUpdated: {
+      subscribe: withFilter(
+        (_parent, _args, context: Context) => context.pubsub.asyncIterator(GROUP_UPDATED),
+        async (
+          payload: { groupUpdated: { groupId: string } },
+          args: { groupId: string },
+          context: Context,
+        ) => {
+          if (payload.groupUpdated.groupId !== args.groupId) {
+            return false
+          }
+          // See groupShowMembersChanged: the shield does not cover Subscriptions.
+          if (!context.user || !context.policy.getEffective('groupsEnabled')) {
+            return false
+          }
+          // Who may hear that the group changed is who may see it.
+          const authorization = await context.groupAuthorization.forGroup(args.groupId)
+          return !!authorization?.has('group.read')
+        },
+      ),
+    },
   },
 }
 
-export const addUserToGroupChatRoom = async (transaction, groupId, userId) => {
-  await transaction.run(
-    `
-    OPTIONAL MATCH (room:Room)-[:ROOM_FOR]->(group:Group {id: $groupId})
-    WITH room
-    WHERE room IS NOT NULL
-    MATCH (user:User {id: $userId})
-    MERGE (user)-[:CHATS_IN]->(room)
-    `,
-    { groupId, userId },
-  )
+/** The member list of the group changed: whoever has it open reads it again. */
+const announceMembersChanged = (context: Context, groupId: string): void => {
+  void context.pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+}
+
+// Somebody left or was removed: the list changed, and so did what they may do in the group —
+// whatever they still have open of it asks for their rights anew, as after a role change.
+const announceMembershipEnded = (context: Context, groupId: string): void => {
+  void context.pubsub.publish(GROUP_PERMISSIONS_CHANGED, { groupPermissionsChanged: { groupId } })
+  announceMembersChanged(context, groupId)
 }
 
 export const removeUserFromGroupChatRoom = async (transaction, groupId, userId) => {
@@ -1199,6 +1268,8 @@ const removeUserFromGroupWriteTxResultPromise = async (session, groupId, userId)
     }
     // Remove user from group chat room
     await removeUserFromGroupChatRoom(transaction, groupId, userId)
+    // ... and from the conference chats of the group's video calls they took part in
+    await removeUserFromGroupCallRooms(transaction, groupId, userId)
     return result
   })
 }

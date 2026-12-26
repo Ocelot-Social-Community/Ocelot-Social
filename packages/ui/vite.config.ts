@@ -82,18 +82,30 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
-    include: ['src/**/*.{test,spec}.{js,ts}'],
+    include: [
+      'src/**/*.{test,spec}.{js,ts}',
+      'scripts/custom-css.spec.ts',
+      'scripts/literal-colours.spec.ts',
+      'scripts/no-library-text.spec.ts',
+    ],
     exclude: ['src/**/*.visual.spec.ts', 'src/plugins/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'json-summary', 'html'],
-      include: ['src/**/*.{ts,vue}'],
+      include: [
+        'src/**/*.{ts,vue}',
+        'scripts/custom-css.ts',
+        'scripts/literal-colours.ts',
+        'scripts/no-library-text.ts',
+      ],
       exclude: [
         'src/**/*.d.ts',
         'src/**/*.{test,spec}.ts',
         'src/**/*.stories.ts',
         'src/**/index.ts',
         'src/plugins/**',
+        // Test helpers: setup and the Playwright helpers the visual tests import
+        'src/test/**',
       ],
       thresholds: {
         100: true,

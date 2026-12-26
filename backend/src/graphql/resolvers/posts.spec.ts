@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
 /* eslint-disable vitest/no-commented-out-tests */
 import { parse } from 'graphql'
-import { beforeAll, afterAll, beforeEach, afterEach, describe, it, expect } from 'vitest'
+import { beforeAll, afterAll, beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
 
 import Factory, { assignRoleEdge, cleanDatabase } from '@db/factories'
 import AddPostEmotions from '@graphql/queries/emotions/AddPostEmotions.gql'
@@ -65,8 +65,13 @@ let variables
 // through the real schema (input coercion, transaction, rollback) rather than by calling
 // the resolver by hand.
 const CreatePostWithImage = parse(`
-  mutation CreatePostWithImage($title: String!, $content: String!, $image: ImageInput) {
-    CreatePost(title: $title, content: $content, image: $image) {
+  mutation CreatePostWithImage(
+    $title: String!
+    $content: String!
+    $image: ImageInput
+    $categoryIds: [ID]
+  ) {
+    CreatePost(title: $title, content: $content, image: $image, categoryIds: $categoryIds) {
       id
     }
   }
@@ -448,6 +453,7 @@ describe('CreatePost', () => {
         const { errors } = await mutate({
           mutation: CreatePostWithImage,
           variables: {
+            categoryIds: ['cat9'],
             title: 'I am a title',
             content: 'Some content',
             image: { alt: 'metadata without a file' },
@@ -469,6 +475,7 @@ describe('CreatePost', () => {
         const { errors } = await mutate({
           mutation: CreatePostWithImage,
           variables: {
+            categoryIds: ['cat9'],
             title: 'I am a title',
             content: 'Some content',
             image: { alt: 'metadata without a file' },
@@ -1082,38 +1089,26 @@ describe('CreatePost', () => {
         })
       })
 
-      describe('valid event input with location name', () => {
-        it('has label "Event" set', async () => {
+      // #7239: a name without the coordinates it was picked with was typed, not picked. Searched
+      // as text, Mapbox's top result was stored — "7112 Duvin" became a road in Ohio.
+      describe('event input with a location name that was not picked', () => {
+        it('is refused', async () => {
           const now = new Date()
 
-          await expect(
-            mutate({
-              mutation: CreatePost,
-              variables: {
-                ...variables,
-                postType: 'Event',
-                eventInput: {
-                  eventStart: new Date(now.getFullYear(), now.getMonth() + 1).toISOString(),
-                  eventLocationName: 'Leipzig',
-                  eventVenue: 'Connewitzer Kreuz',
-                },
-              },
-            }),
-          ).resolves.toMatchObject({
-            data: {
-              CreatePost: {
-                postType: ['Event'],
+          const { errors } = await mutate({
+            mutation: CreatePost,
+            variables: {
+              ...variables,
+              postType: 'Event',
+              eventInput: {
                 eventStart: new Date(now.getFullYear(), now.getMonth() + 1).toISOString(),
                 eventLocationName: 'Leipzig',
                 eventVenue: 'Connewitzer Kreuz',
-                eventLocation: {
-                  lng: 12.375101,
-                  lat: 51.34083,
-                },
               },
             },
-            errors: undefined,
           })
+
+          expect(errors?.[0].extensions?.errorCode).toBe('POST_EVENT_LOCATION_NOT_PICKED')
         })
       })
 
@@ -1163,6 +1158,90 @@ describe('CreatePost', () => {
             },
             errors: undefined,
           })
+        })
+      })
+    })
+
+    // As for groups: a minimum and a maximum while categories are active, and no minimum on a
+    // network whose category DB is empty — there is nothing to choose there.
+    describe('number of categories', () => {
+      it('throws "Too few categories." without any', async () => {
+        const { errors } = await mutate({
+          mutation: CreatePost,
+          variables: { ...variables, categoryIds: null },
+        })
+
+        expect(errors?.[0]).toHaveProperty('message', 'Too few categories (at least 1).')
+      })
+
+      it('throws "Too few categories." for an empty list', async () => {
+        const { errors } = await mutate({
+          mutation: CreatePost,
+          variables: { ...variables, categoryIds: [] },
+        })
+
+        expect(errors?.[0]).toHaveProperty('message', 'Too few categories (at least 1).')
+      })
+
+      it('throws "Too many categories." for four', async () => {
+        const { errors } = await mutate({
+          mutation: CreatePost,
+          variables: { ...variables, categoryIds: ['cat9', 'cat4', 'cat15', 'cat27'] },
+        })
+
+        expect(errors?.[0]).toHaveProperty('message', 'Too many categories (at most 3).')
+      })
+
+      // An unknown id matched nothing and ended the write query's rows: the post was saved,
+      // but without its group — in a hidden group, visible to everyone.
+      it('throws "At least one of the categories does not exist." and saves nothing', async () => {
+        const { errors } = await mutate({
+          mutation: CreatePost,
+          variables: { ...variables, categoryIds: ['cat9', 'no-such-category'] },
+        })
+
+        expect(errors?.[0]).toHaveProperty(
+          'message',
+          'At least one of the categories does not exist.',
+        )
+
+        const { data } = await query({ query: Post, variables: {} })
+
+        expect(data?.Post.map((post: { id: string }) => post.id)).not.toContain('p3589')
+      })
+
+      describe('but no categories exist in the database (empty category DB)', () => {
+        beforeEach(async () => {
+          const session = database.driver.session()
+          try {
+            await session.run('MATCH (category:Category) DETACH DELETE category')
+          } finally {
+            await session.close()
+          }
+        })
+
+        it('creates the post without categories', async () => {
+          await expect(
+            mutate({ mutation: CreatePost, variables: { ...variables, categoryIds: [] } }),
+          ).resolves.toMatchObject({
+            data: { CreatePost: { title: 'I am a title', categories: [] } },
+            errors: undefined,
+          })
+        })
+      })
+    })
+
+    describe('categories switched off', () => {
+      beforeEach(() => {
+        policy = { ...policy, categoriesActive: false }
+      })
+
+      it('creates the post without categories', async () => {
+        await expect(
+          mutate({ mutation: CreatePost, variables: { ...variables, categoryIds: [] } }),
+        ).resolves.toMatchObject({
+          data: { CreatePost: { title: 'I am a title' } },
+          errors: undefined,
         })
       })
     })
@@ -1446,38 +1525,26 @@ describe('UpdatePost', () => {
         })
       })
 
-      describe('valid event input with location name', () => {
-        it('has label "Event" set', async () => {
+      // #7239: a name without the coordinates it was picked with was typed, not picked. Searched
+      // as text, Mapbox's top result was stored — "7112 Duvin" became a road in Ohio.
+      describe('event input with a location name that was not picked', () => {
+        it('is refused', async () => {
           const now = new Date()
 
-          await expect(
-            mutate({
-              mutation: UpdatePost,
-              variables: {
-                ...variables,
-                postType: 'Event',
-                eventInput: {
-                  eventStart: new Date(now.getFullYear(), now.getMonth() + 1).toISOString(),
-                  eventLocationName: 'Leipzig',
-                  eventVenue: 'Connewitzer Kreuz',
-                },
-              },
-            }),
-          ).resolves.toMatchObject({
-            data: {
-              UpdatePost: {
-                postType: ['Event'],
+          const { errors } = await mutate({
+            mutation: UpdatePost,
+            variables: {
+              ...variables,
+              postType: 'Event',
+              eventInput: {
                 eventStart: new Date(now.getFullYear(), now.getMonth() + 1).toISOString(),
                 eventLocationName: 'Leipzig',
                 eventVenue: 'Connewitzer Kreuz',
-                eventLocation: {
-                  lng: 12.375101,
-                  lat: 51.34083,
-                },
               },
             },
-            errors: undefined,
           })
+
+          expect(errors?.[0].extensions?.errorCode).toBe('POST_EVENT_LOCATION_NOT_PICKED')
         })
       })
 
@@ -1525,6 +1592,236 @@ describe('UpdatePost', () => {
                 },
               },
             },
+            errors: undefined,
+          })
+        })
+      })
+    })
+
+    // #11468: an event saved without a place sent leaves its place alone and needs no Mapbox, so it
+    // saves while Mapbox cannot be reached; a changed place still cannot be checked, and says why.
+    describe('while Mapbox cannot be reached', () => {
+      const names = Object.fromEntries(
+        ['en', 'de', 'fr', 'nl', 'it', 'es', 'pt', 'pl', 'ru', 'sq'].map((lang) => [
+          `text_${lang}`,
+          'Plan 6',
+        ]),
+      )
+      const rathaus = {
+        id: 'address.rathaus-stub',
+        place_type: ['address'],
+        place_name: 'Plan 6, 20095 Hamburg',
+        center: [9.994072, 53.55144],
+        ...names,
+      }
+      const eventInput = (overrides = {}) => {
+        const now = new Date()
+        return {
+          eventStart: new Date(now.getFullYear(), now.getMonth() + 1).toISOString(),
+          eventVenue: 'Rathaus',
+          eventLocationName: 'Hamburg',
+          lat: 53.5514,
+          lng: 9.994,
+          ...overrides,
+        }
+      }
+      let fetchSpy
+
+      beforeEach(async () => {
+        fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+          json: async () => Promise.resolve({ features: [rathaus] }),
+        } as unknown as Response)
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: { ...variables, postType: 'Event', eventInput: eventInput() },
+        })
+        // The place the tests below save again: it has to be there first.
+        if (errors) {
+          throw new Error(`setup: ${errors[0].message}`)
+        }
+        fetchSpy.mockReset()
+        fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+      })
+
+      afterEach(() => {
+        fetchSpy.mockRestore()
+      })
+
+      it('saves an event sent without a place, leaving place and pin, without asking Mapbox', async () => {
+        await expect(
+          mutate({
+            mutation: UpdatePost,
+            variables: {
+              ...variables,
+              title: 'Still in Hamburg',
+              postType: 'Event',
+              eventInput: eventInput({
+                eventLocationName: undefined,
+                lat: undefined,
+                lng: undefined,
+              }),
+            },
+          }),
+        ).resolves.toMatchObject({
+          data: {
+            UpdatePost: {
+              title: 'Still in Hamburg',
+              eventLocationName: 'Hamburg',
+              lat: 53.5514,
+              lng: 9.994,
+              eventLocation: { lat: 53.55144, lng: 9.994072 },
+            },
+          },
+          errors: undefined,
+        })
+        expect(fetchSpy).not.toHaveBeenCalled()
+      })
+
+      it('removes place and pin when the place is sent as null, without asking Mapbox', async () => {
+        await expect(
+          mutate({
+            mutation: UpdatePost,
+            variables: {
+              ...variables,
+              postType: 'Event',
+              eventInput: eventInput({ eventLocationName: null, lat: undefined, lng: undefined }),
+            },
+          }),
+        ).resolves.toMatchObject({
+          data: {
+            UpdatePost: {
+              eventLocationName: null,
+              lat: null,
+              lng: null,
+              eventLocation: null,
+            },
+          },
+          errors: undefined,
+        })
+        expect(fetchSpy).not.toHaveBeenCalled()
+      })
+
+      it('refuses a moved pin with LOCATION_SERVICE_UNREACHABLE', async () => {
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: {
+            ...variables,
+            postType: 'Event',
+            eventInput: eventInput({ lat: 53.5515 }),
+          },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+      })
+
+      // The place is checked before anything is written. A post saved first kept the new pin
+      // although its place was never checked — and the next save took that pin for checked.
+      it('leaves the post as it was when the moved pin cannot be checked', async () => {
+        const moved = {
+          ...variables,
+          title: 'Moved',
+          postType: 'Event',
+          eventInput: eventInput({ lat: 53.5515 }),
+        }
+        await mutate({ mutation: UpdatePost, variables: moved })
+
+        const [post] = (
+          await database.neode.cypher(
+            'MATCH (post:Post {id: $id}) RETURN post.title AS title, post.lat AS lat',
+            { id: variables.id },
+          )
+        ).records
+
+        expect(post.get('title')).not.toBe('Moved')
+        expect(post.get('lat')).toBe(53.5514)
+
+        const { errors } = await mutate({ mutation: UpdatePost, variables: moved })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+      })
+
+      // The same for a new event: none is published without its place for a second try to
+      // duplicate.
+      it('creates no event whose place cannot be checked', async () => {
+        const { errors } = await mutate({
+          mutation: CreatePost,
+          variables: {
+            id: 'unplaced-event',
+            title: 'Unplaced',
+            content: 'Somewhere in Hamburg',
+            categoryIds,
+            postType: 'Event',
+            eventInput: eventInput(),
+          },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+
+        const { records } = await database.neode.cypher(
+          "MATCH (post:Post {id: 'unplaced-event'}) RETURN post",
+          {},
+        )
+
+        expect(records).toHaveLength(0)
+      })
+    })
+
+    // As for groups: a minimum and a maximum while categories are active, and no minimum on a
+    // network whose category DB is empty — there is nothing to choose there.
+    describe('number of categories', () => {
+      it('throws "Too few categories." for an empty list', async () => {
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: { ...variables, categoryIds: [] },
+        })
+
+        expect(errors?.[0]).toHaveProperty('message', 'Too few categories (at least 1).')
+      })
+
+      it('throws "Too many categories." for four', async () => {
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: { ...variables, categoryIds: ['cat9', 'cat4', 'cat15', 'cat27'] },
+        })
+
+        expect(errors?.[0]).toHaveProperty('message', 'Too many categories (at most 3).')
+      })
+
+      // The old categories were removed first, then nothing matched to replace them.
+      it('throws "At least one of the categories does not exist." and keeps the categories it has', async () => {
+        const { errors } = await mutate({
+          mutation: UpdatePost,
+          variables: { ...variables, categoryIds: ['no-such-category'] },
+        })
+
+        expect(errors?.[0]).toHaveProperty(
+          'message',
+          'At least one of the categories does not exist.',
+        )
+        await expect(mutate({ mutation: UpdatePost, variables })).resolves.toMatchObject({
+          data: {
+            UpdatePost: {
+              categories: expect.arrayContaining([{ id: 'cat9' }, { id: 'cat4' }, { id: 'cat15' }]),
+            },
+          },
+        })
+      })
+
+      describe('but no categories exist in the database (empty category DB)', () => {
+        beforeEach(async () => {
+          const session = database.driver.session()
+          try {
+            await session.run('MATCH (category:Category) DETACH DELETE category')
+          } finally {
+            await session.close()
+          }
+        })
+
+        it('updates the post with an empty list', async () => {
+          await expect(
+            mutate({ mutation: UpdatePost, variables: { ...variables, categoryIds: [] } }),
+          ).resolves.toMatchObject({
+            data: { UpdatePost: { id: newlyCreatedPost.id, title: 'New title' } },
             errors: undefined,
           })
         })
@@ -2686,6 +2983,53 @@ describe('DeletePost', () => {
         }
 
         await expect(mutate({ mutation: DeletePost, variables })).resolves.toMatchObject(expected)
+      })
+    })
+
+    describe('if the post has hashtags', () => {
+      beforeEach(async () => {
+        await Factory.build('tag', { id: 'Democracy' })
+        await Factory.build('tag', { id: 'Liberty' })
+        await Factory.build('post', { id: 'p4712' }, { categoryIds, tagIds: ['Liberty'] })
+        const session = database.driver.session()
+        try {
+          await session.writeTransaction((txc) =>
+            txc.run(`
+              MATCH (post:Post {id: 'p4711'}), (tag:Tag)
+              WHERE tag.id IN ['Democracy', 'Liberty']
+              MERGE (post)-[:TAGGED]->(tag)
+            `),
+          )
+        } finally {
+          await session.close()
+        }
+      })
+
+      it('takes the tags off the deleted post and keeps the tags of other posts', async () => {
+        await mutate({ mutation: DeletePost, variables })
+
+        const session = database.driver.session()
+        try {
+          const result = await session.readTransaction((txc) =>
+            txc.run(`
+              MATCH (tag:Tag)
+              OPTIONAL MATCH (tag)<-[:TAGGED]-(post:Post)
+              RETURN tag.id AS id, collect(post.id) AS posts ORDER BY id
+            `),
+          )
+
+          expect(
+            result.records.map((record) => [
+              record.get('id') as string,
+              record.get('posts') as string[],
+            ]),
+          ).toEqual([
+            ['Democracy', []],
+            ['Liberty', ['p4712']],
+          ])
+        } finally {
+          await session.close()
+        }
       })
     })
   })

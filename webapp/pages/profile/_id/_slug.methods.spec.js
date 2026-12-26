@@ -19,6 +19,28 @@ import { profileUserQuery } from '~/graphql/User.js'
 
 const { methods, computed } = ProfileSlug
 
+// The posts query as vue-apollo runs it, with the profile's own fetch policy: a refetch asks the
+// network as 'network-only' (refetchFirstPage), and its answer comes when the test says so.
+const runningPostsQuery = () => {
+  let answer
+  const options = { fetchPolicy: ProfileSlug.apollo.profilePagePosts.fetchPolicy }
+  const observer = {
+    options,
+    setOptions: jest.fn(({ fetchPolicy }) => {
+      options.fetchPolicy = fetchPolicy
+      return fetchPolicy === 'network-only'
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve()
+    }),
+    fetchMore: jest.fn().mockResolvedValue({}),
+  }
+  return {
+    query: { loading: false, observer },
+    answer: (posts) => answer({ data: { profilePagePosts: posts } }),
+  }
+}
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 describe('pages/profile/_id/_slug.vue — methods', () => {
   describe('handleRoomUpdated', () => {
     it('is a no-op when room or room.id is missing', () => {
@@ -59,40 +81,99 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('handleTab', () => {
-    it('does nothing when the tab is unchanged', () => {
-      const ctx = {
-        tabActive: 'post',
-        filter: { existing: true },
-        $route: { params: { id: 'u1' } },
-        resetPostList: jest.fn(),
-      }
-      methods.handleTab.call(ctx, 'post')
-      expect(ctx.resetPostList).not.toHaveBeenCalled()
-      expect(ctx.filter).toEqual({ existing: true })
-    })
-
-    it('switches the active tab and rebuilds the filter from the route id', () => {
-      const ctx = {
-        tabActive: 'post',
-        filter: {},
-        $route: { params: { id: 'u1' } },
-        resetPostList: jest.fn(),
-      }
+    it('notes the tab chosen; which tab is shown is up to tabActive', () => {
+      const ctx = { tabChosen: null }
       methods.handleTab.call(ctx, 'comment')
-      expect(ctx.tabActive).toBe('comment')
-      expect(ctx.filter).toEqual({ comments_some: { author: { id: 'u1' } } })
-      expect(ctx.resetPostList).toHaveBeenCalled()
+      expect(ctx.tabChosen).toBe('comment')
+    })
+  })
+
+  // #11420: a tab with nothing in it is disabled, and a disabled tab is never the one shown.
+  describe('tabActive', () => {
+    const tabs = (post, comment, shout) =>
+      [
+        { type: 'post', count: post },
+        { type: 'comment', count: comment },
+        { type: 'shout', count: shout },
+      ].map((tab) => ({ ...tab, disabled: tab.count === 0 }))
+    const tabActive = (tabOptions, tabChosen = null) =>
+      computed.tabActive.call({ user: {}, tabOptions, tabChosen })
+
+    it('opens on the posts when there are any', () => {
+      expect(tabActive(tabs(3, 2, 1))).toBe('post')
     })
 
-    it('also handles the shout tab', () => {
+    it('opens on the first tab with content when there are no posts', () => {
+      expect(tabActive(tabs(0, 0, 1))).toBe('shout')
+      expect(tabActive(tabs(0, 2, 1))).toBe('comment')
+    })
+
+    it('stays on the posts and their empty state when no tab has content', () => {
+      expect(tabActive(tabs(0, 0, 0))).toBe('post')
+    })
+
+    it('shows the posts while the user has not loaded, as no tab knows its count yet', () => {
+      expect(tabActive(tabs(undefined, undefined, undefined))).toBe('post')
+    })
+
+    it('reads no tab at all before there is a user to read the counts from', () => {
       const ctx = {
-        tabActive: 'post',
-        filter: {},
-        $route: { params: { id: 'u1' } },
-        resetPostList: jest.fn(),
+        user: undefined,
+        tabChosen: null,
+        get tabOptions() {
+          throw new TypeError("Cannot read properties of undefined (reading 'contributionsCount')")
+        },
       }
-      methods.handleTab.call(ctx, 'shout')
-      expect(ctx.filter).toEqual({ shoutedBy_some: { id: 'u1' } })
+      expect(computed.tabActive.call(ctx)).toBe('post')
+    })
+
+    it('shows the tab chosen', () => {
+      expect(tabActive(tabs(3, 2, 1), 'comment')).toBe('comment')
+    })
+
+    it('moves on from the tab chosen once it has run empty', () => {
+      // The last shout taken back on one's own profile.
+      expect(tabActive(tabs(3, 2, 0), 'shout')).toBe('post')
+      expect(tabActive(tabs(0, 0, 0), 'shout')).toBe('post')
+    })
+
+    it('moves on from a tab that is no longer there', () => {
+      // The shouts, once their owner hides them.
+      expect(tabActive(tabs(0, 2, 1).slice(0, 2), 'shout')).toBe('comment')
+    })
+  })
+
+  describe('postRemoved', () => {
+    it('takes the post off the list and reads the counts behind the tabs again', () => {
+      const refetch = jest.fn()
+      const ctx = {
+        posts: [{ id: 'p1' }, { id: 'p2' }],
+        removePostFromList: (post, posts) => posts.filter(({ id }) => id !== post.id),
+        $apollo: { queries: { User: { refetch } } },
+      }
+      methods.postRemoved.call(ctx, { id: 'p1' })
+      expect(ctx.posts).toEqual([{ id: 'p2' }])
+      expect(refetch).toHaveBeenCalled()
+    })
+  })
+
+  describe('filter', () => {
+    it.each([
+      ['post', { author: { id: 'u1' } }],
+      ['comment', { comments_some: { author: { id: 'u1' } } }],
+      ['shout', { shoutedBy_some: { id: 'u1' } }],
+    ])('asks for the posts of the %s tab', (tab, expected) => {
+      expect(computed.filter.call({ tabActive: tab, $route: { params: { id: 'u1' } } })).toEqual(
+        expected,
+      )
+    })
+  })
+
+  describe('watch: tabActive', () => {
+    it('starts the list anew for the tab now shown', () => {
+      const ctx = { resetPostList: jest.fn() }
+      ProfileSlug.watch.tabActive.call(ctx)
+      expect(ctx.resetPostList).toHaveBeenCalled()
     })
   })
 
@@ -111,15 +192,17 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('showMoreContributions', () => {
-    it('returns early when the profilePagePosts query is undefined', () => {
-      const ctx = { $apollo: { queries: {} }, offset: 0, pageSize: 6, filter: {} }
-      // Should not throw on missing query (e.g. subpage scenario).
-      expect(() => methods.showMoreContributions.call(ctx, {})).not.toThrow()
-      expect(ctx.offset).toBe(0)
+    it('ends the list when the profilePagePosts query is undefined', () => {
+      const ctx = { $apollo: { queries: {} }, offset: 0, pageSize: 6, filter: {}, hasMore: true }
+      const $state = { complete: jest.fn() }
+      // Should not throw on missing query (e.g. subpage scenario), and stop the spinner (#11418).
+      expect(() => methods.showMoreContributions.call(ctx, $state)).not.toThrow()
+      expect($state.complete).toHaveBeenCalled()
+      expect(ctx.hasMore).toBe(false)
     })
 
     it('advances offset and triggers fetchMore on the profilePagePosts query', () => {
-      const fetchMore = jest.fn()
+      const fetchMore = jest.fn().mockResolvedValue({})
       const ctx = {
         $apollo: { queries: { profilePagePosts: { fetchMore } } },
         offset: 0,
@@ -150,19 +233,35 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
   })
 
   describe('refetchPostList', () => {
-    it('resets the list and refetches the profilePagePosts query', () => {
-      const refetch = jest.fn()
+    it('resets the list and asks for the next page only once its first page is there', async () => {
+      const posts = runningPostsQuery()
       const ctx = {
         offset: 12,
+        pageSize: 6,
+        filter: {},
         posts: [{ id: 'p1' }],
         hasMore: false,
-        $apollo: { queries: { profilePagePosts: { refetch } } },
+        listGeneration: 0,
+        $apollo: { queries: { profilePagePosts: posts.query } },
         resetPostList: methods.resetPostList,
       }
+      ctx.showMoreContributions = methods.showMoreContributions.bind(ctx)
       methods.refetchPostList.call(ctx)
       expect(ctx.offset).toBe(0)
       expect(ctx.posts).toBeNull()
-      expect(refetch).toHaveBeenCalled()
+      expect(posts.query.observer.setOptions.mock.calls).toEqual([
+        [{ fetchPolicy: 'network-only' }],
+        [{ fetchPolicy: 'cache-and-network' }],
+      ])
+
+      // The new loader asks at once, while the first page is still on its way.
+      ctx.showMoreContributions({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+      expect(posts.query.observer.fetchMore).not.toHaveBeenCalled()
+
+      posts.answer(Array(6).fill({ id: 'p' }))
+      await flushPromises()
+      expect(posts.query.observer.fetchMore).toHaveBeenCalledTimes(1)
+      expect(posts.query.observer.fetchMore.mock.calls[0][0].variables).toMatchObject({ offset: 6 })
     })
   })
 
@@ -172,7 +271,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { refetch: jest.fn() },
+          profilePagePosts: runningPostsQuery().query,
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },
@@ -184,6 +283,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       posts: [{ id: 'p1' }],
       hasMore: false,
       resetPostList: methods.resetPostList,
+      reloadConnections: jest.fn(),
     })
 
     it.each([
@@ -195,7 +295,9 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       await methods[method].call(ctx, { id: 'u9' })
       expect(mutate).toHaveBeenCalled()
       expect(ctx.$apollo.queries.User.refetch).toHaveBeenCalled()
-      expect(ctx.$apollo.queries.profilePagePosts.refetch).toHaveBeenCalled()
+      expect(ctx.$apollo.queries.profilePagePosts.observer.setOptions).toHaveBeenCalledWith({
+        fetchPolicy: 'network-only',
+      })
       expect(ctx.offset).toBe(0)
     })
 
@@ -206,6 +308,23 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       expect(ctx.$toast.error).toHaveBeenCalledWith('mute-fail')
       expect(ctx.$toast.success).not.toHaveBeenCalled()
       expect(ctx.$apollo.queries.User.refetch).toHaveBeenCalled()
+      expect(ctx.reloadConnections).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('reloadConnections', () => {
+    it('reloads both follow lists from the start', () => {
+      const followedBy = { loadConnections: jest.fn() }
+      const following = { loadConnections: jest.fn() }
+      methods.reloadConnections.call({
+        $refs: { followListFollowedBy: followedBy, followListFollowing: following },
+      })
+      expect(followedBy.loadConnections).toHaveBeenCalledWith(0)
+      expect(following.loadConnections).toHaveBeenCalledWith(0)
+    })
+
+    it('skips lists that are not rendered', () => {
+      expect(() => methods.reloadConnections.call({ $refs: {} })).not.toThrow()
     })
   })
 
@@ -223,7 +342,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         mutate,
         queries: {
           User: { refetch: jest.fn() },
-          profilePagePosts: { refetch: jest.fn() },
+          profilePagePosts: runningPostsQuery().query,
         },
       },
       $toast: { error: jest.fn(), success: jest.fn() },
@@ -232,6 +351,21 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         this.$toast.error(error.message)
       },
       resetPostList: jest.fn(),
+      reloadConnections: jest.fn(),
+    })
+
+    // Blocking ends following both ways, muting ends mine: the follow lists beside it are stale.
+    it.each([
+      ['muteUser', true],
+      ['blockUser', true],
+      ['unmuteUser', false],
+      ['unblockUser', false],
+    ])('%s reloads the follow lists: %s', async (method, reloads) => {
+      const ctx = buildCtx(jest.fn().mockResolvedValue())
+
+      await methods[method].call(ctx, { id: 'u9', name: 'Bob' })
+
+      expect(ctx.reloadConnections).toHaveBeenCalledTimes(reloads ? 1 : 0)
     })
 
     it.each([
@@ -271,6 +405,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         expect(ctx.$toast.success).not.toHaveBeenCalled()
         expect(ctx.$toast.error).toHaveBeenCalledWith('block-fail')
         expect(ctx.$apollo.queries.User.refetch).toHaveBeenCalled()
+        expect(ctx.reloadConnections).not.toHaveBeenCalled()
       },
     )
   })
@@ -340,6 +475,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         followHovered: true,
         user: { ...baseUser, followedBy: [...baseUser.followedBy] },
         $refs: {},
+        reloadConnections: jest.fn(),
         $store: { getters: { 'auth/user': { id: 'me' } } },
         $toast: { error: jest.fn() },
         $t: (k) => k,
@@ -612,5 +748,53 @@ describe('pages/profile/_id/_slug.vue — apollo', () => {
       apollo.profilePagePosts.error.call(ctx, new Error('network'))
       expect(ctx.posts).toEqual([{ id: 'p1' }])
     })
+  })
+})
+
+// #3330: a user deleted while the profile is open is no longer found when it is asked again.
+describe('the user query', () => {
+  const result = (answer) => {
+    const ctx = { $nuxt: { error: jest.fn() } }
+    ProfileSlug.apollo.User.result.call(ctx, answer)
+    return ctx.$nuxt.error
+  }
+
+  it('shows "profile not found" when the server finds no user any more', () => {
+    expect(result({ data: { User: [] }, loading: false })).toHaveBeenCalledWith({
+      statusCode: 404,
+      key: 'error-pages.profile-not-found',
+    })
+  })
+
+  it.each([
+    ['the user is found', { data: { User: [{ id: 'u1' }] }, loading: false }],
+    ['the answer comes from the cache', { data: { User: [] }, loading: true }],
+    ['there is no data', { data: undefined, loading: false }],
+  ])('shows the profile when %s', (_case, answer) => {
+    expect(result(answer)).not.toHaveBeenCalled()
+  })
+})
+
+// #11418: the first page ends a list shorter than a page, so its infinite loader goes away instead
+// of waiting for a second page.
+describe('the posts query', () => {
+  it('ends the list after a first page shorter than a page', () => {
+    const ctx = { hasMore: true, pageSize: 6 }
+    ProfileSlug.apollo.profilePagePosts.result.call(ctx, {
+      data: { profilePagePosts: [] },
+      loading: false,
+    })
+    expect(ctx.hasMore).toBe(false)
+  })
+
+  // The loader asked while the first page was loading, and waits for it: a failed first page
+  // calls no update(), so without this its spinner turned for good.
+  it('tells the loader waiting for the first page that it failed', () => {
+    const ctx = { hasMore: true, pageSize: 6, listGeneration: 1, posts: null }
+    const $state = { error: jest.fn() }
+    ctx._afterFirstPage = { generation: 1, retry: jest.fn(), $state }
+    const error = new Error('Failed to fetch')
+    ProfileSlug.apollo.profilePagePosts.error.call(ctx, error)
+    expect($state.error).toHaveBeenCalledWith(error)
   })
 })

@@ -2,6 +2,37 @@
   <div>
     <form class="contribution-form" @submit.prevent="onSubmit" novalidate>
       <template>
+        <!-- Beside the card, not on the image: the actions act on the image, not on the post -->
+        <aside class="contribution-form__image-actions">
+          <image-actions
+            v-if="formData.image"
+            :can-crop="imageActions.canCrop"
+            :cropping="imageActions.cropping"
+            @crop="$refs.imageUploader.initCropper()"
+            @confirm="$refs.imageUploader.cropImage()"
+            @cancel="$refs.imageUploader.closeCropper()"
+            @delete="$refs.imageUploader.deleteImage()"
+          >
+            <div class="blur-toggle">
+              <input
+                type="checkbox"
+                id="blur-img"
+                v-model="formData.imageBlurred"
+                @change="imageChangedByUser = true"
+              />
+              <label for="blur-img">{{ $t('contribution.inappropriatePicture') }}</label>
+              <!-- a new tab: leaving the form here would ask to discard the post -->
+              <page-params-link
+                class="link"
+                :pageParams="links.FAQ"
+                force-target-blank
+                :title="$t('contribution.inappropriatePicture')"
+              >
+                <os-icon :icon="icons.questionCircle" />
+              </page-params-link>
+            </div>
+          </image-actions>
+        </aside>
         <os-card>
           <template #heroImage>
             <!-- The existing (already saved) image has transformed w320/w640/w1024
@@ -11,8 +42,11 @@
                  to fetch directly in local dev). A freshly picked, not yet
                  saved file only has a local data: URL (see addHeroImage) and
                  needs neither transforms nor that routing. -->
+            <!-- Hidden while it is cropped: the cropper shows the image itself, and takes the
+                 height it needs instead of this image's (#11411). -->
             <responsive-image
               v-if="formData.image && !formData.imageUpload"
+              v-show="!imageActions.cropping"
               :image="formData.image"
               sizes="(max-width: 1024px) 640px, 1024px"
               loading="eager"
@@ -20,30 +54,20 @@
             />
             <img
               v-else-if="formData.image"
+              v-show="!imageActions.cropping"
               :src="formData.image.url"
               :class="['image', formData.imageBlurred && '--blur-image']"
             />
             <image-uploader
+              ref="imageUploader"
               :hasImage="!!formData.image"
               :class="[formData.imageBlurred && '--blur-image']"
               @addHeroImage="addHeroImage"
               @addImageAspectRatio="addImageAspectRatio"
               @addImageType="addImageType"
+              @actionsChange="imageActions = $event"
             />
           </template>
-          <div v-if="formData.image" class="blur-toggle">
-            <label for="blur-img">{{ $t('contribution.inappropriatePicture') }}</label>
-            <input
-              type="checkbox"
-              id="blur-img"
-              v-model="formData.imageBlurred"
-              @change="imageChangedByUser = true"
-            />
-            <page-params-link class="link" :pageParams="links.FAQ">
-              {{ $t('contribution.inappropriatePicture') }}
-              <os-icon :icon="icons.questionCircle" />
-            </page-params-link>
-          </div>
           <div class="ds-mt-base ds-mb-large"></div>
           <ocelot-input
             model="title"
@@ -55,7 +79,7 @@
             @blur="dirtyFields.title && touchField('title')"
           />
           <os-validation-hint
-            :count="formData.title.length"
+            :count="formData.title.trim().length"
             :min="formSchema.title.min"
             :max="formSchema.title.max"
             :variant="visibleErrors && visibleErrors.title ? 'error' : null"
@@ -71,6 +95,7 @@
               :hashtag-suggestions="hashtagSuggestions"
               :aria-labelledby="`content-label-${_uid}`"
               @input="updateEditorContent"
+              @input-pending="editorInputPending = $event"
               @blur.native.capture="dirtyFields.content && touchField('content')"
             />
           </div>
@@ -185,11 +210,13 @@
                 :placeholder="$t('post.viewEvent.eventLocationName')"
                 :disabled="locationSelectDisabled"
                 @input="onEventLocationSelectInput"
+                @unpicked="locationUnpicked = $event"
               />
               <os-validation-hint
-                v-if="!locationSelectDisabled && visibleErrors && visibleErrors.eventLocationName"
+                v-if="!locationSelectDisabled && locationErrorText"
+                data-test="event-location-hint"
                 variant="error"
-                :text="$t('post.viewEvent.eventLocationRequired')"
+                :text="locationErrorText"
               />
             </div>
             <location-picker-map
@@ -211,22 +238,23 @@
           <os-validation-hint
             v-if="categoriesActive"
             :count="formData.categoryIds.length"
-            :max="3"
+            :min="branding.category.min"
+            :max="branding.category.max"
             :variant="visibleErrors && visibleErrors.categoryIds ? 'error' : null"
             :text="
               visibleErrors && visibleErrors.categoryIds
-                ? $t('common.validations.categories')
+                ? $t('common.validations.categories', {
+                    min: branding.category.min,
+                    max: branding.category.max,
+                  })
                 : null
             "
           />
           <div class="ds-flex ds-flex-gap-xxx-small buttons-footer">
             <div style="flex: 3.5 0 0" class="buttons-footer-helper">
-              <!-- TODO => remove v-html! only text ! no html! security first! -->
-              <p
-                class="ds-text"
-                v-if="showGroupHint"
-                v-html="$t('contribution.visibleOnlyForMembersOfGroup', { name: groupName })"
-              />
+              <!-- The translation carries markup (<b>); the group name in it is escaped. -->
+              <!-- eslint-disable-next-line vue/no-v-html -->
+              <p class="ds-text" v-if="showGroupHint" v-html="groupHint" data-test="group-hint" />
             </div>
             <div style="flex: 0.15 0 0"></div>
             <div class="action-buttons-group" style="flex: 2 0 0">
@@ -264,13 +292,16 @@
 </template>
 <script>
 import { OsButton, OsCard, OsIcon, OsValidationHint } from '@ocelot-social/ui'
+import { branding } from '@ocelot-social/branding'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
+import { escape } from 'lodash'
 import Editor from '~/components/Editor/Editor'
 import { fetchMentionSuggestions } from '~/components/Editor/mentionSuggestions'
 import { fetchHashtagSuggestions } from '~/components/Editor/hashtagSuggestions'
 import PostMutations from '~/graphql/PostMutations.js'
 import CategoriesSelect from '~/components/CategoriesSelect/CategoriesSelect'
+import ImageActions from '~/components/Uploader/ImageActions'
 import ImageUploader from '~/components/Uploader/ImageUploader'
 import links from '~/constants/links.js'
 import PageParamsLink from '~/components/_new/features/PageParamsLink/PageParamsLink.vue'
@@ -278,17 +309,21 @@ import DatePicker from 'vue2-datepicker'
 import 'vue2-datepicker/index.css'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved, { whenNavigationFails } from '~/mixins/blockReloadWhileUnsaved'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import LocationSelect from '~/components/Select/LocationSelect'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
+import { locationCoordinates, locationName, sameLocation } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 export default {
-  mixins: [GetCategories, formValidation],
+  mixins: [GetCategories, formValidation, blockReloadWhileUnsaved],
   components: {
     CategoriesSelect,
     DatePicker,
     Editor,
+    ImageActions,
     ImageUploader,
     OsButton,
     OsCard,
@@ -335,7 +370,9 @@ export default {
   data() {
     const formData = this.externalFormData || this.buildInitialFormData()
     return {
+      imageActions: { canCrop: false, cropping: false },
       links,
+      branding,
       formData,
       loading: false,
       // eventLocationName and the hero image are set directly rather than
@@ -343,7 +380,19 @@ export default {
       // equivalent for them — same reasoning as GroupForm.vue's own
       // locationChangedByUser (see hasUnsavedChanges below).
       locationChangedByUser: false,
+      // LocationSelect holds typed text no place was picked for (its 'unpicked' event).
+      locationUnpicked: false,
+      // The place and the online flag as of the last save, to tell whether this save has to send
+      // them at all (eventPlaceChanged): an event saved without them keeps its place, and so
+      // needs no Mapbox (#11468).
+      savedEventLocationName: locationName(formData.eventLocationName),
+      // The full value too, to put it back after a place that cannot be checked: the contribution
+      // prop does not follow a save, so it may hold a place that is no longer the saved one.
+      savedEventLocationValue: formData.eventLocationName,
+      savedEventIsOnline: this.contribution.eventIsOnline || false,
       imageChangedByUser: false,
+      // The editor has text on its way that it reports only after its throttle.
+      editorInputPending: false,
       // The type as of the last successful save — starts as the
       // contribution's own saved value, refreshed after each further save
       // (see submit()'s success handler), since the contribution prop
@@ -366,15 +415,11 @@ export default {
     }
   },
   async mounted() {
-    window.addEventListener('beforeunload', this.onBeforeUnload)
     try {
       await import(`vue2-datepicker/locale/${this.currentUser.locale}`)
     } catch {
       await import('vue2-datepicker/locale/en')
     }
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
   },
   computed: {
     ...mapGetters({
@@ -383,14 +428,25 @@ export default {
     formSchema() {
       return {
         title: {
-          min: 3,
-          max: 100,
+          min: branding.post.titleLengthMin,
+          max: branding.post.titleLengthMax,
           validator: (_, value = '') => {
-            if (!value.trim()) {
+            const trimmed = value.trim()
+            if (!trimmed) {
               return [new Error(this.$t('common.validations.titleNotEmpty'))]
             }
-            if (value.trim().length < 3 || value.trim().length > 100) {
-              return [new Error(this.$t('common.validations.titleLength', { min: 3, max: 100 }))]
+            if (
+              trimmed.length < branding.post.titleLengthMin ||
+              trimmed.length > branding.post.titleLengthMax
+            ) {
+              return [
+                new Error(
+                  this.$t('common.validations.titleLength', {
+                    min: branding.post.titleLengthMin,
+                    max: branding.post.titleLengthMax,
+                  }),
+                ),
+              ]
             }
             return []
           },
@@ -409,8 +465,18 @@ export default {
           type: 'array',
           required: this.categoriesActive,
           validator: (_, value = []) => {
-            if (this.categoriesActive && (value.length === 0 || value.length > 3)) {
-              return [new Error(this.$t('common.validations.categories'))]
+            if (
+              this.categoriesActive &&
+              (value.length < branding.category.min || value.length > branding.category.max)
+            ) {
+              return [
+                new Error(
+                  this.$t('common.validations.categories', {
+                    min: branding.category.min,
+                    max: branding.category.max,
+                  }),
+                ),
+              ]
             }
             return []
           },
@@ -471,6 +537,12 @@ export default {
                 ),
               ]
             }
+            // Typed but never picked: the server takes an event's place only with the coordinates
+            // it was picked with (#7239) — a search result or a pin on the map. A place that is
+            // not sent stays as it is and needs none (#11468).
+            if (!locationCoordinates(value) && this.eventPlaceChanged) {
+              return [new Error(this.$t('common.validations.eventLocationNotPicked'))]
+            }
             return []
           },
         },
@@ -483,28 +555,37 @@ export default {
         new Date(this.formData.eventStart) < new Date()
       )
     },
+    // A new event always sends its place. An edited one only when the user picked another, or the
+    // place named differs from the saved one (a pick taken for the lookup of the saved place on
+    // mount, which never comes while Mapbox cannot be reached), or the online flag changed.
+    eventPlaceChanged() {
+      return (
+        !this.contribution.id ||
+        this.locationChangedByUser ||
+        locationName(this.formData.eventLocationName) !== this.savedEventLocationName ||
+        this.formData.eventIsOnline !== this.savedEventIsOnline
+      )
+    },
     eventInput() {
       if (this.postType === 'Event') {
         const locationValue = this.formData.eventLocationName
-        // LocationSelect and LocationPickerMap both already resolve lat/lng
-        // (via reverse/forward geocoding) alongside the label when a search
-        // result or map pin is picked — a plain string here means the field
-        // still holds unresolved/typed text, no coordinates to send yet.
-        const hasCoordinates =
-          typeof locationValue === 'object' &&
-          locationValue !== null &&
-          typeof locationValue.lat === 'number' &&
-          typeof locationValue.lng === 'number'
+        // The coordinates a search result or map pin was picked with (utils/locationPayload.js);
+        // the validator above keeps typed text from getting this far.
+        const coordinates = locationCoordinates(locationValue)
         return {
           eventStart: new Date(this.formData.eventStart).toISOString(),
           eventVenue: this.formData.eventVenue,
           eventEnd: this.formData.eventEnd ? new Date(this.formData.eventEnd).toISOString() : null,
           eventIsOnline: this.formData.eventIsOnline,
-          eventLocationName: !this.formData.eventIsOnline
-            ? (locationValue?.value ?? locationValue) || null
-            : null,
-          lat: !this.formData.eventIsOnline && hasCoordinates ? locationValue.lat : null,
-          lng: !this.formData.eventIsOnline && hasCoordinates ? locationValue.lng : null,
+          // Left out on an edit that did not touch the place: the backend then keeps it, and
+          // checks nothing at Mapbox (#11468).
+          ...(this.eventPlaceChanged && {
+            eventLocationName: !this.formData.eventIsOnline
+              ? locationName(locationValue) || null
+              : null,
+            lat: !this.formData.eventIsOnline ? (coordinates?.lat ?? null) : null,
+            lng: !this.formData.eventIsOnline ? (coordinates?.lng ?? null) : null,
+          }),
         }
       }
       return undefined
@@ -516,7 +597,20 @@ export default {
       if (!this.visibleErrors?.title) return null
       return !this.formData.title.trim()
         ? this.$t('common.validations.titleNotEmpty')
-        : this.$t('common.validations.titleLength', { min: 3, max: this.formSchema.title.max })
+        : this.$t('common.validations.titleLength', {
+            min: this.formSchema.title.min,
+            max: this.formSchema.title.max,
+          })
+    },
+    // The validator's own message (length, a place held without coordinates), except for an empty
+    // field, which keeps explaining when an address is needed at all. Nothing while LocationSelect
+    // holds typed text it explains itself: to the form that field is empty, to the user it is not.
+    locationErrorText() {
+      const error = this.visibleErrors?.eventLocationName
+      if (!error || this.locationUnpicked) return null
+      return locationName(this.formData.eventLocationName).trim()
+        ? error
+        : this.$t('post.viewEvent.eventLocationRequired')
     },
     venueErrorText() {
       if (!this.visibleErrors?.eventVenue) return null
@@ -540,6 +634,11 @@ export default {
     groupName() {
       return this.group && this.group.name
     },
+    groupHint() {
+      // The group name is user content and lands in v-html: escape it, so only the
+      // translation's own markup is rendered.
+      return this.$t('contribution.visibleOnlyForMembersOfGroup', { name: escape(this.groupName) })
+    },
     groupCategories() {
       return this.group && this.group.categories
     },
@@ -556,8 +655,8 @@ export default {
     postTypeChanged() {
       return !!this.contribution.id && !!this.savedPostType && this.postType !== this.savedPostType
     },
-    // Exposed (via $refs) for the page's own beforeRouteLeave guard and the
-    // native beforeunload prompt below — same pattern as GroupForm.vue.
+    // Exposed (via $refs) for the page's own beforeRouteLeave guard, and
+    // asked by blockReloadWhileUnsaved — same pattern as GroupForm.vue.
     // dirtyFields covers every field wired through updateFormField()/
     // $parentForm.update (title, content, eventVenue, eventIsOnline,
     // eventEnd, eventStart, categoryIds) — eventLocationName and the hero
@@ -566,6 +665,7 @@ export default {
     hasUnsavedChanges() {
       return (
         Object.keys(this.dirtyFields).length > 0 ||
+        this.editorInputPending ||
         this.locationChangedByUser ||
         this.imageChangedByUser ||
         this.postTypeChanged
@@ -744,6 +844,13 @@ export default {
         return snapshot
       }, {})
       const submittedEventLocationName = JSON.stringify(this.formData.eventLocationName)
+      const submittedEventLocationValue = this.formData.eventLocationName
+      const submittedEventIsOnline = this.formData.eventIsOnline
+      // An article sends no event fields (eventInput), so what its hidden event fields hold is
+      // nothing that was saved.
+      const submittedWithEvent = !!this.eventInput
+      // Whether that request carried the place, or left it as it is (eventPlaceChanged).
+      const submittedPlaceSent = submittedWithEvent && this.eventPlaceChanged
       // The hero image isn't one field but several (image.url, the raw
       // upload, its aspect ratio/type, the blur toggle) — imageUpload is a
       // raw File, so it's compared by reference (a genuinely new pick is a
@@ -781,6 +888,8 @@ export default {
           this.loading = false
           this.$toast.success(this.$t('contribution.success'))
           const result = data[this.contribution.id ? 'UpdatePost' : 'CreatePost']
+          // Navigates to the post below: a waiting reload happens there (blockReloadWhileUnsaved).
+          this.holdReloadUntilGone()
 
           // Clear unsaved-changes tracking before navigating away — this is
           // the very save the leave-confirmation guard (beforeRouteLeave,
@@ -793,8 +902,24 @@ export default {
               this.$delete(this.dirtyFields, key)
             }
           })
-          if (JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName) {
+          // The place counts as unchanged only for an event: an article sent none of it.
+          if (
+            submittedWithEvent &&
+            JSON.stringify(this.formData.eventLocationName) === submittedEventLocationName
+          ) {
             this.locationChangedByUser = false
+          }
+          // What an edit that follows (a navigation that was cancelled) has to compare with is
+          // what the request persisted, whatever was edited while it ran: the newer edits are
+          // still found by the comparison with it.
+          if (submittedWithEvent) {
+            this.savedEventIsOnline = submittedEventIsOnline
+            if (submittedPlaceSent) {
+              this.savedEventLocationValue = submittedEventIsOnline
+                ? ''
+                : submittedEventLocationValue
+              this.savedEventLocationName = locationName(this.savedEventLocationValue)
+            }
           }
           if (imageStillMatchesSubmitted()) {
             this.imageChangedByUser = false
@@ -814,14 +939,35 @@ export default {
           // on its own immediate post-save navigation.
           this.$emit('has-unsaved-changes-change', this.hasUnsavedChanges)
 
-          this.$router.push({
-            name: 'post-id-slug',
-            params: { id: result.id, slug: result.slug },
-          })
+          whenNavigationFails(
+            this.$router.push({
+              name: 'post-id-slug',
+              params: { id: result.id, slug: result.slug },
+            }),
+            () => this.releaseReloadHold(),
+          )
         })
         .catch((err) => {
           this.$toastBackendError(err)
           this.loading = false
+          // The map service could not check the new place: back to the saved one, as the message
+          // says, and the rest is saved with the next try (#11468).
+          // Only while the field still holds what was sent: a place picked while the save was
+          // under way is the user's newer choice, and stays.
+          if (
+            backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE' &&
+            sameLocation(this.formData.eventLocationName, submittedEventLocationValue)
+          ) {
+            this.formData.eventLocationName = this.savedEventLocationValue
+            // Picking a place switched "online" off; without it the empty saved place would
+            // block the next save. A new event has no saved place: it can only go without one
+            // as an online event.
+            this.formData.eventIsOnline = this.savedEventIsOnline || !this.savedEventLocationValue
+            this.ignoreNextLocationInput =
+              typeof this.formData.eventLocationName === 'string' &&
+              !!this.formData.eventLocationName
+            this.locationChangedByUser = false
+          }
         })
     },
     updateEditorContent(value) {
@@ -858,14 +1004,6 @@ export default {
       this.$set(this.formData, 'eventStart', event)
       this.$validateForm()
     },
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
-    },
     addHeroImage(file) {
       this.imageChangedByUser = true
       this.formData.image = null
@@ -895,15 +1033,10 @@ export default {
 </script>
 
 <style>
-/* .ds-text (ds-compat.css) sets its own margin-bottom: var(--font-space-x-large)
-   (~16px) as a longhand AFTER its own margin:0 shorthand, so it wins over
-   .select-label's margin-bottom: 0 on specificity ties purely by source
-   order (ds-compat.css loads after component styles) — the visible gap
-   under every .select-label in this form. Scoping with .contribution-form
-   bumps specificity so this actually wins, regardless of load order.
-   Not all the way to 0 — .select-label's own 4px padding-bottom alone read
-   as too tight; this adds another 4px on top of it (~8px total, matching
-   --space-x-small). */
+/* .select-label (ds-compat.css) has margin-bottom: 0 and a 4px padding-bottom.
+   Not all the way to 0 here — that 4px alone read as too tight; this adds
+   another 4px on top of it (~8px total, matching --space-x-small). Scoped
+   with .contribution-form so it wins over the global rule. */
 .contribution-form .select-label {
   margin-bottom: var(--space-xx-small);
 }
@@ -993,6 +1126,56 @@ export default {
   }
 }
 
+/* The image actions sit in a rail beside the card, as wide as the post type menu on the other side
+   (both --size-width-form-sidebar).
+   The rail is there with or without an image, so the card does not jump when one is added. On a
+   phone the actions come above the card, next to the image they act on. */
+.contribution-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-small);
+}
+
+@media (--vp-tablet-up) {
+  .contribution-form {
+    grid-template-columns: minmax(0, 1fr) var(--size-width-form-sidebar);
+    align-items: start;
+
+    > .contribution-form__image-actions {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+}
+
+.contribution-form__image-actions {
+  /* The frame's legend sits on its top border, one line of 0.8em high (OsFieldset framed). Pulled
+     up by half of it, the border lines up with the top of the image. On the wrapper: the
+     fieldset's own utility classes outrank styles set on it. */
+  margin-top: -0.4em;
+
+  &:empty {
+    display: none;
+  }
+
+  .blur-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-x-small);
+    margin-top: var(--space-xx-small);
+    font-size: var(--font-size-small);
+
+    > input {
+      flex: none;
+      margin: var(--space-xxx-small) 0 0;
+    }
+
+    > .link {
+      flex: none;
+    }
+  }
+}
+
 .contribution-form > .os-card {
   display: flex;
   flex-direction: column;
@@ -1037,9 +1220,14 @@ export default {
        flex column's own default) gives it the full width to actually do
        that with; the badge-only case still ends up flush right either
        way, since its own inner justify-end doesn't need the full width to
-       do that. */
+       do that.
+
+       margin-bottom: the hint sits in the gap to the next field instead of
+       adding its own height to it — its 4px lead-in, the ~19px hint and
+       this come to about the --space-base a field without a hint is
+       followed by. Same as the settings page (pages/settings/index.vue). */
     > .os-validation-hint {
-      margin-bottom: var(--space-base);
+      margin-bottom: var(--space-xx-small);
       cursor: default;
     }
 
@@ -1069,15 +1257,6 @@ export default {
         /*  important needed because of component inline style */
         margin-bottom: 6px !important;
       }
-    }
-  }
-
-  .blur-toggle {
-    text-align: right;
-    margin-bottom: var(--space-base);
-
-    > .link {
-      display: block;
     }
   }
 

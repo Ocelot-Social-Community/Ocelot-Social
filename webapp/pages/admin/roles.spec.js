@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { warnIfBlocked } from '~/utils/reloadGuard'
 import Roles from './roles.vue'
 
 const localVue = global.localVue
@@ -39,6 +40,8 @@ describe('admin/roles.vue', () => {
     const mocks = {
       $t: jest.fn((key, args) => (args ? `${key}:${JSON.stringify(args)}` : key)),
       $toast: { error: jest.fn(), success: jest.fn() },
+      // A store of its own for the reload blocker (mixins/blockReloadWhileUnsaved.js).
+      $store: {},
       $apollo: {
         mutate,
         queries: { roles: { refetch: jest.fn().mockResolvedValue() } },
@@ -58,7 +61,7 @@ describe('admin/roles.vue', () => {
 
   it('locks the tabs of the roles that cannot be renamed or deleted: owner and user', () => {
     // `user` is the baseline everybody holds — as fixed as `owner`, which is the only one that
-    // is `protected`. The lock follows the rename rule rather than that flag.
+    // is `protected`.
     const wrapper = Wrapper()
     const locked = (name) =>
       wrapper.find(`[data-test="role-tab-${name}"] .role-tab__badge`).exists()
@@ -66,6 +69,21 @@ describe('admin/roles.vue', () => {
     expect(locked('owner')).toBe(true)
     expect(locked('user')).toBe(true)
     expect(locked('badge-setter')).toBe(false)
+  })
+
+  // The fixed roles read translated — owner as "Inhaber", like a group's owner; a custom role as
+  // the name it was given.
+  it('names the fixed roles translated and every other role by its name', async () => {
+    const wrapper = Wrapper()
+
+    expect(wrapper.find('[data-test="role-tab-owner"]').text()).toContain('networkRoles.owner')
+    expect(wrapper.find('[data-test="role-tab-user"]').text()).toContain('networkRoles.user')
+    expect(wrapper.find('[data-test="role-tab-badge-setter"]').text()).toContain('badge-setter')
+
+    wrapper.vm.setActive('owner')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.role__name').text()).toContain('networkRoles.owner')
   })
 
   it('renders a switcher tab for every role', () => {
@@ -208,10 +226,10 @@ describe('admin/roles.vue', () => {
     expect(wrapper.vm.conflicts['badge-setter']).toBeFalsy()
   })
 
-  // #10485: the page offers what the backend accepts — a role the viewer may change (their own,
-  // or one they outrank), and in another role only rights they hold themselves.
+  // `role.manage` shapes every role but the protected owner freely: rights removed and added,
+  // whoever the role ranks above — the backend accepts exactly that.
   describe('what the viewer may change', () => {
-    const mountAs = (ownRoleName) => {
+    const mountAs = (ownRoleName, extraRoles = []) => {
       const wrapper = mount(Roles, {
         localVue,
         stubs,
@@ -221,62 +239,56 @@ describe('admin/roles.vue', () => {
           $apollo: { mutate: jest.fn(), queries: { roles: { refetch: jest.fn() } } },
           $store: { getters: { 'auth/user': { roleName: ownRoleName } } },
         },
-        data: () => ({ roles, permissionCatalog }),
+        data: () => ({ roles: [...roles, ...extraRoles], permissionCatalog }),
       })
       wrapper.vm.buildForms()
       return wrapper
     }
-    const outranked = { name: 'helper', protected: false, permissions: [], memberCount: 0 }
-    const above = {
-      name: 'admin',
-      protected: false,
-      permissions: ['badge.manage'],
-      memberCount: 1,
-      editableByCurrentUser: false,
-    }
-    const held = { key: 'badge.manage', available: true, grantableByCurrentUser: true }
-    const notHeld = { key: 'policy.manage', available: true, grantableByCurrentUser: false }
+    const above = { name: 'admin', protected: false, permissions: ['badge.manage'], memberCount: 1 }
+    const right = { key: 'policy.manage', available: true }
 
-    it('leaves a role above the viewer untouched: no save, rename or delete, with a reason', () => {
+    it('lets the viewer change and rename a role above their own, and switch any right in it', () => {
       const { vm } = mountAs('moderator')
 
-      expect(vm.mayChange(above)).toBe(false)
-      expect(vm.canRename(above)).toBe(false)
-      expect(vm.canDelete({ ...above, memberCount: 0 })).toBe(false)
-      expect(vm.saveDisabled(above)).toBe(true)
-      expect(vm.saveHint(above)).toBe('admin.roles.notEditableHint')
-      expect(vm.mayToggle(above, held)).toBe(false)
-      expect(vm.permissionHint(above, notHeld)).toBeNull()
+      expect(vm.mayChange(above)).toBe(true)
+      expect(vm.canRename(above)).toBe(true)
+      expect(vm.saveHint(above)).toBe('')
+      expect(vm.mayToggle(above, right)).toBe(true)
+      expect(vm.permissionHint(above, right)).toBeNull()
     })
 
-    it('lets the viewer grant in a role they outrank only what they hold', () => {
-      const { vm } = mountAs('moderator')
+    // Ranked above the viewer is not the same as fixed: the lock says nobody may rename or delete
+    // the role, and only owner and user are like that.
+    it('does not lock the tab of a role above the viewer', () => {
+      const wrapper = mountAs('moderator', [above])
 
-      expect(vm.mayToggle(outranked, held)).toBe(true)
-      expect(vm.mayToggle(outranked, notHeld)).toBe(false)
-      expect(vm.permissionHint(outranked, notHeld)).toBe('admin.roles.permNotHeld')
-      expect(vm.permissionHint(outranked, held)).toBeNull()
+      expect(wrapper.find('[data-test="role-tab-admin"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="role-tab-admin"] .role-tab__badge').exists()).toBe(false)
     })
 
-    it('lets the viewer shape their own role freely', () => {
+    // Deleting takes nobody's rights: an empty role goes, whoever it ranks above.
+    it('lets the viewer delete a role above them once it is empty', () => {
       const { vm } = mountAs('moderator')
-      const own = { ...outranked, name: 'moderator' }
 
-      expect(vm.mayToggle(own, notHeld)).toBe(true)
-      expect(vm.permissionHint(own, notHeld)).toBeNull()
+      expect(vm.canDelete({ ...above, memberCount: 0 })).toBe(true)
+      expect(vm.deleteHint({ ...above, memberCount: 0 })).toBe('')
+      expect(vm.canDelete(above)).toBe(false)
+      expect(vm.deleteHint(above)).toBe('admin.roles.cannotDeleteHasMembers')
     })
 
     it('still switches off a right whose feature is not there, with that reason', () => {
       const { vm } = mountAs('moderator')
-      const unavailable = { ...held, available: false }
+      const unavailable = { ...right, available: false }
 
-      expect(vm.mayToggle(outranked, unavailable)).toBe(false)
-      expect(vm.permissionHint(outranked, unavailable)).toBe('admin.roles.permUnavailable')
+      expect(vm.mayToggle(above, unavailable)).toBe(false)
+      expect(vm.permissionHint(above, unavailable)).toBe('admin.roles.permUnavailable')
     })
 
-    it('keeps the protected hint for the owner role', () => {
+    it('leaves the owner role read-only, with the protected hint', () => {
       const { vm } = mountAs('moderator')
 
+      expect(vm.mayChange(roles[0])).toBe(false)
+      expect(vm.mayToggle(roles[0], right)).toBe(false)
       expect(vm.saveHint(roles[0])).toBe('admin.roles.protectedHint')
     })
   })
@@ -526,6 +538,93 @@ describe('admin/roles.vue', () => {
     expect(wrapper.vm.isDirty(roles[1])).toBe(true)
   })
 
+  // #11140: a draft survives a tab switch, and the matrix says which of its rights are unsaved.
+  describe('the unsaved rights of the role on screen', () => {
+    const mark = (key) => `[data-test="role-badge-setter-perm-drafted-${key}"]`
+
+    it('marks a changed right, and only that one', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find(mark('post.create')).attributes('aria-label')).toBe(
+        'actions.unsavedChanges.title',
+      )
+      expect(wrapper.find(mark('badge.manage')).exists()).toBe(false)
+    })
+
+    it('drops the mark when the right is set back to what is stored', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      await wrapper.vm.$nextTick()
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = false
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.perm-row__drafted').exists()).toBe(false)
+    })
+
+    it('marks nothing on the read-only owner', () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('owner')
+
+      expect(wrapper.vm.draftedRights).toEqual([])
+    })
+  })
+
+  describe('discarding changes', () => {
+    const DISCARD = '[data-test="role-badge-setter-discard"]'
+
+    it('offers discard only while the draft differs from the saved rights', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find(DISCARD).attributes('disabled')).toBeDefined()
+
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find(DISCARD).attributes('disabled')).toBeUndefined()
+    })
+
+    it('puts the saved rights back into the form, without saving', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      wrapper.vm.forms['badge-setter'].permissions['badge.manage'] = false
+      await wrapper.vm.$nextTick()
+      await wrapper.find(DISCARD).trigger('click')
+
+      expect(wrapper.vm.forms['badge-setter'].permissions).toEqual({
+        'badge.manage': true,
+        'post.create': false,
+      })
+      expect(wrapper.vm.isDirty(roles[1])).toBe(false)
+      expect(mutate).not.toHaveBeenCalled()
+    })
+
+    it('settles a conflict the same way as loading the other admin`s version', async () => {
+      const wrapper = Wrapper()
+      wrapper.vm.setActive('badge-setter')
+      wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
+      wrapper.setData({
+        roles: roles.map((r) => (r.name === 'badge-setter' ? { ...r, permissions: [] } : r)),
+      })
+      wrapper.vm.buildForms()
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.conflicts['badge-setter']).toBe(true)
+
+      await wrapper.find(DISCARD).trigger('click')
+
+      expect(wrapper.vm.conflicts['badge-setter']).toBe(false)
+      expect(wrapper.vm.forms['badge-setter'].permissions['post.create']).toBe(false)
+      expect(wrapper.vm.forms['badge-setter'].permissions['badge.manage']).toBe(false)
+    })
+  })
+
   it('saveRole sends the selected permissions to updateRole', async () => {
     const wrapper = Wrapper()
     wrapper.vm.forms['badge-setter'].permissions['post.create'] = true
@@ -605,6 +704,77 @@ describe('admin/roles.vue', () => {
       const { wrapper } = LockoutWrapper({ canManage: false })
       wrapper.vm.forms.admin.permissions['role.manage'] = false
       expect(wrapper.vm.wouldLockSelfOut(adminRole)).toBe(false)
+    })
+
+    // Giving a role role.manage hands its holders every role but owner to shape: a soft confirm
+    // that names the risks.
+    describe('when a role gets role.manage', () => {
+      const helper = { name: 'helper', protected: false, permissions: [], memberCount: 0 }
+      const GrantWrapper = () => {
+        const localMutate = jest.fn().mockResolvedValue({})
+        const wrapper = mount(Roles, {
+          localVue,
+          mocks: {
+            $t: jest.fn((key, args) => (args ? `${key}:${JSON.stringify(args)}` : key)),
+            $toast: { error: jest.fn(), success: jest.fn() },
+            $apollo: {
+              mutate: localMutate,
+              queries: { roles: { refetch: jest.fn().mockResolvedValue() } },
+            },
+            $store: { getters: { 'auth/user': { roleName: 'admin' } } },
+            $can: (permission) => permission === 'role.manage',
+          },
+          stubs: { ...stubs, ConfirmModal: true },
+          data: () => ({ roles: [adminRole, helper], permissionCatalog: catalog }),
+        })
+        wrapper.vm.buildForms()
+        return { wrapper, localMutate }
+      }
+
+      it('warns about the risks and defers the save until confirmed', async () => {
+        const { wrapper, localMutate } = GrantWrapper()
+        wrapper.vm.forms.helper.permissions['role.manage'] = true
+
+        expect(wrapper.vm.saveRole(helper)).toBeUndefined()
+        expect(wrapper.vm.showConfirmModal).toBe(true)
+        expect(wrapper.vm.confirmModalData.titleIdent).toBe('admin.roles.grantRoleManage.title')
+        expect(wrapper.vm.confirmModalData.messageParams).toEqual({ role: 'helper' })
+        expect(localMutate).not.toHaveBeenCalled()
+
+        await wrapper.vm.confirmModalData.buttons.confirm.callback()
+
+        expect(localMutate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: expect.objectContaining({ name: 'helper', permissions: ['role.manage'] }),
+          }),
+        )
+      })
+
+      it('cancels without saving', () => {
+        const { wrapper, localMutate } = GrantWrapper()
+        wrapper.vm.forms.helper.permissions['role.manage'] = true
+        wrapper.vm.saveRole(helper)
+        wrapper.vm.confirmModalData.buttons.cancel.callback()
+
+        expect(localMutate).not.toHaveBeenCalled()
+      })
+
+      it('does not warn for a role that holds role.manage already', async () => {
+        const { wrapper, localMutate } = GrantWrapper()
+        await wrapper.vm.saveRole(adminRole)
+
+        expect(wrapper.vm.showConfirmModal).toBe(false)
+        expect(localMutate).toHaveBeenCalled()
+      })
+
+      it('does not warn for a save that leaves role.manage out', async () => {
+        const { wrapper, localMutate } = GrantWrapper()
+        wrapper.vm.forms.helper.permissions['badge.manage'] = true
+        await wrapper.vm.saveRole(helper)
+
+        expect(wrapper.vm.showConfirmModal).toBe(false)
+        expect(localMutate).toHaveBeenCalled()
+      })
     })
 
     it('does not warn (no auth context) in plain mounts', () => {
@@ -986,12 +1156,11 @@ describe('admin/roles.vue', () => {
       return next
     }
 
-    // This page's own handler, not a window event: other tests in this file leave pages with
-    // changes mounted, and their listeners would answer too. mixins/warnBeforeUnload.spec.js
-    // covers the listener itself.
+    // What the browser goes by when the tab is closed or reloaded: the blocker list, which this
+    // page is on while it has unsaved changes (mixins/blockReloadWhileUnsaved.js).
     const unload = (wrapper) => {
       const event = new Event('beforeunload', { cancelable: true })
-      wrapper.vm.warnBeforeUnload(event)
+      warnIfBlocked(wrapper.vm.$store, event)
       return event
     }
 
@@ -1054,6 +1223,131 @@ describe('admin/roles.vue', () => {
       expect(next).not.toHaveBeenCalled()
       expect(wrapper.vm.showLeaveConfirmModal).toBe(true)
       expect(unload(wrapper).defaultPrevented).toBe(true)
+      wrapper.destroy()
+    })
+
+    // #11140: a tab switch keeps the draft, so the change can sit on a role nobody looks at.
+    describe('with an unsaved change on a role no longer shown', () => {
+      const editAndMoveOn = async () => {
+        const wrapper = await Wrapper()
+        wrapper.vm.setActive('user')
+        wrapper.vm.forms.user.permissions['badge.manage'] = true
+        wrapper.vm.setActive('owner')
+        await wrapper.vm.$nextTick()
+        return wrapper
+      }
+      const drafted = (wrapper, name) =>
+        wrapper.find(`[data-test="role-tab-drafted-${name}"]`).exists()
+
+      it('marks the tab of that role, and only of that one', async () => {
+        const wrapper = await editAndMoveOn()
+
+        expect(drafted(wrapper, 'user')).toBe(true)
+        expect(drafted(wrapper, 'badge-setter')).toBe(false)
+        expect(drafted(wrapper, 'owner')).toBe(false)
+        expect(wrapper.find('[data-test="role-tab-drafted-user"]').attributes('aria-label')).toBe(
+          'actions.unsavedChanges.title',
+        )
+        wrapper.destroy()
+      })
+
+      it('removes the mark once the change is discarded', async () => {
+        const wrapper = await editAndMoveOn()
+
+        wrapper.vm.discardChanges({ name: 'user' })
+        await wrapper.vm.$nextTick()
+
+        expect(drafted(wrapper, 'user')).toBe(false)
+        wrapper.destroy()
+      })
+
+      it('names every role with an unsaved change in the leave dialog, in tab order', async () => {
+        const wrapper = await editAndMoveOn()
+        wrapper.vm.forms['badge-setter'].permissions['badge.manage'] = false
+
+        leave(wrapper)
+
+        expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+          messageIdent: 'actions.unsavedChanges.messageIn',
+          messageParams: { places: 'networkRoles.user, badge-setter' },
+        })
+        wrapper.destroy()
+      })
+
+      it('shows that role when the user chooses to stay', async () => {
+        const wrapper = await editAndMoveOn()
+        const next = leave(wrapper)
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(next).toHaveBeenCalledWith(false)
+        expect(wrapper.vm.activeRoleName).toBe('user')
+        wrapper.destroy()
+      })
+
+      // A typed name is no role's draft: listing only the roles would leave it out, and
+      // showing one of them would close the field it is typed into.
+      describe('and a name typed but not confirmed', () => {
+        it('keeps the general message and the typed name of a new role', async () => {
+          const wrapper = await editAndMoveOn()
+          wrapper.vm.startCreate()
+          wrapper.vm.newRole.name = 'editor'
+          const next = leave(wrapper)
+
+          expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe(
+            'actions.unsavedChanges.message',
+          )
+          wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+          expect(next).toHaveBeenCalledWith(false)
+          expect(wrapper.vm.activeRoleName).toBe('owner')
+          expect(wrapper.vm.creating).toBe(true)
+          expect(wrapper.vm.newRole.name).toBe('editor')
+          wrapper.destroy()
+        })
+
+        it('keeps the general message and the typed rename', async () => {
+          const wrapper = await editAndMoveOn()
+          wrapper.vm.setActive('badge-setter')
+          wrapper.vm.startRename()
+          wrapper.vm.renameValue = 'member'
+          leave(wrapper)
+
+          expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe(
+            'actions.unsavedChanges.message',
+          )
+          wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+          expect(wrapper.vm.activeRoleName).toBe('badge-setter')
+          expect(wrapper.vm.renaming).toBe(true)
+          expect(wrapper.vm.renameValue).toBe('member')
+          wrapper.destroy()
+        })
+      })
+
+      it('stays on the role shown when that one has an unsaved change too', async () => {
+        const wrapper = await editAndMoveOn()
+        wrapper.vm.setActive('badge-setter')
+        wrapper.vm.forms['badge-setter'].permissions['badge.manage'] = false
+        leave(wrapper)
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(wrapper.vm.activeRoleName).toBe('badge-setter')
+        wrapper.destroy()
+      })
+    })
+
+    it('keeps the general message, and the role, for a name typed but not created', async () => {
+      const wrapper = await Wrapper()
+      wrapper.vm.startCreate()
+      wrapper.vm.newRole.name = 'editor'
+      leave(wrapper)
+
+      expect(wrapper.vm.leaveConfirmModalData.messageIdent).toBe('actions.unsavedChanges.message')
+      wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+      expect(wrapper.vm.activeRoleName).toBe('user')
+      expect(wrapper.vm.newRole.name).toBe('editor')
       wrapper.destroy()
     })
   })

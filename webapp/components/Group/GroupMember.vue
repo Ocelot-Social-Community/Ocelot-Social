@@ -68,7 +68,7 @@
               <select
                 v-if="mayAssignRoles && mayActOnRole(member)"
                 data-test="group-member-role"
-                :value="`${member.membership.role}`"
+                :value="shownRole(member)"
                 :disabled="!mayReshape(member)"
                 :title="mayReshape(member) ? null : $t('group.memberOutranked')"
                 @change="changeMemberRole(member, $event)"
@@ -111,31 +111,27 @@
         </tbody>
       </table>
     </div>
-    <os-modal
+    <os-confirm-dialog
       v-if="isOpen"
-      :open.sync="isOpen"
+      :open="isOpen"
       :title="$t('group.removeMemberTitle')"
-      @confirm="removeUser()"
-    >
-      <p class="ds-text ds-text-size-large">
-        {{ $t('group.removeMemberConfirmText', { name: userName }) }}
-      </p>
-      <template #footer="{ confirm, cancel }">
-        <os-button appearance="outline" data-testid="os-modal-cancel" @click="cancel">
-          <template #icon><os-icon :icon="icons.close" /></template>
-          {{ $t('actions.cancel') }}
-        </os-button>
-        <os-button variant="danger" data-testid="os-modal-confirm" @click="confirm">
-          <template #icon><os-icon :icon="icons.check" /></template>
-          {{ $t('group.removeMember') }}
-        </os-button>
-      </template>
-    </os-modal>
+      :message="$t('group.removeMemberConfirmText', { name: userName })"
+      :confirm-label="$t('group.removeMember')"
+      :cancel-label="$t('actions.cancel')"
+      :close-label="$t('actions.close')"
+      :confirm-icon="icons.check"
+      :cancel-icon="icons.close"
+      variant="danger"
+      :loading="removeLoading"
+      @confirm="removeUser"
+      @cancel="closeRemoveDialog"
+    />
   </div>
 </template>
 <script>
+import { escape } from 'lodash'
 import { mapGetters } from 'vuex'
-import { OsBadge, OsButton, OsIcon, OsModal } from '@ocelot-social/ui'
+import { OsBadge, OsButton, OsConfirmDialog, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { removeUserFromGroupMutation } from '~/graphql/groups.js'
 import { setGroupMemberRoleMutation } from '~/graphql/groupRoles.js'
@@ -157,8 +153,8 @@ export default {
   components: {
     OsBadge,
     OsButton,
+    OsConfirmDialog,
     OsIcon,
-    OsModal,
     AvatarImage,
   },
   props: {
@@ -195,9 +191,26 @@ export default {
       searchProcess: null,
       user: {},
       isOpen: false,
+      removeLoading: false,
       userId: null,
       userName: null,
+      // Role changes this admin started, by member id: `{ role, before, settled }`. The list
+      // can be read again at any moment — after a change elsewhere (#10483), or the one this
+      // change announces — and an answer from before the change would put the picker back.
+      pendingRoles: {},
     }
+  },
+  watch: {
+    // A change is over once the list shows the member on another role than before it: this one,
+    // or one somebody else gave them meanwhile. Until then the picker keeps what was picked.
+    groupMembers(members) {
+      for (const [id, pending] of Object.entries(this.pendingRoles)) {
+        if (!pending.settled) continue
+        const member = members.find((candidate) => candidate.user.id === id)
+        if (!member || member.membership.role !== pending.before)
+          this.$delete(this.pendingRoles, id)
+      }
+    },
   },
   computed: {
     ...mapGetters({
@@ -277,9 +290,18 @@ export default {
     roleByName(name) {
       return this.groupRoles.find((role) => role.name === name) ?? { name, label: null }
     },
+    /** The role the picker shows: the one just picked while that change is under way. */
+    shownRole(member) {
+      return this.pendingRoles[member.user.id]?.role ?? `${member.membership.role}`
+    },
     async changeMemberRole(member, event) {
       const id = member.user.id
       const newRole = event.target.value
+      // Picked again before the first change was through, the later pick owns the entry: an
+      // earlier change, done or refused, leaves it alone.
+      const pending = { role: newRole, before: member.membership.role, settled: false }
+      this.$set(this.pendingRoles, id, pending)
+      const ownsEntry = () => this.pendingRoles[id] === pending
       try {
         // setGroupMemberRole, not the deprecated ChangeGroupMemberRole: that one takes the
         // GroupMemberRole ENUM, so every role a group invented for itself failed validation
@@ -291,34 +313,47 @@ export default {
         // The list is the server's again: the picker is bound one way, so until the members are
         // read anew the row still carries the old role, and the next re-render (the rights
         // refetch this very change announces) would put the picker back on it.
+        if (ownsEntry()) pending.settled = true
         this.$emit('loadGroupMembers')
         this.$toast.success(
           this.$t('group.changeMemberRole', { role: this.roleLabel(this.roleByName(newRole)) }),
         )
       } catch (error) {
-        // Refused: the picker shows what the member still holds, not what was asked for.
-        event.target.value = member.membership.role
+        // Refused: the picker shows what the member still holds, not what was asked for —
+        // unless a later pick is under way, which it then keeps showing.
+        if (ownsEntry()) {
+          this.$delete(this.pendingRoles, id)
+          event.target.value = member.membership.role
+        }
         this.$toastBackendError(error)
       }
     },
-    removeUser() {
-      this.$apollo
-        .mutate({
+    closeRemoveDialog() {
+      this.isOpen = false
+      this.userId = null
+    },
+    // The dialog stays open, its confirm button spinning and cancel blocked, until the mutation
+    // is through. Success and failure are reported by toasts; after a failure the dialog stays
+    // for another try.
+    async removeUser() {
+      this.removeLoading = true
+      try {
+        const { data } = await this.$apollo.mutate({
           mutation: removeUserFromGroupMutation(),
           variables: { groupId: this.groupId, userId: this.userId },
         })
-        .then(({ data }) => {
-          this.$emit('loadGroupMembers')
-          this.$toast.success(
-            this.$t('group.memberRemoved', { name: data.RemoveUserFromGroup.slug }),
-          )
-        })
-        .catch((error) => {
-          this.$toastBackendError(error)
-        })
-        .finally(() => {
-          this.userId = null
-        })
+        this.$emit('loadGroupMembers')
+        const { name, slug } = data.RemoveUserFromGroup.user
+        // The toast renders its text as HTML and a name is user content: escape it.
+        this.$toast.success(
+          this.$t('group.memberRemoved', { name: escape(name), slug: escape(slug) }),
+        )
+        this.closeRemoveDialog()
+      } catch (error) {
+        this.$toastBackendError(error)
+      } finally {
+        this.removeLoading = false
+      }
     },
   },
 }

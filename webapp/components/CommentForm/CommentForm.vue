@@ -1,11 +1,12 @@
 <template>
   <form @submit.prevent="handleSubmit" class="comment-form" novalidate>
     <os-card>
-      <hc-editor
+      <editor
         ref="editor"
         :mention-suggestions="mentionSuggestions"
         :value="form.content"
         @input="updateEditorContent"
+        @input-pending="editorInputPending = $event"
       />
       <div class="buttons">
         <os-button
@@ -37,18 +38,24 @@
 <script>
 import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import HcEditor from '~/components/Editor/Editor'
+import Editor from '~/components/Editor/Editor'
 import { branding } from '@ocelot-social/branding'
 import { fetchMentionSuggestions } from '~/components/Editor/mentionSuggestions'
 import CommentMutations from '~/graphql/CommentMutations'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+
+// The name of a comment's reload blocker, so the post page can ask for comments only.
+export const COMMENT_BLOCKER = 'comment'
 
 export default {
   components: {
     OsButton,
     OsCard,
     OsIcon,
-    HcEditor,
+    Editor,
   },
+  mixins: [blockReloadWhileUnsaved],
+  reloadBlockerName: COMMENT_BLOCKER,
   props: {
     update: { type: Boolean, default: () => false },
     post: { type: Object, default: () => {} },
@@ -70,11 +77,21 @@ export default {
     cannotComment() {
       return !this.update && !this.$can('comment.create')
     },
+    // Typed and not sent (#11146): a new comment with any text, an edited one that differs from
+    // what is saved. Holds back a reload and has the browser ask before the tab is left
+    // (blockReloadWhileUnsaved); the post page asks before an in-app navigation. Text the editor
+    // has not reported yet (its throttle) counts as well.
+    hasUnsavedChanges() {
+      if (this.editorInputPending) return true
+      if (this.update) return this.form.content !== (this.comment.content || '')
+      return this.$filters.removeHtml(this.form.content, false).trim().length > 0
+    },
   },
   data() {
     return {
       disabled: true,
       loading: false,
+      editorInputPending: false,
       form: {
         content: !this.update || !this.comment.content ? '' : this.comment.content,
       },
@@ -100,8 +117,11 @@ export default {
       }
       this.form.content = value
     },
+    // Also empties the form's own copy at once, for Cancel as for a sent comment: the editor's
+    // report of the emptied text must not be what ends the unsaved state.
     clear() {
       this.$refs.editor.clear()
+      this.form.content = ''
     },
     closeEditWindow() {
       this.$emit('finishEditing')

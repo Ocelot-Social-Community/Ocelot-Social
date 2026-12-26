@@ -1,16 +1,13 @@
 import { computed } from 'vue'
 
-import { IconCheck, OsIcon } from '#src/components/OsIcon'
-import { ocelotIcons } from '#src/ocelot'
+// Icons, not text glyphs: no bundled font has a check mark or a warning sign, so they render from
+// each machine's fallback font and the screenshot differs between Docker and the CI runner.
+import { IconCheck, IconWarning, OsIcon } from '#src/components/OsIcon'
 
 import OsBadge from './OsBadge.vue'
 
 import type { BadgeShape, BadgeSize, BadgeVariant } from './badge.variants'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-
-// Icons, not text glyphs: no bundled font has a check mark or a warning sign, so they render from
-// each machine's fallback font and the screenshot differs between Docker and the CI runner.
-const IconWarning = ocelotIcons.warning
 
 const meta: Meta<typeof OsBadge> = {
   title: 'Components/OsBadge',
@@ -114,6 +111,20 @@ export const AllShapes: Story = {
   }),
 }
 
+/** Text that wraps, as a group's description does in the webapp: the glyphs at the corners stay on the background. */
+export const Wrapping: Story = {
+  render: () => ({
+    components: { OsBadge },
+    template: `
+      <div data-testid="wrapping" class="flex w-40 flex-col items-start gap-3">
+        <OsBadge size="sm">A description long enough to wrap onto four lines in a narrow column</OsBadge>
+        <OsBadge size="md">A description long enough to wrap onto four lines in a narrow column</OsBadge>
+        <OsBadge size="lg">A description long enough to wrap onto four lines in a narrow column</OsBadge>
+      </div>
+    `,
+  }),
+}
+
 export const FormCounter: Story = {
   render: () => ({
     components: { OsBadge, OsIcon },
@@ -143,6 +154,21 @@ export const WithIcon: Story = {
         <OsBadge variant="danger">
           <OsIcon :icon="IconWarning" size="sm" class="mr-1" /> Error
         </OsBadge>
+      </div>
+    `,
+  }),
+}
+
+export const Count: Story = {
+  render: () => ({
+    components: { OsBadge },
+    template: `
+      <div data-testid="count" class="flex items-center gap-3">
+        <OsBadge variant="danger" :count="3" />
+        <OsBadge variant="danger" :count="42" />
+        <OsBadge variant="danger" :count="120" />
+        <OsBadge variant="primary" :count="7" />
+        <OsBadge size="md" variant="default" :count="5" />
       </div>
     `,
   }),

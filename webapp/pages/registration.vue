@@ -12,6 +12,7 @@
       :registrationType="registrationType.method"
       :activePage="registrationType.activePage"
       :overwriteSliderData="overwriteSliderData"
+      :slideResponses="slideResponses"
     />
   </div>
 </template>
@@ -20,6 +21,7 @@
 import { branding } from '@ocelot-social/branding'
 import RegistrationSlider from '~/components/Registration/RegistrationSlider'
 import { validateInviteCodeQuery, redeemInviteCodeMutation } from '~/graphql/inviteCodes'
+import { validateInviteCode } from '~/graphql/InviteCode'
 
 export default {
   layout: branding.registration.layout,
@@ -36,9 +38,13 @@ export default {
           inviteCode,
           email,
           emailSend: !!email,
+          // From the link in the mail: it went to this address.
+          emailSentTo: email,
           nonce,
         },
       },
+      // Answers for slides that are skipped, by slide name (see asyncData).
+      slideResponses: {},
     }
   },
   async asyncData({ store, route, app, redirect }) {
@@ -77,6 +83,24 @@ export default {
         }
       }
       redirect('/')
+      return
+    }
+    // The link in the mail of a registration with an invite code opens the nonce slide at once
+    // (see registrationType), so the invite slide never checks the code. Its answer is what the
+    // last slide takes the new account into the invited group by (#10889): it is asked for here
+    // and handed to the invite slide as if it had asked.
+    const { method, inviteCode, email, nonce } = route.query
+    if (method === 'invite-code' && inviteCode && email && nonce) {
+      try {
+        const { data } = await app.apolloProvider.defaultClient.query({
+          query: validateInviteCode(),
+          variables: { code: inviteCode },
+        })
+        return { slideResponses: { 'enter-invite': data } }
+      } catch (_err) {
+        // Registering works without it; the account just lands on the start page.
+        return {}
+      }
     }
   },
   computed: {

@@ -28,7 +28,7 @@ Why?
 
 It is as easy as writing:
 
-```
+```js
 props: {
   title: {
     type: String,
@@ -36,7 +36,7 @@ props: {
   },
   image: {
     type: String,
-    default: 'human-connection-logo.png',
+    default: 'ocelot-social-logo.png',
   },
 }
 ```

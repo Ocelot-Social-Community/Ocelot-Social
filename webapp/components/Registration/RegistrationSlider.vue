@@ -71,6 +71,9 @@ export default {
     registrationType: { type: String, required: true },
     overwriteSliderData: { type: Object, default: () => {} },
     activePage: { type: String, default: null, required: false },
+    // Answers of slides that were skipped, by slide name, as the slide would have stored them:
+    // `{ 'enter-invite': { validateInviteCode } }` when the page opens past the invite slide.
+    slideResponses: { type: Object, default: () => ({}) },
   },
   data() {
     const slidersPortfolio = {
@@ -161,6 +164,11 @@ export default {
         break
     }
 
+    sliders.forEach((slide) => {
+      const response = this.slideResponses[slide.name]
+      if (response) slide.data = { ...slide.data, response }
+    })
+
     return {
       loginLink: {
         name: 'login',
@@ -173,6 +181,10 @@ export default {
           inviteCode: null,
           email: null,
           emailSend: null,
+          // The address the verification mail went to last (RegistrationSlideEmail).
+          emailSentTo: null,
+          // How many mails RegistrationSlideEmail asked for: only the last one's answer counts.
+          emailSendCount: 0,
           nonce: null,
           name: null,
           password: null,
@@ -180,6 +192,10 @@ export default {
           termsAndConditionsConfirmed: null,
           receiveCommunicationAsEmailsEtcConfirmed: null,
           locationName: null,
+          // The account was created (RegistrationSlideCreate): not to be created again.
+          accountCreated: null,
+          // Logging the new account in failed (RegistrationSlideCreate): to be done by hand.
+          loginFailed: null,
         },
         sliderIndex:
           this.activePage === null ? 0 : sliders.findIndex((el) => el.name === this.activePage),

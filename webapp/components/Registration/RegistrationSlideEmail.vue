@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- a registration step, quickly filled in again -->
   <form class="enter-email" @submit.prevent novalidate>
     <p class="ds-text">
       {{ $t('components.registration.signup.form.description') }}
@@ -11,7 +12,7 @@
       name="email"
     />
     <slot></slot>
-    <p class="ds-text" v-if="sliderData.collectedInputData.emailSend">
+    <p class="ds-text" v-if="sliderData.collectedInputData.emailSend && !emailChanged">
       <input
         id="sendEmailAgain"
         type="checkbox"
@@ -62,9 +63,6 @@ export default {
           message: this.$t('common.validations.email'),
         },
       },
-      // TODO: Our styleguide does not support checkmarks.
-      // Integrate termsAndConditionsConfirmed into `this.formData` once we
-      // have checkmarks available.
       sendEmailAgain: false,
     }
   },
@@ -81,8 +79,14 @@ export default {
       },
     })
   },
+  beforeDestroy() {
+    // A mail on its way when the slide goes answers a slide shown no more (see onNextClick).
+    this.gone = true
+  },
   watch: {
-    sendEmailAgain() {
+    // Whatever the title depends on — "send again" ticked, the address, or a mail answering,
+    // maybe one sent by a slide shown here before — the button follows.
+    buttonTitleIdent() {
       this.setButtonValues()
     },
   },
@@ -92,6 +96,29 @@ export default {
     },
     validInput() {
       return isEmail(this.formData.email)
+    },
+    // The address the verification mail went to last. Kept by the slider apart from the input,
+    // which holds whatever is typed and outlives this slide: from the mail's link, or from the
+    // last send of this slide.
+    sentTo() {
+      return this.sliderData.collectedInputData.emailSentTo
+    },
+    buttonTitleIdent() {
+      if (!this.sliderData.collectedInputData.emailSend || this.emailChanged) {
+        return 'components.registration.email.buttonTitle.send'
+      }
+      return this.sendEmailAgain
+        ? 'components.registration.email.buttonTitle.resend'
+        : 'components.registration.email.buttonTitle.skipResend'
+    },
+    // A mail was sent, but to another address than the one entered now (#10888): its code is no
+    // good for this one, so the next click sends one to it — "send again" or not.
+    emailChanged() {
+      return (
+        !!this.sliderData.collectedInputData.emailSend &&
+        !!this.sentTo &&
+        this.sentTo !== this.formData.email
+      )
     },
   },
   methods: {
@@ -109,11 +136,7 @@ export default {
     buttonValues() {
       return {
         sliderSettings: {
-          buttonTitleIdent: this.sliderData.collectedInputData.emailSend
-            ? this.sendEmailAgain
-              ? 'components.registration.email.buttonTitle.resend'
-              : 'components.registration.email.buttonTitle.skipResend'
-            : 'components.registration.email.buttonTitle.send',
+          buttonTitleIdent: this.buttonTitleIdent,
           buttonIcon: null,
         },
       }
@@ -121,63 +144,84 @@ export default {
     setButtonValues() {
       this.sliderData.setSliderValuesCallback(this.validInput, this.buttonValues())
     },
-    isVariablesRequested(variables) {
-      return (
-        this.sliderData.sliders[this.sliderIndex].data.request &&
-        this.sliderData.sliders[this.sliderIndex].data.request.variables &&
-        this.sliderData.sliders[this.sliderIndex].data.request.variables.email === variables.email
-      )
-    },
     async onNextClick() {
+      // The slider's button can still carry the slide before's "valid" when it is pressed: the
+      // invite slide moves on by itself, and a click a moment after lands here before mounted()
+      // has told the slider about the empty address. Nothing to send then.
+      if (!this.validInput) return false
+
       const { email } = this.formData
       const { inviteCode = null } = this.sliderData.collectedInputData
       const variables = { email, inviteCode, locale: this.$i18n.locale() }
 
-      if (this.sliderData.collectedInputData.emailSend && !this.sendEmailAgain) {
+      // Sent already, to this very address, and not asked to send again: on to the code.
+      if (
+        this.sliderData.collectedInputData.emailSend &&
+        !this.sendEmailAgain &&
+        !this.emailChanged
+      ) {
         return true
       }
 
-      if (
-        !this.sliderData.collectedInputData.emailSend ||
-        this.sendEmailAgain ||
-        !this.isVariablesRequested(variables)
-      ) {
-        try {
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderSettings: { buttonLoading: true },
-          })
-          const response = await this.$apollo.mutate({ mutation: SignupMutation, variables }) // e-mail is send in loginMiddleware of backend
+      // The slider writes to the slide shown. Left while the mail was on its way (back to the
+      // invite code, say, and maybe here again, as a new slide), what belongs to this slide is not
+      // written to the one shown then, and the slider does not move on from it; the address the
+      // mail went to is the slider's. And of mails sent one after another, only the last one
+      // counts: an earlier one answering late changes nothing.
+      const index = this.sliderIndex
+      const shown = () => !this.gone && this.sliderIndex === index
+      const send = (this.sliderData.collectedInputData.emailSendCount || 0) + 1
+      const latest = () => this.sliderData.collectedInputData.emailSendCount === send
+
+      try {
+        this.sliderData.setSliderValuesCallback(null, {
+          collectedInputData: { emailSendCount: send },
+          sliderSettings: { buttonLoading: true },
+        })
+        const response = await this.$apollo.mutate({ mutation: SignupMutation, variables }) // e-mail is send in loginMiddleware of backend
+        if (!latest()) return false
+        if (shown()) {
           this.sliderData.setSliderValuesCallback(null, {
             sliderData: { request: { variables }, response: response.data },
           })
+        }
 
-          if (this.sliderData.sliders[this.sliderIndex].data.response) {
-            this.sliderData.setSliderValuesCallback(this.validInput, {
-              collectedInputData: { emailSend: true },
-            })
-            this.setButtonValues()
-
-            const { email: responseEmail } =
-              this.sliderData.sliders[this.sliderIndex].data.response.Signup
-            this.$toast.success(
-              this.$t('components.registration.email.form.success', { email: responseEmail }),
-            )
-          }
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderSettings: { buttonLoading: false },
+        if (response.data) {
+          this.sliderData.setSliderValuesCallback(shown() ? this.validInput : null, {
+            collectedInputData: { emailSend: true, emailSentTo: email },
           })
-          return true
-        } catch (err) {
+          if (shown()) this.setButtonValues()
+
+          this.$toast.success(
+            this.$t('components.registration.email.form.success', {
+              email: response.data.Signup.email,
+            }),
+          )
+        }
+        if (!shown()) return false
+        this.sliderData.setSliderValuesCallback(null, {
+          sliderSettings: { buttonLoading: false },
+        })
+        // Changed while the mail was on its way: its code is for the address it went to, not
+        // for the one entered now, so the slide stays, and the next click sends to that one.
+        return this.formData.email === email
+      } catch (err) {
+        if (!latest()) return false
+        if (shown()) {
           this.sliderData.setSliderValuesCallback(this.validInput, {
             sliderData: { request: null, response: null },
-            collectedInputData: { emailSend: false },
+            collectedInputData: { emailSend: false, emailSentTo: null },
             sliderSettings: { buttonLoading: false },
           })
           this.setButtonValues()
-
-          this.$toastBackendError(err)
-          return false
+        } else {
+          this.sliderData.setSliderValuesCallback(null, {
+            collectedInputData: { emailSend: false, emailSentTo: null },
+          })
         }
+
+        this.$toastBackendError(err)
+        return false
       }
     },
   },

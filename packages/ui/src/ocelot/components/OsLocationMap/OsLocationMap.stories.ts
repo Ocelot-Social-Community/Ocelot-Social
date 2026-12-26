@@ -254,6 +254,7 @@ export const Editable: Story = {
     lat: 52.520008,
     lng: 13.404954,
     editable: true,
+    pickLocationLabel: 'Pick location on map',
   },
 }
 

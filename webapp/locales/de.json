@@ -13,6 +13,8 @@
     "unsavedChanges": {
       "discard": "Verwerfen",
       "message": "Du hast Änderungen vorgenommen, die noch nicht gespeichert wurden. Wenn du jetzt fortfährst, gehen sie verloren.",
+      "messageIn": "Bei <b>{places}</b> hast du Änderungen vorgenommen, die noch nicht gespeichert wurden. Wenn du jetzt fortfährst, gehen sie verloren.",
+      "reloadPending": "Die Plattform hat ein neues Design. Es wird übernommen, sobald du keine ungespeicherten Änderungen mehr hast.",
       "stay": "Bleiben",
       "title": "Ungespeicherte Änderungen"
     }
@@ -278,6 +280,7 @@
         "showContentFilterMasonryGrid": "Zeigt den Inhaltsfilter im Masonry-Raster (Newsfeed).",
         "showGroupButtonInHeader": "Zeigt den Gruppen-Button im Header.",
         "socialMediaEnabled": "Aktiviert die Social-Media-Links-Funktion: Links werden auf Profilen angezeigt und in den Nutzereinstellungen verwaltet.",
+        "videoCallDtx": "Voreinstellung für Videoanrufe: Solange jemand schweigt, sendet sein Mikrofon kaum Daten. Spart Bandbreite, kann aber einzelne Teilnehmer für einzelne Zuhörer unhörbar machen. Jeder Nutzer kann das für sein eigenes Mikrofon in den Geräte-Einstellungen eines Anrufs ändern.",
         "videoConference": "Videokonferenzen (LiveKit) aktivieren. Der Laufzeit-Schalter für die Videoanruf-Berechtigungen. Erfordert die LiveKit-Umgebungsvariablen; ohne sie bleibt er aus und ausgegraut."
       },
       "envLink": "Zur Umgebung",
@@ -301,6 +304,7 @@
         "showContentFilterMasonryGrid": "Inhaltsfilter im Raster",
         "showGroupButtonInHeader": "Gruppen-Button im Header",
         "socialMediaEnabled": "Social Media",
+        "videoCallDtx": "Sprechpausen-Unterdrückung in Anrufen",
         "videoConference": "Videokonferenzen"
       },
       "lastUpdated": "Zuletzt geändert: {timestamp} von {actor}",
@@ -327,10 +331,15 @@
       "deleteError": "Rolle konnte nicht gelöscht werden: {message}",
       "deleteSuccess": "Rolle gelöscht.",
       "description": "Wer im Netzwerk was darf. Rollen anlegen und Rechte zuweisen — Änderungen gelten sofort.",
+      "discard": "Verwerfen",
+      "grantRoleManage": {
+        "confirm": "Trotzdem vergeben",
+        "message": "<strong>{role}</strong> erhält „Rollen verwalten“: Wer die Rolle hat, kann jede Rolle außer owner frei gestalten, auch höheren Rollen Rechte entziehen, und deren Inhaber dann umstufen, sperren oder löschen. Gelöschte Konten und Inhalte kann auch ein Owner nicht zurückholen. Weise die Rolle nur Personen zu, denen du Admin-Befugnisse anvertraust.",
+        "title": "„Rollen verwalten“ vergeben?"
+      },
       "members": "{count} Mitglieder",
       "name": "Rollen & Rechte",
       "nameLabel": "Name",
-      "notEditableHint": "Du kannst nur deine eigene Rolle ändern und Rollen, die weniger Befugnisse haben als deine.",
       "perm": {
         "apiKey_administer": "API-Schlüssel anderer Nutzer verwalten.",
         "apiKey_create": "Persönliche API-Schlüssel erstellen.",
@@ -361,10 +370,9 @@
         "user_disable": "Nutzerkonten sperren und wieder freigeben — nur von Nutzern mit weniger Befugnissen als den eigenen.",
         "user_email_readAny": "E-Mail-Adresse beliebiger Nutzer lesen.",
         "user_invite": "Persönliche Einladungscodes erzeugen.",
-        "videoCall_create_open": "Einen Video-Call in einer Gruppe starten, die jeder betreten kann — die also auffindbar ist und ohne Freigabe beigetreten werden kann.",
-        "videoCall_create_restricted": "Einen Video-Call in einer Gruppe starten, die man nicht einfach betreten kann: Der Beitritt braucht eine Freigabe oder Einladung, oder die Gruppe ist unsichtbar."
+        "videoCall_create_open": "Einen Videoanruf in einer Gruppe starten, die jeder betreten kann — die also auffindbar ist und ohne Freigabe beigetreten werden kann.",
+        "videoCall_create_restricted": "Einen Videoanruf in einer Gruppe starten, die man nicht einfach betreten kann: Der Beitritt braucht eine Freigabe oder Einladung, oder die Gruppe ist unsichtbar."
       },
-      "permNotHeld": "Dieses Recht hast du selbst nicht, darum kannst du es nicht vergeben.",
       "permUnavailable": "Funktion nicht konfiguriert – das Recht hat keine Wirkung.",
       "permUnavailableLink": "Konfiguration ansehen",
       "protected": "geschützt",
@@ -431,9 +439,14 @@
     "API_KEY_DOES_NOT_EXIST": "Der API Key wurde nicht gefunden.",
     "API_KEYS_FEATURE_DISABLED": "API Keys sind in diesem Netzwerk nicht aktiviert.",
     "BADGE_SELECTION_BADGE_NOT_REWARDED": "Du kannst nur Badges auswählen, die dir verliehen wurden.",
+    "CHAT_CALL_ROOM_CLOSED": "Dieser Videoanruf ist beendet. Sein Chat kann noch gelesen, aber nicht mehr beschrieben werden.",
+    "CHAT_DIRECT_ROOM_BLOCKED": "Zwischen dir und dieser Person besteht eine Blockierung – ihr könnt euch keine Nachrichten mehr schreiben. Der bisherige Verlauf bleibt lesbar.",
     "CHAT_GROUP_ROOM_NOT_CREATED": "Der Gruppenchat konnte nicht angelegt werden.",
     "CHAT_MESSAGE_CONTENT_MISSING": "Die Nachricht braucht einen Text oder eine Datei.",
+    "CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND": "Eine Datei des Entwurfs, die mitgeschickt werden sollte, ist nicht mehr da. Hänge sie bitte erneut an.",
     "CHAT_ROOM_PARTNER_IS_SELF": "Du kannst keinen Chat mit dir selbst beginnen.",
+    "CHAT_ROOM_TARGET_MISSING": "Gib entweder einen Chat an oder die Person, mit der du chatten möchtest.",
+    "COMMENT_SAVE_BLOCKED": "Zwischen dir und dem Autor dieses Beitrags besteht eine Blockierung – kommentieren ist hier nicht mehr möglich.",
     "COMMENT_SAVE_CONTENT_TOO_SHORT": "Der Kommentar muss mindestens {min} Zeichen lang sein.",
     "EMAIL_CHANGE_ADDRESS_ALREADY_IN_USE": "Es gibt bereits ein Benutzerkonto mit dieser E-Mail-Adresse.",
     "EMAIL_CHANGE_ADDRESS_INVALID": "Bitte gib eine gültige E-Mail-Adresse ein.",
@@ -464,8 +477,11 @@
     "GROUP_ROLE_REASSIGN_TARGET_INVALID": "Verschiebe die Mitglieder in eine andere Rolle.",
     "GROUP_ROLE_SYSTEM_NOT_DELETABLE": "Eine Systemrolle kann nicht gelöscht werden.",
     "GROUP_ROLE_SYSTEM_NOT_RENAMEABLE": "Eine Systemrolle behält ihren Schlüssel; ändere stattdessen ihren Anzeigenamen.",
+    "GROUP_SAVE_CATEGORY_UNKNOWN": "Mindestens ein Thema gibt es nicht.",
     "GROUP_SAVE_DESCRIPTION_TOO_SHORT": "Die Beschreibung muss mindestens {min} Zeichen lang sein.",
     "GROUP_SAVE_MEMBER_LIST_UNAVAILABLE": "Eine Gruppe, die Außenstehende nicht finden können, kann ihnen auch ihre Mitglieder nicht zeigen.",
+    "GROUP_SAVE_NAME_TOO_LONG": "Der Gruppenname darf höchstens {max} Zeichen lang sein.",
+    "GROUP_SAVE_NAME_TOO_SHORT": "Der Gruppenname muss mindestens {min} Zeichen lang sein.",
     "GROUP_SAVE_SLUG_ALREADY_TAKEN": "Dieser eindeutige Gruppenname ist bereits vergeben.",
     "GROUP_SAVE_TOO_FEW_CATEGORIES": "Es sind zu wenige Themen ausgewählt (mindestens {min}).",
     "GROUP_SAVE_TOO_MANY_CATEGORIES": "Es sind zu viele Themen ausgewählt (höchstens {max}).",
@@ -487,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "Der Längengrad des Orts ist ungültig.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Der gewählte Ort konnte nicht eindeutig zugeordnet werden. Bitte wähle ihn erneut aus den Vorschlägen aus.",
     "LOCATION_NAME_NOT_FOUND": "Dieser Ort wurde nicht gefunden.",
+    "LOCATION_SERVICE_UNREACHABLE": "Der Ort konnte nicht geprüft werden, weil der Kartendienst nicht erreichbar ist. Ein (neuer) Ort wurde nicht gespeichert und ggf. der alte wiederhergestellt. Du kannst speichern, ohne den Ort anzugeben oder zu ändern, oder es später noch einmal versuchen.",
     "LOGIN_ACCOUNT_DISABLED": "Dein Konto wurde deaktiviert.",
     "LOGIN_CREDENTIALS_INCORRECT": "Fehlerhafte E-Mail-Adresse oder Passwort.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Das neue Passwort muss sich vom alten unterscheiden.",
@@ -499,13 +516,18 @@
     "POST_EVENT_LOCATION_COORDINATES_INCOMPLETE": "Für den Ort der Veranstaltung fehlt eine Koordinate.",
     "POST_EVENT_LOCATION_LATITUDE_OUT_OF_RANGE": "Der Breitengrad des Veranstaltungsorts ist ungültig.",
     "POST_EVENT_LOCATION_LONGITUDE_OUT_OF_RANGE": "Der Längengrad des Veranstaltungsorts ist ungültig.",
+    "POST_EVENT_LOCATION_NOT_PICKED": "Bitte wähle den Ort aus den Suchergebnissen oder setze ihn auf der Karte.",
     "POST_EVENT_START_DATE_INVALID": "Das Startdatum ist kein gültiges Datum.",
     "POST_EVENT_START_DATE_NOT_ISO_FORMAT": "Das Startdatum muss im ISO-Format angegeben werden.",
     "POST_EVENT_VENUE_LENGTH_INVALID": "Die Ortsbeschreibung muss zwischen {min} und {max} Zeichen lang sein.",
     "POST_EVENT_VENUE_REQUIRED": "Bitte gib eine Ortsbeschreibung an.",
     "POST_PIN_FEATURE_DISABLED": "Das Anheften von Beiträgen ist nicht aktiviert.",
     "POST_PIN_LIMIT_REACHED": "Die maximale Anzahl angehefteter Beiträge ist erreicht. Löse zuerst einen anderen Beitrag.",
+    "POST_SAVE_CATEGORY_UNKNOWN": "Mindestens ein Thema gibt es nicht.",
     "POST_SAVE_SLUG_ALREADY_TAKEN": "Es gibt bereits einen Beitrag mit diesem Slug.",
+    "POST_SAVE_TITLE_LENGTH_INVALID": "Der Titel des Beitrags muss zwischen {min} und {max} Zeichen lang sein.",
+    "POST_SAVE_TOO_FEW_CATEGORIES": "Es sind zu wenige Themen ausgewählt (mindestens {min}).",
+    "POST_SAVE_TOO_MANY_CATEGORIES": "Es sind zu viele Themen ausgewählt (höchstens {max}).",
     "REGISTRATION_CONFIRMATION_CODE_INVALID": "Der Bestätigungscode ist ungültig.",
     "REGISTRATION_USER_SLUG_ALREADY_TAKEN": "Dieser Nutzername ist bereits vergeben.",
     "REPORT_TARGET_IS_OWN": "Du kannst weder dich selbst noch deine eigenen Inhalte melden.",
@@ -516,7 +538,6 @@
     "ROLE_ASSIGNMENT_NOT_COVERED": "Du kannst keine Rolle vergeben, deren Rechte du selbst nicht hast.",
     "ROLE_ASSIGNMENT_OWNER_ROLE_REQUIRES_OWNER": "Nur ein Inhaber darf die Inhaber-Rolle vergeben oder ändern.",
     "ROLE_ASSIGNMENT_TARGET_NOT_OUTRANKED": "Du kannst nur die Rolle von Nutzern ändern, deren Rolle weniger Befugnisse hat als deine.",
-    "ROLE_CHANGE_NOT_OUTRANKED": "Du kannst nur deine eigene Rolle ändern und Rollen, die weniger Befugnisse haben als deine.",
     "ROLE_DELETE_ROLE_HAS_MEMBERS": "Die Rolle „{name}“ ist noch {count} Nutzern zugewiesen und kann nicht gelöscht werden.",
     "ROLE_DELETE_SYSTEM_ROLE": "Die Rolle „{name}“ ist eine Systemrolle und kann nicht gelöscht werden.",
     "ROLE_DOES_NOT_EXIST": "Die Rolle „{name}“ gibt es nicht.",
@@ -524,23 +545,43 @@
     "ROLE_RENAME_SYSTEM_ROLE": "Die Rolle „{name}“ ist eine Systemrolle und kann nicht umbenannt werden.",
     "ROLE_SAVE_NAME_ALREADY_TAKEN": "Die Rolle „{name}“ gibt es bereits.",
     "ROLE_SAVE_NAME_INVALID": "Der Rollenname muss 2 bis 50 Zeichen lang sein und darf nur Buchstaben, Ziffern, „_“ und „-“ enthalten; das erste Zeichen muss ein Buchstabe oder eine Ziffer sein.",
-    "ROLE_SAVE_NOT_COVERED": "Eine Rolle kann nur Rechte enthalten, die du selbst hast.",
     "ROLE_SAVE_PROTECTED_FLAG_NOT_ALLOWED": "Eine Rolle kann nicht als geschützt angelegt oder markiert werden.",
-    "ROLE_SAVE_WOULD_OUTRANK": "Deine eigene Rolle kann nicht über eine Rolle gehoben werden, die sie heute nicht überragt.",
     "USER_ACTION_TARGET_NOT_OUTRANKED": "Das kannst du nur bei Nutzern tun, deren Rolle weniger Befugnisse gewährt als deine.",
     "USER_ADMIN_SEARCH_NOT_PERMITTED": "Du darfst die Nutzerverwaltung nicht durchsuchen.",
     "USER_DOES_NOT_EXIST": "Der Nutzer wurde nicht gefunden.",
+    "USER_PROFILE_NAME_TOO_LONG": "Der Name darf höchstens {max} Zeichen lang sein.",
     "USER_PROFILE_NAME_TOO_SHORT": "Der Name muss mindestens {min} Zeichen lang sein.",
+    "USER_PROFILE_SLUG_INVALID_CHARACTERS": "Es sind nur Kleinbuchstaben (a–z), Zahlen (0–9), Unterstriche oder Bindestriche erlaubt.",
+    "USER_PROFILE_SLUG_TOO_LONG": "Der Nutzername darf höchstens {max} Zeichen lang sein.",
+    "USER_PROFILE_SLUG_TOO_SHORT": "Der Nutzername muss mindestens {min} Zeichen lang sein.",
     "USER_UNBLOCK_USER_NOT_BLOCKED": "Dieser Nutzer ist nicht blockiert.",
+    "VIDEO_CALL_CHAT_NOT_IN_CALL": "Der Chat eines Videoanrufs steht nur dessen Teilnehmern offen. Tritt dem Anruf zuerst bei.",
     "VIDEO_CALL_GROUP_MEMBERSHIP_NOT_FOUND": "Für den Videoanruf wurde keine aktive Mitgliedschaft in dieser Gruppe gefunden.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Du darfst in dieser Gruppe keinen Videoanruf starten."
+    "VIDEO_CALL_MODERATION_NOT_IN_CALL": "Nur wer am Videoanruf teilnimmt, kann ihn moderieren.",
+    "VIDEO_CALL_MODERATION_NOT_MODERATOR": "Das kann nur die Moderation des Videoanrufs.",
+    "VIDEO_CALL_MODERATION_OUTRANKED": "Dafür ist deine Rolle in der Gruppe nicht hoch genug.",
+    "VIDEO_CALL_MODERATION_OWNER": "Der Eigentümer der Gruppe kann nicht aus ihrem Videoanruf entfernt werden.",
+    "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Diese Person ist nicht im Videoanruf.",
+    "VIDEO_CALL_REMOVED_FROM_CALL": "Du wurdest aus diesem Videoanruf entfernt. Am nächsten kannst du wieder teilnehmen.",
+    "VIDEO_CALL_START_NOT_PERMITTED": "Du darfst in dieser Gruppe keinen Videoanruf starten.",
+    "VIDEO_CALL_UNAVAILABLE": "Videoanrufe sind gerade nicht verfügbar. Bitte versuche es später noch einmal."
   },
   "chat": {
     "addRoomHeadline": "Suche Nutzer für neuen Chat",
+    "callRoomEmpty": "Noch keine Nachrichten. Dieser Chat ist nur für die Teilnehmer dieses Videoanrufs sichtbar.",
+    "callRoomName": "Anruf · {name}",
     "cancelSelectMessage": "Abbrechen",
     "closeChat": "Chat schließen",
     "conversationStarted": "Unterhaltung startete am:",
+    "draft": "Entwurf:",
     "expandChat": "Chat erweitern",
+    "export": {
+      "attachment": "Anhang",
+      "callStarted": "Beginn des Anrufs: {date}",
+      "savedAt": "Gespeichert: {date}",
+      "title": "Chat des Videoanrufs in „{name}“"
+    },
+    "exportChat": "Chat als Textdatei herunterladen",
     "groupChatButton": {
       "label": "Gruppenchat",
       "tooltip": "Chatte mit der Gruppe „{name}“"
@@ -551,6 +592,11 @@
     "messageDeleted": "Diese Nachricht wurde gelöscht",
     "messagesEmpty": "Keine Nachrichten",
     "newMessages": "Neue Nachrichten",
+    "notSent": "Die Nachricht wurde nicht gesendet. Über das Ausrufezeichen an ihr lässt sie sich erneut senden.",
+    "readOnly": {
+      "callOver": "Der Videoanruf ist beendet – hier kann nicht mehr geschrieben werden.",
+      "noWriteRight": "Du hast keine Berechtigung, in diesem Chat zu schreiben."
+    },
     "roomEmpty": "Keinen Raum selektiert",
     "roomsEmpty": "Keine Räume",
     "search": "Chat-Räume filtern",
@@ -558,6 +604,7 @@
     "searchBadgeUser": "Nutzer",
     "searchPlaceholder": "Nutzer oder Gruppe suchen…",
     "typeMessage": "Nachricht schreiben",
+    "unreadAbove": "Ungelesene Nachrichten weiter oben: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Chatte mit „{name}“"
@@ -588,15 +635,17 @@
     "previousLocation": "Vorheriger Ort: {location}",
     "scrollToLocationMap": "Zur Karte scrollen",
     "validations": {
-      "categories": "Bitte ein bis drei Themen auswählen.",
+      "categories": "Bitte {min} bis {max} Themen auswählen.",
       "contentNotEmpty": "Bitte einen Inhalt eingeben.",
       "email": "Bitte eine gültige E-Mail-Adresse eingeben.",
       "eventLocationNameLength": "Die Adresse muss zwischen {min} und {max} Zeichen lang sein.",
       "eventLocationNameNotEmpty": "Bitte eine Adresse eingeben.",
+      "eventLocationNotPicked": "Bitte wähle den Ort aus den Suchergebnissen oder setze ihn auf der Karte.",
       "eventVenueLength": "Die Ortsbeschreibung muss zwischen {min} und {max} Zeichen lang sein.",
       "eventVenueNotEmpty": "Bitte eine Ortsbeschreibung eingeben.",
       "followableUrl": "muss eine gültige Web- oder E-Mail-Adresse sein",
       "formHasErrors": "Bitte alle Pflichtfelder ausfüllen.",
+      "locationNotPicked": "Bitte wähle den Ort aus den Vorschlägen aus.",
       "nameLength": "Der Name muss zwischen {min} und {max} Zeichen lang sein.",
       "titleLength": "Der Titel muss zwischen {min} und {max} Zeichen lang sein.",
       "titleNotEmpty": "Bitte einen Titel eingeben."
@@ -606,10 +655,6 @@
     "step": "Schritt {current} von {total}"
   },
   "components": {
-    "dateTimeRange": {
-      "hourMinute": "HH:mm",
-      "yearMonthDay": "dd.MM.yyyy"
-    },
     "password-reset": {
       "change-password": {
         "error": "Passwort Änderung fehlgeschlagen. Möglicherweise falscher Sicherheitscode?",
@@ -629,6 +674,7 @@
         "buttonTitle": "Erstellen",
         "error": "Es konnte kein Nutzerkonto erstellt werden!",
         "help": "Vielleicht war der Bestätigungscode falsch oder abgelaufen? Wenn das Problem weiterhin besteht, schicke uns gerne eine E-Mail an:",
+        "login-failed": "Du konntest nicht automatisch angemeldet werden. Bitte melde dich mit deiner E-Mail-Adresse und deinem Passwort an.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Ich stimme auch dem Erhalt von E-Mails und anderen Formen der Kommunikation (z.B. Push-Benachrichtigungen) zu.",
         "success": "Dein Nutzerkonto wurde erstellt!",
         "termsAndCondsEtcConfirmed": "Ich habe folgendes gelesen, verstanden und stimme zu:",
@@ -775,7 +821,8 @@
     "postInPersonalProfile": "Persönliches Profil",
     "success": "Gespeichert!",
     "teaserImage": {
-      "cropImage": "Bild zuschneiden",
+      "actions": "Bild",
+      "cropImage": "Zuschneiden",
       "cropperConfirm": "Bestätigen",
       "errors": {
         "aspect-ratio-too-small": "Dieses Bild ist zu hoch.",
@@ -817,6 +864,20 @@
       "title": "Nutzer sperren"
     }
   },
+  "dock": {
+    "activeVideoCalls": {
+      "blocked": "{name} (von dir blockiert)",
+      "count": "{count} verbunden",
+      "flag": "Laufende Videoanrufe: {count}",
+      "join": "Beitreten",
+      "joined": "Du bist dabei",
+      "participants": "Teilnehmer",
+      "title": "Laufende Videoanrufe"
+    },
+    "close": "Seitenleiste schließen",
+    "label": "Seitenleiste",
+    "open": "Seitenleiste öffnen – {content}"
+  },
   "donations": {
     "amount-of-total": "{amount} von {total} € erreicht",
     "donate-now": "Jetzt spenden"
@@ -836,11 +897,21 @@
         "usedByMe": "Von mir verwendet"
       }
     },
+    "invalidLink": "Das ist kein gültiger Link. Gib eine Webadresse, eine E-Mail-Adresse oder einen anderen Link ein.",
     "legend": {
       "bold": "Fett",
+      "editHashtagOrMention": "Hashtag oder Erwähnung bearbeiten",
       "heading3": "Überschrift 3",
       "heading4": "Überschrift 4",
       "italic": "Kursiv",
+      "keepTypedText": "Eingetipptes als Text lassen",
+      "keys": {
+        "backspace": "Rücktaste",
+        "cmd": "Cmd",
+        "ctrl": "Strg",
+        "escape": "Esc",
+        "space": "Leertaste"
+      },
       "legendTitle": "Tastaturkürzel und Markdown-Code",
       "link": "Verlinkung",
       "orderedList": "Geordnete Liste",
@@ -860,7 +931,14 @@
         "participant": "Am Beitrag beteiligt"
       }
     },
-    "placeholder": "Schreib etwas Inspirierendes …"
+    "placeholder": "Schreib etwas Inspirierendes …",
+    "suggestions": {
+      "keepAsText": "Als Text lassen (Esc)"
+    },
+    "unfinished": {
+      "hashtag": "Kein Hashtag ist ausgewählt: So wird der Hashtag nicht verknüpft. Wähle ihn aus der Liste.",
+      "mention": "Kein Nutzer ist ausgewählt: So wird niemand benachrichtigt. Wähle den Namen aus der Liste."
+    }
   },
   "error-pages": {
     "403-default": "Kein Zugang zu dieser Seite!",
@@ -937,7 +1015,7 @@
     },
     "actionRadius": "Aktionsradius der Gruppe",
     "addMember": "Mitglied hinzufügen",
-    "addMemberToGroupSuccess": "„{name}“ wurde der Gruppe mit der Rolle „{role}“ hinzugefügt!",
+    "addMemberToGroupSuccess": "„<b>{name}</b>“ (<b>@{slug}</b>) wurde der Gruppe mit der Rolle „<b>{role}</b>“ hinzugefügt!",
     "addUser": "Nutzer hinzufügen",
     "addUserNoOptions": "Keine Nutzer gefunden!",
     "addUserPlaceholder": "Nutzername",
@@ -982,15 +1060,15 @@
       "title": "Meine Gruppe ändern"
     },
     "elevation": {
-      "actingAsMember": "Du handelst hier als {role}.",
-      "actingAsNonMember": "Du bist kein Mitglied dieser Gruppe.",
       "activeTitle": "Administratorzugriff ist aktiv.",
       "activeUntil": "Er endet um {time} oder wenn du ihn beendest.",
       "end": "Administratorzugriff beenden",
-      "offerBody": "Zusätzlich hältst du Netzwerkrechte über sie. Ihre Inhalte zu lesen oder etwas zu ändern braucht diese Bestätigung, und sie wird bei der Gruppe vermerkt.",
-      "offerBodyOwner": "Über deine Netzwerkrechte kannst du auch die anderen Inhaber dieser Gruppe zurückstufen oder entfernen. Das braucht diese Bestätigung, und sie wird bei der Gruppe vermerkt.",
-      "reasonPlaceholder": "Worum geht es?",
-      "start": "Administratorzugriff nutzen"
+      "offerBody": "Deine aktuelle Rolle in dieser Gruppe: „{role}“. Gib einen Grund an, warum du diese Gruppe verwalten möchtest (wird vermerkt).",
+      "offerBodyNoneMember": "Du bist kein Mitglied der Gruppe. Gib einen Grund an, warum du diese Gruppe verwalten möchtest (wird vermerkt).",
+      "offerBodyOwner": "Deine aktuelle Rolle in dieser Gruppe: „{role}“. Über deine Netzwerkrechte kannst du auch die anderen Inhaber dieser Gruppe zurückstufen oder entfernen. Gib einen Grund an, warum du diese Gruppe verwalten möchtest (wird vermerkt).",
+      "reasonPlaceholder": "Grund deiner Aktion",
+      "start": "Gruppe verwalten",
+      "title": "Du bist berechtigt, diese Gruppe wie ein Super-Inhaber zu verwalten."
     },
     "errors": {
       "userAlreadyMember": "Nutzer „{name}“ ist bereits Mitglied!"
@@ -998,6 +1076,7 @@
     "foundation": "Gründung",
     "general": "Allgemein",
     "goal": "Ziel der Gruppe",
+    "goalPlaceholder": "z.B. Einen Garten für alle im Kiez anlegen",
     "group": "Gruppe",
     "groupCreated": "Die Gruppe wurde angelegt!",
     "in": "in",
@@ -1019,7 +1098,7 @@
       "title": "Möchtest du wirklich die Gruppe verlassen?"
     },
     "memberOutranked": "Du kannst diese Person nicht umstufen — sie hält mindestens so viel wie du.",
-    "memberRemoved": "Nutzer „{name}“ wurde aus der Gruppe entfernt!",
+    "memberRemoved": "Nutzer „<b>{name}</b>“ (<b>@{slug}</b>) wurde aus der Gruppe entfernt!",
     "members": "Mitglieder",
     "membersAdministrationList": {
       "avatar": "Avatar",
@@ -1041,6 +1120,7 @@
     "muted": "Gruppe stummgeschaltet",
     "myGroups": "Meine Gruppen",
     "name": "Gruppenname",
+    "namePlaceholder": "Gemeinschaftsgarten Kreuzberg",
     "removeMember": "Mitglied aus der Gruppe entfernen?",
     "removeMemberButton": "Entfernen",
     "removeMemberConfirmText": "Nutzer „{name}“ aus der Gruppe entfernen?",
@@ -1055,12 +1135,14 @@
       "confirmDelete": "Rolle „{role}“ löschen? Ihre Mitglieder werden zu „{target}“.",
       "deleteRole": "Rolle löschen",
       "description": "Hier legt ihr fest, was in dieser Gruppe wer darf — von Außenstehenden bis zu den Administratoren.",
+      "discardAll": "Alle Änderungen verwerfen",
       "discardDraft": "Die ungespeicherten Änderungen gehen verloren. Trotzdem fortfahren?",
-      "drafted": "Ungespeicherte Änderungen",
+      "discardRole": "Änderungen an dieser Rolle verwerfen",
       "hideAdvanced": "Detail-Ansicht ausblenden",
       "labelField": "Anzeigename",
       "mandatory": "Immer vergeben: eine Mitgliedschaft, die man nicht beenden kann, ist keine Einstellung.",
       "members": "{count} Mitglieder",
+      "mootChat": "Der Gruppen-Chat ist nur für Mitglieder: Wer nicht Mitglied ist, kommt nicht hinein.",
       "mootJoin": "Wer schon eine Mitgliedschaft hat, tritt nicht noch einmal bei.",
       "mootLeave": "Wer nicht Mitglied ist, hat keine Mitgliedschaft zu beenden.",
       "noRight": "Dieses Recht kannst du nicht vergeben, weil du es selbst nicht hast.",
@@ -1068,7 +1150,8 @@
       "pendingBlocked": "Diese Rolle hat zurzeit niemand: es kann niemand eine Mitgliedschaft beantragen.",
       "pendingUnreachable": "Zurzeit kann niemand eine Mitgliedschaft beantragen — diese Rolle hat deshalb niemand. Darüber entscheidet der Einlass.",
       "perm": {
-        "group_chat_participate": "Im Gruppen-Chat lesen und schreiben.",
+        "group_chat_read": "Den Gruppen-Chat lesen.",
+        "group_chat_write": "Im Gruppen-Chat schreiben; schließt das Lesen ein.",
         "group_comment_create": "Beiträge in der Gruppe kommentieren.",
         "group_content_read": "Die Beiträge und Kommentare der Gruppe lesen.",
         "group_invite": "Einladungslinks für Menschen erzeugen, die schon ein Konto haben.",
@@ -1085,15 +1168,24 @@
         "group_read": "Das Profil der Gruppe über das immer Öffentliche hinaus sehen.",
         "group_role_manage": "Die Rollen der Gruppe und ihre Rechte bearbeiten.",
         "group_settings_manage": "Die Einstellungen der Gruppe ändern: Name, Beschreibung, Bild, Ort und Kategorien.",
-        "group_videoCall_create": "Einen Video-Call in der Gruppe starten.",
-        "group_videoCall_join": "An einem laufenden Video-Call der Gruppe teilnehmen."
+        "group_videoCall_create": "Einen Videoanruf in der Gruppe starten.",
+        "group_videoCall_join": "An einem laufenden Videoanruf der Gruppe teilnehmen.",
+        "group_videoCall_moderate": "Die Moderation eines Videoanrufs der Gruppe übernehmen."
       },
       "resultingType": "Mit diesen Rechten ist die Gruppe:",
+      "roleManageWarning": {
+        "both": "<strong>{roles}</strong> darf danach die Rollen der Gruppe bearbeiten: Wer diese Rolle hat, kann jede Rolle außer der des Inhabers gestalten, anderen Rollen Rechte entziehen und ändern, was Nicht-Mitglieder sehen. Gib die Rolle nur Mitgliedern, denen du die Verwaltung der Gruppe anvertraust. <strong>{own}</strong>, deine eigene Rolle, darf danach die Rollen der Gruppe nicht mehr bearbeiten. Rückgängig machen kann das dann nur ein Inhaber.",
+        "confirm": "Trotzdem speichern",
+        "grant": "<strong>{roles}</strong> darf danach die Rollen der Gruppe bearbeiten: Wer diese Rolle hat, kann jede Rolle außer der des Inhabers gestalten, anderen Rollen Rechte entziehen und ändern, was Nicht-Mitglieder sehen. Gib die Rolle nur Mitgliedern, denen du die Verwaltung der Gruppe anvertraust.",
+        "lockout": "<strong>{own}</strong>, deine eigene Rolle, darf danach die Rollen der Gruppe nicht mehr bearbeiten. Rückgängig machen kann das dann nur ein Inhaber.",
+        "title": "Rollenverwaltung ändern?"
+      },
       "saved": "Rechte gespeichert",
       "saveFirst": "Erst speichern oder verwerfen — es gibt ungesicherte Änderungen.",
       "simple": {
         "applicants-read": "Wartende Bewerber dürfen die Beiträge lesen",
         "members-chat": "Mitglieder dürfen im Gruppen-Chat schreiben",
+        "members-chat-read": "Mitglieder dürfen den Gruppen-Chat lesen",
         "members-comment": "Mitglieder dürfen kommentieren",
         "members-invite": "Mitglieder dürfen andere einladen",
         "members-post": "Mitglieder dürfen Beiträge schreiben",
@@ -1120,6 +1212,7 @@
       "usual": "Mitglied"
     },
     "save": "Neue Gruppe anlegen",
+    "slugPlaceholder": "gemeinschaftsgarten-kreuzberg",
     "teaser": {
       "notReadable": "Diese Gruppe kannst du noch nicht öffnen — deine Anfrage läuft noch",
       "openGroup": "Gruppe öffnen",
@@ -1132,6 +1225,7 @@
       "hidden": "Gruppe (auch der Name) komplett unsichtbar",
       "public": "Gruppe und alle Beiträge für registrierte Nutzer sichtbar"
     },
+    "templateRefused": "Nicht verfügbar",
     "type": "Öffentlichkeit der Gruppe",
     "typeDescriptions": {
       "closed": "Alle Beiträge nur für Gruppenmitglieder sichtbar",
@@ -1237,7 +1331,8 @@
     "tooltip": "Sprache wählen"
   },
   "location": {
-    "distance": "{distance} km von mir entfernt"
+    "distance": "{distance} km von mir entfernt",
+    "lookupUnreachable": "Der Kartendienst ist gerade nicht erreichbar. Der Ort kann nicht nachgeschlagen werden."
   },
   "login": {
     "email": "Deine E-Mail",
@@ -1256,6 +1351,7 @@
   },
   "map": {
     "alertMessage": "Es kann nicht auf die Karte zugegriffen werden: Der Mapbox-Token ist auf dem Server nicht gesetzt!",
+    "blockedMessage": "Die Karte kann nicht geladen werden. Vermutlich blockiert dein Browser oder ein Skript-Blocker (z. B. NoScript) {domain}. Bitte erlaube es und lade die Seite neu. Prüfe außerdem deine Internetverbindung.",
     "createEvent": {
       "pickLocation": "Hier eine neue Veranstaltung anlegen",
       "resolvingLocation": "Adresse wird ermittelt …"
@@ -1277,11 +1373,13 @@
     "pageTitle": "Landkarte",
     "styles": {
       "dark": "Dunkel",
+      "navigation-night": "Nacht",
       "outdoors": "Landschaft",
       "satellite": "Satellit",
       "streets": "Straßen",
       "title": "Kartenstil"
-    }
+    },
+    "unavailable": "Die Karte kann in diesem Browser nicht angezeigt werden."
   },
   "modals": {
     "deleteUser": {
@@ -1356,6 +1454,13 @@
     "users": {
       "name": "Nutzer"
     }
+  },
+  "networkRoles": {
+    "owner": "Inhaber",
+    "user": "Nutzer"
+  },
+  "noscript": {
+    "message": "JavaScript ist ausgeschaltet. Bitte schalte es in deinem Browser ein, sonst funktioniert diese Seite nicht richtig, z. B. das Einloggen oder die Karte."
   },
   "notifications": {
     "comment": "Kommentar",
@@ -1481,6 +1586,10 @@
         "title": "In der Gruppe "
       }
     }
+  },
+  "postList": {
+    "loadMoreFailed": "Weitere Beiträge konnten nicht geladen werden.",
+    "retry": "Erneut versuchen"
   },
   "profile": {
     "avatar": {
@@ -1643,6 +1752,11 @@
         "copied": "API Key in die Zwischenablage kopiert",
         "copy": "Kopieren",
         "copy-failed": "Kopieren fehlgeschlagen",
+        "leave": {
+          "confirm": "Trotzdem verlassen",
+          "message": "Dein neuer API Key wird nur dieses eine Mal angezeigt. Wenn du die Seite verlässt, kannst du ihn nicht mehr einsehen.",
+          "title": "API Key gesichert?"
+        },
         "title": "Dein neuer API Key (nur einmal sichtbar!)",
         "warning": "Speichere diesen Key jetzt. Du kannst ihn nach dem Schließen dieser Seite nicht mehr einsehen."
       }
@@ -1684,6 +1798,7 @@
       "unblocked": "{name} ist wieder entsperrt"
     },
     "data": {
+      "cityPlaceholder": "z.B. Berlin",
       "givenName": "Dein Vorname",
       "givenNamePlaceholder": "Petra",
       "labelBio": "Über dich",
@@ -1852,7 +1967,8 @@
       "nameNotEmpty": "Bitte gib deinen Namen an.",
       "slug": {
         "alreadyTaken": "Dieser Nutzername ist schon vergeben.",
-        "regex": "Es sind nur Kleinbuchstaben, Zahlen, Unterstriche oder Bindestriche erlaubt."
+        "length": "Der Nutzername muss zwischen {min} und {max} Zeichen lang sein.",
+        "regex": "Es sind nur Kleinbuchstaben (a–z), Zahlen (0–9), Unterstriche oder Bindestriche erlaubt."
       }
     }
   },
@@ -1878,6 +1994,11 @@
     "termsAndConditionsNewConfirm": "Ich habe die neuen Nutzungsbedingungen durchgelesen und stimme zu.",
     "termsAndConditionsNewConfirmText": "Bitte lies Dir die neuen Nutzungsbedingungen jetzt durch!"
   },
+  "themeSwitch": {
+    "dark": "Design: dunkel",
+    "light": "Design: hell",
+    "system": "Design: wie das System"
+  },
   "user-avatar": {
     "popover": {
       "open-profile": "Profil öffnen",
@@ -1888,54 +2009,217 @@
     "activeSpeakers": "Aktive Sprecher",
     "audioBlocked": "Dein Browser blockiert den Ton dieses Anrufs.",
     "audioOnly": "Schwache Verbindung – Videos sind pausiert, damit du alle weiter hörst.",
+    "chatTabs": {
+      "call": "Anruf",
+      "callHint": "Nur für die Teilnehmer dieses Videoanrufs sichtbar (ohne Benachrichtigung)",
+      "callTitle": "Anrufchat",
+      "group": "Gruppe",
+      "groupHint": "Für alle Mitglieder der Gruppe sichtbar (mit Benachrichtigung)",
+      "groupNoRight": "Du hast keine Berechtigung, den Chat dieser Gruppe zu lesen.",
+      "groupTitle": "Gruppenchat",
+      "label": "Chat auswählen",
+      "participants": "Teilnehmer",
+      "participantsHint": "Wer im Anruf ist, und was sich dazu tun lässt"
+    },
     "closeChat": "Chat schließen",
     "connecting": "Verbinde…",
     "connectionLost": "Verbindung verloren: {name}",
     "connectionPoor": "Schwache Verbindung: {name}",
+    "controls": {
+      "camera": "Kamera",
+      "chat": "Chat",
+      "leave": "Auflegen",
+      "microphone": "Mikrofon",
+      "participants": "Teilnehmer",
+      "screen": "Bildschirm",
+      "startSharing": "Bildschirm, Fenster oder Tab teilen",
+      "stopSharing": "{surface}: nicht mehr teilen",
+      "surface": {
+        "browser": "Tab",
+        "monitor": "Bildschirm",
+        "window": "Fenster"
+      },
+      "turnOff": "{device}: ausschalten",
+      "turnOn": "{device}: einschalten"
+    },
+    "cpuRelief": "Dein Gerät ist ausgelastet – die Kameras laufen in geringerer Qualität, damit der Ton klar bleibt.",
+    "cpuStrained": "Dein Gerät kommt mit den Videos nicht hinterher. Eine geringere Qualität hält den Ton klar.",
+    "deviceIssue": {
+      "busy": {
+        "hint": "Eine andere Anwendung benutzt das Gerät.",
+        "label": "Belegt"
+      },
+      "denied": {
+        "hint": "Der Browser blockiert den Zugriff.",
+        "label": "Blockiert"
+      },
+      "generic": {
+        "hint": "Das Gerät lässt sich nicht starten.",
+        "label": "Startet nicht"
+      },
+      "noDevice": {
+        "hint": "Kein Gerät gefunden – schließe eins an.",
+        "label": "Nicht gefunden"
+      }
+    },
     "deviceSettings": {
       "button": "Geräte",
+      "dtx": "Sprechpausen nicht übertragen",
+      "dtxFailed": "Die Sprechpausen ließen sich nicht umstellen – dein Mikrofon läuft weiter wie zuvor.",
+      "dtxHint": "Spart Daten, solange du schweigst. Hören dich andere manchmal nicht, schalte es aus.",
+      "quality": {
+        "audio": "Keine Kameras (Bildschirmfreigaben bleiben)",
+        "auto": "Automatisch",
+        "high": "Hoch",
+        "low": "Niedrig",
+        "medium": "Mittel"
+      },
+      "receiveQuality": "Qualität der empfangenen Videos",
+      "sendQuality": "Qualität meines Videos",
       "speakerError": "Der Lautsprecher konnte nicht gewechselt werden.",
       "title": "Geräte-Einstellungen"
     },
     "dialogLabel": "Gruppen-Videoanruf",
-    "disableCamera": "Kamera ausschalten",
+    "dismissNotice": "Ausblenden",
+    "dock": {
+      "back": "Zurück",
+      "notices": "Der Videoanruf braucht deine Aufmerksamkeit",
+      "restore": "Zurück zum Videoanruf in {name}",
+      "restoreNotices": "Zurück zum Videoanruf in {name}, er braucht deine Aufmerksamkeit"
+    },
     "enableAudio": "Ton aktivieren",
-    "enableCamera": "Kamera einschalten",
+    "enterFullscreen": "Vollbild",
     "errorBackToPrejoin": "Einstellungen ändern",
     "errorRetry": "Erneut versuchen",
     "errors": {
       "camera": {
-        "busy": "Die Kamera wird von einer anderen Anwendung verwendet.",
-        "denied": "Kamera-Zugriff verweigert. Bitte aktiviere die Berechtigung in den Browser-Einstellungen (Schloss-Symbol in der Adressleiste).",
-        "generic": "Kamera konnte nicht aktiviert werden.",
-        "noDevice": "Keine Kamera gefunden."
+        "unavailable": "Kamera nicht verfügbar."
       },
       "mic": {
-        "busy": "Das Mikrofon wird von einer anderen Anwendung verwendet.",
-        "denied": "Mikrofon-Zugriff verweigert. Bitte aktiviere die Berechtigung in den Browser-Einstellungen (Schloss-Symbol in der Adressleiste).",
-        "generic": "Mikrofon konnte nicht aktiviert werden.",
-        "noDevice": "Kein Mikrofon gefunden."
+        "unavailable": "Mikrofon nicht verfügbar."
+      },
+      "reason": {
+        "busy": "Eine andere Anwendung belegt das Gerät – schließe sie und versuche es erneut.",
+        "denied": "Erlaube den Zugriff im Browser (Schloss in der Adresszeile) und versuche es erneut.",
+        "generic": "Bitte versuche es erneut.",
+        "noDevice": "Kein Gerät gefunden – schließe eins an und versuche es erneut."
       },
       "screen": {
-        "busy": "Bildschirm-Teilen ist gerade nicht möglich.",
-        "denied": "Bildschirm-Teilen wurde verweigert.",
-        "generic": "Bildschirm konnte nicht geteilt werden.",
-        "noDevice": "Kein Bildschirm zum Teilen gefunden."
+        "unavailable": "Bildschirmfreigabe nicht verfügbar."
       }
     },
+    "exitFullscreen": "Vollbild beenden",
     "gotoGroup": "Zur Gruppe „{name}“",
     "groupVideoCallButton": {
       "label": "Gruppen-Video",
+      "removed": "Aus diesem Anruf entfernt",
       "tooltip": "Videoanruf in der Gruppe „{name}“"
     },
+    "handover": {
+      "confirm": "Weitergeben und verlassen",
+      "skip": "Ohne Auswahl verlassen",
+      "suggestedName": "{name} (Vorschlag)",
+      "text": "Du moderierst diesen Anruf als Letzter. Gib die Moderation weiter, bevor du gehst.",
+      "title": "Wer moderiert ab jetzt?"
+    },
+    "hideBars": "Leisten ausblenden",
+    "hideNotices": "Hinweise ausblenden",
     "leave": "Anruf verlassen",
+    "logout": {
+      "confirm": "Anruf verlassen und abmelden",
+      "message": "Du bist in einem Anruf. Wenn du dich abmeldest, verlässt du ihn.",
+      "stay": "Im Anruf bleiben",
+      "title": "Anruf verlassen?"
+    },
+    "lowerQuality": "Qualität senken",
     "maximize": "Maximieren",
     "micMuted": "Mikrofon aus",
     "micNoSignal": "Dein Mikrofon liefert keinen Ton – die anderen hören dich nicht.",
     "micUnmuted": "Mikrofon an",
     "minimize": "Minimieren",
-    "muteMic": "Mikrofon stummschalten",
+    "moderation": {
+      "cameraOff": "{name} hat deine Kamera ausgeschaltet.",
+      "everyone": "{name} lässt jetzt alle den Anruf moderieren.",
+      "everyoneOff": "{name} hat beendet, dass alle den Anruf moderieren.",
+      "floor": "{name} hat dir das Wort erteilt.",
+      "floorMicOff": "{name} hat dir das Wort erteilt. Schalte dein Mikrofon ein, damit man dich hört.",
+      "microphoneMuted": "{name} hat dein Mikrofon stummgeschaltet.",
+      "moderatorAppointed": "{name} hat dich zum Moderator dieses Anrufs gemacht.",
+      "moderatorAutomatic": "Du moderierst jetzt diesen Anruf.",
+      "moderatorHandedOver": "{name} hat dir die Moderation dieses Anrufs übergeben.",
+      "removed": "{name} hat dich aus dem Anruf entfernt.",
+      "removedPlain": "Du wurdest aus dem Anruf entfernt.",
+      "revoked": "{name} hat dir die Moderation entzogen.",
+      "screenShareStopped": "{name} hat deine Bildschirmfreigabe beendet.",
+      "switchMicOn": "Mikrofon einschalten",
+      "takenOver": "{name} hat die Moderation übernommen."
+    },
     "openChat": "Chat öffnen",
+    "participants": {
+      "actionsFor": "Aktionen für {name}",
+      "cameraOff": "Kamera aus",
+      "cameraOffAction": "Kamera ausschalten",
+      "cameraOn": "Kamera an",
+      "cameraOnAction": "Kamera einschalten",
+      "close": "Teilnehmer ausblenden",
+      "coModerator": "Co-Moderator",
+      "countWithDevices": "Teilnehmer: {people} · Geräte: {devices}",
+      "devices": "{count} Geräte",
+      "everyoneModerates": "Alle moderieren",
+      "filter": "Teilnehmer filtern",
+      "filterBy": "Filtern nach",
+      "filterChip": {
+        "cameraOn": "Kamera an",
+        "floor": "Hat das Wort",
+        "micOn": "Mikrofon an",
+        "moderator": "Moderation",
+        "mutedForMe": "Für mich stumm",
+        "sharing": "Teilt Bildschirm",
+        "speaking": "Spricht gerade"
+      },
+      "filterChipRemove": "„{name}“ abwählen",
+      "filterCount": "{shown} von {total}",
+      "filterName": "Nach Namen filtern",
+      "filterNameClear": "Namen leeren",
+      "filterNamePlaceholder": "Namen filtern",
+      "filterNone": "Niemand passt zum Filter.",
+      "filterReset": "Filter zurücksetzen",
+      "giveFloor": "Wort erteilen",
+      "hasFloor": "Hat das Wort",
+      "label": "Teilnehmer des Anrufs",
+      "makeModerator": "Zum Moderator machen",
+      "micOff": "Mikrofon aus",
+      "micOn": "Mikrofon an",
+      "micOnAction": "Mikrofon einschalten",
+      "moderator": "Moderator",
+      "muteAll": "Stummschalten …",
+      "muteCancel": "Auswahl abbrechen",
+      "muteCount": "{count} stummschalten",
+      "muteForMe": "Für mich stummschalten",
+      "muteMicrophone": "Mikrofon stummschalten",
+      "muteName": "{name} stummschalten",
+      "muteSkip": {
+        "floor": "Wer das Wort hat, wird nicht stummgeschaltet",
+        "micOff": "Mikrofon schon aus",
+        "moderator": "Moderatoren werden nicht stummgeschaltet",
+        "self": "Du wirst dabei nicht stummgeschaltet"
+      },
+      "muteWhom": "Wen stummschalten?",
+      "open": "Teilnehmer anzeigen",
+      "openProfile": "Profil öffnen",
+      "remove": "Entfernen",
+      "removeExplanation": "Solange dieser Anruf läuft, ist kein erneuter Beitritt möglich. Beim nächsten Anruf schon.",
+      "removeQuestion": "{name} aus dem Anruf entfernen?",
+      "resign": "Moderation abgeben",
+      "revokeModerator": "Moderation entziehen",
+      "sharing": "teilt den Bildschirm",
+      "showLarge": "Groß anzeigen",
+      "speaking": "spricht gerade",
+      "stopSharing": "Bildschirmfreigabe beenden",
+      "takeFloor": "Wort entziehen",
+      "takeOver": "Moderation übernehmen",
+      "unmuteForMe": "Wieder hören"
+    },
     "prejoin": {
       "camera": "Kamera",
       "cameraDisabled": "Kamera ist deaktiviert.",
@@ -1943,12 +2227,8 @@
       "cameraOn": "Kamera: An",
       "cameraStarting": "Kamera wird gestartet…",
       "cancel": "Abbrechen",
-      "description": "Du trittst gleich der Videokonferenz dieser Gruppe bei. Prüfe Kamera, Mikrofon und Lautsprecher, bevor du dem Anruf beitrittst.",
-      "errorBusy": "Das Gerät wird bereits von einer anderen Anwendung verwendet.",
-      "errorDenied": "Zugriff verweigert. Bitte erlaube Kamera- und Mikrofonzugriff in den Browser-Einstellungen.",
-      "errorNoDevice": "Kein passendes Gerät gefunden.",
-      "errorUnknown": "Auf die Geräte konnte nicht zugegriffen werden.",
-      "headerTitle": "{name} – Video-Konferenz betreten",
+      "description": "Du trittst gleich dem Videoanruf dieser Gruppe bei. Prüfe Kamera, Mikrofon und Lautsprecher, bevor du beitrittst.",
+      "headerTitle": "{name} – Videoanruf beitreten",
       "hintBoth": "Du trittst ohne Kamera und Mikrofon bei — du wirst nur zuhören und zuschauen.",
       "hintCamera": "Du trittst ohne Kamera bei — andere können dich hören, aber nicht sehen.",
       "hintMic": "Du trittst ohne Mikrofon bei — andere können dich sehen, aber nicht hören.",
@@ -1977,17 +2257,37 @@
       "unnamedSpeaker": "Lautsprecher",
       "unsupportedBrowser": "Dein Browser unterstützt Audio/Video nicht."
     },
+    "qualityLimit": {
+      "cameraHidden": "Kamera ausgeblendet",
+      "ownBandwidth": "Dein Video wird in geringerer Qualität gesendet: Deine Verbindung reicht nicht für mehr.",
+      "ownChoice": "Dein Video wird in geringerer Qualität gesendet, wie in den Geräte-Einstellungen gewählt.",
+      "ownCpu": "Dein Video wird in geringerer Qualität gesendet: Dein Gerät ist ausgelastet.",
+      "remoteChoice": "Das Video von {name} kommt in geringerer Qualität an, wie in den Geräte-Einstellungen gewählt.",
+      "remoteCpu": "Das Video von {name} kommt in geringerer Qualität an: Dein Gerät ist ausgelastet.",
+      "remoteHiddenBandwidth": "Die Kamera von {name} ist ausgeblendet: Deine Verbindung ist zu schwach.",
+      "remoteHiddenChoice": "Die Kamera von {name} ist ausgeblendet, wie in den Geräte-Einstellungen gewählt."
+    },
     "reconnecting": "Verbindung unterbrochen – verbinde neu…",
     "reloadPending": "Die Plattform hat ein neues Design. Es wird übernommen, sobald du den Anruf verlässt.",
+    "resizeSidebar": "Seitenleiste in der Größe ändern",
     "restartMic": "Mikrofon neu starten",
+    "restoreQuality": "Qualität wiederherstellen",
     "screenShare": "Bildschirm",
     "screenShareEnded": "Bildschirmfreigabe beendet",
+    "showBars": "Leisten einblenden",
+    "showNotices": "Hinweise anzeigen",
     "showVideos": "Videos anzeigen",
     "spotlightExit": "Spotlight beenden",
-    "startScreenShare": "Bildschirm teilen",
-    "stopScreenShare": "Teilen beenden",
+    "tile": {
+      "enlarge": "Größer anzeigen",
+      "hideVideo": "Video ausblenden",
+      "mirror": "Spiegeln",
+      "showVideo": "Video einblenden",
+      "shrink": "Kleiner anzeigen",
+      "unmirror": "Nicht mehr spiegeln",
+      "videoHidden": "Video von {name} ausgeblendet"
+    },
     "title": "Gruppen-Videoanruf",
-    "unmuteMic": "Stummschaltung aufheben",
     "you": "du",
     "youAreSharingScreen": "Du teilst gerade Deinen Bildschirm"
   }

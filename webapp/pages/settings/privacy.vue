@@ -33,6 +33,11 @@
     <os-button variant="primary" @click="submit" :disabled="disabled">
       {{ $t('actions.save') }}
     </os-button>
+    <confirm-modal
+      v-if="showLeaveConfirmModal"
+      :modalData="leaveConfirmModalData"
+      @close="showLeaveConfirmModal = false"
+    />
   </os-card>
 </template>
 
@@ -40,11 +45,14 @@
 import { OsButton, OsCard } from '@ocelot-social/ui'
 import { mapGetters, mapMutations } from 'vuex'
 import { updateUserMutation } from '~/graphql/User'
+import ConfirmModal from '~/components/Modal/ConfirmModal'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 import scrollToContent from './scroll-to-content.js'
 
 export default {
-  components: { OsButton, OsCard },
-  mixins: [scrollToContent],
+  components: { ConfirmModal, OsButton, OsCard },
+  mixins: [scrollToContent, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   data() {
     return {
       shoutsAllowed: false,
@@ -76,6 +84,11 @@ export default {
     ...mapMutations({
       setCurrentUser: 'auth/SET_USER',
     }),
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: a setting differs from
+    // the saved one exactly when there is something to save.
+    hasUnsavedChanges() {
+      return !this.disabled
+    },
     async submit() {
       try {
         await this.$apollo.mutate({

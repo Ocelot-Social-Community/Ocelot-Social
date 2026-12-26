@@ -588,6 +588,49 @@ und hinter tausend Stäben keine Welt.`,
         })
       })
 
+      // Unlike a mute, a block ends interaction, not visibility: both sides still find each
+      // other's posts.
+      describe('adding posts of a user the authenticated user blocked, and of one who blocked them', () => {
+        beforeAll(async () => {
+          const blockedUser = await Factory.build('user', {
+            id: 'blocked-user',
+            name: 'Blocked',
+            slug: 'blocked',
+          })
+          const blockingUser = await Factory.build('user', {
+            id: 'blocking-user',
+            name: 'Blocking',
+            slug: 'blocking',
+          })
+          await user.relateTo(blockedUser, 'blocked')
+          await blockingUser.relateTo(user, 'blocked')
+          await Factory.build(
+            'post',
+            { id: 'blocked-post', title: 'Zaunkoenig im Garten', content: 'Ein kleiner Vogel.' },
+            { authorId: 'blocked-user' },
+          )
+          await Factory.build(
+            'post',
+            { id: 'blocking-post', title: 'Zaunkoenig am Teich', content: 'Ein kleiner Vogel.' },
+            { authorId: 'blocking-user' },
+          )
+        })
+
+        it('finds the posts of both', async () => {
+          variables = { query: 'zaunkoenig' }
+
+          await expect(query({ query: searchResults, variables })).resolves.toMatchObject({
+            data: {
+              searchResults: expect.arrayContaining([
+                expect.objectContaining({ __typename: 'Post', id: 'blocked-post' }),
+                expect.objectContaining({ __typename: 'Post', id: 'blocking-post' }),
+              ]),
+            },
+            errors: undefined,
+          })
+        })
+      })
+
       describe('adding a tag', () => {
         beforeAll(async () => {
           await Factory.build('tag', { id: 'myHashtag' })
@@ -787,6 +830,38 @@ describe('resolvers/searches — typed entry points', () => {
   })
 
   describe('searchHashtags', () => {
+    // #5606: hashtags of up to four letters were said not to be found, longer ones only from the
+    // fourth letter on. Short ids are found whole and from their beginning, with or without "#".
+    // Their own token ("wom…"), so the quokka counts of this block stay as they are.
+    describe('short hashtags', () => {
+      const searchedIds = async (searched: string) => {
+        const { data, errors } = await query({
+          query: searchHashtagsQuery,
+          variables: { query: searched, firstHashtags: 10, hashtagsOffset: 0 },
+        })
+
+        expect(errors).toBeUndefined()
+
+        return (data.searchHashtags.hashtags as { id: string }[]).map(({ id }) => id).sort()
+      }
+
+      beforeAll(async () => {
+        for (const id of ['wom', 'womb', 'wombatland']) {
+          await Factory.build('tag', { id })
+        }
+      })
+
+      it.each([
+        ['wom', ['wom', 'womb', 'wombatland']],
+        ['womb', ['womb', 'wombatland']],
+        ['#womb', ['womb', 'wombatland']],
+      ])('finds the hashtags %s begins, a short one in full', async (searched, ids) => {
+        authenticatedUser = null
+
+        expect(await searchedIds(searched)).toEqual(ids)
+      })
+    })
+
     it('reports the total match count independently of the requested page', async () => {
       authenticatedUser = null
       const variables = { query: 'quokka', firstHashtags: 1, hashtagsOffset: 0 }
@@ -865,6 +940,66 @@ describe('resolvers/searches — typed entry points', () => {
         ]),
       )
       expect(data.searchChatTargets).not.toContainEqual({ __typename: 'Group', id: 'qg-foreign' })
+    })
+
+    it('leaves out a group whose role withholds its chat from the caller', async () => {
+      // Being a member is not the question: the chat is opened with group.chat.read, so a group
+      // that withholds it would only be a target that answers the click with an error.
+      authenticatedUser = authorJson
+      await database.write({
+        query: `MATCH (author:User {id: 'quokka-author'})
+                CREATE (g:Group {id: 'qg-silent', name: 'Quokka Silent', slug: 'quokka-silent',
+                                 deleted: false, disabled: false})
+                CREATE (g)-[:HAS_GROUP_ROLE]->(:GroupRole {id: 'qg-silent:usual', name: 'usual',
+                                 permissions: '["group.read","group.content.read","group.leave"]'})
+                CREATE (author)-[:MEMBER_OF {role: 'usual'}]->(g)`,
+        variables: {},
+      })
+
+      try {
+        const { data, errors } = await query({
+          query: searchChatTargetsQuery,
+          variables: { query: 'quokka', limit: 10 },
+        })
+
+        expect(errors).toBeUndefined()
+        expect(data.searchChatTargets).toContainEqual({ __typename: 'Group', id: 'qg-own' })
+        expect(data.searchChatTargets).not.toContainEqual({ __typename: 'Group', id: 'qg-silent' })
+      } finally {
+        await database.write({
+          query: `MATCH (g:Group {id: 'qg-silent'}) OPTIONAL MATCH (g)-[:HAS_GROUP_ROLE]->(r) DETACH DELETE g, r`,
+          variables: {},
+        })
+      }
+    })
+
+    it('offers a group to an applicant whose role was given its chat', async () => {
+      // As the group page and CreateGroupRoom do: the right, not the role name, decides.
+      authenticatedUser = authorJson
+      await database.write({
+        query: `MATCH (author:User {id: 'quokka-author'})
+                CREATE (g:Group {id: 'qg-applied', name: 'Quokka Applied', slug: 'quokka-applied',
+                                 deleted: false, disabled: false})
+                CREATE (g)-[:HAS_GROUP_ROLE]->(:GroupRole {id: 'qg-applied:pending', name: 'pending',
+                                 permissions: '["group.read","group.chat.read"]'})
+                CREATE (author)-[:MEMBER_OF {role: 'pending'}]->(g)`,
+        variables: {},
+      })
+
+      try {
+        const { data, errors } = await query({
+          query: searchChatTargetsQuery,
+          variables: { query: 'quokka', limit: 10 },
+        })
+
+        expect(errors).toBeUndefined()
+        expect(data.searchChatTargets).toContainEqual({ __typename: 'Group', id: 'qg-applied' })
+      } finally {
+        await database.write({
+          query: `MATCH (g:Group {id: 'qg-applied'}) OPTIONAL MATCH (g)-[:HAS_GROUP_ROLE]->(r) DETACH DELETE g, r`,
+          variables: {},
+        })
+      }
     })
 
     it('drops group targets while the groups feature is off', async () => {

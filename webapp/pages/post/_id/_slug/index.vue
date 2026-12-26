@@ -217,14 +217,15 @@
               @reply="reply"
             />
             <div class="ds-mb-large"></div>
-            <!-- commenting form -->
+            <!-- commenting form: only hidden while a comment is edited, so what is typed in it
+                 survives that (#11146) -->
             <comment-form
               v-if="
-                showNewCommentForm &&
-                !isBlocked &&
+                !blockedEitherWay &&
                 (!this.post.group || commentingAllowedByGroupRole) &&
                 canComment
               "
+              v-show="showNewCommentForm"
               ref="commentForm"
               :post="post"
               @createComment="createComment"
@@ -232,9 +233,9 @@
             <!-- commenting disabled -->
             <div class="ds-placeholder" v-else>
               <hc-empty margin="xxx-small" icon="messages" :message="commentingDisabledMessage">
-                <cta-unblock-author v-if="isBlocked" :author="post.author" />
+                <cta-unblock-author v-if="blockingAuthor" :author="post.author" />
                 <cta-join-leave-group
-                  v-else-if="group && !commentingAllowedByGroupRole"
+                  v-else-if="!blockedEitherWay && group && !commentingAllowedByGroupRole"
                   :group="group"
                   @update="updateJoinLeave"
                 />
@@ -243,6 +244,11 @@
           </section>
         </os-card>
       </div>
+      <confirm-modal
+        v-if="showLeaveConfirmModal"
+        :modalData="leaveConfirmModalData"
+        @close="showLeaveConfirmModal = false"
+      />
     </div>
   </transition>
 </template>
@@ -260,8 +266,9 @@ import {
 import { iconRegistry } from '~/utils/iconRegistry'
 import { isEventPast } from '~/utils/eventDate'
 import ContentViewer from '~/components/Editor/ContentViewer'
-import CommentForm from '~/components/CommentForm/CommentForm'
+import CommentForm, { COMMENT_BLOCKER } from '~/components/CommentForm/CommentForm'
 import CommentList from '~/components/CommentList/CommentList'
+import ConfirmModal from '~/components/Modal/ConfirmModal'
 import ContentMenu from '~/components/ContentMenu/ContentMenu'
 import CtaUnblockAuthor from '~/components/Empty/CallToAction/CtaUnblockAuthor.vue'
 import CtaJoinLeaveGroup from '~/components/Empty/CallToAction/CtaJoinLeaveGroup.vue'
@@ -291,6 +298,8 @@ import GetCategories from '~/mixins/getCategoriesMixin.js'
 import postListActions from '~/mixins/postListActions'
 import SortCategories from '~/mixins/sortCategoriesMixin.js'
 import groupRights from '~/mixins/groupRights'
+import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
+import { reloadBlockers } from '~/utils/reloadGuard'
 
 export default {
   name: 'PostSlug',
@@ -306,6 +315,7 @@ export default {
     OsMenu,
     CommentForm,
     CommentList,
+    ConfirmModal,
     ContentMenu,
     ContentViewer,
     CtaUnblockAuthor,
@@ -324,7 +334,23 @@ export default {
     UserAvatar,
     UserAvatarHelper,
   },
-  mixins: [GetCategories, postListActions, SortCategories, groupRights],
+  // From one post straight to another is the same route with another id: Vue Router asks
+  // beforeRouteUpdate then, not beforeRouteLeave, and the comments typed here go all the same.
+  // A change of the slug or the hash alone (a deep link to a comment) stays on this post.
+  beforeRouteUpdate(to, from, next) {
+    if (to.params.id === from.params.id) {
+      next()
+      return
+    }
+    this.confirmLeave(next)
+  },
+  mixins: [
+    GetCategories,
+    postListActions,
+    SortCategories,
+    groupRights,
+    confirmLeaveIfUnsavedChanges,
+  ],
   beforeCreate() {
     // Initialised before `created()` because Apollo `cache-and-network` can fire
     // update() synchronously during SmartQuery launch, which runs before our
@@ -352,7 +378,6 @@ export default {
       title: 'loading',
       showNewCommentForm: true,
       blurred: false,
-      blocked: null,
       postAuthor: null,
       group: null,
       shoutedCount: 0,
@@ -428,10 +453,18 @@ export default {
         this.deletePostCallback,
       )
     },
-    isBlocked() {
+    // A block in either direction ends commenting — whoever set it.
+    blockedEitherWay() {
       const { author } = this.post
       if (!author) return false
       return author.blocked
+    },
+    // Only a block I set is one I can lift: the call to unblock the author is for this case. When
+    // the author blocked me, the generic "cannot comment" message is all there is to say.
+    blockingAuthor() {
+      const { author } = this.post
+      if (!author) return false
+      return author.isBlocked
     },
     isAuthor() {
       const { author } = this.post
@@ -511,12 +544,13 @@ export default {
     canComment() {
       return this.$can('comment.create')
     },
-    // Reason-specific placeholder text. Block and group cases keep the generic message
-    // (each carries an actionable CTA); the permission case gets a dedicated message —
-    // there is no CTA, since only an admin can grant the role.
+    // Reason-specific placeholder text. Block and group cases keep the generic message (a block I
+    // set and a group I can join carry an actionable CTA, a block the author set has none); the
+    // permission case gets a dedicated message — there is no CTA, since only an admin can grant
+    // the role.
     commentingDisabledMessage() {
       if (
-        !this.isBlocked &&
+        !this.blockedEitherWay &&
         (!this.post.group || this.commentingAllowedByGroupRole) &&
         !this.canComment
       ) {
@@ -526,6 +560,13 @@ export default {
     },
   },
   methods: {
+    // Asked by confirmLeaveIfUnsavedChanges (#11146): a comment typed and not sent — the new one
+    // or any of those being edited. Each comment form is a reload blocker of its own
+    // (CommentForm.vue), so the blocker list knows them all without a chain of events through
+    // CommentList and CommentCard; the browser asks through the same list on a reload.
+    hasUnsavedChanges() {
+      return reloadBlockers(this.$store).includes(COMMENT_BLOCKER)
+    },
     async toggleShout() {
       const newShouted = !this.shouted
       const backup = { shoutedCount: this.shoutedCount, shouted: this.shouted }
@@ -544,6 +585,8 @@ export default {
       this.shoutLoading = false
     },
     reply(message) {
+      // Not into the form hidden while a comment is edited: the reply would go unseen.
+      if (!this.showNewCommentForm) return
       this.$refs.commentForm && this.$refs.commentForm.reply(message)
     },
     async deletePostCallback() {
@@ -760,7 +803,7 @@ export default {
 .post-side-navigation {
   position: sticky;
   top: 65px;
-  z-index: 2;
+  z-index: var(--z-index-sticky);
 }
 
 .post-page {

@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only an email address -->
   <form v-if="!submitted" @submit.prevent="onSubmit" novalidate>
     <div class="ds-my-small">
       <ocelot-input
@@ -38,6 +39,7 @@
 
 <script>
 import { OsButton } from '@ocelot-social/ui'
+import { escape } from 'lodash'
 import gql from 'graphql-tag'
 import { SweetalertIcon } from 'vue-sweetalert-icons'
 import formValidation from '~/mixins/formValidation'
@@ -69,7 +71,9 @@ export default {
   computed: {
     submitMessage() {
       const email = this.formData.email
-      return this.$t('components.password-reset.request.form.submitted', { email })
+      return this.$t('components.password-reset.request.form.submitted', {
+        email: escape(email),
+      })
     },
   },
   methods: {

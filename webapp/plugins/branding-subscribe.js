@@ -17,10 +17,10 @@
 // for this exact target and the render still didn't honour it, the server cannot reach it — stop.
 //
 // Never during a video call (#10353): the call lives in the layout, a reload would drop it for
-// every participant on the network. utils/reloadWhenIdle.js defers the reload until the call has
+// every participant on the network. utils/reloadGuard.js defers the reload until the call has
 // ended, and the call tells its participants why. The loop guard is written only when the reload
 // really happens, or a deferred switch would use up the one attempt.
-import { cancelPendingReload, reloadWhenIdle } from '~/utils/reloadWhenIdle'
+import { cancelPendingReload, requestReload } from '~/utils/reloadGuard'
 
 const RELOAD_TARGET_KEY = 'ocelot-branding-reload-target'
 // Explicit "framework defaults" as a base (see plugins/branding.js). Resolves to the same empty base
@@ -95,7 +95,7 @@ export default ({ store }) => {
       // on a baked-default image, or an ops pin overriding the policy), reloading again would loop
       // forever. Break instead.
       if (readAttemptedTarget() === target) return
-      reloadWhenIdle(store, { beforeReload: () => writeAttemptedTarget(target) })
+      requestReload(store, { beforeReload: () => writeAttemptedTarget(target) })
     },
   )
 }

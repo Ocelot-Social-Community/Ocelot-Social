@@ -1,9 +1,29 @@
 import config, { css, vue3, vitest } from 'eslint-config-it4c'
-import jsdocPlugin from 'eslint-plugin-jsdoc'
+import betterTailwind from 'eslint-plugin-better-tailwindcss'
+import { MatcherType, SelectorKind } from 'eslint-plugin-better-tailwindcss/types'
 import playwrightPlugin from 'eslint-plugin-playwright'
 import storybookPlugin from 'eslint-plugin-storybook'
-import vuejsAccessibilityPlugin from 'eslint-plugin-vuejs-accessibility'
 import { tailwind4 } from 'tailwind-csstree'
+
+import noLibraryText from './scripts/no-library-text'
+
+const TEST_AND_DOCS = ['src/**/*.spec.ts', 'src/**/*.stories.ts', 'src/test/**']
+const VUE_DEMI_ONLY = {
+  name: 'vue',
+  message: 'Import from vue-demi: the library also runs on Vue 2.7.',
+}
+// Tailwind's colour palette; the library takes its colours from tokens only
+const PALETTE =
+  'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone|taupe|mauve|mist|olive'
+
+const NO_APP = {
+  regex: '^(vue-router|vuex|pinia|vue-i18n|@nuxt/|#app|#imports)',
+  message: 'The library is presentational: texts, links and state come in as props.',
+}
+const NO_OCELOT = {
+  regex: '^#src/ocelot|/ocelot(/|$)',
+  message: 'Generic components must not depend on the ocelot entry point.',
+}
 
 export default [
   {
@@ -29,30 +49,128 @@ export default [
   // eslint-disable-next-line import-x/no-named-as-default-member -- flat config access pattern
   ...storybookPlugin.configs['flat/recommended'],
   {
-    // Vue components - accessibility and JSDoc
-    files: ['src/components/**/*.vue'],
-    plugins: {
-      jsdoc: jsdocPlugin,
-      'vuejs-accessibility': vuejsAccessibilityPlugin,
+    // Library components, both entry points. They are render functions (`h()`), so template-based
+    // rules (vuejs-accessibility, vue/no-bare-strings-in-template) have nothing to inspect; the
+    // accessibility checks live in the axe run of the visual tests. eslint-plugin-vue only sees a
+    // component when `defineComponent` comes from `vue`; ours comes from `vue-demi`, so every
+    // component carries a `// @vue/component` marker (enforced by `npm run verify`).
+    files: ['src/**/*.vue'],
+    rules: {
+      'vue/require-prop-comment': ['error', { type: 'JSDoc' }],
+      'vue/require-name-property': 'error',
+      'vue/no-unused-emit-declarations': 'error',
+      'vue/no-unused-properties': ['error', { groups: ['props'] }],
+      'vue/require-default-prop': 'error',
+      'vue/require-explicit-emits': 'error',
+    },
+  },
+  {
+    // i18n only through props (ARCHITECTURE.md decision #39, #11313): no English the app cannot
+    // replace. A text a configuration needs warns through Vue's warn() instead of falling back.
+    // Components and the render helpers beside them (`src/utils/closeButton.ts`); specs and
+    // stories render fixture text.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    plugins: { ui: { rules: { 'no-library-text': noLibraryText } } },
+    rules: { 'ui/no-library-text': 'error' },
+  },
+  {
+    // What ships: no app binding (ARCHITECTURE.md §6.1) and Vue only through vue-demi (§7).
+    // Stories, specs and test helpers run on Vue 3 alone and may import `vue`.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    rules: { 'no-restricted-imports': ['error', { paths: [VUE_DEMI_ONLY], patterns: [NO_APP] }] },
+  },
+  {
+    // Dependency direction: the ocelot entry point builds on the generic components, never the
+    // other way round, not even in a story. `src/index.ts` is the one place that re-exports both.
+    files: ['src/components/**/*.{ts,vue}', 'src/utils/**/*.ts', 'src/plugin.ts'],
+    ignores: TEST_AND_DOCS,
+    rules: {
+      'no-restricted-imports': ['error', { paths: [VUE_DEMI_ONLY], patterns: [NO_APP, NO_OCELOT] }],
+    },
+  },
+  {
+    files: ['src/components/**/*.stories.ts', 'src/components/**/*.spec.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [NO_OCELOT] }] },
+  },
+  {
+    // Tailwind classes in shipped code (cva, cn, class strings): the fixed scale of ARCHITECTURE.md §5.
+    files: ['src/**/*.{ts,vue}'],
+    ignores: TEST_AND_DOCS,
+    plugins: { 'better-tailwindcss': betterTailwind },
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'src/styles/index.css',
+        rootFontSize: 16,
+        selectors: {
+          extends: [
+            // render functions: h('div', { class: '…' }), h('div', elementData({ class: '…' }))
+            // the key matcher covers Vue's object form, alone or in an array: { class: { 'w-9': on } }
+            {
+              kind: SelectorKind.Callee,
+              name: '^(h|elementData)$',
+              match: [
+                { type: MatcherType.ObjectValue, path: '(^|\\.)class$' },
+                {
+                  type: MatcherType.ObjectKey,
+                  path: '(^|\\.)class(\\[\\d+\\])?(\\[".*"\\]|\\.\\w+)$',
+                },
+              ],
+            },
+            // class constants: SLOT_BASE, CIRCLE_WIDTHS, groupClass, …
+            {
+              kind: SelectorKind.Variable,
+              name: '^([A-Z][A-Z\\d]*_)*(BASE|CLASS|WIDTHS|PLAIN|FRAMED|LEGEND|HIGHLIGHT)$|.*[cC]lass(es)?',
+              match: [{ type: MatcherType.String }, { type: MatcherType.ObjectValue }],
+            },
+            // props objects built before h(): overlayProps = { class: '…' }
+            {
+              kind: SelectorKind.Variable,
+              name: '.*Props',
+              match: [
+                { type: MatcherType.ObjectValue, path: '(^|\\.)class$' },
+                {
+                  type: MatcherType.ObjectKey,
+                  path: '(^|\\.)class(\\[\\d+\\])?(\\[".*"\\]|\\.\\w+)$',
+                },
+              ],
+            },
+          ],
+        },
+      },
     },
     rules: {
-      // Require JSDoc comments on Props interface properties
-      'jsdoc/require-jsdoc': [
+      // `h-[36px]` → `h-9`: an arbitrary value that the scale has is written as the scale
+      // `bg-[var(--x)]` stays as written: docs and the literal-colour check read `var(`
+      'better-tailwindcss/enforce-canonical-classes': ['error', { ignore: ['\\[var\\('] }],
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
+      'better-tailwindcss/no-deprecated-classes': 'error',
+      'better-tailwindcss/no-restricted-classes': [
         'error',
         {
-          contexts: ['TSPropertySignature'],
-          require: {
-            ClassDeclaration: false,
-            ClassExpression: false,
-            ArrowFunctionExpression: false,
-            FunctionDeclaration: false,
-            FunctionExpression: false,
-            MethodDefinition: false,
-          },
+          restrict: [
+            {
+              pattern: '^(.*:)?dark:.*$',
+              message: 'No `dark:` variants: the theme lives in the tokens, use `var(--…)`',
+            },
+            {
+              pattern: `^(.*:)?-?[a-z-]+-(${PALETTE})-\\d+(\\/.*)?$`,
+              message: 'No Tailwind palette colours: use a token, `bg-[var(--color-…)]`',
+            },
+            {
+              // `focus:` as a variant only: the prefix is whole variant segments, each ending in a
+              // top-level `:`, with bracket groups (one nesting level, `[&[data-x]]`) taken as a
+              // whole, so a `focus:` inside `[&[data-state='x:focus:y']]` is left alone
+              pattern: String.raw`^((?:(?:[^:\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*:)*)focus:(.*)$`,
+              fix: '$1focus-visible:$2',
+              message:
+                'Use `focus-visible:`: the focus ring is for keyboard users, a mouse click shows none',
+            },
+          ],
         },
       ],
-      // Accessibility rules
-      ...vuejsAccessibilityPlugin.configs.recommended.rules,
     },
   },
   {

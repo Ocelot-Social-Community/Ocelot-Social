@@ -67,6 +67,7 @@ export function describeSchemaCompat(
       return `brand archive was built with an OLDER branding schema (${archive}) than this runtime (${runtime}); new fields fall back to defaults — rebuild the archive to pick them up.`
     case 'ok':
     case 'unknown':
-      return null
+      break
   }
+  return null
 }

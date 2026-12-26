@@ -6,6 +6,7 @@
         <ocelot-input
           name="name"
           :label="$t('group.name')"
+          :placeholder="$t('group.namePlaceholder')"
           model="name"
           autofocus
           hide-error
@@ -23,6 +24,7 @@
         <ocelot-input
           v-if="update"
           :label="$t('group.labelSlug')"
+          :placeholder="$t('group.slugPlaceholder')"
           model="slug"
           prefix="&amp;"
           hide-error
@@ -67,11 +69,17 @@
                   choice.name === describedTemplate ? 'template-description' : null
                 "
                 :data-test="`template-card-${choice.name}`"
-                @click="chooseTemplate(choice)"
+                @pointerdown="lastPointerType = $event.pointerType"
+                @click="chooseTemplate(choice, $event)"
                 @focus="focusedTemplate = choice.name"
                 @blur="focusedTemplate = null"
               >
                 <template #title>{{ $t(`group.types.${choice.name}`) }}</template>
+                <!-- Refused before it is clicked: the card says so itself, in words — on touch
+                     there is no hover to show the reason underneath first. -->
+                <template v-if="!choice.allowed" #default>
+                  <span data-test="template-card-refused">{{ $t('group.templateRefused') }}</span>
+                </template>
               </group-state-card>
             </li>
           </ul>
@@ -93,7 +101,12 @@
               :aria-hidden="choice.name === describedTemplate ? null : 'true'"
               :data-test="choice.name === describedTemplate ? 'template-description' : null"
             >
-              {{ $t(`group.templateDescriptions.${choice.name}`) }}
+              <!-- Named first: the line explains the card pointed at, else the one picked, and
+                   without the name it was not clear which of them it spoke about. Then the refusal,
+                   as a hint of its own — "not possible, because" — before what it would have meant. -->
+              <strong class="template-description__name">
+                {{ $t(`group.types.${choice.name}`) }}:
+              </strong>
               <span
                 v-if="!choice.allowed"
                 class="template-description__refused"
@@ -101,7 +114,20 @@
                   choice.name === describedTemplate ? 'template-description-refused' : null
                 "
               >
+                <os-icon
+                  :icon="icons.exclamationTriangle"
+                  class="template-description__refused-icon"
+                  aria-hidden="true"
+                />
                 {{ $t('group.validations.typeNotAllowed') }}
+              </span>
+              <!-- Under a refusal, the meaning starts a line of its own: run on after it, the two
+                   sentences read as one. -->
+              <span
+                class="template-description__text"
+                :class="{ 'template-description__text--own-line': !choice.allowed }"
+              >
+                {{ $t(`group.templateDescriptions.${choice.name}`) }}
               </span>
             </p>
           </div>
@@ -157,7 +183,13 @@
              EVERY save of this form, and so quietly undid what had been set there. -->
 
         <!-- goal -->
-        <ocelot-input name="about" :label="$t('group.goal')" v-model="formData.about" rows="3" />
+        <ocelot-input
+          name="about"
+          :label="$t('group.goal')"
+          :placeholder="$t('group.goalPlaceholder')"
+          model="about"
+          rows="3"
+        />
 
         <div class="ds-mb-base"></div>
 
@@ -171,6 +203,7 @@
             model="description"
             :value="formData.description"
             @input="updateEditorDescription"
+            @input-pending="editorInputPending = $event"
             @blur.native.capture="dirtyFields.description && touchField('description')"
           />
         </div>
@@ -284,7 +317,9 @@ import formValidation from '~/mixins/formValidation'
 import GroupStateCard from '~/components/Group/GroupStateCard'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import groupRights from '~/mixins/groupRights'
-import { locationName, locationPayload } from '~/utils/locationPayload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import { locationName, locationPayload, sameLocation } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 // One glyph per template, falling back to the one for the visibility it derives to — so a
 // template nobody has drawn an icon for still shows what kind of group it makes.
@@ -306,7 +341,7 @@ const GROUP_LOCATION_TYPES = 'neighborhood,locality,place,region,country'
 
 export default {
   name: 'GroupForm',
-  mixins: [GetCategories, formValidation, groupRights],
+  mixins: [GetCategories, formValidation, groupRights, blockReloadWhileUnsaved],
   components: {
     CategoriesSelect,
     GroupStateCard,
@@ -364,6 +399,8 @@ export default {
       // string and show the hint immediately, even though nothing was
       // actually picked yet.
       locationChangedByUser: false,
+      // The description editor has text on its way that it reports only after its throttle.
+      editorInputPending: false,
       // The auto-resolve above only ever fires once, and only when there
       // was already a saved locationName to resolve — with nothing saved,
       // every location-select input from the very start is a genuine pick.
@@ -378,10 +415,20 @@ export default {
       // hint would keep comparing against the value from when the form was
       // first opened and never clear once saved.
       savedLocationName: locationName || '',
+      // The same place as the full value the field holds, not just its name: a bare string is
+      // looked up at Mapbox again as soon as it is put back into the field, and a failed lookup
+      // toasts a second time (see done() in submit()). Starts as the bare string, and becomes the
+      // resolved object once LocationSelect has looked the saved place up on mount.
+      savedLocationValue: locationName || '',
       // The template cards under the cursor and under keyboard focus, whose meaning is spelled
       // out under the row. Two fields, not one: focus leaving a card must not forget the cursor
       // still resting on it, nor the cursor leaving forget the focus.
       hoveredTemplate: null,
+      // How the last press on a template card came: 'mouse', 'touch' or 'pen' (chooseTemplate).
+      lastPointerType: null,
+      // The card last tapped: a tap has no hover to keep its reason in view, so it stays
+      // explained until another pick. Its own field, so clearing it never drops a live hover.
+      touchPinnedTemplate: null,
       focusedTemplate: null,
       // Exposed for the template (see the category validation hint below) —
       // bare module-scope reads don't resolve there, unlike in the script.
@@ -499,7 +546,14 @@ export default {
               this.categoriesActive &&
               (value.length < branding.category.min || value.length > branding.category.max)
             ) {
-              return [new Error(this.$t('common.validations.categories'))]
+              return [
+                new Error(
+                  this.$t('common.validations.categories', {
+                    min: branding.category.min,
+                    max: branding.category.max,
+                  }),
+                ),
+              ]
             }
             return []
           },
@@ -546,10 +600,16 @@ export default {
     },
     /**
      * Which template the line under the cards explains: the one pointed at, else the one
-     * focused, else the one picked.
+     * tapped, else the one focused, else the one picked.
      */
     describedTemplate() {
-      return this.hoveredTemplate || this.focusedTemplate || this.formData.template || null
+      return (
+        this.hoveredTemplate ||
+        this.touchPinnedTemplate ||
+        this.focusedTemplate ||
+        this.formData.template ||
+        null
+      )
     },
     /**
      * The cards on the create form: every template, with the glyph and the right it costs.
@@ -602,7 +662,8 @@ export default {
       return this.$can(`group.create_${this.formData.visibility}`) && this.canSubmitHiddenTransition
     },
     // Exposed (via $refs) for the page component's own beforeRouteLeave
-    // guard, and used below for the native beforeunload prompt. dirtyFields
+    // guard, and asked by blockReloadWhileUnsaved, which holds back a reload
+    // and has the browser ask before the tab is left. dirtyFields
     // covers every field wired through updateFormField()/$parentForm.update
     // (name, slug, visibility, about, description, actionRadius,
     // categoryIds) — locationChangedByUser covers the location field
@@ -611,7 +672,11 @@ export default {
     // it already excludes LocationSelect's own mount-time auto-resolve of
     // an already-saved value, which dirtyFields has no equivalent for).
     hasUnsavedChanges() {
-      return Object.keys(this.dirtyFields).length > 0 || this.locationChangedByUser
+      return (
+        Object.keys(this.dirtyFields).length > 0 ||
+        this.editorInputPending ||
+        this.locationChangedByUser
+      )
     },
     // Same grey-but-still-clickable treatment the submit button already
     // uses for a missing permission (see canCreateSelectedGroup) — not an
@@ -637,21 +702,7 @@ export default {
   created() {
     this.icons = iconRegistry
   },
-  mounted() {
-    window.addEventListener('beforeunload', this.onBeforeUnload)
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
-  },
   methods: {
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
-    },
     changeVisibility(event) {
       this.updateFormField('visibility', event.target.value)
     },
@@ -660,7 +711,29 @@ export default {
      * rights are what the visibility is read from. Both are written: the template is what gets
      * sent, the visibility is what every rule on this form already asks about.
      */
-    chooseTemplate(choice) {
+    chooseTemplate(choice, event) {
+      // The focus a mouse click leaves on the card is not the keyboard's: without this it kept
+      // explaining the card clicked — a refused one included — after the pointer had left it, as
+      // if it had been picked. The hover stays: while the pointer is on the card its reason stays
+      // in view, and leaving the card goes back to the template picked. Activated from the
+      // keyboard (`detail` 0) the focus is real and stays described.
+      if (event && event.detail > 0) {
+        if (this.lastPointerType === 'touch') {
+          // A tap has no hover to keep the reason in view, and a browser may report the finger
+          // leaving the card before the click: the tapped card stays explained, until the next tap.
+          this.touchPinnedTemplate = choice.name
+        } else {
+          this.touchPinnedTemplate = null
+          this.focusedTemplate = null
+        }
+      } else {
+        // Space or Enter: the keyboard is on this card, even where an earlier mouse click had
+        // dropped the focus it left (the focus itself did not move, so no focus event says so).
+        this.focusedTemplate = choice.name
+        // A card pinned by an earlier tap would outrank it; a live mouse hover stays, leaving
+        // that card goes back to this one.
+        this.touchPinnedTemplate = null
+      }
       // Refused cards stay focusable (aria-disabled, not disabled) so the keyboard reaches the
       // reason under the row; picking one is what is refused, here.
       if (!choice.allowed) return
@@ -678,12 +751,26 @@ export default {
       this.locationChangedByUser = true
       this.formData.locationName = location
     },
+    // Changed by the user, or named differently than the saved place. The second catches a pick
+    // taken for the lookup of the saved place on mount — which never comes while Mapbox cannot be
+    // reached, so the first real pick would be dropped. That lookup gives back the saved name.
+    locationChanged() {
+      return (
+        this.locationChangedByUser ||
+        locationName(this.formData.locationName) !== this.savedLocationName
+      )
+    },
     onLocationSelectInput(location) {
       // See ignoreNextLocationInput's own doc comment (data()) — the first
       // input after mount is LocationSelect normalizing the already-saved
-      // value on its own, not a pick the user made.
-      if (this.ignoreNextLocationInput) {
-        this.ignoreNextLocationInput = false
+      // value on its own, not a pick the user made. An empty value never is:
+      // that is the user clearing the place, which matters most when the
+      // normalizing lookup could not reach the map service and never came
+      // (#11468).
+      const normalizing = this.ignoreNextLocationInput && locationName(location) !== ''
+      this.ignoreNextLocationInput = false
+      if (normalizing) {
+        this.savedLocationValue = location
       } else {
         this.locationChangedByUser = true
       }
@@ -728,10 +815,14 @@ export default {
         // already has them. The two mutations ask for exactly that, so the form sends exactly
         // that rather than one value standing in for both.
         ...(this.update ? { visibility } : { template }),
-        about,
+        about: typeof about === 'string' ? about.trim() : about,
         description,
         actionRadius,
-        ...locationPayload(this.formData.locationName),
+        // On an edit, only a changed place: the backend checks each one sent at Mapbox, and one
+        // left out stays as it is — so the rest can be saved while Mapbox cannot be reached
+        // (#11468). A new group has no place to keep; an empty one needs no Mapbox either.
+        ...((!this.update || this.locationChanged()) &&
+          locationPayload(this.formData.locationName)),
         categoryIds,
       }
       // Snapshot exactly what's being submitted — submit() to done() is a
@@ -751,14 +842,29 @@ export default {
         return snapshot
       }, {})
       const submittedLocationName = this.formLocationName
+      const submittedLocationValue = this.formData.locationName
       // pages/groups/edit/_id/index.vue calls this with `true` once the
       // mutation actually succeeds (nothing on failure) — the edit form
       // stays open afterwards rather than navigating away, so without this
       // the previous-location hint above would keep comparing against the
       // value from when the form was first opened and never clear once the
       // new one is actually saved.
-      const done = (success) => {
+      const done = (success, error) => {
         this.loading = false
+        // The map service could not check the new place: back to the saved one, as the message
+        // says, and the rest is saved with the next try (#11468).
+        // Only while the field still holds what was sent: a place picked while the save was under
+        // way is the user's newer choice, and stays.
+        if (
+          !success &&
+          backendErrorCode(error) === 'LOCATION_SERVICE_UNREACHABLE' &&
+          sameLocation(this.formData.locationName, submittedLocationValue)
+        ) {
+          this.formData.locationName = this.savedLocationValue
+          this.ignoreNextLocationInput =
+            typeof this.savedLocationValue === 'string' && !!this.savedLocationValue
+          this.locationChangedByUser = false
+        }
         if (success) {
           // Only clear fields whose current value still matches the
           // snapshot — see the comment above. Anything changed again since
@@ -768,10 +874,16 @@ export default {
               this.$delete(this.dirtyFields, key)
             }
           })
-          if (this.formLocationName === submittedLocationName) {
+          // The whole place, not its name: another place of the same name, picked meanwhile, is
+          // not what was saved.
+          if (sameLocation(this.formData.locationName, submittedLocationValue)) {
             this.savedLocationName = submittedLocationName
+            this.savedLocationValue = submittedLocationValue
             this.locationChangedByUser = false
           }
+          // A created group is navigated to (pages/groups/create.vue): a waiting reload happens
+          // there (blockReloadWhileUnsaved). The edit form stays open, and reloads in place.
+          if (!this.update) this.holdReloadUntilGone()
         }
       }
       this.update
@@ -814,6 +926,12 @@ export default {
   font-size: 0.9em;
 }
 
+/* The "pick a template" error hangs off the description, the last line of the template choice:
+   tight to it, the gap to the next field after the hint (see .os-validation-hint below). */
+.template-description:has(+ .os-validation-hint) {
+  margin-bottom: 0;
+}
+
 .template-description__item {
   grid-area: 1 / 1;
   margin: 0;
@@ -825,23 +943,29 @@ export default {
 }
 
 /* Why the template in question cannot be picked — said where its meaning is, not only in a
-   tooltip that keyboard and touch never see. */
+   tooltip that keyboard and touch never see, and ahead of that meaning. */
+.template-description__name {
+  color: var(--text-color-base);
+}
+
+/* Inline, not an inline-flex box: a box cannot break inside, so on a narrow screen it jumped
+   to a line of its own as a whole instead of wrapping like the text around it. */
 .template-description__refused {
-  display: block;
   color: var(--color-danger);
+}
+
+.template-description__refused-icon {
+  vertical-align: -0.125em;
+}
+
+.template-description__text--own-line {
+  display: block;
 }
 
 .appearance--auto {
   -webkit-appearance: auto;
   -moz-appearance: auto;
   appearance: auto;
-}
-
-.select-label {
-  margin-bottom: 0;
-  padding-bottom: 4px;
-  color: var(--color-neutral-40);
-  font-size: 1rem;
 }
 
 .textarea-label {
@@ -885,25 +1009,27 @@ export default {
 
   /* ...unless the hint is actually showing: then the tight field+hint gap
      (the hint's own 4px top margin) is what should apply here instead, and
-     the space-base gap to the next field comes from the hint's own
-     margin-bottom below. Without this, the two would add up and push the
-     hint away from its select. */
+     the gap to the next field is the hint itself plus its margin-bottom
+     below. Without this, the two would add up and push the hint away from
+     its select. */
   > .visibility-wrap:has(+ .os-validation-hint),
   > .action-radius-wrap:has(+ .os-validation-hint) {
     margin-bottom: 0;
   }
 
+  /* The hint sits in the gap to the next field instead of adding its own height to it: a field
+     without a hint is followed by --space-base, one with a hint by its 4px lead-in, the ~19px hint
+     and this — about the same. Same as the settings page (pages/settings/index.vue). */
   > .os-validation-hint {
-    margin-bottom: var(--space-base);
+    margin-bottom: var(--space-xx-small);
     cursor: default;
   }
 
   /* Same double-margin problem as above, one field over: the slug field's
      own space-base spacer div (see template) assumes it sits right after
      the input — when the slug hint renders between them instead (error
-     state), its own margin-bottom already provides that gap, so the
-     spacer's identical margin would otherwise just add another one on
-     top. */
+     state), the hint already fills that gap, so the spacer's margin would
+     otherwise add a second one on top. */
   > .os-validation-hint + .ds-mb-base {
     margin-bottom: 0;
   }
@@ -927,8 +1053,9 @@ export default {
     display: flex;
     flex-direction: column;
 
+    /* As the top-level hint above: in the gap, not on top of it. */
     > .os-validation-hint {
-      margin-bottom: var(--space-base);
+      margin-bottom: var(--space-xx-small);
       cursor: default;
     }
   }

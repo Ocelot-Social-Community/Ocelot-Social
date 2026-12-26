@@ -7,11 +7,11 @@ import { beforeAll, afterAll, beforeEach, afterEach, describe, it, expect } from
 import Factory, { cleanDatabase } from '@db/factories'
 import queryLocations from '@graphql/queries/queryLocations.gql'
 import UpdateUser from '@graphql/queries/users/UpdateUser.gql'
-import { createApolloTestSetup } from '@root/test/helpers'
+import { createApolloTestSetup, TEST_CONFIG } from '@root/test/helpers'
 
 import {
   attachLocationFeature,
-  createOrUpdateLocations,
+  resolveEventLocation,
   extractLocationFeature,
   resolveLocationId,
   resolveLocationInput,
@@ -35,6 +35,13 @@ let server: ApolloTestSetup['server']
 const mockJsonResponse = (body: unknown) =>
   ({
     json: async () => Promise.resolve(body),
+  }) as unknown as Response
+
+// Mapbox refusing to serve us: a bad token (401), the rate limit (429), an outage (503).
+const mockStatusResponse = (status: number) =>
+  ({
+    status,
+    json: async () => Promise.resolve({ message: 'Mapbox says no' }),
   }) as unknown as Response
 
 // Mapbox mock responses for queryLocations
@@ -174,8 +181,8 @@ beforeEach(() => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const path = decodeURIComponent(url)
 
-    // Mapbox requests
-    if (path.includes('api.mapbox.com')) {
+    // Mapbox requests, wherever MAPBOX_API_URL points
+    if (path.includes('/geocoding/v5/mapbox.places/')) {
       if (path.includes('Berlin')) {
         if (path.includes('language=de')) {
           return Promise.resolve(mockJsonResponse(berlinMapboxDe))
@@ -193,28 +200,22 @@ beforeEach(() => {
   })
 })
 
-// TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
 afterEach(async () => {
   fetchSpy.mockRestore()
   await cleanDatabase()
 })
 
 describe('Location Service', () => {
-  // Authentication
-  // TODO: unify, externalize, simplify, wtf?
-  beforeEach(async () => {
-    const user = await Factory.build('user', {
-      id: 'location-user',
-    })
-    authenticatedUser = await user.toJson()
-  })
-
+  // queryLocations is allowed without a login (registration picks a location before there
+  // is a user), so these cases run as a guest - as the shared beforeEach leaves them.
   it('passes proximity to the Mapbox URL when provided', async () => {
     variables = { place: 'Berlin', lang: 'en', proximity: '10.0,53.55' }
     await query({ query: queryLocations, variables })
     const calledUrl = fetchSpy.mock.calls[0][0] as string
 
     expect(calledUrl).toContain(`proximity=${encodeURIComponent(variables.proximity as string)}`)
+    // Where the search goes is MAPBOX_API_URL's, as for the lookups further down.
+    expect(new URL(calledUrl).origin).toBe(new URL(TEST_CONFIG.MAPBOX_API_URL).origin)
   })
 
   it('encodes place names with umlauts exactly once in the Mapbox URL', async () => {
@@ -308,6 +309,79 @@ describe('Location Service', () => {
         lng: null,
       },
     ])
+  })
+
+  // #11468: not reaching Mapbox says nothing about the place, so it is no "not found" either.
+  describe('while Mapbox cannot be reached', () => {
+    it('answers LOCATION_SERVICE_UNREACHABLE when the request fails', async () => {
+      fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions).toMatchObject({
+        code: 'INTERNAL_SERVER_ERROR',
+        errorCode: 'LOCATION_SERVICE_UNREACHABLE',
+      })
+    })
+
+    it.each([401, 403, 429, 500, 503])(
+      'answers LOCATION_SERVICE_UNREACHABLE when Mapbox refuses with %i',
+      async (status) => {
+        fetchSpy.mockResolvedValue(mockStatusResponse(status))
+
+        const { errors } = await query({
+          query: queryLocations,
+          variables: { place: 'Berlin', lang: 'en' },
+        })
+
+        expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+      },
+    )
+
+    // Mapbox sent its headers, then stalled: the timeout runs out while the answer is read.
+    it('answers LOCATION_SERVICE_UNREACHABLE when reading the answer times out', async () => {
+      fetchSpy.mockResolvedValue({
+        status: 200,
+        json: async () =>
+          Promise.reject(new DOMException('The operation timed out.', 'TimeoutError')),
+      } as unknown as Response)
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+
+    // An error page of a proxy in between, say: an answer did arrive, but not the one asked for.
+    it('answers LOCATION_SERVICE_UNREACHABLE when the answer is no JSON', async () => {
+      fetchSpy.mockResolvedValue({
+        status: 200,
+        json: async () => Promise.reject(new SyntaxError('Unexpected token < in JSON')),
+      } as unknown as Response)
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: 'Berlin', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
+
+    it('answers LOCATION_SERVICE_UNREACHABLE for a reverse lookup too', async () => {
+      fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+      const { errors } = await query({
+        query: queryLocations,
+        variables: { place: '9.994,53.5514', lang: 'en' },
+      })
+
+      expect(errors?.[0].extensions?.errorCode).toBe('LOCATION_SERVICE_UNREACHABLE')
+    })
   })
 
   it('query Location not existing', async () => {
@@ -500,8 +574,11 @@ describe('Location Service', () => {
 // with an event location, Signup) would each have to be driven with its own full fixture set to
 // arrive at the same four lines. The coordinate variant has no GraphQL entry point of its own at
 // all: it is reached only from the event-location branch of CreatePost/UpdatePost.
-describe(createOrUpdateLocations, () => {
-  const locationContext = () => ({ config: { MAPBOX_TOKEN: 'test-token' } }) as unknown as Context
+describe(resolveEventLocation, () => {
+  const locationContext = () =>
+    ({
+      config: { MAPBOX_TOKEN: 'test-token', MAPBOX_API_URL: 'https://geocoder.example' },
+    }) as unknown as Context
 
   const withSession = async (work: (session: Session) => Promise<unknown>): Promise<void> => {
     const session = database.driver.session()
@@ -515,6 +592,18 @@ describe(createOrUpdateLocations, () => {
   const respondWith = (body: unknown) => {
     fetchSpy.mockResolvedValue(mockJsonResponse(body))
   }
+
+  // The name path moved to resolveLocationInput (events take their place only by coordinates):
+  // looked up by its exact name, then stored and attached the same way.
+  const attachByName = async (session: Session, nodeLabel: string, nodeId: string, name: string) =>
+    (
+      await resolveLocationInput(
+        { locationName: name },
+        locationContext(),
+        ['place', 'country'],
+        nodeLabel,
+      )
+    ).attach(session, nodeLabel, nodeId)
 
   // createLocation writes one property per supported locale and the driver REFUSES a query whose
   // parameters are undefined — so a fixture that omits a single `text_*` fails on the write rather
@@ -541,12 +630,7 @@ describe(createOrUpdateLocations, () => {
     respondWith({ features: [] })
 
     await expect(
-      withSession(async (session) =>
-        createOrUpdateLocations('Post', 'event-post', 'somewhere', session, locationContext(), {
-          lat: 0,
-          lng: 0,
-        }),
-      ),
+      resolveEventLocation('somewhere', { lat: 0, lng: 0 }, locationContext()),
     ).rejects.toThrow('Location coordinates are invalid.')
 
     // One request per type, none skipped: giving up after the first empty answer would refuse
@@ -563,15 +647,32 @@ describe(createOrUpdateLocations, () => {
     expect(requestedTypes).toEqual(['address', 'poi', 'place'])
   })
 
+  // Tests point MAPBOX_API_URL at a stand-in so that they bill no Mapbox account; a lookup that
+  // still named Mapbox's host itself would quietly go back to doing so.
+  it('sends every lookup to MAPBOX_API_URL', async () => {
+    respondWith({ features: [] })
+
+    // Both refuse the empty answer — what matters here is only where they asked.
+    await withSession(async (session) => {
+      await expect(
+        resolveEventLocation('somewhere', { lat: 0, lng: 0 }, locationContext()),
+      ).rejects.toThrow()
+      await expect(attachByName(session, 'User', 'located-user', 'Absurdistan')).rejects.toThrow()
+    })
+
+    const origins = fetchSpy.mock.calls.map(([input]) => new URL(input as string).origin)
+
+    expect(origins).toHaveLength(4)
+    expect(new Set(origins)).toEqual(new Set(['https://geocoder.example']))
+  })
+
   // The forward-geocoding counterpart: free text Mapbox knows nothing about. Accepting it would
   // attach the node to a Location with an undefined id.
   it('refuses a location name Mapbox does not resolve', async () => {
     respondWith({ features: [] })
 
     await expect(
-      withSession(async (session) =>
-        createOrUpdateLocations('User', 'located-user', 'Absurdistan', session, locationContext()),
-      ),
+      withSession(async (session) => attachByName(session, 'User', 'located-user', 'Absurdistan')),
     ).rejects.toThrow('The locationName is invalid.')
   })
 
@@ -582,9 +683,7 @@ describe(createOrUpdateLocations, () => {
     respondWith({ features: [{ id: 'place.no-type', place_name: 'Typeless' }] })
 
     await expect(
-      withSession(async (session) =>
-        createOrUpdateLocations('User', 'located-user', 'Typeless', session, locationContext()),
-      ),
+      withSession(async (session) => attachByName(session, 'User', 'located-user', 'Typeless')),
     ).rejects.toThrow('The locationName is invalid.')
   })
 
@@ -611,13 +710,7 @@ describe(createOrUpdateLocations, () => {
       })
 
       await withSession(async (session) => {
-        await createOrUpdateLocations(
-          'User',
-          'located-user',
-          'Berlin, New Jersey, United States',
-          session,
-          locationContext(),
-        )
+        await attachByName(session, 'User', 'located-user', 'Berlin, New Jersey, United States')
       })
 
       const { records } = await database.query({
@@ -635,7 +728,7 @@ describe(createOrUpdateLocations, () => {
       })
 
       await withSession(async (session) => {
-        await createOrUpdateLocations('User', 'located-user', 'Germany', session, locationContext())
+        await attachByName(session, 'User', 'located-user', 'Germany')
       })
 
       const { records } = await database.query({
@@ -664,13 +757,7 @@ describe(createOrUpdateLocations, () => {
       })
 
       await withSession(async (session) => {
-        await createOrUpdateLocations(
-          'User',
-          'located-user',
-          'Greenwich',
-          session,
-          locationContext(),
-        )
+        await attachByName(session, 'User', 'located-user', 'Greenwich')
       })
 
       const { records } = await database.query({
@@ -685,7 +772,10 @@ describe(createOrUpdateLocations, () => {
 })
 
 describe('a location picked by its Mapbox id', () => {
-  const locationContext = () => ({ config: { MAPBOX_TOKEN: 'test-token' } }) as unknown as Context
+  const locationContext = () =>
+    ({
+      config: { MAPBOX_TOKEN: 'test-token', MAPBOX_API_URL: 'https://geocoder.example' },
+    }) as unknown as Context
   const groupTypes = ['neighborhood', 'locality', 'place', 'region', 'country']
   const friesackCentre = { lat: 52.742332, lng: 12.579309 }
 
@@ -1006,7 +1096,10 @@ describe('userMiddleware', () => {
 // The one path for every location a user picked (profile, group, registration): resolved before
 // anything is written, attached after.
 describe(resolveLocationInput, () => {
-  const locationContext = () => ({ config: { MAPBOX_TOKEN: 'test-token' } }) as unknown as Context
+  const locationContext = () =>
+    ({
+      config: { MAPBOX_TOKEN: 'test-token', MAPBOX_API_URL: 'https://geocoder.example' },
+    }) as unknown as Context
   const TYPES = ['place', 'region', 'country']
 
   const withSession = async (work: (session: Session) => Promise<unknown>): Promise<void> => {
@@ -1101,6 +1194,25 @@ describe(resolveLocationInput, () => {
     expect(await located()).toEqual(['country.8738'])
     // Nothing of the place stays on the params a node is written from.
     expect(params).toEqual({ locationName: 'Schweiz' })
+  })
+
+  // #11468: a name is checked at Mapbox; not reaching it refuses the place with its own code.
+  it('refuses a name with LOCATION_SERVICE_UNREACHABLE while Mapbox cannot be reached', async () => {
+    fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+    await expect(
+      resolveLocationInput({ locationName: 'Schweiz' }, locationContext(), TYPES, 'User'),
+    ).rejects.toMatchObject({ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } })
+  })
+
+  it('needs no Mapbox for an empty name or none', async () => {
+    fetchSpy.mockRejectedValue(new TypeError('fetch failed'))
+
+    await expect(
+      resolveLocationInput({ locationName: '' }, locationContext(), TYPES, 'User'),
+    ).resolves.toBeDefined()
+    await expect(resolveLocationInput({}, locationContext(), TYPES, 'User')).resolves.toBeDefined()
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('clears the location for an empty name, and leaves it alone for none', async () => {

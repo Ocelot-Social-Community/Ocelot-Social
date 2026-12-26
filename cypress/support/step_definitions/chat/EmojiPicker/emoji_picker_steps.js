@@ -1,0 +1,32 @@
+import { defineStep } from '@badeball/cypress-cucumber-preprocessor'
+
+// The chat is the library's web component: what it shows lies in its shadow DOM.
+const inChat = () => cy.get('.chat-modul vue-advanced-chat', { timeout: 20000 }).shadow()
+
+defineStep('the window is {int} by {int} pixels', (width, height) => {
+  cy.viewport(width, height)
+})
+
+defineStep('I open the chat with {string} from his profile', (slug) => {
+  cy.visit(`/profile/${slug}/${slug}`)
+  cy.get('[data-test="chat-btn"]', { timeout: 20000 }).click()
+  inChat().find('#room-footer', { timeout: 20000 }).should('be.visible')
+})
+
+defineStep('I open the emoji picker of the message field', () => {
+  inChat().find('#room-footer .vac-emoji-wrapper .vac-svg-button').first().click()
+  inChat().find('.vac-emoji-picker', { timeout: 10000 }).should('be.visible')
+})
+
+defineStep('the whole emoji picker lies inside the chat, above the message field', () => {
+  inChat().should(($root) => {
+    const rect = (selector) => $root[0].querySelector(selector).getBoundingClientRect()
+    const picker = rect('.vac-emoji-picker')
+    const chat = rect('.vac-col-messages')
+    const field = rect('#room-footer')
+    expect(picker.left, 'left').to.be.at.least(chat.left)
+    expect(picker.right, 'right').to.be.at.most(chat.right)
+    expect(picker.top, 'top').to.be.at.least(chat.top)
+    expect(picker.bottom, 'bottom').to.be.at.most(field.top + 1)
+  })
+})

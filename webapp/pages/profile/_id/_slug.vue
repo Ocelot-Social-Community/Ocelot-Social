@@ -51,7 +51,7 @@
               <location-info :location-data="user.location" :is-owner="myProfile" size="small" />
             </button>
             <p class="ds-text ds-text-center ds-text-soft ds-text-size-small">
-              {{ $t('profile.memberSince') }} {{ user.createdAt | date('MMMM yyyy') }}
+              {{ $t('profile.memberSince') }} {{ user.createdAt | date('monthYear') }}
             </p>
           </div>
           <div v-if="userBadges && userBadges.length" class="ds-my-x-small">
@@ -95,8 +95,9 @@
             >
               {{ $t('settings.muted-users.unmute') }}
             </os-button>
+            <!-- Not across a block, in either direction: the backend refuses to follow then. -->
             <os-button
-              v-if="!user.isMuted && !user.isBlocked"
+              v-if="!user.isMuted && !user.blocked"
               data-test="follow-btn"
               :variant="user.followedByCurrentUser && followHovered ? 'danger' : 'primary'"
               :appearance="user.followedByCurrentUser && !followHovered ? 'filled' : 'outline'"
@@ -226,7 +227,7 @@
               <post-teaser
                 :post="post"
                 :width="{ base: '100%', md: '100%', xl: '50%' }"
-                @removePostFromList="posts = removePostFromList(post, posts)"
+                @removePostFromList="postRemoved(post)"
                 @pinPost="pinPost(post, refetchPostList)"
                 @unpinPost="unpinPost(post, refetchPostList)"
                 @pinGroupPost="pinGroupPost(post, refetchPostList)"
@@ -246,7 +247,7 @@
           <template v-else-if="posts === null">
             <div style="grid-row-end: span 4; grid-column: 1 / -1">
               <div style="text-align: center; padding: 48px 0">
-                <os-spinner size="lg" />
+                <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
               </div>
             </div>
           </template>
@@ -257,17 +258,22 @@
           </template>
         </masonry-grid>
         <client-only>
-          <infinite-loading v-if="hasMore" @infinite="showMoreContributions">
-            <os-spinner slot="spinner" size="lg" />
-          </infinite-loading>
+          <post-list-more :key="listGeneration" v-if="hasMore" @infinite="showMoreContributions" />
         </client-only>
       </div>
     </div>
 
-    <os-modal
+    <os-confirm-dialog
       v-if="deleteUserData"
       :open="showDeleteModal"
       :title="$t('settings.deleteUserAccount.accountWarningIsAdmin')"
+      :confirm-label="$t('settings.deleteUserAccount.name')"
+      :cancel-label="$t('actions.cancel')"
+      :close-label="$t('actions.close')"
+      :confirm-icon="icons.exclamationCircle"
+      variant="danger"
+      :loading="deleteLoading"
+      @confirm="confirmDeleteUser"
       @cancel="cancelDeleteUser"
     >
       <p>{{ $t('settings.deleteUserAccount.infoAdmin') }}</p>
@@ -297,22 +303,7 @@
           </p>
         </div>
       </div>
-
-      <template #footer="{ cancel }">
-        <os-button variant="primary" appearance="outline" @click="cancel">
-          {{ $t('actions.cancel') }}
-        </os-button>
-        <os-button
-          variant="danger"
-          appearance="filled"
-          :loading="deleteLoading"
-          @click="confirmDeleteUser"
-        >
-          <template #icon><os-icon :icon="icons.exclamationCircle" /></template>
-          {{ $t('settings.deleteUserAccount.name') }}
-        </os-button>
-      </template>
-    </os-modal>
+    </os-confirm-dialog>
   </div>
 </template>
 
@@ -322,7 +313,7 @@ import {
   OsCard,
   OsCounterIcon,
   OsIcon,
-  OsModal,
+  OsConfirmDialog,
   OsNumber,
   OsSpinner,
 } from '@ocelot-social/ui'
@@ -348,7 +339,14 @@ import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
 import { profileUserQuery, updateUserMutation } from '~/graphql/User'
 import { muteUser, unmuteUser } from '~/graphql/settings/MutedUsers'
 import { blockUser, unblockUser } from '~/graphql/settings/BlockedUsers'
-import UpdateQuery from '~/components/utils/UpdateQuery'
+import {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+  refetchFirstPage,
+} from '~/components/utils/UpdateQuery'
+import PostListMore from '~/components/PostList/PostListMore'
 import SocialMedia from '~/components/SocialMedia/SocialMedia'
 import DateTime from '~/components/DateTime'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
@@ -366,10 +364,11 @@ const tabToFilterMapping = ({ tab, id }) => {
 export default {
   components: {
     OsCard,
+    PostListMore,
     OsButton,
     OsCounterIcon,
     OsIcon,
-    OsModal,
+    OsConfirmDialog,
     OsNumber,
     OsSpinner,
     SocialMedia,
@@ -419,16 +418,17 @@ export default {
     }
   },
   data() {
-    const filter = tabToFilterMapping({ tab: 'post', id: this.$route.params.id })
     return {
       User: [],
       // null until the first result: a spinner then, "no posts" only for an empty result.
       posts: null,
       hasMore: true,
       offset: 0,
+      // Counted up whenever the list starts anew: its loader and its pages belong to one list.
+      listGeneration: 0,
       pageSize: 6,
-      tabActive: 'post',
-      filter,
+      // The tab clicked last; which tab is shown is tabActive's call.
+      tabChosen: null,
       updateUserMutation,
       showDeleteModal: false,
       deleteUserData: null,
@@ -506,6 +506,28 @@ export default {
           : []),
       ]
     },
+    // A tab with nothing in it is disabled, so it is never the one shown either: once left, it
+    // could not be chosen again (#11420). The tab chosen last, as long as it has something in it;
+    // otherwise the first tab that has (the profile opens there, and moves on when the last post
+    // is deleted or the last shout taken back); with nothing anywhere the posts and their empty
+    // state. Until the user has loaded, no tab knows its count: the posts, as before.
+    tabActive() {
+      // The tabs read the user's counts; before the user has loaded (`User` is still `[]`) there
+      // is nobody to read them from.
+      if (!this.user) return 'post'
+      const chosen = this.tabOptions.find(({ type }) => type === this.tabChosen)
+      if (chosen && !chosen.disabled) return chosen.type
+      const withContent = this.tabOptions.find(({ count }) => count > 0)
+      return withContent ? withContent.type : 'post'
+    },
+    filter() {
+      return tabToFilterMapping({ tab: this.tabActive, id: this.$route.params.id })
+    },
+  },
+  watch: {
+    tabActive() {
+      this.resetPostList()
+    },
   },
   methods: {
     ...mapMutations({
@@ -526,38 +548,44 @@ export default {
       }
     },
     handleTab(tab) {
-      if (this.tabActive !== tab) {
-        this.tabActive = tab
-        this.filter = tabToFilterMapping({ tab, id: this.$route.params.id })
-        this.resetPostList()
-      }
+      this.tabChosen = tab
     },
     uniq(items, field = 'id') {
       return uniqBy(items, field)
     },
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
-      if (!PostQuery) return // seems this can be undefined on subpages
+      const retry = () => this.showMoreContributions($state)
+      if (deferUntilFirstPage(this, PostQuery, { retry, $state, pageKey: 'profilePagePosts' }))
+        return
       this.offset += this.pageSize
 
-      PostQuery.fetchMore({
+      fetchMorePage(this, PostQuery, {
         variables: {
           offset: this.offset,
           filter: this.filter,
           first: this.pageSize,
           orderBy: 'sortDate_desc',
         },
-        updateQuery: UpdateQuery(this, { $state, pageKey: 'profilePagePosts' }),
+        $state,
+        pageKey: 'profilePagePosts',
       })
     },
     resetPostList() {
+      this.listGeneration += 1
       this.offset = 0
       this.posts = null
       this.hasMore = true
     },
+    // A post deleted here: off the list, and the counts behind the tabs read again — the last
+    // post gone, the posts tab is empty and the profile moves on to one with content (#11420).
+    postRemoved(post) {
+      this.posts = this.removePostFromList(post, this.posts)
+      this.$apollo.queries.User.refetch()
+    },
     refetchPostList() {
       this.resetPostList()
-      this.$apollo.queries.profilePagePosts.refetch()
+      refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
     },
     // Each confirms itself (#10520), like unmuting/unblocking in the settings and muting a group:
     // the profile changes as well, but a toast says what happened, and to whom — by the name
@@ -566,12 +594,14 @@ export default {
       try {
         await this.$apollo.mutate({ mutation: muteUser(), variables: { id: user.id } })
         this.$toast.success(this.$t('settings.muted-users.muted', { name: this.userName }))
+        // Muting ends my following them (users.ts muteUser).
+        this.reloadConnections()
       } catch (error) {
         this.$toastBackendError(error)
       } finally {
         this.$apollo.queries.User.refetch()
         this.resetPostList()
-        this.$apollo.queries.profilePagePosts.refetch()
+        refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
       }
     },
     async unmuteUser(user) {
@@ -583,13 +613,15 @@ export default {
       } finally {
         this.$apollo.queries.User.refetch()
         this.resetPostList()
-        this.$apollo.queries.profilePagePosts.refetch()
+        refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
       }
     },
     async blockUser(user) {
       try {
         await this.$apollo.mutate({ mutation: blockUser(), variables: { id: user.id } })
         this.$toast.success(this.$t('settings.blocked-users.blocked', { name: this.userName }))
+        // Blocking ends following in both directions (users.ts blockUser).
+        this.reloadConnections()
       } catch (error) {
         this.$toastBackendError(error)
       } finally {
@@ -631,14 +663,19 @@ export default {
         this.showDeleteModal = false
         this.$router.replace('/')
       } catch (err) {
+        // The dialog stays for another try; cancel closes it.
         this.$toastBackendError(err)
-        this.showDeleteModal = false
       } finally {
         this.deleteLoading = false
       }
     },
     onFollowHover() {
       if (!this.followLoading) this.followHovered = true
+    },
+    // The follow lists load themselves once; whatever changes who follows whom reloads them.
+    reloadConnections() {
+      this.$refs.followListFollowedBy?.loadConnections(0)
+      this.$refs.followListFollowing?.loadConnections(0)
     },
     async toggleFollow() {
       if (this.followLoading) return
@@ -661,8 +698,7 @@ export default {
       if (success) {
         this.user.followedByCount = data.followedByCount
         this.user.followedByCurrentUser = data.followedByCurrentUser
-        this.$refs.followListFollowedBy?.loadConnections(0)
-        this.$refs.followListFollowing?.loadConnections(0)
+        this.reloadConnections()
       } else {
         // rollback optimistic update
         this.$toast.error(this.$t('followButton.error'))
@@ -702,10 +738,15 @@ export default {
       update({ profilePagePosts }) {
         this.posts = profilePagePosts
       },
+      result(result) {
+        noteFirstPage(this, result, 'profilePagePosts')
+      },
       // A failed load — the first one or a refetch, from wherever it was started — calls no
       // update(): without this the list would wait for posts that never come, spinning forever.
-      error() {
+      // And its loader, waiting for the first page, offers to try again.
+      error(error) {
         if (this.posts === null) this.posts = []
+        noteFirstPageFailed(this, error)
       },
       fetchPolicy: 'cache-and-network',
     },
@@ -718,6 +759,15 @@ export default {
       variables() {
         return {
           id: this.$route.params.id,
+        }
+      },
+      // The route was checked when the page was opened (pages/profile/_id.vue). A user deleted
+      // meanwhile is no longer found when the query is asked again (a refetch, coming back to
+      // the page): the page says so, as it does for any profile that does not exist, instead
+      // of standing empty (#3330). Only the server's answer counts, not one from the cache.
+      result({ data, loading }) {
+        if (!loading && data && Array.isArray(data.User) && data.User.length === 0) {
+          this.$nuxt.error({ statusCode: 404, key: 'error-pages.profile-not-found' })
         }
       },
       fetchPolicy: 'cache-and-network',

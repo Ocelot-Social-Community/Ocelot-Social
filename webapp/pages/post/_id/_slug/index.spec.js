@@ -2,7 +2,9 @@ import { mount } from '@vue/test-utils'
 import Vuex from 'vuex'
 import Vue from 'vue'
 import PostSlug from './index.vue'
+import CommentForm from '~/components/CommentForm/CommentForm'
 import CommentList from '~/components/CommentList/CommentList'
+import { registerReloadBlocker } from '~/utils/reloadGuard'
 import HcHashtag from '~/components/Hashtag/Hashtag'
 import VueMeta from 'vue-meta'
 
@@ -99,7 +101,7 @@ describe('PostSlug', () => {
         'client-only': true,
         'nuxt-link': true,
         'router-link': true,
-        HcEditor: { render: () => {}, methods: { insertReply: jest.fn(() => null) } },
+        Editor: { render: () => {}, methods: { insertReply: jest.fn(() => null) } },
         ContentViewer: true,
         ...opts.stubs,
       }
@@ -180,7 +182,7 @@ describe('PostSlug', () => {
           id: 'commentAuthorId',
           slug: 'ogerly',
         })
-        expect(stubs.HcEditor.methods.insertReply).toHaveBeenCalledWith({
+        expect(stubs.Editor.methods.insertReply).toHaveBeenCalledWith({
           id: 'commentAuthorId',
           slug: 'ogerly',
         })
@@ -738,7 +740,7 @@ describe('PostSlug', () => {
       it('commentingDisabledMessage gives a dedicated reason when comment.create is missing', () => {
         // No group, not blocked, group-role OK → the only reason left is the permission.
         const base = {
-          isBlocked: false,
+          blockedEitherWay: false,
           post: {},
           commentingAllowedByGroupRole: true,
           $t: (key) => key,
@@ -753,10 +755,64 @@ describe('PostSlug', () => {
         expect(
           PostSlug.computed.commentingDisabledMessage.call({
             ...base,
-            isBlocked: true,
+            blockedEitherWay: true,
             canComment: false,
           }),
         ).toBe('settings.blocked-users.explanation.commenting-disabled')
+      })
+    })
+
+    // `blocked` is a block in either direction, `isBlocked` one I set: only the second is mine to
+    // lift, so only then may the page tell me to unblock the author.
+    describe('a block between me and the author', () => {
+      const withAuthor = async (block) => {
+        backendData.post.author = { ...backendData.post.author, name: 'Author', ...block }
+        // Someone else's post: the author is not the viewer (auth/user is 1stUser).
+        backendData.post.author.id = 'author'
+        return Wrapper({
+          stubs: { CommentForm: true, CtaUnblockAuthor: true, CtaJoinLeaveGroup: true },
+        })
+      }
+
+      // A group post whose comment right I do not hold: without a block, joining is the way in.
+      const inGroupWithoutCommentRight = async (wrapper) => {
+        await wrapper.setData({
+          post: { ...wrapper.vm.post, group: { id: 'g1' } },
+          group: { id: 'g1', myGroupPermissions: [] },
+        })
+      }
+
+      it('leaves the comment form where there is none', async () => {
+        wrapper = await withAuthor({ blocked: false, isBlocked: false })
+        expect(wrapper.findComponent({ name: 'CommentForm' }).exists()).toBe(true)
+        expect(wrapper.findComponent({ name: 'CtaUnblockAuthor' }).exists()).toBe(false)
+      })
+
+      it('takes the comment form away and offers to unblock where I blocked the author', async () => {
+        wrapper = await withAuthor({ blocked: true, isBlocked: true })
+        expect(wrapper.findComponent({ name: 'CommentForm' }).exists()).toBe(false)
+        expect(wrapper.findComponent({ name: 'CtaUnblockAuthor' }).exists()).toBe(true)
+      })
+
+      it('takes the comment form away but offers nothing to unblock where the author blocked me', async () => {
+        wrapper = await withAuthor({ blocked: true, isBlocked: false })
+        expect(wrapper.findComponent({ name: 'CommentForm' }).exists()).toBe(false)
+        expect(wrapper.findComponent({ name: 'CtaUnblockAuthor' }).exists()).toBe(false)
+        expect(wrapper.text()).toContain('settings.blocked-users.explanation.commenting-disabled')
+      })
+
+      it('offers to join a group whose comment right I lack', async () => {
+        wrapper = await withAuthor({ blocked: false, isBlocked: false })
+        await inGroupWithoutCommentRight(wrapper)
+        expect(wrapper.findComponent({ name: 'CtaJoinLeaveGroup' }).exists()).toBe(true)
+      })
+
+      // Joining lifts no block: where the author blocked me, it would not let me comment either.
+      it('offers no group to join where the author blocked me', async () => {
+        wrapper = await withAuthor({ blocked: true, isBlocked: false })
+        await inGroupWithoutCommentRight(wrapper)
+        expect(wrapper.findComponent({ name: 'CtaJoinLeaveGroup' }).exists()).toBe(false)
+        expect(wrapper.text()).toContain('settings.blocked-users.explanation.commenting-disabled')
       })
     })
 
@@ -979,6 +1035,118 @@ describe('PostSlug', () => {
         expect(groupOpts.skip.call({ post: null })).toBe(true)
         expect(groupOpts.skip.call({ post: {} })).toBe(true)
         expect(groupOpts.skip.call({ post: { group: { id: 'g1' } } })).toBe(false)
+      })
+    })
+
+    // #11146: editing a comment hides the form for a new one — it must not throw away what is
+    // typed in it.
+    describe('the form for a new comment while a comment is edited', () => {
+      it('is hidden, and keeps what is typed in it', async () => {
+        wrapper = await Wrapper()
+        wrapper.findComponent(CommentForm).vm.updateEditorContent('Hello')
+
+        wrapper.vm.toggleNewCommentForm(false)
+        await Vue.nextTick()
+
+        const form = wrapper.findComponent(CommentForm)
+        expect(form.exists()).toBe(true)
+        expect(form.isVisible()).toBe(false)
+        expect(form.vm.form.content).toBe('Hello')
+      })
+
+      it('takes no reply then, which would go unseen', async () => {
+        wrapper = await Wrapper()
+        const reply = jest.spyOn(wrapper.findComponent(CommentForm).vm, 'reply')
+
+        wrapper.vm.toggleNewCommentForm(false)
+        wrapper.vm.reply({ id: 'u1', slug: 'u1' })
+
+        expect(reply).not.toHaveBeenCalled()
+      })
+    })
+
+    // #11146: a comment typed and not sent asks before an in-app navigation, as a form does.
+    describe('leaving with a comment not sent', () => {
+      const leave = (wrapper) => {
+        const next = jest.fn()
+        ;[]
+          .concat(wrapper.vm.$options.beforeRouteLeave)
+          .forEach((hook) => hook.call(wrapper.vm, {}, {}, next))
+        return next
+      }
+
+      it('lets the user leave while no comment is typed', async () => {
+        wrapper = await Wrapper()
+
+        expect(leave(wrapper)).toHaveBeenCalledWith()
+        expect(wrapper.vm.showLeaveConfirmModal).toBe(false)
+      })
+
+      it('asks first with a new comment typed, and leaves once that is confirmed', async () => {
+        wrapper = await Wrapper()
+        wrapper.findComponent(CommentForm).vm.updateEditorContent('Hello')
+
+        const next = leave(wrapper)
+
+        expect(next).not.toHaveBeenCalled()
+        expect(wrapper.vm.showLeaveConfirmModal).toBe(true)
+
+        wrapper.vm.resolvePendingNavigation(true)
+
+        expect(next).toHaveBeenCalledWith(undefined)
+      })
+
+      it('stays when the user chooses to', async () => {
+        wrapper = await Wrapper()
+        wrapper.findComponent(CommentForm).vm.updateEditorContent('Hello')
+
+        const next = leave(wrapper)
+        wrapper.vm.resolvePendingNavigation(false)
+
+        expect(next).toHaveBeenCalledWith(false)
+      })
+
+      // Straight to another post: the same route, so beforeRouteUpdate rather than beforeRouteLeave.
+      describe('to another post', () => {
+        const update = (wrapper, to, from = { params: { id: 'id', slug: 'slug' } }) => {
+          const next = jest.fn()
+          PostSlug.beforeRouteUpdate.call(wrapper.vm, to, from, next)
+          return next
+        }
+
+        it('asks first with a comment typed', async () => {
+          wrapper = await Wrapper()
+          wrapper.findComponent(CommentForm).vm.updateEditorContent('Hello')
+
+          const next = update(wrapper, { params: { id: 'other', slug: 'other' } })
+
+          expect(next).not.toHaveBeenCalled()
+          expect(wrapper.vm.showLeaveConfirmModal).toBe(true)
+        })
+
+        it('lets the user go without one', async () => {
+          wrapper = await Wrapper()
+
+          expect(update(wrapper, { params: { id: 'other', slug: 'other' } })).toHaveBeenCalledWith()
+        })
+
+        // A deep link to a comment, or the slug put right, stays on this post.
+        it('does not ask while it stays on this post', async () => {
+          wrapper = await Wrapper()
+          wrapper.findComponent(CommentForm).vm.updateEditorContent('Hello')
+
+          expect(
+            update(wrapper, { params: { id: 'id', slug: 'new-slug' }, hash: '#c1' }),
+          ).toHaveBeenCalledWith()
+        })
+      })
+
+      // A running video call blocks a reload, too — but it survives the navigation.
+      it('does not count any other blocker', async () => {
+        wrapper = await Wrapper()
+        registerReloadBlocker(wrapper.vm.$store, 'videoCall', { isBlocking: () => true })
+
+        expect(wrapper.vm.hasUnsavedChanges()).toBe(false)
       })
     })
   })

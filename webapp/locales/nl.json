@@ -13,6 +13,8 @@
     "unsavedChanges": {
       "discard": "Verwerpen",
       "message": "Je hebt wijzigingen aangebracht die nog niet zijn opgeslagen. Als je nu doorgaat, gaan ze verloren.",
+      "messageIn": "Je hebt wijzigingen gemaakt die nog niet zijn opgeslagen, in: <b>{places}</b>. Als je nu doorgaat, gaan ze verloren.",
+      "reloadPending": "Het platform heeft een nieuw ontwerp. Het wordt toegepast zodra je geen niet-opgeslagen wijzigingen meer hebt.",
       "stay": "Blijven",
       "title": "Niet-opgeslagen wijzigingen"
     }
@@ -278,6 +280,7 @@
         "showContentFilterMasonryGrid": "Toont het inhoudsfilter in het masonry-raster (nieuwsoverzicht).",
         "showGroupButtonInHeader": "Toont de groepenknop in de koptekst.",
         "socialMediaEnabled": "Schakelt de functie voor social-mediakoppelingen in: koppelingen worden op profielen getoond en beheerd in de gebruikersinstellingen.",
+        "videoCallDtx": "Standaard voor video-oproepen: zolang iemand zwijgt, verstuurt zijn microfoon nauwelijks gegevens. Bespaart bandbreedte, maar kan afzonderlijke deelnemers onhoorbaar maken voor afzonderlijke luisteraars. Elke gebruiker kan dit voor de eigen microfoon wijzigen in de apparaatinstellingen van een gesprek.",
         "videoConference": "Schakelt videovergaderen in (LiveKit). De runtime-schakelaar voor de video-oproeprechten. Vereist de LiveKit-omgevingsvariabelen; zonder deze blijft het uitgeschakeld en grijs."
       },
       "envLink": "Omgeving bekijken",
@@ -301,6 +304,7 @@
         "showContentFilterMasonryGrid": "Inhoudsfilter in raster",
         "showGroupButtonInHeader": "Groepenknop in koptekst",
         "socialMediaEnabled": "Sociale media",
+        "videoCallDtx": "Stilteonderdrukking in gesprekken",
         "videoConference": "Videovergaderen"
       },
       "lastUpdated": "Laatst gewijzigd: {timestamp} door {actor}",
@@ -327,10 +331,15 @@
       "deleteError": "Kon rol niet verwijderen: {message}",
       "deleteSuccess": "Rol verwijderd.",
       "description": "Wie wat mag in het hele netwerk. Maak rollen aan en wijs rechten toe — wijzigingen gelden meteen.",
+      "discard": "Verwerpen",
+      "grantRoleManage": {
+        "confirm": "Toch toekennen",
+        "message": "<strong>{role}</strong> krijgt “rollen beheren”: wie de rol heeft, kan elke rol behalve owner vrij inrichten, ook hogere rollen rechten afnemen, en daarna hun houders een andere rol geven, blokkeren of verwijderen. Verwijderde accounts en inhoud zijn niet te herstellen, ook niet door een owner. Wijs de rol alleen toe aan mensen aan wie je beheerdersbevoegdheden zou toevertrouwen.",
+        "title": "“Rollen beheren” toekennen?"
+      },
       "members": "{count} leden",
       "name": "Rollen & rechten",
       "nameLabel": "Naam",
-      "notEditableHint": "Je kunt alleen je eigen rol wijzigen en rollen met minder bevoegdheden dan de jouwe.",
       "perm": {
         "apiKey_administer": "API-sleutels van andere gebruikers beheren.",
         "apiKey_create": "Persoonlijke API-sleutels aanmaken.",
@@ -364,7 +373,6 @@
         "videoCall_create_open": "Een videogesprek starten in een groep waar iedereen binnen kan lopen — vindbaar en zonder goedkeuring te betreden.",
         "videoCall_create_restricted": "Een videogesprek starten in een groep waar je niet zomaar binnen kunt: lid worden vraagt goedkeuring of een uitnodiging, of de groep is verborgen."
       },
-      "permNotHeld": "Je hebt dit recht zelf niet, dus je kunt het niet toekennen.",
       "permUnavailable": "Functie niet geconfigureerd — dit recht heeft geen effect.",
       "permUnavailableLink": "Configuratie bekijken",
       "protected": "beschermd",
@@ -431,9 +439,14 @@
     "API_KEY_DOES_NOT_EXIST": "De API Key is niet gevonden.",
     "API_KEYS_FEATURE_DISABLED": "API Keys zijn niet ingeschakeld op dit netwerk.",
     "BADGE_SELECTION_BADGE_NOT_REWARDED": "Je kunt alleen badges kiezen die aan jou zijn toegekend.",
+    "CHAT_CALL_ROOM_CLOSED": "Dit videogesprek is afgelopen. De chat kan nog worden gelezen, maar er kan niet meer in worden geschreven.",
+    "CHAT_DIRECT_ROOM_BLOCKED": "Een blokkering tussen jou en deze persoon beëindigt jullie directe chat. Wat geschreven is, blijft leesbaar.",
     "CHAT_GROUP_ROOM_NOT_CREATED": "De groepschat kon niet worden aangemaakt.",
     "CHAT_MESSAGE_CONTENT_MISSING": "Het bericht heeft een tekst of een bestand nodig.",
+    "CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND": "Een bestand van het concept dat mee verzonden zou worden, is er niet meer. Voeg het opnieuw toe.",
     "CHAT_ROOM_PARTNER_IS_SELF": "Je kunt geen chat met jezelf starten.",
+    "CHAT_ROOM_TARGET_MISSING": "Geef een chat op of de persoon met wie je wilt chatten.",
+    "COMMENT_SAVE_BLOCKED": "Een blokkering tussen jou en de auteur van dit bericht maakt reageren erop onmogelijk.",
     "COMMENT_SAVE_CONTENT_TOO_SHORT": "De reactie moet minimaal {min} tekens lang zijn.",
     "EMAIL_CHANGE_ADDRESS_ALREADY_IN_USE": "Er bestaat al een gebruikersaccount met dit e-mailadres.",
     "EMAIL_CHANGE_ADDRESS_INVALID": "Voer een geldig e-mailadres in.",
@@ -464,8 +477,11 @@
     "GROUP_ROLE_REASSIGN_TARGET_INVALID": "Verplaats de leden naar een andere rol.",
     "GROUP_ROLE_SYSTEM_NOT_DELETABLE": "Een systeemrol kan niet worden verwijderd.",
     "GROUP_ROLE_SYSTEM_NOT_RENAMEABLE": "Een systeemrol houdt zijn sleutel; wijzig in plaats daarvan de weergavenaam.",
+    "GROUP_SAVE_CATEGORY_UNKNOWN": "Ten minste één van de onderwerpen bestaat niet.",
     "GROUP_SAVE_DESCRIPTION_TOO_SHORT": "De beschrijving moet minimaal {min} tekens lang zijn.",
     "GROUP_SAVE_MEMBER_LIST_UNAVAILABLE": "Een groep die buitenstaanders niet kunnen vinden, kan hun ook haar leden niet laten zien.",
+    "GROUP_SAVE_NAME_TOO_LONG": "De groepsnaam mag maximaal {max} tekens lang zijn.",
+    "GROUP_SAVE_NAME_TOO_SHORT": "De groepsnaam moet minimaal {min} tekens lang zijn.",
     "GROUP_SAVE_SLUG_ALREADY_TAKEN": "Deze unieke groepsnaam is al in gebruik.",
     "GROUP_SAVE_TOO_FEW_CATEGORIES": "Te weinig onderwerpen geselecteerd (minimaal {min}).",
     "GROUP_SAVE_TOO_MANY_CATEGORIES": "Te veel onderwerpen geselecteerd (maximaal {max}).",
@@ -487,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "De lengtegraad van de locatie is ongeldig.",
     "LOCATION_NAME_NO_EXACT_MATCH": "De gekozen plaats kon niet exact worden toegewezen. Kies hem opnieuw uit de suggesties.",
     "LOCATION_NAME_NOT_FOUND": "Deze plaats is niet gevonden.",
+    "LOCATION_SERVICE_UNREACHABLE": "De plaats kon niet worden gecontroleerd, omdat de kaartdienst niet bereikbaar is. Een (nieuwe) plaats is niet opgeslagen en, als die er was, is de oude hersteld. Je kunt opslaan zonder de plaats op te geven of te wijzigen, of het later opnieuw proberen.",
     "LOGIN_ACCOUNT_DISABLED": "Je account is gedeactiveerd.",
     "LOGIN_CREDENTIALS_INCORRECT": "Onjuist e-mailadres of wachtwoord.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Het nieuwe wachtwoord moet verschillen van het oude.",
@@ -499,13 +516,18 @@
     "POST_EVENT_LOCATION_COORDINATES_INCOMPLETE": "Er ontbreekt een coördinaat voor de locatie van het evenement.",
     "POST_EVENT_LOCATION_LATITUDE_OUT_OF_RANGE": "De breedtegraad van de locatie van het evenement is ongeldig.",
     "POST_EVENT_LOCATION_LONGITUDE_OUT_OF_RANGE": "De lengtegraad van de locatie van het evenement is ongeldig.",
+    "POST_EVENT_LOCATION_NOT_PICKED": "Kies de locatie uit de zoekresultaten of zet hem op de kaart.",
     "POST_EVENT_START_DATE_INVALID": "De startdatum is geen geldige datum.",
     "POST_EVENT_START_DATE_NOT_ISO_FORMAT": "De startdatum moet in ISO-formaat zijn.",
     "POST_EVENT_VENUE_LENGTH_INVALID": "De plaatsbeschrijving moet tussen {min} en {max} tekens lang zijn.",
     "POST_EVENT_VENUE_REQUIRED": "Voeg een locatiebeschrijving toe.",
     "POST_PIN_FEATURE_DISABLED": "Het vastpinnen van berichten is niet ingeschakeld.",
     "POST_PIN_LIMIT_REACHED": "Het maximale aantal vastgepinde berichten is bereikt. Maak eerst een ander bericht los.",
+    "POST_SAVE_CATEGORY_UNKNOWN": "Ten minste één van de onderwerpen bestaat niet.",
     "POST_SAVE_SLUG_ALREADY_TAKEN": "Er bestaat al een bericht met deze slug.",
+    "POST_SAVE_TITLE_LENGTH_INVALID": "De titel van het bericht moet tussen {min} en {max} tekens lang zijn.",
+    "POST_SAVE_TOO_FEW_CATEGORIES": "Te weinig onderwerpen geselecteerd (minimaal {min}).",
+    "POST_SAVE_TOO_MANY_CATEGORIES": "Te veel onderwerpen geselecteerd (maximaal {max}).",
     "REGISTRATION_CONFIRMATION_CODE_INVALID": "De bevestigingscode is ongeldig.",
     "REGISTRATION_USER_SLUG_ALREADY_TAKEN": "Deze gebruikersnaam is al in gebruik.",
     "REPORT_TARGET_IS_OWN": "Je kunt jezelf en je eigen inhoud niet melden.",
@@ -516,7 +538,6 @@
     "ROLE_ASSIGNMENT_NOT_COVERED": "Je kunt geen rol toekennen met rechten die je zelf niet hebt.",
     "ROLE_ASSIGNMENT_OWNER_ROLE_REQUIRES_OWNER": "Alleen een eigenaar mag de eigenaarsrol toewijzen of wijzigen.",
     "ROLE_ASSIGNMENT_TARGET_NOT_OUTRANKED": "Je kunt alleen de rol wijzigen van gebruikers wier rol minder bevoegdheden heeft dan de jouwe.",
-    "ROLE_CHANGE_NOT_OUTRANKED": "Je kunt alleen je eigen rol wijzigen of rollen met minder bevoegdheden dan de jouwe.",
     "ROLE_DELETE_ROLE_HAS_MEMBERS": "De rol “{name}” is nog aan {count} gebruikers toegewezen en kan niet worden verwijderd.",
     "ROLE_DELETE_SYSTEM_ROLE": "De rol “{name}” is een systeemrol en kan niet worden verwijderd.",
     "ROLE_DOES_NOT_EXIST": "De rol “{name}” bestaat niet.",
@@ -524,23 +545,43 @@
     "ROLE_RENAME_SYSTEM_ROLE": "De rol “{name}” is een systeemrol en kan niet worden hernoemd.",
     "ROLE_SAVE_NAME_ALREADY_TAKEN": "De rol “{name}” bestaat al.",
     "ROLE_SAVE_NAME_INVALID": "De rolnaam moet 2 tot 50 tekens lang zijn en mag alleen letters, cijfers, “_” en “-” bevatten; het eerste teken moet een letter of cijfer zijn.",
-    "ROLE_SAVE_NOT_COVERED": "Een rol kan alleen rechten bevatten die je zelf hebt.",
     "ROLE_SAVE_PROTECTED_FLAG_NOT_ALLOWED": "Een rol kan niet als beschermd worden aangemaakt of gemarkeerd.",
-    "ROLE_SAVE_WOULD_OUTRANK": "Je eigen rol kan niet boven een rol worden geplaatst die hij nu niet overtreft.",
     "USER_ACTION_TARGET_NOT_OUTRANKED": "Dit kun je alleen doen bij gebruikers van wie de rol minder bevoegdheden geeft dan de jouwe.",
     "USER_ADMIN_SEARCH_NOT_PERMITTED": "Je mag niet zoeken in het gebruikersbeheer.",
     "USER_DOES_NOT_EXIST": "De gebruiker is niet gevonden.",
+    "USER_PROFILE_NAME_TOO_LONG": "De naam mag maximaal {max} tekens lang zijn.",
     "USER_PROFILE_NAME_TOO_SHORT": "De naam moet minimaal {min} tekens lang zijn.",
+    "USER_PROFILE_SLUG_INVALID_CHARACTERS": "Toegestane tekens zijn alleen kleine letters (a–z), cijfers (0–9), underscores en koppeltekens.",
+    "USER_PROFILE_SLUG_TOO_LONG": "De gebruikersnaam mag maximaal {max} tekens lang zijn.",
+    "USER_PROFILE_SLUG_TOO_SHORT": "De gebruikersnaam moet minimaal {min} tekens lang zijn.",
     "USER_UNBLOCK_USER_NOT_BLOCKED": "Deze gebruiker is niet geblokkeerd.",
+    "VIDEO_CALL_CHAT_NOT_IN_CALL": "De chat van een videogesprek is alleen open voor de deelnemers. Neem eerst deel aan het gesprek.",
     "VIDEO_CALL_GROUP_MEMBERSHIP_NOT_FOUND": "Er is geen actief lidmaatschap van deze groep gevonden voor het videogesprek.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Je mag in deze groep geen videogesprek starten."
+    "VIDEO_CALL_MODERATION_NOT_IN_CALL": "Alleen wie aan het videogesprek deelneemt, kan het modereren.",
+    "VIDEO_CALL_MODERATION_NOT_MODERATOR": "Alleen de moderatie van het videogesprek kan dit.",
+    "VIDEO_CALL_MODERATION_OUTRANKED": "Je rol in de groep is hiervoor niet hoog genoeg.",
+    "VIDEO_CALL_MODERATION_OWNER": "De eigenaar van de groep kan niet uit het videogesprek worden verwijderd.",
+    "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Deze persoon zit niet in het videogesprek.",
+    "VIDEO_CALL_REMOVED_FROM_CALL": "Je bent uit dit videogesprek verwijderd. Aan het volgende kun je weer deelnemen.",
+    "VIDEO_CALL_START_NOT_PERMITTED": "Je mag in deze groep geen videogesprek starten.",
+    "VIDEO_CALL_UNAVAILABLE": "Videogesprekken zijn op dit moment niet beschikbaar. Probeer het later opnieuw."
   },
   "chat": {
     "addRoomHeadline": "Zoek gebruiker voor nieuwe chat",
+    "callRoomEmpty": "Nog geen berichten. Deze chat is alleen zichtbaar voor de deelnemers aan dit videogesprek.",
+    "callRoomName": "Gesprek · {name}",
     "cancelSelectMessage": "Annuleren",
     "closeChat": "Chat sluiten",
     "conversationStarted": "Gesprek gestart op:",
+    "draft": "Concept:",
     "expandChat": "Chat uitvouwen",
+    "export": {
+      "attachment": "Bijlage",
+      "callStarted": "Begin van het gesprek: {date}",
+      "savedAt": "Opgeslagen: {date}",
+      "title": "Chat van het videogesprek in “{name}”"
+    },
+    "exportChat": "Chat downloaden als tekstbestand",
     "groupChatButton": {
       "label": "Groepschat",
       "tooltip": "Chat met groep “{name}”"
@@ -551,6 +592,11 @@
     "messageDeleted": "Dit bericht is verwijderd",
     "messagesEmpty": "Geen berichten",
     "newMessages": "Nieuwe berichten",
+    "notSent": "Het bericht is niet verzonden. Met het uitroepteken ernaast kun je het opnieuw verzenden.",
+    "readOnly": {
+      "callOver": "Het videogesprek is beëindigd – in deze chat kan niet meer worden geschreven.",
+      "noWriteRight": "Je hebt geen toestemming om in deze chat te schrijven."
+    },
     "roomEmpty": "Geen ruimte geselecteerd",
     "roomsEmpty": "Geen ruimtes",
     "search": "Chatruimtes filteren",
@@ -558,6 +604,7 @@
     "searchBadgeUser": "Gebruiker",
     "searchPlaceholder": "Gebruiker of groep zoeken…",
     "typeMessage": "Typ een bericht",
+    "unreadAbove": "Ongelezen berichten verder omhoog: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Chat met “{name}”"
@@ -588,15 +635,17 @@
     "previousLocation": "Vorige locatie: {location}",
     "scrollToLocationMap": "Naar de kaart scrollen",
     "validations": {
-      "categories": "Selecteer tussen één en drie onderwerpen.",
+      "categories": "Selecteer tussen {min} en {max} onderwerpen.",
       "contentNotEmpty": "Voer inhoud in.",
       "email": "Voer een geldig e-mailadres in.",
       "eventLocationNameLength": "Het adres moet tussen {min} en {max} tekens lang zijn.",
       "eventLocationNameNotEmpty": "Voer een adres in.",
+      "eventLocationNotPicked": "Kies de locatie uit de zoekresultaten of zet hem op de kaart.",
       "eventVenueLength": "De plaatsbeschrijving moet tussen {min} en {max} tekens lang zijn.",
       "eventVenueNotEmpty": "Voer een plaatsbeschrijving in.",
       "followableUrl": "moet een geldig webadres of e-mailadres zijn",
       "formHasErrors": "Vul alstublieft alle verplichte velden in.",
+      "locationNotPicked": "Kies de plaats uit de suggesties.",
       "nameLength": "De naam moet tussen {min} en {max} tekens lang zijn.",
       "titleLength": "De titel moet tussen {min} en {max} tekens lang zijn.",
       "titleNotEmpty": "Voer een titel in."
@@ -606,10 +655,6 @@
     "step": "Stap {current} van {total}"
   },
   "components": {
-    "dateTimeRange": {
-      "hourMinute": "HH:mm",
-      "yearMonthDay": "dd-MM-yyyy"
-    },
     "password-reset": {
       "change-password": {
         "error": "Het wijzigen van je wachtwoord is mislukt. Misschien was de beveiligingscode niet correct?",
@@ -629,6 +674,7 @@
         "buttonTitle": "Aanmaken",
         "error": "Er kon geen gebruikersaccount worden aangemaakt!",
         "help": " Misschien was de bevestiging ongeldig? Bij problemen kun je ons om hulp vragen door een e-mail te sturen naar:",
+        "login-failed": "Je kon niet automatisch worden ingelogd. Log in met je e-mailadres en wachtwoord.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Ik ga ook akkoord met het ontvangen van e-mails en andere vormen van communicatie (bijv. pushmeldingen).",
         "success": "Je account is aangemaakt!",
         "termsAndCondsEtcConfirmed": "Ik heb het volgende gelezen, begrepen en ga ermee akkoord:",
@@ -775,7 +821,8 @@
     "postInPersonalProfile": "Persoonlijk profiel",
     "success": "Opgeslagen!",
     "teaserImage": {
-      "cropImage": "Afbeelding bijsnijden",
+      "actions": "Afbeelding",
+      "cropImage": "Bijsnijden",
       "cropperConfirm": "Bevestigen",
       "errors": {
         "aspect-ratio-too-small": "Deze afbeelding is te hoog.",
@@ -817,6 +864,20 @@
       "title": "Gebruiker deactiveren"
     }
   },
+  "dock": {
+    "activeVideoCalls": {
+      "blocked": "{name} (door jou geblokkeerd)",
+      "count": "{count} verbonden",
+      "flag": "Lopende videogesprekken: {count}",
+      "join": "Deelnemen",
+      "joined": "Je neemt deel aan dit gesprek",
+      "participants": "Deelnemers",
+      "title": "Lopende videogesprekken"
+    },
+    "close": "Zijbalk sluiten",
+    "label": "Zijbalk",
+    "open": "Zijbalk openen – {content}"
+  },
   "donations": {
     "amount-of-total": "{amount} van {total} € verzameld",
     "donate-now": "Doneer nu"
@@ -836,11 +897,21 @@
         "usedByMe": "Door mij gebruikt"
       }
     },
+    "invalidLink": "Dit is geen geldige link. Voer een webadres, een e-mailadres of een andere link in.",
     "legend": {
       "bold": "Vet",
+      "editHashtagOrMention": "Hashtag of vermelding bewerken",
       "heading3": "Kop 3",
       "heading4": "Kop 4",
       "italic": "Cursief",
+      "keepTypedText": "Getypte tekst als tekst laten staan",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Spatie"
+      },
       "legendTitle": "Sneltoetsen en markdown-code",
       "link": "Link",
       "orderedList": "Genummerde lijst",
@@ -860,7 +931,14 @@
         "participant": "Betrokken bij dit bericht"
       }
     },
-    "placeholder": "Laat je inspirerende gedachten achter …"
+    "placeholder": "Laat je inspirerende gedachten achter …",
+    "suggestions": {
+      "keepAsText": "Als tekst laten staan (Esc)"
+    },
+    "unfinished": {
+      "hashtag": "Er is geen hashtag gekozen: zo wordt de hashtag niet gekoppeld. Kies de hashtag uit de lijst.",
+      "mention": "Er is geen gebruiker gekozen: zo wordt niemand op de hoogte gebracht. Kies de naam uit de lijst."
+    }
   },
   "error-pages": {
     "403-default": "Niet geautoriseerd voor deze pagina!",
@@ -937,7 +1015,7 @@
     },
     "actionRadius": "Actieradius van de groep",
     "addMember": "Lid toevoegen",
-    "addMemberToGroupSuccess": "“{name}” is toegevoegd aan de groep met de rol “{role}”!",
+    "addMemberToGroupSuccess": "“<b>{name}</b>” (<b>@{slug}</b>) is toegevoegd aan de groep met de rol “<b>{role}</b>”!",
     "addUser": "Gebruiker toevoegen",
     "addUserNoOptions": "Geen gebruikers gevonden!",
     "addUserPlaceholder": "Gebruikersnaam",
@@ -982,15 +1060,15 @@
       "title": "Mijn groep bewerken"
     },
     "elevation": {
-      "actingAsMember": "Je handelt hier als {role}.",
-      "actingAsNonMember": "Je bent geen lid van deze groep.",
       "activeTitle": "Beheerderstoegang is actief.",
       "activeUntil": "Hij eindigt om {time}, of wanneer je hem beëindigt.",
       "end": "Beheerderstoegang beëindigen",
-      "offerBody": "Daarnaast heb je netwerkrechten over de groep. De inhoud lezen of iets wijzigen vraagt om deze bevestiging, en die wordt bij de groep vastgelegd.",
-      "offerBodyOwner": "Met je netwerkrechten kun je ook de andere eigenaren van deze groep terugzetten of verwijderen. Dat vraagt om deze bevestiging, en die wordt bij de groep vastgelegd.",
-      "reasonPlaceholder": "Waar gaat het om?",
-      "start": "Beheerderstoegang gebruiken"
+      "offerBody": "Je huidige rol in deze groep: “{role}”. Geef een reden op waarom je deze groep wilt beheren (wordt vastgelegd).",
+      "offerBodyNoneMember": "Je bent geen lid van de groep. Geef een reden op waarom je deze groep wilt beheren (wordt vastgelegd).",
+      "offerBodyOwner": "Je huidige rol in deze groep: “{role}”. Met je netwerkrechten kun je ook de andere eigenaren van deze groep terugzetten of verwijderen. Geef een reden op waarom je deze groep wilt beheren (wordt vastgelegd).",
+      "reasonPlaceholder": "Reden voor je actie",
+      "start": "Groep beheren",
+      "title": "Je hebt het recht om deze groep te beheren als een supereigenaar."
     },
     "errors": {
       "userAlreadyMember": "Gebruiker “{name}” is al lid!"
@@ -998,6 +1076,7 @@
     "foundation": "Oprichting",
     "general": "Algemeen",
     "goal": "Doel van de groep",
+    "goalPlaceholder": "bijv. Een tuin aanleggen voor de hele buurt",
     "group": "Groep",
     "groupCreated": "De groep is aangemaakt!",
     "in": "in",
@@ -1019,7 +1098,7 @@
       "title": "Wil je de groep echt verlaten?"
     },
     "memberOutranked": "Je kunt de rol van deze persoon niet wijzigen — die heeft minstens evenveel als jij.",
-    "memberRemoved": "Gebruiker “{name}” is uit de groep verwijderd!",
+    "memberRemoved": "Gebruiker “<b>{name}</b>” (<b>@{slug}</b>) is uit de groep verwijderd!",
     "members": "Leden",
     "membersAdministrationList": {
       "avatar": "Avatar",
@@ -1041,6 +1120,7 @@
     "muted": "Groep gedempt",
     "myGroups": "Mijn groepen",
     "name": "Groepsnaam",
+    "namePlaceholder": "Buurttuin De Pijp",
     "removeMember": "Lid verwijderen",
     "removeMemberButton": "Verwijderen",
     "removeMemberConfirmText": "Gebruiker “{name}” uit de groep verwijderen?",
@@ -1055,12 +1135,14 @@
       "confirmDelete": "De rol “{role}” verwijderen? De leden worden “{target}”.",
       "deleteRole": "Rol verwijderen",
       "description": "Bepaal wie wat mag in deze groep — van buitenstaanders tot beheerders.",
+      "discardAll": "Alle wijzigingen verwerpen",
       "discardDraft": "De niet-opgeslagen wijzigingen gaan verloren. Toch doorgaan?",
-      "drafted": "Niet-opgeslagen wijzigingen",
+      "discardRole": "Wijzigingen aan deze rol verwerpen",
       "hideAdvanced": "Gedetailleerde weergave verbergen",
       "labelField": "Weergavenaam",
       "mandatory": "Altijd toegekend: een lidmaatschap dat je niet kunt beëindigen is geen instelling.",
       "members": "{count} leden",
+      "mootChat": "De groepschat is alleen voor leden: wie geen lid is, komt er niet in.",
       "mootJoin": "Wie al lid is, wordt niet nog een keer lid.",
       "mootLeave": "Wie geen lid is, heeft geen lidmaatschap om te beëindigen.",
       "noRight": "Je kunt geen recht geven dat je zelf niet hebt.",
@@ -1068,7 +1150,8 @@
       "pendingBlocked": "Niemand heeft deze rol op dit moment: niemand kan lidmaatschap aanvragen.",
       "pendingUnreachable": "Niemand kan op dit moment lidmaatschap aanvragen, dus niemand heeft deze rol. De toelating bepaalt dat.",
       "perm": {
-        "group_chat_participate": "Lezen en schrijven in de groepschat.",
+        "group_chat_read": "De groepschat lezen.",
+        "group_chat_write": "In de groepschat schrijven; omvat het lezen ervan.",
         "group_comment_create": "Reageren op berichten in de groep.",
         "group_content_read": "De berichten en reacties van de groep lezen.",
         "group_invite": "Uitnodigingslinks maken voor mensen die al een account hebben.",
@@ -1086,14 +1169,23 @@
         "group_role_manage": "De rollen van de groep en hun rechten bewerken.",
         "group_settings_manage": "De instellingen van de groep wijzigen: naam, beschrijving, afbeelding, locatie en categorieën.",
         "group_videoCall_create": "Een videogesprek starten in de groep.",
-        "group_videoCall_join": "Deelnemen aan een lopend videogesprek van de groep."
+        "group_videoCall_join": "Deelnemen aan een lopend videogesprek van de groep.",
+        "group_videoCall_moderate": "De moderatie van een videogesprek van de groep overnemen."
       },
       "resultingType": "Met deze rechten is de groep:",
+      "roleManageWarning": {
+        "both": "<strong>{roles}</strong> mag daarna de rollen van de groep bewerken: wie deze rol heeft, kan elke rol behalve die van de eigenaar inrichten, andere rollen rechten afnemen en wijzigen wat niet-leden zien. Geef de rol alleen aan leden aan wie je het beheer van de groep zou toevertrouwen. <strong>{own}</strong>, je eigen rol, mag daarna de rollen van de groep niet meer bewerken. Alleen een eigenaar kan dat terugdraaien.",
+        "confirm": "Toch opslaan",
+        "grant": "<strong>{roles}</strong> mag daarna de rollen van de groep bewerken: wie deze rol heeft, kan elke rol behalve die van de eigenaar inrichten, andere rollen rechten afnemen en wijzigen wat niet-leden zien. Geef de rol alleen aan leden aan wie je het beheer van de groep zou toevertrouwen.",
+        "lockout": "<strong>{own}</strong>, je eigen rol, mag daarna de rollen van de groep niet meer bewerken. Alleen een eigenaar kan dat terugdraaien.",
+        "title": "Wijzigen wie de rollen beheert?"
+      },
       "saved": "Rechten opgeslagen",
       "saveFirst": "Eerst opslaan of verwerpen — er zijn niet-opgeslagen wijzigingen.",
       "simple": {
         "applicants-read": "Wachtende aanvragers mogen de berichten lezen",
         "members-chat": "Leden mogen in de groepschat schrijven",
+        "members-chat-read": "Leden mogen de groepschat lezen",
         "members-comment": "Leden mogen reageren",
         "members-invite": "Leden mogen anderen uitnodigen",
         "members-post": "Leden mogen berichten schrijven",
@@ -1120,6 +1212,7 @@
       "usual": "Lid"
     },
     "save": "Nieuwe groep aanmaken",
+    "slugPlaceholder": "buurttuin-de-pijp",
     "teaser": {
       "notReadable": "Je kunt deze groep nog niet openen — je aanvraag loopt nog",
       "openGroup": "Groep openen",
@@ -1132,6 +1225,7 @@
       "hidden": "Groep (inclusief de naam) is volledig onzichtbaar",
       "public": "Groep en alle berichten zijn zichtbaar voor alle geregistreerde gebruikers"
     },
+    "templateRefused": "Niet beschikbaar",
     "type": "Zichtbaarheid van de groep",
     "typeDescriptions": {
       "closed": "Alle berichten alleen zichtbaar voor groepsleden",
@@ -1237,7 +1331,8 @@
     "tooltip": "Kies taal"
   },
   "location": {
-    "distance": "{distance} km van mij vandaan"
+    "distance": "{distance} km van mij vandaan",
+    "lookupUnreachable": "De kaartdienst is op dit moment niet bereikbaar. De plaats kan niet worden opgezocht."
   },
   "login": {
     "email": "Uw E-mail",
@@ -1256,6 +1351,7 @@
   },
   "map": {
     "alertMessage": "De kaart is niet toegankelijk: het Mapbox-token is niet ingesteld op de server!",
+    "blockedMessage": "De kaart kan niet worden geladen. Je browser of een scriptblokkeerder (bijv. NoScript) blokkeert waarschijnlijk {domain}. Sta het toe en laad de pagina opnieuw. Controleer ook je internetverbinding.",
     "createEvent": {
       "pickLocation": "Hier een nieuw evenement plaatsen",
       "resolvingLocation": "Adres wordt opgezocht…"
@@ -1277,11 +1373,13 @@
     "pageTitle": "Kaart",
     "styles": {
       "dark": "Donker",
+      "navigation-night": "Nacht",
       "outdoors": "Buiten",
       "satellite": "Satelliet",
       "streets": "Straten",
       "title": "Kaartstijl"
-    }
+    },
+    "unavailable": "De kaart kan in deze browser niet worden weergegeven."
   },
   "modals": {
     "deleteUser": {
@@ -1356,6 +1454,13 @@
     "users": {
       "name": "Gebruikers"
     }
+  },
+  "networkRoles": {
+    "owner": "Eigenaar",
+    "user": "Gebruiker"
+  },
+  "noscript": {
+    "message": "JavaScript staat uit. Zet het aan in je browser, anders werkt deze site niet goed, bijvoorbeeld het inloggen of de kaart."
   },
   "notifications": {
     "comment": "Reactie",
@@ -1481,6 +1586,10 @@
         "title": "In de groep "
       }
     }
+  },
+  "postList": {
+    "loadMoreFailed": "Er konden geen verdere bijdragen worden geladen.",
+    "retry": "Opnieuw proberen"
   },
   "profile": {
     "avatar": {
@@ -1643,6 +1752,11 @@
         "copied": "API Key naar klembord gekopieerd",
         "copy": "Kopiëren",
         "copy-failed": "Kopiëren naar klembord mislukt",
+        "leave": {
+          "confirm": "Toch verlaten",
+          "message": "Je nieuwe API Key wordt maar één keer getoond. Als je deze pagina verlaat, kun je hem niet meer zien.",
+          "title": "API Key opgeslagen?"
+        },
         "title": "Je nieuwe API Key (slechts één keer zichtbaar!)",
         "warning": "Sla deze key nu op. Je kunt hem na het sluiten van deze pagina niet meer zien."
       }
@@ -1684,6 +1798,7 @@
       "unblocked": "{name} is weer gedeblokkeerd"
     },
     "data": {
+      "cityPlaceholder": "bijv. Amsterdam",
       "givenName": "Je voornaam",
       "givenNamePlaceholder": "Femanon",
       "labelBio": "Over jou",
@@ -1852,7 +1967,8 @@
       "nameNotEmpty": "Voer alstublieft je naam in.",
       "slug": {
         "alreadyTaken": "Deze gebruikersnaam is al in gebruik.",
-        "regex": "Toegestane tekens zijn alleen kleine letters, cijfers, underscores en koppeltekens."
+        "length": "De gebruikersnaam moet tussen {min} en {max} tekens lang zijn.",
+        "regex": "Toegestane tekens zijn alleen kleine letters (a–z), cijfers (0–9), underscores en koppeltekens."
       }
     }
   },
@@ -1878,6 +1994,11 @@
     "termsAndConditionsNewConfirm": "Ik heb de nieuwe algemene voorwaarden gelezen en ga ermee akkoord.",
     "termsAndConditionsNewConfirmText": "Lees nu de nieuwe gebruiksvoorwaarden!"
   },
+  "themeSwitch": {
+    "dark": "Thema: donker",
+    "light": "Thema: licht",
+    "system": "Thema: zoals het systeem"
+  },
   "user-avatar": {
     "popover": {
       "open-profile": "Profiel openen",
@@ -1888,54 +2009,217 @@
     "activeSpeakers": "Actieve sprekers",
     "audioBlocked": "Je browser blokkeert het geluid van dit gesprek.",
     "audioOnly": "Zwakke verbinding — video's zijn gepauzeerd zodat je iedereen blijft horen.",
+    "chatTabs": {
+      "call": "Gesprek",
+      "callHint": "Alleen zichtbaar voor de deelnemers aan dit videogesprek (zonder meldingen)",
+      "callTitle": "Gesprekschat",
+      "group": "Groep",
+      "groupHint": "Zichtbaar voor alle leden van de groep (met meldingen)",
+      "groupNoRight": "Je hebt geen toestemming om de chat van deze groep te lezen.",
+      "groupTitle": "Groepschat",
+      "label": "Chat kiezen",
+      "participants": "Deelnemers",
+      "participantsHint": "Wie er in het gesprek zit, en wat je daarmee kunt doen"
+    },
     "closeChat": "Chat sluiten",
     "connecting": "Verbinden…",
     "connectionLost": "Verbinding verbroken: {name}",
     "connectionPoor": "Zwakke verbinding: {name}",
+    "controls": {
+      "camera": "Camera",
+      "chat": "Chat",
+      "leave": "Ophangen",
+      "microphone": "Microfoon",
+      "participants": "Deelnemers",
+      "screen": "Scherm",
+      "startSharing": "Je scherm, een venster of een tabblad delen",
+      "stopSharing": "{surface}: niet meer delen",
+      "surface": {
+        "browser": "Tabblad",
+        "monitor": "Scherm",
+        "window": "Venster"
+      },
+      "turnOff": "{device}: uitschakelen",
+      "turnOn": "{device}: inschakelen"
+    },
+    "cpuRelief": "Je apparaat is overbelast – de camera's draaien op lagere kwaliteit zodat het geluid helder blijft.",
+    "cpuStrained": "Je apparaat kan de video's niet bijhouden. Een lagere kwaliteit houdt het geluid helder.",
+    "deviceIssue": {
+      "busy": {
+        "hint": "Een andere toepassing gebruikt het apparaat.",
+        "label": "In gebruik"
+      },
+      "denied": {
+        "hint": "De browser blokkeert de toegang.",
+        "label": "Geblokkeerd"
+      },
+      "generic": {
+        "hint": "Het apparaat start niet.",
+        "label": "Start niet"
+      },
+      "noDevice": {
+        "hint": "Geen apparaat gevonden — sluit er een aan.",
+        "label": "Niet gevonden"
+      }
+    },
     "deviceSettings": {
       "button": "Apparaten",
+      "dtx": "Spreekpauzes niet verzenden",
+      "dtxFailed": "De instelling voor spreekpauzes kon niet worden gewijzigd – je microfoon werkt verder zoals voorheen.",
+      "dtxHint": "Bespaart gegevens zolang je zwijgt. Horen anderen je soms niet, zet het dan uit.",
+      "quality": {
+        "audio": "Geen camera's (schermdelingen blijven)",
+        "auto": "Automatisch",
+        "high": "Hoog",
+        "low": "Laag",
+        "medium": "Gemiddeld"
+      },
+      "receiveQuality": "Kwaliteit van ontvangen video's",
+      "sendQuality": "Kwaliteit van mijn video",
       "speakerError": "De luidspreker kon niet worden gewisseld.",
       "title": "Apparaatinstellingen"
     },
     "dialogLabel": "Groepsvideogesprek",
-    "disableCamera": "Camera uitschakelen",
+    "dismissNotice": "Verbergen",
+    "dock": {
+      "back": "Terug",
+      "notices": "Het videogesprek vraagt je aandacht",
+      "restore": "Terug naar het videogesprek in {name}",
+      "restoreNotices": "Terug naar het videogesprek in {name}, het vraagt je aandacht"
+    },
     "enableAudio": "Geluid inschakelen",
-    "enableCamera": "Camera inschakelen",
+    "enterFullscreen": "Volledig scherm",
     "errorBackToPrejoin": "Instellingen wijzigen",
     "errorRetry": "Opnieuw proberen",
     "errors": {
       "camera": {
-        "busy": "De camera wordt gebruikt door een andere toepassing.",
-        "denied": "Toegang tot de camera geweigerd. Schakel de toestemming in via de browserinstellingen (slotpictogram in de adresbalk).",
-        "generic": "Kon de camera niet inschakelen.",
-        "noDevice": "Geen camera gevonden."
+        "unavailable": "Camera niet beschikbaar."
       },
       "mic": {
-        "busy": "De microfoon wordt gebruikt door een andere toepassing.",
-        "denied": "Toegang tot de microfoon geweigerd. Schakel de toestemming in via de browserinstellingen (slotpictogram in de adresbalk).",
-        "generic": "Kon de microfoon niet inschakelen.",
-        "noDevice": "Geen microfoon gevonden."
+        "unavailable": "Microfoon niet beschikbaar."
+      },
+      "reason": {
+        "busy": "Een andere toepassing gebruikt het apparaat — sluit die en probeer het opnieuw.",
+        "denied": "Sta toegang toe in je browser (slotje in de adresbalk) en probeer het opnieuw.",
+        "generic": "Probeer het opnieuw.",
+        "noDevice": "Geen apparaat gevonden — sluit er een aan en probeer het opnieuw."
       },
       "screen": {
-        "busy": "Scherm delen is nu niet beschikbaar.",
-        "denied": "Scherm delen werd geweigerd.",
-        "generic": "Kon het scherm niet delen.",
-        "noDevice": "Geen scherm beschikbaar om te delen."
+        "unavailable": "Scherm delen niet beschikbaar."
       }
     },
+    "exitFullscreen": "Volledig scherm verlaten",
     "gotoGroup": "Naar groep “{name}”",
     "groupVideoCallButton": {
       "label": "Groepsvideo",
+      "removed": "Uit dit gesprek verwijderd",
       "tooltip": "Videogesprek in groep “{name}”"
     },
+    "handover": {
+      "confirm": "Doorgeven en verlaten",
+      "skip": "Verlaten zonder te kiezen",
+      "suggestedName": "{name} (voorstel)",
+      "text": "Je bent de laatste die dit gesprek modereert. Geef de moderatie door voordat je gaat.",
+      "title": "Wie modereert er voortaan?"
+    },
+    "hideBars": "Balken verbergen",
+    "hideNotices": "Meldingen verbergen",
     "leave": "Gesprek verlaten",
+    "logout": {
+      "confirm": "Gesprek verlaten en uitloggen",
+      "message": "Je bent in een gesprek. Als je uitlogt, verlaat je het.",
+      "stay": "In het gesprek blijven",
+      "title": "Gesprek verlaten?"
+    },
+    "lowerQuality": "Kwaliteit verlagen",
     "maximize": "Maximaliseren",
     "micMuted": "Microfoon uit",
     "micNoSignal": "Je microfoon levert geen geluid — anderen horen je niet.",
     "micUnmuted": "Microfoon aan",
     "minimize": "Minimaliseren",
-    "muteMic": "Microfoon dempen",
+    "moderation": {
+      "cameraOff": "{name} heeft je camera uitgezet.",
+      "everyone": "{name} laat nu iedereen het gesprek modereren.",
+      "everyoneOff": "{name} heeft beëindigd dat iedereen het gesprek modereert.",
+      "floor": "{name} heeft je het woord gegeven.",
+      "floorMicOff": "{name} heeft je het woord gegeven. Zet je microfoon aan zodat je te horen bent.",
+      "microphoneMuted": "{name} heeft je microfoon gedempt.",
+      "moderatorAppointed": "{name} heeft je moderator van dit gesprek gemaakt.",
+      "moderatorAutomatic": "Je modereert dit gesprek nu.",
+      "moderatorHandedOver": "{name} heeft de moderatie van dit gesprek aan je doorgegeven.",
+      "removed": "{name} heeft je uit het gesprek verwijderd.",
+      "removedPlain": "Je bent uit het gesprek verwijderd.",
+      "revoked": "{name} heeft je de moderatie ontnomen.",
+      "screenShareStopped": "{name} heeft je scherm delen beëindigd.",
+      "switchMicOn": "Microfoon aanzetten",
+      "takenOver": "{name} heeft de moderatie overgenomen."
+    },
     "openChat": "Chat openen",
+    "participants": {
+      "actionsFor": "Acties voor {name}",
+      "cameraOff": "camera uit",
+      "cameraOffAction": "Camera uitzetten",
+      "cameraOn": "camera aan",
+      "cameraOnAction": "Camera aanzetten",
+      "close": "Deelnemers verbergen",
+      "coModerator": "Co-moderator",
+      "countWithDevices": "Deelnemers: {people} · Apparaten: {devices}",
+      "devices": "{count} apparaten",
+      "everyoneModerates": "Iedereen modereert",
+      "filter": "Deelnemers filteren",
+      "filterBy": "Filteren op",
+      "filterChip": {
+        "cameraOn": "Camera aan",
+        "floor": "Heeft het woord",
+        "micOn": "Microfoon aan",
+        "moderator": "Moderatie",
+        "mutedForMe": "Voor mij gedempt",
+        "sharing": "Deelt het scherm",
+        "speaking": "Spreekt nu"
+      },
+      "filterChipRemove": "„{name}” uitzetten",
+      "filterCount": "{shown} van {total}",
+      "filterName": "Filteren op naam",
+      "filterNameClear": "Naam wissen",
+      "filterNamePlaceholder": "Namen filteren",
+      "filterNone": "Niemand voldoet aan het filter.",
+      "filterReset": "Filter wissen",
+      "giveFloor": "Het woord geven",
+      "hasFloor": "Heeft het woord",
+      "label": "Deelnemers aan het gesprek",
+      "makeModerator": "Moderator maken",
+      "micOff": "microfoon uit",
+      "micOn": "microfoon aan",
+      "micOnAction": "Microfoon aanzetten",
+      "moderator": "Moderator",
+      "muteAll": "Dempen…",
+      "muteCancel": "Selectie annuleren",
+      "muteCount": "{count} dempen",
+      "muteForMe": "Voor mij dempen",
+      "muteMicrophone": "Microfoon dempen",
+      "muteName": "{name} dempen",
+      "muteSkip": {
+        "floor": "Wie het woord heeft, wordt niet gedempt",
+        "micOff": "Microfoon staat al uit",
+        "moderator": "Moderatoren worden niet gedempt",
+        "self": "Jij wordt hierdoor niet gedempt"
+      },
+      "muteWhom": "Wie dempen?",
+      "open": "Deelnemers tonen",
+      "openProfile": "Profiel openen",
+      "remove": "Verwijderen",
+      "removeExplanation": "Zolang dit gesprek loopt, is opnieuw deelnemen niet mogelijk. Bij het volgende wel.",
+      "removeQuestion": "{name} uit het gesprek verwijderen?",
+      "resign": "Moderatie neerleggen",
+      "revokeModerator": "Moderatie ontnemen",
+      "sharing": "deelt het scherm",
+      "showLarge": "Groot tonen",
+      "speaking": "spreekt",
+      "stopSharing": "Scherm delen beëindigen",
+      "takeFloor": "Het woord ontnemen",
+      "takeOver": "Moderatie overnemen",
+      "unmuteForMe": "Weer horen"
+    },
     "prejoin": {
       "camera": "Camera",
       "cameraDisabled": "De camera is uitgeschakeld.",
@@ -1944,10 +2228,6 @@
       "cameraStarting": "Camera wordt gestart…",
       "cancel": "Annuleren",
       "description": "Je staat op het punt deel te nemen aan de videogesprek van deze groep. Controleer je camera, microfoon en luidspreker en neem dan deel aan het gesprek.",
-      "errorBusy": "Het apparaat wordt gebruikt door een andere toepassing.",
-      "errorDenied": "Toegang geweigerd. Sta camera- en microfoontoegang toe in de browserinstellingen.",
-      "errorNoDevice": "Geen overeenkomend apparaat gevonden.",
-      "errorUnknown": "Kon geen toegang krijgen tot je apparaten.",
       "headerTitle": "{name} – Deelnemen aan videogesprek",
       "hintBoth": "Je neemt deel zonder camera en microfoon — je ziet en hoort anderen alleen.",
       "hintCamera": "Je neemt deel zonder camera — anderen horen je maar zien je niet.",
@@ -1977,17 +2257,37 @@
       "unnamedSpeaker": "Luidspreker",
       "unsupportedBrowser": "Je browser ondersteunt geen audio/video."
     },
+    "qualityLimit": {
+      "cameraHidden": "Camera verborgen",
+      "ownBandwidth": "Je video wordt in lagere kwaliteit verzonden: je verbinding laat niet meer toe.",
+      "ownChoice": "Je video wordt in lagere kwaliteit verzonden, zoals gekozen in de apparaatinstellingen.",
+      "ownCpu": "Je video wordt in lagere kwaliteit verzonden: je apparaat is overbelast.",
+      "remoteChoice": "De video van {name} komt in lagere kwaliteit binnen, zoals gekozen in de apparaatinstellingen.",
+      "remoteCpu": "De video van {name} komt in lagere kwaliteit binnen: je apparaat is overbelast.",
+      "remoteHiddenBandwidth": "De camera van {name} is verborgen: je verbinding is te zwak.",
+      "remoteHiddenChoice": "De camera van {name} is verborgen, zoals gekozen in de apparaatinstellingen."
+    },
     "reconnecting": "Verbinding verbroken — opnieuw verbinden…",
     "reloadPending": "Het platform heeft een nieuw ontwerp. Het wordt toegepast zodra je het gesprek verlaat.",
+    "resizeSidebar": "Grootte van de zijbalk aanpassen",
     "restartMic": "Microfoon opnieuw starten",
+    "restoreQuality": "Kwaliteit herstellen",
     "screenShare": "Scherm",
     "screenShareEnded": "Schermdelen beëindigd",
+    "showBars": "Balken tonen",
+    "showNotices": "Meldingen tonen",
     "showVideos": "Video's tonen",
     "spotlightExit": "Spotlight verlaten",
-    "startScreenShare": "Scherm delen",
-    "stopScreenShare": "Stoppen met delen",
+    "tile": {
+      "enlarge": "Groter tonen",
+      "hideVideo": "Video verbergen",
+      "mirror": "Spiegelen",
+      "showVideo": "Video tonen",
+      "shrink": "Kleiner tonen",
+      "unmirror": "Niet meer spiegelen",
+      "videoHidden": "Video van {name} verborgen"
+    },
     "title": "Groepsvideogesprek",
-    "unmuteMic": "Microfoon inschakelen",
     "you": "jij",
     "youAreSharingScreen": "Je deelt je scherm"
   }

@@ -1,5 +1,6 @@
 <template>
   <div v-if="!data && !error" class="ds-my-large">
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only an email address -->
     <form @submit.prevent="onSubmit" novalidate>
       <h1>
         {{
@@ -57,6 +58,7 @@
 
 <script>
 import { OsButton } from '@ocelot-social/ui'
+import { escape } from 'lodash'
 import gql from 'graphql-tag'
 import metadata from '~/constants/metadata'
 import { SweetalertIcon } from 'vue-sweetalert-icons'
@@ -102,7 +104,7 @@ export default {
   computed: {
     submitMessage() {
       const { email } = this.data.Signup
-      return this.$t('components.registration.signup.form.success', { email })
+      return this.$t('components.registration.signup.form.success', { email: escape(email) })
     },
   },
   methods: {

@@ -1,0 +1,91 @@
+name: Quick Start
+
+# The README's Quick Start on a clean checkout: no packages/*/dist, no node_modules, and the
+# development setup of docker-compose.override.yml. Every developer has built the packages at some
+# point, so only a checkout like this one notices when the development containers stop coming up (#11159).
+
+on:
+  push:
+    branches: [master]
+  # Every base branch, not only master: a pull request stacked on another one is retargeted to
+  # master when that one merges, and the retargeting fires no event these runs start on. Its
+  # required checks have to exist on the head commit by then, or it waits for them forever. What
+  # reaches master is checked again against master itself, in the merge queue (merge_group).
+  pull_request:
+  # The merge queue runs the required checks on its temporary gh-readonly-queue/master/* branch.
+  merge_group:
+
+# One run per workflow and branch, one per commit on master — see maintenance-docker.yml.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || (github.ref == 'refs/heads/master' && github.sha) || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  files-changed:
+    name: Detect File Changes
+    runs-on: ubuntu-latest
+    # actions: read for the merge-queue lookup below; a job-level block replaces the workflow's,
+    # so the rest is restated.
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      quick-start: ${{ steps.changes.outputs.quick-start }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # On master, a commit the merge queue already tested here reports no changes: every job
+      # below is then skipped (which counts as passed), instead of running the same tree twice.
+      - name: Already verified by the merge queue?
+        id: queue
+        uses: ./.github/actions/merge-queue-verified
+
+      - name: Check for file changes
+        if: steps.queue.outputs.verified != 'true'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: changes
+        with:
+          token: ${{ github.token }}
+          filters: .github/file-filters.yml
+
+  quick-start:
+    name: Fresh checkout with docker compose
+    if: needs.files-changed.outputs.quick-start == 'true'
+    needs: files-changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The services that run this repository's code, and what they need. ui and docs are images
+      # built from their own sources, covered by their own workflows.
+      SERVICES: backend webapp webapp-storybook maintenance mailserver
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Docker Hub through a mirror
+        uses: ./.github/actions/docker-hub-mirror
+
+      - name: Copy the env templates
+        run: |
+          cp backend/.env.template backend/.env
+          cp webapp/.env.template webapp/.env
+
+      # Built, not pulled: the development images of this commit.
+      - name: Start the development stack
+        run: |
+          # shellcheck disable=SC2086 # one argument per service
+          docker compose up --detach --build $SERVICES
+
+      - name: Wait for the services to answer
+        run: .github/scripts/quick-start-check.sh
+
+      - name: Show the logs
+        if: always()
+        run: docker compose logs --no-color --timestamps

@@ -1,7 +1,9 @@
 import {
   findPreferredDevice,
   loadDevicePreferences,
+  loadMirrorOwn,
   saveDevicePreference,
+  saveMirrorOwn,
 } from './devicePreferences'
 
 const STORAGE_KEY = 'ocelot-video-call-devices'
@@ -9,6 +11,24 @@ const STORAGE_KEY = 'ocelot-video-call-devices'
 describe('devicePreferences', () => {
   beforeEach(() => {
     localStorage.clear()
+  })
+
+  // As the preview before joining always showed it, unless switched off.
+  describe("one's own camera, mirrored", () => {
+    it('is mirrored when nothing was stored', () => {
+      expect(loadMirrorOwn()).toBe(true)
+    })
+
+    it('keeps it switched off for the next calls, beside the devices', () => {
+      saveDevicePreference('videoinput', { deviceId: 'cam-1', label: 'Webcam' })
+      saveMirrorOwn(false)
+      expect(loadMirrorOwn()).toBe(false)
+      expect(loadDevicePreferences().videoinput).toEqual({ deviceId: 'cam-1', label: 'Webcam' })
+
+      saveMirrorOwn(true)
+      expect(loadMirrorOwn()).toBe(true)
+      expect(loadDevicePreferences()).not.toHaveProperty('mirrorOwn')
+    })
   })
 
   describe('loadDevicePreferences', () => {
@@ -22,6 +42,9 @@ describe('devicePreferences', () => {
       localStorage.setItem(STORAGE_KEY, '"text"')
       expect(loadDevicePreferences()).toEqual({})
       localStorage.setItem(STORAGE_KEY, 'null')
+      expect(loadDevicePreferences()).toEqual({})
+      // An array would lose whatever is stored on it by name.
+      localStorage.setItem(STORAGE_KEY, '[]')
       expect(loadDevicePreferences()).toEqual({})
     })
   })

@@ -3,9 +3,9 @@
 // Bundles a brand into ONE `<id>.tar.gz` as a LIBRARY of bucket instances: manifest.json +
 // fragments/<type>.<name>.json (one sparse fragment per instance) + assets/ + html/. Consumers (webapp
 // serverMiddleware, branding plugin, backend bootstrap, maintenance) read the manifest and COMPOSE the
-// effective config (discover.composeArchive). See docu/branding-buckets-konzept.md.
+// effective config (discover.composeArchive).
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, join, posix, resolve } from 'node:path'
 
 import postcss from 'postcss'
 
@@ -14,6 +14,7 @@ import { brandingDefaults } from '../../dist/defaults.js'
 import { FRAMEWORK_TOKENS } from '../../dist/frameworkTokens.js'
 import { deepMerge } from '../../dist/internal.js'
 import { writeTarGz } from '../../dist/tar.js'
+import { THEME_COLOR_TOKEN } from '../../dist/theme.js'
 import { SCHEMA_VERSION } from '../../dist/version.js'
 import { catalogAvailable, computeCatalog } from '../theme-catalog.ts'
 
@@ -23,7 +24,7 @@ import { readImage } from './imageSize.ts'
 import { loadConfig } from './load-config.ts'
 
 import type { ArchiveInstanceEntry } from '../../dist/buckets.js'
-import type { BrandingConfig } from '../../dist/index.js'
+import type { BrandingConfig, CustomButton } from '../../dist/index.js'
 
 interface TarEntry {
   name: string
@@ -94,6 +95,51 @@ const LOGO_KEYS = [
   'passwordResetPath',
 ] as const
 
+/**
+ * The logos of a theme the brand does not have: `logos.dark` (and the header button's
+ * `customButton.dark` icon) with `theme.colorScheme: 'light'`, or `light` with `'dark'`. They would
+ * never be shown, which is most likely a forgotten
+ * `colorScheme`. `logos.light.welcomePath` is left out for a brand with only a dark theme: the e-mails
+ * have no dark layout yet, so that is where such a brand gives them a logo for a light ground.
+ */
+export function unusedThemeLogos(id: string, config: BrandingConfig): string[] {
+  const scheme = config.theme.colorScheme
+  if (scheme === 'light dark') {
+    return []
+  }
+  const unused = scheme === 'light' ? 'dark' : 'light'
+  // A resolved config of an older package (a `.mjs` export) has no theme blocks: nothing named.
+  const own =
+    (config.logos[unused] as unknown as Record<string, string | null | undefined> | undefined) ?? {}
+  const named = LOGO_KEYS.filter(
+    (k) => own[k] != null && !(unused === 'light' && k === 'welcomePath'),
+  ).map((k) => `logos.${unused}.${k}`)
+  // The header button's icon of that theme is as unused.
+  const button = (config.headerMenu as { customButton?: CustomButton } | undefined)?.customButton
+  if (button?.[unused]?.iconPath != null) {
+    named.push(`headerMenu.customButton.${unused}.iconPath`)
+  }
+  if (named.length === 0) {
+    return []
+  }
+  return [
+    `  ! ${id}: ${named.join(', ')} ${named.length === 1 ? 'is' : 'are'} never shown — ` +
+      `theme.colorScheme is '${scheme}', so the brand has no ${unused} theme`,
+  ]
+}
+
+/**
+ * A resolved config of an older package (a `.mjs` export) has no `logos.light` and `logos.dark`. Fill
+ * them with the framework's own empty blocks, so that every reader sees them and a brand that names
+ * no logo of a theme is not taken for one that customises its logos. Explicit blocks stay unchanged.
+ */
+function withThemeLogoBlocks(config: BrandingConfig): void {
+  const logos = config.logos as Partial<Pick<BrandingConfig['logos'], 'light' | 'dark'>>
+  for (const theme of ['light', 'dark'] as const) {
+    logos[theme] ??= structuredClone(brandingDefaults.logos[theme])
+  }
+}
+
 /** Rewrite the known asset-path fields of a resolved config to the namespaced served location. The
  *  dynamic-key writes operate on loose record views (trusted, schema-fixed keys — see eslint config). */
 function namespaceConfig(
@@ -110,6 +156,16 @@ function namespaceConfig(
     const val = logos[k]
     if (val != null) {
       logos[k] = ns(val)
+    }
+  }
+  // A theme's own logos: the same places, each one optional.
+  for (const theme of ['light', 'dark'] as const) {
+    const own = c.logos[theme] as unknown as Record<string, string | null | undefined>
+    for (const k of LOGO_KEYS) {
+      const val = own[k]
+      if (val != null) {
+        own[k] = ns(val)
+      }
     }
   }
   c.metadata.ogImage = ns(c.metadata.ogImage) // ogImage is always set (merged default)
@@ -135,6 +191,13 @@ function namespaceConfig(
   const customButton = c.headerMenu.customButton as unknown as Record<string, string | undefined>
   if (customButton.iconPath != null) {
     customButton.iconPath = ns(customButton.iconPath)
+  }
+  // The icon a theme has of its own is a brand asset too.
+  for (const theme of ['light', 'dark'] as const) {
+    const own = c.headerMenu.customButton[theme]
+    if (own?.iconPath != null) {
+      own.iconPath = ns(own.iconPath)
+    }
   }
   return c
 }
@@ -173,8 +236,10 @@ export function brandVersion(brandDir: string): string | null {
   return readBrandPkg(brandDir)?.version ?? null
 }
 
+// `.ts` (type-checked against the schema) or `.mjs` (plain ESM, no TypeScript). No `.js`: whether that
+// loads as ESM or CommonJS depends on the brand repo's package.json, and no consumer accepted it anyway.
 export function findConfig(brandDir: string): string | null {
-  for (const name of ['brand.config.ts', 'brand.config.mjs', 'brand.config.js']) {
+  for (const name of ['brand.config.ts', 'brand.config.mjs']) {
     const p = join(brandDir, name)
     if (existsSync(p)) {
       return p
@@ -218,6 +283,202 @@ const LEGACY_LOCALE_DIRS = new Set(['tmp', 'html'])
  *     of each stylesheet has its `:root` selectors rewritten to `:root:root`, which wins on
  *     specificity no matter the order. The brand's source file is untouched — only what ships changes.
  */
+/**
+ * A brand with both schemes ('light dark') whose stylesheet sets a colour as ONE literal: that colour
+ * then holds in light and dark alike — a white header in the middle of a dark page. A `light-dark()`
+ * pair, or a var() onto a framework token (which carries its own pair), is what such a brand means.
+ */
+const NAMED_COLOURS = new Set([
+  'aliceblue',
+  'antiquewhite',
+  'aqua',
+  'aquamarine',
+  'azure',
+  'beige',
+  'bisque',
+  'black',
+  'blanchedalmond',
+  'blue',
+  'blueviolet',
+  'brown',
+  'burlywood',
+  'cadetblue',
+  'chartreuse',
+  'chocolate',
+  'coral',
+  'cornflowerblue',
+  'cornsilk',
+  'crimson',
+  'cyan',
+  'darkblue',
+  'darkcyan',
+  'darkgoldenrod',
+  'darkgray',
+  'darkgreen',
+  'darkgrey',
+  'darkkhaki',
+  'darkmagenta',
+  'darkolivegreen',
+  'darkorange',
+  'darkorchid',
+  'darkred',
+  'darksalmon',
+  'darkseagreen',
+  'darkslateblue',
+  'darkslategray',
+  'darkslategrey',
+  'darkturquoise',
+  'darkviolet',
+  'deeppink',
+  'deepskyblue',
+  'dimgray',
+  'dimgrey',
+  'dodgerblue',
+  'firebrick',
+  'floralwhite',
+  'forestgreen',
+  'fuchsia',
+  'gainsboro',
+  'ghostwhite',
+  'gold',
+  'goldenrod',
+  'gray',
+  'green',
+  'greenyellow',
+  'grey',
+  'honeydew',
+  'hotpink',
+  'indianred',
+  'indigo',
+  'ivory',
+  'khaki',
+  'lavender',
+  'lavenderblush',
+  'lawngreen',
+  'lemonchiffon',
+  'lightblue',
+  'lightcoral',
+  'lightcyan',
+  'lightgoldenrodyellow',
+  'lightgray',
+  'lightgreen',
+  'lightgrey',
+  'lightpink',
+  'lightsalmon',
+  'lightseagreen',
+  'lightskyblue',
+  'lightslategray',
+  'lightslategrey',
+  'lightsteelblue',
+  'lightyellow',
+  'lime',
+  'limegreen',
+  'linen',
+  'magenta',
+  'maroon',
+  'mediumaquamarine',
+  'mediumblue',
+  'mediumorchid',
+  'mediumpurple',
+  'mediumseagreen',
+  'mediumslateblue',
+  'mediumspringgreen',
+  'mediumturquoise',
+  'mediumvioletred',
+  'midnightblue',
+  'mintcream',
+  'mistyrose',
+  'moccasin',
+  'navajowhite',
+  'navy',
+  'oldlace',
+  'olive',
+  'olivedrab',
+  'orange',
+  'orangered',
+  'orchid',
+  'palegoldenrod',
+  'palegreen',
+  'paleturquoise',
+  'palevioletred',
+  'papayawhip',
+  'peachpuff',
+  'peru',
+  'pink',
+  'plum',
+  'powderblue',
+  'purple',
+  'rebeccapurple',
+  'red',
+  'rosybrown',
+  'royalblue',
+  'saddlebrown',
+  'salmon',
+  'sandybrown',
+  'seagreen',
+  'seashell',
+  'sienna',
+  'silver',
+  'skyblue',
+  'slateblue',
+  'slategray',
+  'slategrey',
+  'snow',
+  'springgreen',
+  'steelblue',
+  'tan',
+  'teal',
+  'thistle',
+  'tomato',
+  'turquoise',
+  'violet',
+  'wheat',
+  'white',
+  'whitesmoke',
+  'yellow',
+  'yellowgreen',
+])
+
+/**
+ * A brand that opts into both schemes but gives a token ONE colour — the dark theme then shows the
+ * light value.
+ *
+ * Only a token the framework itself declares as a light-dark() pair is checked: there a literal
+ * really does replace two values with one. A token the framework keeps single (the primary, success
+ * and danger colours, which are meant to be the same in both schemes), the brand's own variables and
+ * third-party ones are none of this check's business — flagging them buried the real findings under
+ * dozens of warnings. `transparent` and `color-mix(var(…))` are skipped for the same reason: the first
+ * is the same in both schemes, the second follows whatever its variables do.
+ */
+export function singleSchemeColours(
+  id: string,
+  colorScheme: string,
+  declared: Record<string, string>,
+  framework: Record<string, string> = FRAMEWORK_TOKENS,
+): string[] {
+  if (colorScheme !== 'light dark') {
+    return []
+  }
+  return Object.entries(declared)
+    .filter(([name, value]) => {
+      if (!Object.hasOwn(framework, name) || !framework[name].includes('light-dark(')) {
+        return false
+      }
+      const v = value.trim()
+      if (v.includes('var(')) {
+        return false
+      }
+      return (
+        /^(#|rgba?\(|hsla?\(|hwb\(|lab\(|lch\(|oklab\(|oklch\(|color\(|color-mix\()/i.test(v) ||
+        NAMED_COLOURS.has(v.toLowerCase())
+      )
+    })
+    .map(
+      ([name]) =>
+        `  ! ${id}: --${name} is one colour for both schemes — declare it as light-dark(light, dark)`,
+    )
+}
+
 function loadThemeFromStylesheets(
   dir: string,
   id: string,
@@ -247,19 +508,98 @@ function loadThemeFromStylesheets(
   // Resolved against the FRAMEWORK palette, then narrowed back to the brand's own keys: a brand may
   // well write `--color-primary: var(--color-neutral-0)`, which only means something with the
   // framework's map at hand — but storing what that map contributed would freeze it into the archive.
-  const resolved = resolveTokens({ ...FRAMEWORK_TOKENS, ...unconditional })
+  const merged = { ...FRAMEWORK_TOKENS, ...unconditional }
+  const resolved = resolveTokens(merged)
   config.theme.tokens = Object.fromEntries(
     Object.keys(unconditional)
       .filter((name) => Object.hasOwn(resolved, name))
       .map((name) => [name, resolved[name]]),
   )
-  if (!unconditional['color-primary'] && declared['color-primary']) {
+  // The dark halves, for what has one: `tokens` keeps the light half of a light-dark() pair, and the
+  // browser chrome in dark mode needs the other. Only where it differs — a single literal is the same
+  // in both schemes and needs no entry.
+  const resolvedDark = resolveTokens(merged, 'dark')
+  config.theme.darkTokens = Object.fromEntries(
+    Object.keys(config.theme.tokens)
+      .filter((name) => Object.hasOwn(resolvedDark, name) && resolvedDark[name] !== resolved[name])
+      .map((name) => [name, resolvedDark[name]]),
+  )
+  // Unconditional only: a literal that holds just inside a media rule is the dark half of a pair the
+  // brand may well have written as light-dark() on :root.
+  warnings.push(...singleSchemeColours(id, config.theme.colorScheme, unconditional))
+  if (!unconditional[THEME_COLOR_TOKEN] && declared[THEME_COLOR_TOKEN]) {
     warnings.push(
-      `  ! ${id}: --color-primary is only declared inside an at-rule, so it cannot become the PWA` +
-        ` theme colour — declare it on a plain ':root' as well`,
+      `  ! ${id}: --${THEME_COLOR_TOKEN} is only declared inside an at-rule, so it cannot become the` +
+        ` browser-chrome colour — declare it on a plain ':root' as well`,
     )
   }
   return declared
+}
+
+/**
+ * `assets.tokens` — the stylesheet that may only declare names of the framework. Checks it and folds it
+ * into `assets.css`, as the last sheet, so that nothing after the build has to know about it.
+ *
+ * Without the field it only warns. With it, it THROWS, unlike the other findings of this build: a brand
+ * that names this file asks for exactly this check, and a file that cannot be read or parsed cannot be checked. Every declaration counts, whatever
+ * its selector or at-rule: a name the framework does not know does nothing anywhere.
+ */
+function foldTokenStylesheet(
+  dir: string,
+  id: string,
+  config: BrandingConfig,
+  warnings: string[],
+): void {
+  const rel = config.assets.tokens
+  if (rel == null) {
+    // A warning, never an error: a brand is free to leave it out, but then nothing tells it when a
+    // token it sets is renamed or removed.
+    warnings.push(
+      `  ! ${id}: no assets.tokens — framework token overrides in a file of their own are checked ` +
+        `against the framework, so a renamed or removed token fails the build instead of doing ` +
+        `nothing (README: "Framework tokens in a file of their own")`,
+    )
+    return
+  }
+  const fail = (reason: string): never => {
+    throw new Error(`${id}: assets.tokens '${rel}' ${reason}`)
+  }
+  // Only what lies under assets/ is packed, and only what is packed gets its `:root` raised. Asked of
+  // the normalized path: `assets/../tokens.css` starts like one that does and is none.
+  const path = posix.normalize(rel)
+  if (!path.startsWith('assets/')) {
+    fail('must be a file under assets/')
+  }
+  // The webapp serves a stylesheet by its extension: under any other the browser does not apply it.
+  if (!path.toLowerCase().endsWith('.css')) {
+    fail('must be a .css file')
+  }
+  const file = join(dir, path)
+  if (!existsSync(file)) {
+    fail('does not exist')
+  }
+  const unknown = new Set<string>()
+  try {
+    postcss.parse(readFileSync(file, 'utf8')).walkDecls(/^--/, (decl) => {
+      if (!Object.hasOwn(FRAMEWORK_TOKENS, decl.prop.slice(2))) {
+        unknown.add(decl.prop)
+      }
+    })
+  } catch (err) {
+    fail(`is not parseable CSS — ${(err as Error).message}`)
+  }
+  if (unknown.size) {
+    fail(
+      `declares names that are no framework token: ${[...unknown].join(', ')}. Renamed or removed ` +
+        `tokens are named in the release notes; variables of your own belong in a stylesheet listed ` +
+        `in assets.css.`,
+    )
+  }
+  config.assets.css = [
+    ...config.assets.css.filter((sheet) => posix.normalize(sheet) !== path),
+    path,
+  ]
+  config.assets.tokens = null
 }
 
 /**
@@ -643,16 +983,20 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   const warnings: string[] = []
   const configPath = findConfig(dir)
   if (!configPath) {
-    throw new Error(`no brand.config.(ts|mjs|js) in ${dir}`)
+    throw new Error(`no brand.config.(ts|mjs) in ${dir}`)
   }
   const config = await loadConfig(configPath)
+  withThemeLogoBlocks(config)
   // Brands may author i18n overrides as conventional locales/<code>.json files (in addition to, or
   // instead of, inline config.locales) — merge those in now. Runtime shape is unchanged.
   loadLocaleFiles(dir, id, config, warnings)
+  // First: from here on the token stylesheet is one of `assets.css` like any other.
+  foldTokenStylesheet(dir, id, config, warnings)
   // Theme authored as CSS: the brand's stylesheets are the single source. Only the PWA colour is
   // lifted out of them into the config; the declarations themselves stay in the files.
   const declaredTokens = loadThemeFromStylesheets(dir, id, config, warnings)
   warnThemeTokenTypos(declaredTokens, id, warnings)
+  warnings.push(...unusedThemeLogos(id, config))
   resolveOgImage(dir, id, config, warnings)
   // Before namespacing: this READS a brand-relative path off disk and WRITES the measured size back
   // into the config, so it has to see the authored path and be seen by the config that gets packed.
@@ -662,9 +1006,15 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
   // would drop a top-level `id` anyway (it is not a bucket-owned path), and injecting version into
   // metadata would make the identity bucket always look "customised", breaking partial-package
   // detection. Consumers read id/version from the manifest (see src/discover.ts).
-  const label = config.metadata.applicationName // always set (merged default)
+  // The name the admin's brand list shows. A brand that names no network of its own (a style-only
+  // brand, composed with another brand's identity) would otherwise inherit the framework default and
+  // be listed as "ocelot.social" — show its id instead.
+  const label =
+    config.metadata.applicationName === brandingDefaults.metadata.applicationName
+      ? id
+      : config.metadata.applicationName
 
-  // Archive = a LIBRARY of bucket instances (docu/branding-buckets-konzept.md §11): each bucket type's
+  // Archive = a LIBRARY of bucket instances: each bucket type's
   // fragment is its own file `fragments/<type>.<name>.json`, indexed by manifest.json. A bucket is
   // emitted ONLY when the brand actually customises it (its owned slice differs from the framework
   // default) — so a package that defines only some buckets is genuinely PARTIAL. Unprovided buckets
@@ -740,6 +1090,18 @@ export async function buildBrandArchive(brandDir: string): Promise<BuiltArchive>
 }
 
 /**
+ * The file names a brand is published under: `<id>.tar.gz` (latest) and, with a version,
+ * `<id>-<version>.tar.gz`. The one place that spells them, so a check for collisions between the
+ * brands of a repo (brand-repo.ts) sees exactly what will be written.
+ */
+export function archiveFileNames(
+  id: string,
+  version: string | null,
+): { latest: string; versioned: string | null } {
+  return { latest: `${id}.tar.gz`, versioned: version ? `${id}-${version}.tar.gz` : null }
+}
+
+/**
  * Build ONE brand and PUBLISH it into a dist directory as `<id>.tar.gz` (latest — the name consumers
  * mount) plus, when the package.json version is set, `<id>-<version>.tar.gz` (immutable history).
  * `outDir` defaults to `<brandDir>/dist`. `markDefault` additionally writes a `DEFAULT` marker (the
@@ -752,11 +1114,12 @@ export async function publishBrandArchive(
   const built = await buildBrandArchive(brandDir)
   const dir = outDir ? resolve(outDir) : join(resolve(brandDir), 'dist')
   mkdirSync(dir, { recursive: true })
-  const latest = join(dir, `${built.id}.tar.gz`)
+  const names = archiveFileNames(built.id, built.version)
+  const latest = join(dir, names.latest)
   writeFileSync(latest, built.gz)
   let versioned: string | null = null
-  if (built.version) {
-    versioned = join(dir, `${built.id}-${built.version}.tar.gz`)
+  if (names.versioned) {
+    versioned = join(dir, names.versioned)
     writeFileSync(versioned, built.gz)
   }
   if (markDefault) {

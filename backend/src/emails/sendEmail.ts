@@ -11,7 +11,7 @@ import { createTransport } from 'nodemailer'
 
 import CONFIG, { nodemailerTransportOptions } from '@config/index'
 import { SUPPORTED_LOCALES } from '@config/locales'
-import { branding } from '@src/branding'
+import { branding, resolveLogos } from '@src/branding'
 
 import type { User } from '@db/schema/entities/User'
 import type { EntityProperties } from '@db/schema/types'
@@ -36,8 +36,9 @@ const settingsUrl = new URL('/settings/notifications', CONFIG.CLIENT_URI)
  * "without support" variant, and the tests reach the latter via `delete defaultParams.SUPPORT_EMAIL`.
  */
 export const defaultParams = {
+  // The light logo: the mails have no dark layout, they stand on the mail client's ground (mostly white).
   get welcomeImageUrl(): URL {
-    return new URL(branding.logos.welcomePath, CONFIG.CLIENT_URI)
+    return new URL(resolveLogos(branding.logos, 'light').welcomePath, CONFIG.CLIENT_URI)
   },
   APPLICATION_NAME: CONFIG.APPLICATION_NAME,
   get ORGANIZATION_NAME(): string {
@@ -56,34 +57,65 @@ const from = { name: CONFIG.APPLICATION_NAME, address: CONFIG.EMAIL_DEFAULT_SEND
 
 const transport = createTransport(nodemailerTransportOptions)
 
-const email = new Email({
-  message: {
-    from,
-  },
-  transport,
-  i18n: {
-    locales: [...SUPPORTED_LOCALES],
-    defaultLocale: CONFIG.LANGUAGE_DEFAULT,
-    retryInDefaultLocale: false,
-    directory: path.join(import.meta.dirname, 'locales'),
-    updateFiles: false,
-    objectNotation: true,
-    mustacheConfig: {
-      tags: ['{', '}'],
-      disable: false,
+/**
+ * The renderer, built for the CURRENT `CONFIG.SEND_MAIL` rather than the value it had when this
+ * module was imported.
+ *
+ * `email-templates` copies `send` into its config when it is constructed, so a single instance built
+ * here would freeze whatever `CONFIG.SEND_MAIL` held at import time. Under ESM every static import is
+ * evaluated before the importing module's body runs, so a script that turns mail off after its
+ * imports — `db:seed` does, see db/seed.ts — would never reach it: its setting would be silently
+ * ignored and the mails would go out anyway. One instance per value, built on first use, keeps the
+ * i18n setup once per process while the decision is taken at send time.
+ */
+const renderers = new Map<boolean, Email>()
+
+// Stands in for the renderer while CONFIG.RENDER_MAIL is off: no template is rendered, nothing is
+// sent, and the senders return no message.
+const noMail: Pick<Email, 'send'> = {
+  send: async () => Promise.resolve({ originalMessage: undefined }),
+}
+
+const email = (): Pick<Email, 'send'> => {
+  if (!CONFIG.RENDER_MAIL) {
+    return noMail
+  }
+  const send = CONFIG.SEND_MAIL
+  const existing = renderers.get(send)
+  if (existing) {
+    return existing
+  }
+  const renderer = new Email({
+    message: {
+      from,
     },
-  },
-  send: CONFIG.SEND_MAIL,
-  preview: false,
-  // This is very useful to see the emails sent by the unit tests
-  /*
-  preview: {
-    open: {
-      app: 'brave-browser',
+    transport,
+    i18n: {
+      locales: [...SUPPORTED_LOCALES],
+      defaultLocale: CONFIG.LANGUAGE_DEFAULT,
+      retryInDefaultLocale: false,
+      directory: path.join(import.meta.dirname, 'locales'),
+      updateFiles: false,
+      objectNotation: true,
+      mustacheConfig: {
+        tags: ['{', '}'],
+        disable: false,
+      },
     },
-  },
-  */
-})
+    send,
+    preview: false,
+    // This is very useful to see the emails sent by the unit tests
+    /*
+    preview: {
+      open: {
+        app: 'brave-browser',
+      },
+    },
+    */
+  })
+  renderers.set(send, renderer)
+  return renderer
+}
 
 interface OriginalMessage {
   to: string
@@ -94,14 +126,16 @@ interface OriginalMessage {
   text: string
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const sendNotificationMail = async (notification: any): Promise<OriginalMessage> => {
+export const sendNotificationMail = async (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  notification: any,
+): Promise<OriginalMessage | undefined> => {
   const locale = notification?.to?.locale
   const name = notification?.to?.name
   const to = { name, address: notification?.email }
   const template = notification?.reason
 
-  const { originalMessage } = await email.send({
+  const { originalMessage } = await email().send({
     template: path.join(import.meta.dirname, 'templates', template),
     message: {
       to,
@@ -166,7 +200,7 @@ export const sendNotificationMail = async (notification: any): Promise<OriginalM
           : undefined,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 export interface ChatMessageEmailInput {
@@ -177,10 +211,10 @@ export interface ChatMessageEmailInput {
 
 export const sendChatMessageMail = async (
   data: ChatMessageEmailInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { senderUser, recipientUser } = data
   const to = { name: recipientUser.name, address: data.email }
-  const { originalMessage } = await email.send({
+  const { originalMessage } = await email().send({
     template: path.join(import.meta.dirname, 'templates', 'chat_message'),
     message: {
       to,
@@ -197,7 +231,7 @@ export const sendChatMessageMail = async (
       chatUrl: new URL('/chat', CONFIG.CLIENT_URI),
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 interface VerifyMailInput {
@@ -213,7 +247,7 @@ interface RegistrationMailInput extends VerifyMailInput {
 
 export const sendRegistrationMail = async (
   data: RegistrationMailInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { name, nonce, locale, inviteCode } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/registration', CONFIG.CLIENT_URI)
@@ -226,7 +260,7 @@ export const sendRegistrationMail = async (
     actionUrl.searchParams.set('method', 'invite-mail')
   }
 
-  const { originalMessage } = await email.send({
+  const { originalMessage } = await email().send({
     template: path.join(import.meta.dirname, 'templates', 'registration'),
     message: {
       to,
@@ -239,7 +273,7 @@ export const sendRegistrationMail = async (
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 interface EmailVerificationInput extends VerifyMailInput {
@@ -248,14 +282,14 @@ interface EmailVerificationInput extends VerifyMailInput {
 
 export const sendEmailVerification = async (
   data: EmailVerificationInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { nonce, locale, name } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/settings/my-email-address/verify', CONFIG.CLIENT_URI)
   actionUrl.searchParams.set('email', to.address)
   actionUrl.searchParams.set('nonce', nonce)
 
-  const { originalMessage } = await email.send({
+  const { originalMessage } = await email().send({
     template: path.join(import.meta.dirname, 'templates', 'emailVerification'),
     message: {
       to,
@@ -269,18 +303,18 @@ export const sendEmailVerification = async (
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 export const sendResetPasswordMail = async (
   data: EmailVerificationInput,
-): Promise<OriginalMessage> => {
+): Promise<OriginalMessage | undefined> => {
   const { nonce, locale, name } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/password-reset/change-password', CONFIG.CLIENT_URI)
   actionUrl.searchParams.set('email', to.address)
   actionUrl.searchParams.set('nonce', nonce)
-  const { originalMessage } = await email.send({
+  const { originalMessage } = await email().send({
     template: path.join(import.meta.dirname, 'templates', 'resetPassword'),
     message: {
       to,
@@ -294,18 +328,18 @@ export const sendResetPasswordMail = async (
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }
 
 export const sendWrongEmail = async (data: {
   name: string
   locale: string
   email: string
-}): Promise<OriginalMessage> => {
+}): Promise<OriginalMessage | undefined> => {
   const { locale, name } = data
   const to = { name, address: data.email }
   const actionUrl = new URL('/password-reset/request', CONFIG.CLIENT_URI)
-  const { originalMessage } = await email.send({
+  const { originalMessage } = await email().send({
     template: path.join(import.meta.dirname, 'templates', 'wrongEmail'),
     message: {
       to,
@@ -317,5 +351,5 @@ export const sendWrongEmail = async (data: {
       renderSettingsUrl: false,
     },
   })
-  return originalMessage as OriginalMessage
+  return originalMessage as OriginalMessage | undefined
 }

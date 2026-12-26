@@ -2,6 +2,7 @@
   <os-card>
     <h2 class="ds-heading ds-heading-h2 title">{{ $t('settings.social-media.name') }}</h2>
     <my-something-list
+      ref="list"
       :useFormData="useFormData"
       :useFormSchema="useFormSchema"
       :useItems="socialMediaLinks"
@@ -33,6 +34,11 @@
         </p>
       </template>
     </my-something-list>
+    <confirm-modal
+      v-if="showLeaveConfirmModal"
+      :modalData="leaveConfirmModalData"
+      @close="showLeaveConfirmModal = false"
+    />
   </os-card>
 </template>
 
@@ -48,13 +54,18 @@ import {
 } from '~/graphql/SocialMedia.js'
 import MySomethingList from '~/components/_new/features/MySomethingList/MySomethingList.vue'
 import SocialMediaListItem from '~/components/_new/features/SocialMedia/SocialMediaListItem.vue'
+import ConfirmModal from '~/components/Modal/ConfirmModal'
+import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 import scrollToContent from './scroll-to-content.js'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 import { fallbackIconFor, faviconFor, followable } from '~/utils/followableUrl'
 
 export default {
-  mixins: [scrollToContent],
+  // blockReloadWhileUnsaved sits in MySomethingList itself: a reload guard needs reactive state,
+  // which a page reading its list through $refs does not have.
+  mixins: [scrollToContent, confirmLeaveIfUnsavedChanges],
   components: {
+    ConfirmModal,
     OsCard,
     MySomethingList,
     SocialMediaListItem,
@@ -132,6 +143,9 @@ export default {
     ...mapMutations({
       setCurrentUser: 'auth/SET_USER',
     }),
+    hasUnsavedChanges() {
+      return !!this.$refs.list?.hasUnsavedChanges
+    },
     handleInputValid(thisList, data) {
       if (data.socialMediaUrl.length < 1) {
         thisList.disabled = true

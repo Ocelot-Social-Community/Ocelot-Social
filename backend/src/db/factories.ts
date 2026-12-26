@@ -11,6 +11,7 @@ import { hashSync } from 'bcryptjs'
 import { Factory } from 'rosie'
 import { v4 as uuid } from 'uuid'
 
+import CONFIG from '@config/index'
 import { Badge } from '@db/schema/entities/Badge'
 import { Category } from '@db/schema/entities/Category'
 import { Comment } from '@db/schema/entities/Comment'
@@ -56,9 +57,7 @@ import type { Context } from '@src/context'
 const createUserNode = async (buildObject) => {
   // `password` is a build input — the hash derived from it is what the node carries. `role`
   // selects the Role node to link and was never a property.
-  const { password, role, ...properties } = buildObject
-  void password
-  void role
+  const { password: _password, role: _role, ...properties } = buildObject
   return createNode(User, {
     deleted: false,
     disabled: false,
@@ -90,10 +89,12 @@ const createUserNode = async (buildObject) => {
 const createPostNode = async (buildObject) => {
   // Build inputs that were never Post properties: neode dropped them, so they have never
   // existed on a single node in any database.
-  const { visibility, imageBlurred, imageAspectRatio, ...properties } = buildObject
-  void visibility
-  void imageBlurred
-  void imageAspectRatio
+  const {
+    visibility: _visibility,
+    imageBlurred: _imageBlurred,
+    imageAspectRatio: _imageAspectRatio,
+    ...properties
+  } = buildObject
   const postType = (properties.postType as string) || 'Article'
   const now = new Date().toISOString()
   return createNode(
@@ -112,6 +113,19 @@ const uniqueImageUrl = (imageUrl) => {
   const newUrl = new URL(imageUrl)
   newUrl.search = `random=${uuid()}`
   return newUrl.toString()
+}
+
+// Where the image factory gets the URL of an image nobody gave one. picsum by default: the specs
+// never load the picture, so a URL costs nothing. The seed swaps in its uploader (db/seed/images),
+// whose pictures a browser actually loads.
+type PicsumOptions = NonNullable<Parameters<typeof faker.image.urlPicsumPhotos>[0]>
+type ImageUrlSource = (
+  size: Required<Pick<PicsumOptions, 'width' | 'height' | 'blur'>>,
+) => string | Promise<string>
+const picsumImageUrl: ImageUrlSource = (size) => uniqueImageUrl(faker.image.urlPicsumPhotos(size))
+let imageUrlSource = picsumImageUrl
+export const setImageUrlSource = (source: ImageUrlSource = picsumImageUrl) => {
+  imageUrlSource = source
 }
 
 const driver = getDriver()
@@ -197,20 +211,14 @@ Factory.define('image')
   .attr('type', 'image/jpeg')
   .attr('url', null)
   .after(async (buildObject, _options) => {
-    if (!buildObject.url) {
-      buildObject.url = faker.image.urlPicsumPhotos({
-        width: buildObject.width,
-        height: buildObject.height,
-        blur: buildObject.blur,
-      })
-    }
     const { width, height, blur, ...properties } = buildObject
-    void blur
-    // width/height/blur shape the generated URL; only their ratio is stored. They used to be
+    // width/height/blur shape the generated image; only their ratio is stored. They used to be
     // handed to neode and dropped there.
     return createNode(Image, {
       ...properties,
-      url: uniqueImageUrl(buildObject.url),
+      url: properties.url
+        ? uniqueImageUrl(properties.url)
+        : await imageUrlSource({ width, height, blur }),
       aspectRatio: width / height,
     })
   })
@@ -241,8 +249,10 @@ Factory.define('basicUser')
   })
   .attr('slug', null)
   .attr('encryptedPassword', ['password'], (password) => {
+    // bcrypt's minimum under test, where it was 40 % of a database spec's time. These factories
+    // also seed development and staging, and a login reads the cost from the hash.
     // eslint-disable-next-line n/no-sync
-    return hashSync(password, 10)
+    return hashSync(password, CONFIG.TEST ? 4 : 10)
   })
 
 // Single-role: link a freshly built user to their role's :Role node (HAS_ROLE), so
@@ -543,6 +553,7 @@ Factory.define('inviteCode')
     if (groupId) {
       return findNode(Group, 'id', groupId)
     }
+    return undefined
   })
   .option('generatedById', null)
   .option('generatedBy', ['generatedById'], (generatedById) => {

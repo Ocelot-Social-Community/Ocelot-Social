@@ -6,6 +6,7 @@
 import { PubSub } from 'graphql-subscriptions'
 import { describe, beforeAll, afterAll, beforeEach, it, expect } from 'vitest'
 
+import { PRINCIPAL_CHANGED } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
 import CREATE_ROLE from '@graphql/queries/roles/createRole.gql'
 import DELETE_ROLE from '@graphql/queries/roles/deleteRole.gql'
@@ -165,6 +166,8 @@ describe('role management', () => {
       expect(pubsubMock?.publish).toHaveBeenCalledWith(PERMISSIONS_CHANGED_CHANNEL, {
         permissionsChanged: { roleName: 'broadcast-role', previousRoleName: null },
       })
+      // …and the target's open subscriptions read them again.
+      expect(pubsubMock?.publish).toHaveBeenCalledWith(PRINCIPAL_CHANGED, { userId: 'member-x' })
     })
 
     it('does not fail the already-committed mutation when publish throws synchronously', async () => {
@@ -211,11 +214,11 @@ describe('role management', () => {
       // undefined (a resolver returning undefined for a nullable field is a GraphQL error).
       expect(errors).toBeUndefined()
 
-      const catalog = data.permissionCatalog as Array<{
+      const catalog = data.permissionCatalog as {
         key: string
         gatedBy: string | null
         available: boolean
-      }>
+      }[]
       const byKey = new Map(catalog.map((p) => [p.key, p] as const))
 
       expect(byKey.get('post.create')).toMatchObject({ gatedBy: null, available: true })
@@ -305,7 +308,7 @@ describe('role management', () => {
       await Factory.build('user', { id: 'm', role: 'user' }, { email: 'm@e.org', password: '1234' })
       await asAdmin() // admin-id, admin edge
       const { data } = await query({ query: ROLES })
-      const roleList = data.roles as Array<{ name: string; memberCount: number }>
+      const roleList = data.roles as { name: string; memberCount: number }[]
       const byName: Record<string, number> = Object.fromEntries(
         roleList.map((r) => [r.name, r.memberCount]),
       )
@@ -728,16 +731,9 @@ describe('role management', () => {
     // conflict check must gate on `err instanceof Error` first — otherwise the original failure is
     // replaced by a TypeError from the error handler itself.
     //
-    // Driven against the resolver DIRECTLY, not through a mutation, because what a non-Error
-    // rejection looks like from the outside depends on the environment. graphql-shield runs with
-    // `allowExternalErrors` and, whenever `debug` is off, RETURNS the thrown value as the field
-    // value instead of rethrowing it (graphql-shield/cjs/generator.js:42-48). graphql-js turns a
-    // returned Error back into an error, but a returned STRING it tries to complete as a `Role!`,
-    // which fails on the non-null `name`. `debug` is `!!CONFIG.DEBUG`, so the very same assertion
-    // reads "Unexpected error value: database is down" against a local .env with DEBUG=true and
-    // "Cannot return null for non-nullable field Role.name." in the CI container, where
-    // docker-compose.test.yml sets DEBUG= — measured both ways. The resolver's own contract is
-    // the part that is stable, and the part this test is about.
+    // Driven against the resolver DIRECTLY, not through a mutation: what a non-Error rejection
+    // looks like from the outside is graphql-js's business ("Unexpected error value: …"). The
+    // resolver's own contract is the part this test is about.
     it('does not crash when the failure is not an Error object', async () => {
       const failure = 'database is down'
       const context = {

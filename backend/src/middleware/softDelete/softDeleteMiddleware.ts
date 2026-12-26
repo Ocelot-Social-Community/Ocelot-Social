@@ -35,10 +35,7 @@ const obfuscate: IMiddlewareResolver = async (resolve, root, args, context, info
 
 const mutationDefaults: IMiddlewareResolver = async (resolve, root, args, context, info) => {
   args.disabled = false
-  // TODO: remove as soon as our factories don't need this anymore
-  if (typeof args.deleted !== 'boolean') {
-    args.deleted = false
-  }
+  args.deleted = false
   return resolve(root, args, context, info)
 }
 

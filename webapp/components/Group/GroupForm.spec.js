@@ -1,5 +1,8 @@
 import { mount } from '@vue/test-utils'
+import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { reloadBlockers } from '~/utils/reloadGuard'
 import GroupForm from './GroupForm.vue'
+import Editor from '~/components/Editor/Editor'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import LocationSelect from '~/components/Select/LocationSelect'
 import Vuex from 'vuex'
@@ -227,6 +230,144 @@ describe('GroupForm', () => {
       expect(wrapper.find('.previous-location-hint').exists()).toBe(false)
     })
 
+    // #11468: the backend checks every place sent at Mapbox; one left out stays as it is. So an
+    // edit that does not touch the place must not depend on Mapbox being reachable.
+    it('sends no place on an edit that did not change it', () => {
+      wrapper = mountWith({
+        update: true,
+        group: { ...group, locationName: 'Hamburg, Germany' },
+      })
+      // LocationSelect's own mount-time resolve of the saved place is no change.
+      pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })
+
+      wrapper.vm.submit()
+
+      const [variables] = wrapper.emitted('updateGroup')[0]
+      expect(variables).toMatchObject({ name: group.name })
+      for (const key of ['locationName', 'locationId', 'lat', 'lng']) {
+        expect(variables).not.toHaveProperty(key)
+      }
+    })
+
+    it('sends the place on an edit that changed it', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+        lat: 52.5,
+        lng: 13.4,
+      })
+    })
+
+    // The map service could not check the new place: the form takes it back to the saved one, as
+    // the message says, and the rest is saved with the next try.
+    it('puts the saved place back when the map service could not check the new one', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toBe('Hamburg')
+      expect(wrapper.vm.locationChangedByUser).toBe(false)
+    })
+
+    // A bare string put back into the field is looked up at Mapbox again, which fails and toasts a
+    // second time. So the resolved place the field held before is what goes back.
+    it('puts back the resolved saved place, not just its name', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      const resolved = {
+        label: 'Hamburg, Germany',
+        value: 'Hamburg, Germany',
+        id: 'place.hh',
+        lat: 53.5,
+        lng: 10,
+      }
+      pickViaSelect(resolved)
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toEqual(resolved)
+    })
+
+    // The field stays editable while a save is under way: a place picked then is the user's newer
+    // choice, and neither a failed save nor a finished one may take it away.
+    it('keeps a place picked while the save was under way, when the save fails', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+      pickViaMap({ label: 'Munich', value: 'Munich', id: 'place.munich', lat: 48.1, lng: 11.6 })
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, {
+        graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+      })
+
+      expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Munich' })
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    it('does not take another place of the same name for the saved one', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin-2', lat: 48.1, lng: 11.6 })
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(true)
+
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    it('keeps the new place after a failure that is none of the map service', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaMap({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+      wrapper.vm.submit()
+
+      const [, done] = wrapper.emitted('updateGroup')[0]
+      done(false, { message: 'Ouch!' })
+
+      expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Berlin' })
+      expect(wrapper.vm.locationChangedByUser).toBe(true)
+    })
+
+    // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
+    // user's clearing is the first input. It must not be taken for that lookup and dropped.
+    it('sends a cleared place even when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect('')
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({ locationName: '' })
+    })
+
+    // Without Mapbox on opening, the lookup of the saved place never comes, and the user's first
+    // pick is taken for it. It still names another place than the saved one, so it is sent.
+    it('sends a new place picked when the saved one was never looked up', () => {
+      wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
+      pickViaSelect({ label: 'Berlin', value: 'Berlin', id: 'place.berlin', lat: 52.5, lng: 13.4 })
+
+      wrapper.vm.submit()
+
+      expect(wrapper.emitted('updateGroup')[0][0]).toMatchObject({
+        locationName: 'Berlin',
+        locationId: 'place.berlin',
+      })
+    })
+
     it('does not clear when the save fails', () => {
       wrapper = mountWith({ update: true, group: { ...group, locationName: 'Hamburg' } })
       pickViaSelect({ label: 'Hamburg, Germany', value: 'Hamburg, Germany', id: 'place.hh' })
@@ -249,10 +390,39 @@ describe('GroupForm', () => {
       expect(wrapper.vm.hasUnsavedChanges).toBe(false)
     })
 
+    // The editor reports its content only after a throttle; text being typed counts at once.
+    it('becomes true while the editor still holds back what is being typed', () => {
+      const wrapper = mountWith({ update: true, group })
+      const { view } = wrapper.findComponent(Editor).vm.editor
+      view.dispatch(view.state.tr.insertText('Hel'))
+      expect(wrapper.vm.dirtyFields.description).toBeUndefined()
+      expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+    })
+
     it('becomes true once a field goes through updateFormField (e.g. the name)', () => {
       const wrapper = mountWith({ update: true, group })
       wrapper.vm.updateFormField('name', 'A new name')
       expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+    })
+
+    // Typed into the field itself rather than through updateFormField(): the goal once was bound
+    // with a bare v-model, which wrote formData.about without marking it dirty — so the form saw
+    // no change, kept the save button grey and let a reload or a page change drop the text.
+    describe.each([
+      ['editing', { update: true, group }],
+      ['creating', { update: false, group: {} }],
+    ])('typing a goal while %s', (_, props) => {
+      it('counts as an unsaved change', async () => {
+        const wrapper = mountWith(props)
+        await wrapper.find('input[name="about"]').setValue('A new goal')
+        expect(wrapper.vm.formData.about).toBe('A new goal')
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+      })
+    })
+
+    it('shows the saved goal in the field when editing', () => {
+      const wrapper = mountWith({ update: true, group })
+      expect(wrapper.find('input[name="about"]').element.value).toBe('About')
     })
 
     it('becomes true once the location is genuinely changed (map)', () => {
@@ -419,6 +589,13 @@ describe('GroupForm', () => {
       expect(submitButton.attributes('aria-disabled')).toBeUndefined()
     })
 
+    it('un-greys the submit button once only the goal has been typed into', async () => {
+      const wrapper = mountWith({ update: true, group })
+      await wrapper.find('input[name="about"]').setValue('A new goal')
+
+      expect(wrapper.find('button[type="submit"]').classes()).not.toContain('permission-denied')
+    })
+
     it('leaves the create form exactly as it was — never greyed out for "no changes"', () => {
       const wrapper = mountWith({ update: false, group: {} })
       const submitButton = wrapper.find('button[type="submit"]')
@@ -456,46 +633,62 @@ describe('GroupForm', () => {
     })
   })
 
-  describe('onBeforeUnload (native browser tab-close/reload prompt)', () => {
+  // blockReloadWhileUnsaved: unsaved changes hold back a reload and have the browser ask before
+  // the tab is left (utils/reloadGuard.js).
+  describe('as a blocker of reloads', () => {
     const mountWith = (propsDataOverride) =>
       mount(GroupForm, { propsData: propsDataOverride, mocks, localVue, stubs, store })
 
-    it('registers the listener on mount and unregisters it via its own beforeDestroy hook', () => {
-      const addSpy = jest.spyOn(window, 'addEventListener')
-      const removeSpy = jest.spyOn(window, 'removeEventListener')
+    it('does not block while nothing is changed', () => {
       const wrapper = mountWith({ update: true, group })
 
-      expect(addSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-
+      expect(reloadBlockers(store)).toEqual([])
       // Not wrapper.destroy(): tiptap's own EditorContent#beforeDestroy
       // throws when torn down outside a full page unmount (see
       // ContributionForm.spec.js for the same, pre-existing issue) — call
-      // the hook directly instead of triggering a real destroy cascade.
-      wrapper.vm.$options.beforeDestroy[0].call(wrapper.vm)
-
-      expect(removeSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-      addSpy.mockRestore()
-      removeSpy.mockRestore()
+      // the mixin's hook directly instead of a real destroy cascade.
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
     })
 
-    it('does nothing when there are no unsaved changes', () => {
-      const wrapper = mountWith({ update: true, group })
-      const event = { preventDefault: jest.fn(), returnValue: undefined }
-
-      wrapper.vm.onBeforeUnload(event)
-
-      expect(event.preventDefault).not.toHaveBeenCalled()
-    })
-
-    it('prevents the default and sets returnValue when there are unsaved changes', () => {
+    // The edit form stays open after saving: the reload happens in place.
+    it('stops blocking once an edit is saved', () => {
       const wrapper = mountWith({ update: true, group })
       wrapper.vm.updateFormField('name', 'A new name')
-      const event = { preventDefault: jest.fn(), returnValue: undefined }
+      wrapper.vm.submit()
+      wrapper.emitted('updateGroup')[0][1](true)
 
-      wrapper.vm.onBeforeUnload(event)
+      expect(reloadBlockers(store)).toEqual([])
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+    })
 
-      expect(event.preventDefault).toHaveBeenCalled()
-      expect(event.returnValue).toBe('')
+    // A created group is navigated to: the reload belongs there, not on the create form.
+    it('holds on after a new group is saved, until the form goes', async () => {
+      const wrapper = mountWith({ update: false, group: {} })
+      wrapper.vm.updateFormField('name', 'A valid name')
+      await wrapper.vm.$set(wrapper.vm.formData, 'template', 'public')
+      await wrapper.vm.$set(wrapper.vm.formData, 'description', 'A long enough description text.')
+      await wrapper.vm.$set(wrapper.vm.formData, 'actionRadius', 'regional')
+      wrapper.find('form').trigger('submit')
+      await wrapper.vm.$nextTick()
+      wrapper.emitted('createGroup')[0][1](true)
+
+      expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+      expect(reloadBlockers(store)).toEqual([UNSAVED_CHANGES])
+
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+
+      expect(reloadBlockers(store)).toEqual([])
+    })
+
+    it('blocks once something is changed, and stops when the form goes', () => {
+      const wrapper = mountWith({ update: true, group })
+      wrapper.vm.updateFormField('name', 'A new name')
+
+      expect(reloadBlockers(store)).toEqual([UNSAVED_CHANGES])
+
+      blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+
+      expect(reloadBlockers(store)).toEqual([])
     })
   })
 
@@ -968,6 +1161,194 @@ describe('GroupForm', () => {
       card('hidden').element.dispatchEvent(new Event('blur'))
       await wrapper.vm.$nextTick()
       expect(wrapper.vm.describedTemplate).toBe('channel')
+    })
+
+    it('says on the refused card itself that it is not available, before it is clicked', () => {
+      // Dimmed alone it read as a broken button (#11084); on touch there is no hover to show
+      // the reason underneath first.
+      const wrapper = mountWith(canExceptHidden)
+
+      expect(
+        wrapper
+          .find('[data-test="template-card-hidden"] [data-test="template-card-refused"]')
+          .text(),
+      ).toBe('group.templateRefused')
+      expect(
+        wrapper
+          .find('[data-test="template-card-public"] [data-test="template-card-refused"]')
+          .exists(),
+      ).toBe(false)
+    })
+
+    it('puts the refusal ahead of what the refused template would have meant', async () => {
+      const wrapper = mountWith(canExceptHidden)
+
+      wrapper.find('[data-test="template-card-hidden"]').element.dispatchEvent(new Event('focus'))
+      await wrapper.vm.$nextTick()
+
+      const description = wrapper.find('[data-test="template-description"]').text()
+      expect(description.indexOf('group.validations.typeNotAllowed')).toBeLessThan(
+        description.indexOf('group.templateDescriptions.hidden'),
+      )
+    })
+
+    it('names the template it explains, so it is clear which card the line speaks about', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const description = () => wrapper.find('[data-test="template-description"]').text()
+      await wrapper.find('[data-test="template-card-channel"]').trigger('click')
+
+      expect(description().startsWith('group.types.channel:')).toBe(true)
+
+      wrapper.find('[data-test="template-card-hidden"]').element.dispatchEvent(new Event('focus'))
+      await wrapper.vm.$nextTick()
+
+      expect(description().startsWith('group.types.hidden:')).toBe(true)
+    })
+
+    it('keeps explaining a clicked card while the pointer is on it, and the picked one after', async () => {
+      // The focus a click leaves on the card used to keep explaining the refused card after the
+      // pointer had left it (#11084). Resetting the hover as well made the line jump away from
+      // the card still pointed at — the very card whose reason was asked for.
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      await card('channel').trigger('click')
+
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseenter'))
+      card('hidden').element.dispatchEvent(new Event('focus'))
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.formData.template).toBe('channel')
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseleave'))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.describedTemplate).toBe('channel')
+    })
+
+    it('explains the card again when the keyboard activates it after a mouse click', async () => {
+      // The click dropped the focus it left; the focus stayed on the card, so no focus event
+      // brings it back when Space is pressed there next.
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      await card('channel').trigger('click')
+
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseenter'))
+      card('hidden').element.dispatchEvent(new Event('focus'))
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseleave'))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('channel')
+
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 0 }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+    })
+
+    it('keeps explaining a tapped card, even where the finger is reported leaving it first', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      await card('channel').trigger('click')
+      const tap = new Event('pointerdown')
+      tap.pointerType = 'touch'
+
+      card('hidden').element.dispatchEvent(tap)
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseenter'))
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseleave'))
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.formData.template).toBe('channel')
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+    })
+
+    it('explains a card activated from the keyboard after a tap pinned another one', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      const tap = new Event('pointerdown')
+      tap.pointerType = 'touch'
+      card('hidden').element.dispatchEvent(tap)
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+
+      card('channel').element.dispatchEvent(new Event('focus'))
+      card('channel').element.dispatchEvent(new MouseEvent('click', { detail: 0 }))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.formData.template).toBe('channel')
+      expect(wrapper.vm.describedTemplate).toBe('channel')
+    })
+
+    it('keeps a real mouse hover described over a card activated from the keyboard', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      const point = new Event('pointerdown')
+      point.pointerType = 'mouse'
+      card('hidden').element.dispatchEvent(point)
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseenter'))
+
+      card('channel').element.dispatchEvent(new Event('focus'))
+      card('channel').element.dispatchEvent(new MouseEvent('click', { detail: 0 }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+
+      card('hidden').element.parentElement.dispatchEvent(new Event('mouseleave'))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('channel')
+    })
+
+    it('keeps a mouse hover that came after a tap, when the keyboard activates a card', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      const tap = new Event('pointerdown')
+      tap.pointerType = 'touch'
+      card('channel').element.dispatchEvent(tap)
+      card('channel').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+
+      card('channel').element.parentElement.dispatchEvent(new Event('mouseenter'))
+      card('hidden').element.dispatchEvent(new Event('focus'))
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 0 }))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('channel')
+
+      card('channel').element.parentElement.dispatchEvent(new Event('mouseleave'))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+    })
+
+    it('drops the pin of a tapped card once the mouse picks another', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      const tap = new Event('pointerdown')
+      tap.pointerType = 'touch'
+      card('hidden').element.dispatchEvent(tap)
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+
+      const point = new Event('pointerdown')
+      point.pointerType = 'mouse'
+      card('channel').element.parentElement.dispatchEvent(new Event('mouseenter'))
+      card('channel').element.dispatchEvent(point)
+      card('channel').element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+      card('channel').element.parentElement.dispatchEvent(new Event('mouseleave'))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.describedTemplate).toBe('channel')
+    })
+
+    it('keeps explaining a card activated from the keyboard, where the focus is real', async () => {
+      const wrapper = mountWith(canExceptHidden, twoTemplates)
+      const card = (name) => wrapper.find(`[data-test="template-card-${name}"]`)
+      await card('channel').trigger('click')
+
+      card('hidden').element.dispatchEvent(new Event('focus'))
+      // Enter or Space on a button fires a click whose `detail` is 0.
+      card('hidden').element.dispatchEvent(new MouseEvent('click', { detail: 0 }))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.describedTemplate).toBe('hidden')
+      expect(wrapper.find('[data-test="template-description-refused"]').exists()).toBe(true)
     })
 
     it('canCreateAnyGroup is false only when no type is permitted', () => {

@@ -8,6 +8,9 @@ import { describe, beforeAll, afterAll, beforeEach, afterEach, it, expect } from
 import Factory, { cleanDatabase } from '@db/factories'
 import review from '@graphql/queries/moderation/review.gql'
 import { createApolloTestSetup } from '@root/test/helpers'
+import { principalChangesDelivered } from '@root/test/principalChanges'
+import { serverPubsub } from '@src/context'
+import { listenForPrincipalChanges, principalEpoch } from '@src/context/principalEpoch'
 
 import type { ApolloTestSetup } from '@root/test/helpers'
 import type { Context } from '@src/context'
@@ -23,8 +26,13 @@ const contextFn = () => ({
 })
 
 describe('moderate resources', () => {
+  // Counts what review publishes, as index.ts does in production: a user disabled by a review
+  // must have their open subscriptions read them again.
+  let principalListener: number
+
   beforeAll(async () => {
     await cleanDatabase()
+    principalListener = await listenForPrincipalChanges(serverPubsub)
 
     authenticatedUser = null
     const apolloSetup = await createApolloTestSetup({ context: contextFn })
@@ -34,6 +42,7 @@ describe('moderate resources', () => {
   })
 
   afterAll(async () => {
+    serverPubsub.unsubscribe(principalListener)
     await cleanDatabase()
     void server.stop()
     void database.driver.close()
@@ -77,7 +86,6 @@ describe('moderate resources', () => {
     )
   })
 
-  // TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
   afterEach(async () => {
     await cleanDatabase()
   })
@@ -407,6 +415,15 @@ describe('moderate resources', () => {
             data: { review: { resource: { __typename: 'User', id: 'user-id' } } },
             errors: undefined,
           })
+        })
+
+        it("moves the reviewed user's principal epoch", async () => {
+          await principalChangesDelivered(serverPubsub)
+          const before = principalEpoch('user-id')
+          await mutate({ mutation: review, variables: disableVariables })
+          await principalChangesDelivered(serverPubsub)
+
+          expect(principalEpoch('user-id')).toBe(before + 1)
         })
 
         it('returns .reviewed', async () => {

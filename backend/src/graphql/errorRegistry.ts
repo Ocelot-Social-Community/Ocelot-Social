@@ -5,13 +5,14 @@
 //   `backendErrors.<NAME>` key in webapp/locales/*.json, so rename one only together with its
 //   locale keys (webappTranslations.spec.ts checks that every name has an English translation).
 //   Names read `<AREA>_<OBJECT>_<PROBLEM>`, spelled out.
-// - `type` is Apollo's standard error class, sent as `extensions.code`.
+// - `type` is Apollo's standard error class, sent as `extensions.code`. INTERNAL_SERVER_ERROR is
+//   for a failure the user cannot do anything about but wait (a service behind the backend).
 // - `text` is the English message for logs and API clients. A `{placeholder}` in it is filled from
 //   the params the error is thrown with; the same params go to the webapp for its translation.
 //   The compiler requires a throw site to pass exactly the placeholders.
 //
 // Thrown as `throw new AppError(Errors.API_KEYS_FEATURE_DISABLED)` (see errors.ts).
-export type ErrorType = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED'
+export type ErrorType = 'BAD_USER_INPUT' | 'FORBIDDEN' | 'UNAUTHENTICATED' | 'INTERNAL_SERVER_ERROR'
 
 interface ErrorDefinition {
   type: ErrorType
@@ -20,7 +21,7 @@ interface ErrorDefinition {
 
 const definitions = {
   // authentication & account
-  // graphql-shield's answer to every denied permission rule.
+  // graphql-guard's answer to every denied permission rule.
   PERMISSION_RULE_ACCESS_DENIED: {
     type: 'UNAUTHENTICATED',
     text: 'Not Authorized!',
@@ -73,6 +74,22 @@ const definitions = {
     type: 'BAD_USER_INPUT',
     text: 'The name must be at least {min} characters long.',
   },
+  USER_PROFILE_NAME_TOO_LONG: {
+    type: 'BAD_USER_INPUT',
+    text: 'The name must be at most {max} characters long.',
+  },
+  USER_PROFILE_SLUG_TOO_SHORT: {
+    type: 'BAD_USER_INPUT',
+    text: 'The slug must be at least {min} characters long.',
+  },
+  USER_PROFILE_SLUG_TOO_LONG: {
+    type: 'BAD_USER_INPUT',
+    text: 'The slug must be at most {max} characters long.',
+  },
+  USER_PROFILE_SLUG_INVALID_CHARACTERS: {
+    type: 'BAD_USER_INPUT',
+    text: 'The slug may only contain lowercase letters (a–z), numbers (0–9), underscores and hyphens.',
+  },
   BADGE_SELECTION_BADGE_NOT_REWARDED: {
     type: 'BAD_USER_INPUT',
     text: 'You cannot set badges not rewarded to you.',
@@ -83,6 +100,14 @@ const definitions = {
   GROUP_SAVE_DESCRIPTION_TOO_SHORT: {
     type: 'BAD_USER_INPUT',
     text: 'Description too short (at least {min} characters).',
+  },
+  GROUP_SAVE_NAME_TOO_SHORT: {
+    type: 'BAD_USER_INPUT',
+    text: 'The group name must be at least {min} characters long.',
+  },
+  GROUP_SAVE_NAME_TOO_LONG: {
+    type: 'BAD_USER_INPUT',
+    text: 'The group name must be at most {max} characters long.',
   },
   // A query selected a computed Group field (myRole, postsCount, …) without the group's id.
   GROUP_FIELD_GROUP_ID_MISSING: {
@@ -100,6 +125,10 @@ const definitions = {
   GROUP_SAVE_TOO_MANY_CATEGORIES: {
     type: 'BAD_USER_INPUT',
     text: 'Too many categories (at most {max}).',
+  },
+  GROUP_SAVE_CATEGORY_UNKNOWN: {
+    type: 'BAD_USER_INPUT',
+    text: 'At least one of the categories does not exist.',
   },
   GROUP_MEMBERSHIP_USER_NOT_A_MEMBER: {
     type: 'BAD_USER_INPUT',
@@ -182,9 +211,21 @@ const definitions = {
   },
   // posts, comments & events
   POST_DOES_NOT_EXIST: { type: 'BAD_USER_INPUT', text: 'Could not find post.' },
+  // #10744: a block in either direction between the commenter and the post's author ends
+  // commenting there — writing a new comment and editing an old one. Deleting one's own stays.
+  COMMENT_SAVE_BLOCKED: {
+    type: 'FORBIDDEN',
+    text: 'A block between you and the author of this post ends commenting on it.',
+  },
   COMMENT_SAVE_CONTENT_TOO_SHORT: {
     type: 'BAD_USER_INPUT',
     text: 'The comment must be at least {min} characters long.',
+  },
+  // #7239: a place typed but not picked was searched, and Mapbox's top result stored — "7112 Duvin"
+  // in Switzerland became a road in Ohio. An event's place is taken only as picked.
+  POST_EVENT_LOCATION_NOT_PICKED: {
+    type: 'BAD_USER_INPUT',
+    text: 'Pick the event location from the search results or on the map.',
   },
   POST_EVENT_LOCATION_COORDINATES_INCOMPLETE: {
     type: 'BAD_USER_INPUT',
@@ -232,6 +273,23 @@ const definitions = {
     type: 'BAD_USER_INPUT',
     text: 'Post with this slug already exists.',
   },
+  POST_SAVE_TOO_FEW_CATEGORIES: {
+    type: 'BAD_USER_INPUT',
+    text: 'Too few categories (at least {min}).',
+  },
+  POST_SAVE_TOO_MANY_CATEGORIES: {
+    type: 'BAD_USER_INPUT',
+    text: 'Too many categories (at most {max}).',
+  },
+  POST_SAVE_CATEGORY_UNKNOWN: {
+    type: 'BAD_USER_INPUT',
+    text: 'At least one of the categories does not exist.',
+  },
+  // Limits from branding.post (titleLengthMin/titleLengthMax), counted on the trimmed title.
+  POST_SAVE_TITLE_LENGTH_INVALID: {
+    type: 'BAD_USER_INPUT',
+    text: 'The post title must be between {min} and {max} characters long.',
+  },
   // locations
   // A query selected Location.distanceToMe without the location's id.
   LOCATION_FIELD_LOCATION_ID_MISSING: {
@@ -274,6 +332,11 @@ const definitions = {
     type: 'BAD_USER_INPUT',
     text: 'The locationId does not lie at the given coordinates.',
   },
+  // Mapbox cannot be reached, or refuses to answer (token, rate limit, outage).
+  LOCATION_SERVICE_UNREACHABLE: {
+    type: 'INTERNAL_SERVER_ERROR',
+    text: 'The location cannot be checked because the map service is not reachable.',
+  },
   // moderation
   REPORT_TARGET_IS_OWN: {
     type: 'BAD_USER_INPUT',
@@ -307,18 +370,6 @@ const definitions = {
   ROLE_ASSIGNMENT_NOT_COVERED: {
     type: 'FORBIDDEN',
     text: 'You cannot hand out a role with rights you do not hold yourself.',
-  },
-  ROLE_CHANGE_NOT_OUTRANKED: {
-    type: 'FORBIDDEN',
-    text: 'You can only change your own role or roles that grant less authority than yours.',
-  },
-  ROLE_SAVE_WOULD_OUTRANK: {
-    type: 'FORBIDDEN',
-    text: 'Your own role cannot be raised above a role that yours does not outrank today.',
-  },
-  ROLE_SAVE_NOT_COVERED: {
-    type: 'FORBIDDEN',
-    text: 'A role can only contain rights you hold yourself.',
   },
   ROLE_SAVE_NAME_ALREADY_TAKEN: { type: 'BAD_USER_INPUT', text: "Role '{name}' already exists." },
   ROLE_SAVE_NAME_INVALID: {
@@ -383,13 +434,66 @@ const definitions = {
     type: 'BAD_USER_INPUT',
     text: 'Message must have content or files.',
   },
+  CHAT_CALL_ROOM_CLOSED: {
+    type: 'FORBIDDEN',
+    text: 'This video call is over. Its chat can still be read, but no longer written to.',
+  },
+  CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND: {
+    type: 'BAD_USER_INPUT',
+    text: 'A file of the draft to be sent along is no longer there. Attach it again.',
+  },
+  CHAT_ROOM_TARGET_MISSING: {
+    type: 'BAD_USER_INPUT',
+    text: 'Name either a chat or the user to chat with.',
+  },
+  // #10744: a block in either direction ends a direct chat — no new room, no new message in an
+  // existing one. What was written stays readable.
+  CHAT_DIRECT_ROOM_BLOCKED: {
+    type: 'FORBIDDEN',
+    text: 'A block between you and this person ends your direct chat. What was written stays readable.',
+  },
   CHAT_ROOM_PARTNER_IS_SELF: {
     type: 'BAD_USER_INPUT',
     text: 'You cannot create a chat with yourself.',
   },
+  VIDEO_CALL_CHAT_NOT_IN_CALL: {
+    type: 'FORBIDDEN',
+    text: 'The chat of a video call is open to those taking part in it. Join the call first.',
+  },
   VIDEO_CALL_START_NOT_PERMITTED: {
     type: 'FORBIDDEN',
     text: 'You may not start a video call in this group.',
+  },
+  // Whatever the media server (or the way to it) failed with: its own message stays in the server
+  // log, it can name the API key and internal hosts (livekit/hideFailures.ts, #11417).
+  VIDEO_CALL_UNAVAILABLE: {
+    type: 'INTERNAL_SERVER_ERROR',
+    text: 'Video calls are not available right now. Please try again later.',
+  },
+  // moderating a video call (livekit/moderation.ts)
+  VIDEO_CALL_REMOVED_FROM_CALL: {
+    type: 'FORBIDDEN',
+    text: 'You were removed from this video call. You can join the next one.',
+  },
+  VIDEO_CALL_MODERATION_NOT_IN_CALL: {
+    type: 'FORBIDDEN',
+    text: 'Only those taking part in the video call can moderate it.',
+  },
+  VIDEO_CALL_MODERATION_NOT_MODERATOR: {
+    type: 'FORBIDDEN',
+    text: 'Only a moderator of the video call can do this.',
+  },
+  VIDEO_CALL_MODERATION_OUTRANKED: {
+    type: 'FORBIDDEN',
+    text: 'You do not rank high enough in the group to do this to them.',
+  },
+  VIDEO_CALL_MODERATION_OWNER: {
+    type: 'FORBIDDEN',
+    text: 'The owner of the group cannot be removed from its video call.',
+  },
+  VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL: {
+    type: 'BAD_USER_INPUT',
+    text: 'They are not in the video call.',
   },
 } as const satisfies Record<string, ErrorDefinition>
 

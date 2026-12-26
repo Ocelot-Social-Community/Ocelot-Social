@@ -64,6 +64,8 @@ export const requiredCssVariables: string[] = [
   '--color-disabled-contrast',
   // Text
   '--color-text-soft',
+  // Layering: OsModal and OsDrawer cover the page at this level, their backdrop one below
+  '--z-index-modal',
 ]
 
 /**

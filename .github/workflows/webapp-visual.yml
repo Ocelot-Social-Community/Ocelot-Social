@@ -3,8 +3,11 @@ name: Webapp Visual
 on:
   push:
     branches: [master]
+  # Every base branch, not only master: a pull request stacked on another one is retargeted to
+  # master when that one merges, and the retargeting fires no event these runs start on. Its
+  # required checks have to exist on the head commit by then, or it waits for them forever. What
+  # reaches master is checked again against master itself, in the merge queue (merge_group).
   pull_request:
-    branches: [master]
   # The merge queue runs the required checks on its temporary gh-readonly-queue/master/* branch.
   merge_group:
 
@@ -30,6 +33,7 @@ jobs:
       actions: read
     outputs:
       webapp: ${{ steps.changes.outputs.webapp }}
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,11 +54,33 @@ jobs:
           token: ${{ github.token }}
           filters: .github/file-filters.yml
 
+      # The visual job runs in the Playwright image of exactly the version in the lockfile: it
+      # carries the browser, its OS packages and the fonts, so the run needs no apt and renders
+      # like docker-compose.visual.yml locally. Read from the lockfile, a Dependabot bump of
+      # @playwright/test moves the image with it; there is no second pin to keep in sync.
+      - name: Playwright version
+        id: playwright
+        working-directory: .
+        run: |
+          version=$(jq -er '.packages["node_modules/@playwright/test"].version' webapp/package-lock.json)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  # Light and dark theme on a runner each, so the second one costs hardly any time.
   visual:
-    name: Visual Regression
+    name: Visual Regression (${{ matrix.project }})
     if: needs.files-changed.outputs.webapp == 'true'
     needs: files-changed
     runs-on: ubuntu-latest
+    # --user 1001 is the runner's uid, which owns the mounted workspace; --ipc=host gives Chromium
+    # the shared memory it needs (the Docker default of 64 MB crashes it on large pages).
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.files-changed.outputs.playwright }}-noble
+      options: --user 1001 --ipc=host
+    strategy:
+      # A change of the look usually concerns both themes: report both, not only the first to fail.
+      fail-fast: false
+      matrix:
+        project: [chromium, chromium-dark]
 
     steps:
       - name: Checkout
@@ -63,7 +89,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'webapp/.nvmrc'
           cache: 'npm'
@@ -94,18 +120,41 @@ jobs:
       - name: Build Storybook
         run: npm run build-storybook
 
-      - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
-
       - name: Run visual tests
-        run: npm run test:visual
+        run: npm run test:visual -- --project=${{ matrix.project }}
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: webapp-visual-test-results
+          name: webapp-visual-test-results-${{ matrix.project }}
           path: |
             webapp/test-results/
             webapp/playwright-report/
           retention-days: 7
+
+  # The required check: one name for the whole matrix, whatever runs in it.
+  visual-result:
+    name: Visual Regression
+    if: always()
+    needs: [files-changed, visual]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results
+        working-directory: .
+        env:
+          DETECTION: ${{ needs.files-changed.result }}
+          CHANGED: ${{ needs.files-changed.outputs.webapp }}
+          VISUAL: ${{ needs.visual.result }}
+        run: |
+          if [ "${DETECTION}" != "success" ]; then
+            echo "The file changes could not be detected"
+            exit 1
+          fi
+          if [ "${CHANGED}" != "true" ]; then
+            echo "No webapp changes detected, skipping."
+          elif [ "${VISUAL}" != "success" ]; then
+            echo "Visual tests failed"
+            exit 1
+          fi
+

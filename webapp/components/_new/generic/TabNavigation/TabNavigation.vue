@@ -74,7 +74,7 @@ export default {
   flex-grow: 1;
 
   &:hover {
-    border-bottom: 2px solid var(--color-neutral-70);
+    border-bottom: 2px solid var(--border-color-soft);
   }
 
   &.--active {
@@ -82,14 +82,16 @@ export default {
   }
   &.--disabled {
     opacity: var(--opacity-disabled);
-    &:hover {
+    /* No hover line on a tab that cannot be chosen; but an active one keeps its own (an empty
+       profile shows Posts, disabled), also where a tap leaves :hover behind on touch screens. */
+    &:not(.--active):hover {
       border-bottom: none;
     }
   }
 }
 .tab-navigation {
   position: sticky;
-  top: var(--header-height);
+  top: calc(var(--header-height) + var(--call-dock-height));
   z-index: var(--z-index-sticky);
   transition: top 0.15s ease;
 

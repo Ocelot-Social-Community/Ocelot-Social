@@ -7,7 +7,10 @@ import { WebhookReceiver } from 'livekit-server-sdk'
 import CONFIG from '@src/config'
 import { VIDEO_CALL_PARTICIPANT_COUNT_CHANGED } from '@src/constants/subscriptions'
 import { serverPubsub } from '@src/context'
+import { getDriver } from '@src/db/neo4j'
 import { getLiveParticipantCount, groupIdFromRoomName } from '@src/graphql/resolvers/videoCalls'
+import { endCallSession } from '@src/livekit/callSession'
+import { markRoomTold } from '@src/livekit/toldRooms'
 import logger from '@src/logger'
 
 import type { Express, Request, Response } from 'express'
@@ -83,6 +86,31 @@ export const registerLiveKitWebhook = (app: Express) => {
       'room_started',
       'room_finished',
     ])
+    if (event.event === 'room_finished') {
+      // The call is over: its session ends, and with it writing to its conference chat. Before
+      // the count below goes out: whoever was removed from the call learns with it that they
+      // may join again, which holds only once the session has ended.
+      // By the room's sid: a late report about one call must not end the next one, which runs
+      // in a room of the same name.
+      const roomSid: string | undefined = event.room?.sid
+      if (roomSid) {
+        try {
+          await endCallSession(getDriver(), roomSid)
+          // eslint-disable-next-line no-catch-all/no-catch-all
+        } catch (err: unknown) {
+          logger.error('Failed to end the call session of a finished LiveKit room', err)
+          // Left to the poller: it asks again on its next run, by which time whatever failed
+          // here may be over.
+          markRoomTold(roomName)
+        }
+      } else {
+        // Without the sid, the name alone does not tell which room is over — a newer one of
+        // that name may be running, and ending its session would end its chat and drop its
+        // removals. The poller can tell: a room noted as told is looked at on its next run,
+        // and its sessions are ended only if the media server lists no room of that name.
+        markRoomTold(roomName)
+      }
+    }
     if (relevantEvents.has(event.event)) {
       try {
         if (event.event === 'room_finished') {

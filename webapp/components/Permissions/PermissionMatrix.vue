@@ -9,8 +9,12 @@
     reported (`hover`), so a page can point at whatever else on it that right decides.
   -->
   <div class="perm-groups">
-    <fieldset v-for="group in grouped" :key="group.name" class="perm-group">
-      <legend class="perm-group__title">{{ groupLabel(group.name) }}</legend>
+    <os-fieldset
+      v-for="group in grouped"
+      :key="group.name"
+      class="perm-group"
+      :legend="groupLabel(group.name)"
+    >
       <label
         v-for="permission in group.permissions"
         :key="permission.key"
@@ -35,7 +39,20 @@
         <span class="perm-row__text">
           <!-- What the right does comes first: the people granting it think in "may comment",
                not in `group.comment.create`. The key stays below, for support and the docs. -->
-          <span class="perm-row__desc">{{ descriptionFor(permission) }}</span>
+          <!-- After the description, a right the draft changed and nobody saved yet: the same mark
+               as on its role's tab. Inside the label, so a screen reader names it with the
+               checkbox. This comment stays OUTSIDE the span: between the text and the `v-if`, the
+               server and the client render the whitespace around it differently, and the page
+               fails to hydrate. -->
+          <span class="perm-row__desc">
+            {{ descriptionFor(permission) }}
+            <drafted-mark
+              v-if="drafted.includes(permission.key)"
+              class="perm-row__drafted"
+              :title="draftedTitle"
+              :data-test="`${testPrefix}drafted-${permission.key}`"
+            />
+          </span>
           <span class="perm-row__key">{{ permission.key }}</span>
           <span v-if="noteFor(permission)" class="perm-row__note">
             {{ noteFor(permission) }}
@@ -44,13 +61,17 @@
           </span>
         </span>
       </label>
-    </fieldset>
+    </os-fieldset>
   </div>
 </template>
 
 <script>
+import { OsFieldset } from '@ocelot-social/ui'
+import DraftedMark from './DraftedMark.vue'
+
 export default {
   name: 'PermissionMatrix',
+  components: { DraftedMark, OsFieldset },
   props: {
     /** The catalog entries to show: `{ key, group, description, … }`. */
     permissions: { type: Array, required: true },
@@ -63,6 +84,10 @@ export default {
      * sentence somewhere else on the page stands for, in the catalog's own vocabulary.
      */
     highlight: { type: Array, default: () => [] },
+    /** Rights the draft changed and nobody saved yet: marked like the tab of their role. */
+    drafted: { type: Array, default: () => [] },
+    /** What the unsaved mark is called; "Unsaved changes" unless the page says otherwise. */
+    draftedTitle: { type: String, default: null },
     /** Which rows cannot be ticked — an ungranted feature, a protected role, a missing right. */
     disabledFor: { type: Function, default: () => false },
     /** The row's `title`, for saying WHY it cannot be ticked. */
@@ -104,8 +129,6 @@ export default {
 }
 
 .perm-group {
-  border: none;
-  padding: 0;
   margin: var(--space-x-small) 0;
   /* Keep a group (title + its rows) from splitting across the two columns. */
   break-inside: avoid;
@@ -114,14 +137,6 @@ export default {
 /* The first group's top margin would otherwise misalign the two column tops. */
 .perm-group:first-child {
   margin-top: 0;
-}
-
-.perm-group__title {
-  color: var(--text-color-soft);
-  font-weight: bold;
-  font-size: 0.85em;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .perm-row {
@@ -175,6 +190,11 @@ export default {
 
 .perm-row__desc {
   font-size: 0.9em;
+}
+
+/* The mark after the text of the row. */
+.perm-row__drafted {
+  margin-left: 0.35em;
 }
 
 .perm-row__key {

@@ -57,7 +57,6 @@
         :blocked-for="blockedRole"
         :highlight-for="highlightsRole"
         :drafted-for="isRoleDrafted"
-        :drafted-title="$t('group.rights.drafted')"
         :badge-title="$t('group.rights.systemRole')"
         @select="activeRoleName = $event"
         @hover="hoveredRoleName = $event"
@@ -73,13 +72,18 @@
                its name can — "Owner" is what a group calls the person, and some call it
                something else. -->
           <ocelot-input
+            id="role-label"
             v-model="draftLabel"
             class="role-label"
             :label="$t('group.rights.labelField')"
             :placeholder="roleLabel({ name: activeRole.name })"
             :disabled="!canEdit"
             data-test="role-label"
-          />
+          >
+            <template #label-append>
+              <drafted-mark v-if="labelDrafted" data-test="role-label-drafted" />
+            </template>
+          </ocelot-input>
           <span v-if="activeRole.memberCount !== null" class="role-members">
             {{ $t('group.rights.members', { count: activeRole.memberCount }) }}
           </span>
@@ -108,6 +112,7 @@
         <permission-matrix
           :permissions="catalog"
           :granted="grantedOnScreen"
+          :drafted="draftedRights"
           :diff="hoverDiff"
           :highlight="highlightedRights"
           :group-label="(name) => $t(`permissions.sections.${name}`)"
@@ -118,16 +123,27 @@
           @toggle="toggle"
           @hover="hoveredRight = $event"
         />
+        <!-- Back to what is stored, for the role on screen only: the other roles keep their draft.
+             Here rather than among the buttons below, which act on every role at once. -->
+        <div class="role-actions">
+          <os-button
+            :disabled="!isRoleDrafted(activeRole) || saving"
+            data-test="role-discard"
+            @click="discardRole(activeRole.name)"
+          >
+            {{ $t('group.rights.discardRole') }}
+          </os-button>
+        </div>
       </template>
     </section>
 
     <!-- One draft, so one Save: under whatever is unfolded, after everything it writes. -->
     <div class="actions">
-      <os-button :disabled="!dirty || !canEdit" data-test="save" @click="save">
+      <os-button :disabled="!dirty || !canEdit" data-test="save" @click="requestSave">
         {{ $t('actions.save') }}
       </os-button>
       <os-button :disabled="!dirty || saving" data-test="revert" @click="resetDraft">
-        {{ $t('actions.cancel') }}
+        {{ $t('group.rights.discardAll') }}
       </os-button>
       <button
         type="button"
@@ -143,6 +159,12 @@
       :modalData="applyTemplateModalData"
       @close="templateToApply = null"
     />
+    <!-- A save that changes who may edit this group's roles: said before it is written. -->
+    <confirm-modal
+      v-if="showRoleManageWarning"
+      :modalData="roleManageWarningModalData"
+      @close="showRoleManageWarning = false"
+    />
     <confirm-modal
       v-if="showLeaveConfirmModal"
       :modalData="leaveConfirmModalData"
@@ -155,6 +177,7 @@
 import { OsButton, OsCard, OsToggleGroup } from '@ocelot-social/ui'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import OcelotInput from '~/components/OcelotInput/OcelotInput'
+import DraftedMark from '~/components/Permissions/DraftedMark.vue'
 import GroupRightsSimple from '~/components/Permissions/GroupRightsSimple'
 import PermissionMatrix from '~/components/Permissions/PermissionMatrix'
 import RoleTabs from '~/components/Permissions/RoleTabs'
@@ -169,14 +192,18 @@ import { USUAL_GROUP_ROLE } from '~/constants/groups'
 import { canInGroup } from '~/utils/groupRights'
 import groupRightsEditor from '~/mixins/groupRightsEditor'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import warnBeforeUnload from '~/mixins/warnBeforeUnload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import { iconRegistry } from '~/utils/iconRegistry'
 
+// The right to edit this group's roles — whom it goes to, and whom it leaves, is asked about.
+const ROLE_MANAGE = 'group.role.manage'
+
 export default {
-  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, warnBeforeUnload],
+  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
     ConfirmModal,
     GroupRightsSimple,
+    DraftedMark,
     OcelotInput,
     OsButton,
     OsCard,
@@ -198,6 +225,7 @@ export default {
       // group is too much for a browser confirm box — the same modal that asks about leaving
       // an editor asks about this.
       templateToApply: null,
+      showRoleManageWarning: false,
       roles: [],
       myGroupPermissions: [],
       /** The network right each capped group right needs in THIS group, by group right. */
@@ -227,6 +255,54 @@ export default {
         attrs: { 'data-test': `template-${template.name}` },
       }))
     },
+    /**
+     * The roles this save gives `group.role.manage`. Their holders shape every role but the
+     * owner's — take rights from the others, change what non-members see — so the save asks first.
+     */
+    roleManageGrants() {
+      return this.changes.filter(
+        (change) =>
+          !change.protected &&
+          change.permissions.includes(ROLE_MANAGE) &&
+          !this.storedPermissions(change.name).includes(ROLE_MANAGE),
+      )
+    },
+    /**
+     * The viewer's own role, when this save takes `group.role.manage` from it: afterwards they
+     * cannot edit the roles any more, and only an owner gives it back. The owner role cannot lose
+     * it (it holds the catalog), and a network admin acting here holds it from outside the group.
+     */
+    roleManageLockout() {
+      const own = this.group.myGroupRole?.name
+      const change = this.changes.find((candidate) => candidate.name === own)
+      if (!change || change.protected) return null
+      const loses =
+        this.storedPermissions(own).includes(ROLE_MANAGE) &&
+        !change.permissions.includes(ROLE_MANAGE)
+      return loses ? change : null
+    },
+    roleManageWarningModalData() {
+      const grants = this.roleManageGrants
+      const lockout = this.roleManageLockout
+      const message = grants.length && lockout ? 'both' : grants.length ? 'grant' : 'lockout'
+      return {
+        titleIdent: 'group.rights.roleManageWarning.title',
+        messageIdent: `group.rights.roleManageWarning.${message}`,
+        messageParams: {
+          roles: grants.map((role) => this.roleLabel(role)).join(', '),
+          own: lockout ? this.roleLabel(lockout) : '',
+        },
+        buttons: {
+          confirm: {
+            danger: true,
+            icon: this.icons.save,
+            textIdent: 'group.rights.roleManageWarning.confirm',
+            callback: () => this.save(),
+          },
+          cancel: { icon: this.icons.close, textIdent: 'actions.cancel', callback: () => {} },
+        },
+      }
+    },
     applyTemplateModalData() {
       const template = this.$t(`group.types.${this.templateToApply}`)
       return {
@@ -255,10 +331,22 @@ export default {
     },
   },
   methods: {
-    // Asked by confirmLeaveIfUnsavedChanges and warnBeforeUnload: the rights draft (both views
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: the rights draft (both views
     // edit one) holds a change nobody saved.
     hasUnsavedChanges() {
       return this.dirty
+    },
+    /** The rights a role holds as stored, before this draft. */
+    storedPermissions(name) {
+      return this.editedRoles.find((role) => role.name === name)?.permissions ?? []
+    },
+    // Save, unless the save changes who may edit the roles: then ask first (roleManageWarning).
+    requestSave() {
+      if (this.roleManageGrants.length || this.roleManageLockout) {
+        this.showRoleManageWarning = true
+        return undefined
+      }
+      return this.save()
     },
     /**
      * A right can only be handed out by somebody who holds it — the same coverage rule the
@@ -477,6 +565,9 @@ export default {
 }
 .role-members {
   color: var(--text-color-soft);
+}
+.role-actions {
+  margin-top: var(--space-base);
 }
 .role-note {
   color: var(--text-color-soft);

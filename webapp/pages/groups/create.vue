@@ -33,6 +33,7 @@ import { OsCard, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import GroupForm from '~/components/Group/GroupForm'
 import { createGroupMutation } from '~/graphql/groups.js'
+import { whenNavigationFails } from '~/mixins/blockReloadWhileUnsaved'
 import { groupTemplatesQuery } from '~/graphql/groupRoles.js'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 
@@ -123,13 +124,18 @@ export default {
         // tracking so beforeRouteLeave (confirmLeaveIfUnsavedChanges) doesn't
         // immediately ask to confirm leaving what was just saved.
         done(true)
-        this.$router.push({
-          name: 'groups-id-slug',
-          params: { id: responseId, slug: responseSlug },
-        })
+        // A failed navigation leaves the form in place: it must not go on holding a reload back.
+        whenNavigationFails(
+          this.$router.push({
+            name: 'groups-id-slug',
+            params: { id: responseId, slug: responseSlug },
+          }),
+          () => this.$refs.groupForm?.releaseReloadHold(),
+        )
       } catch (error) {
         this.$toastBackendError(error)
-        done()
+        // With the error: the form puts the place back when the map service could not check it.
+        done(false, error)
       }
     },
   },

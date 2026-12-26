@@ -18,6 +18,7 @@ import { beforeAll, afterAll, describe, it, expect } from 'vitest'
 import { createLoaders } from '@context/loaders'
 import { cleanDatabase } from '@db/factories'
 import { closeDriver, getDriver } from '@db/neo4j'
+import { createReadScopes } from '@graphql/resolvers/helpers/viewerGroups'
 
 import postsResolvers from './posts'
 
@@ -45,6 +46,7 @@ const fieldContext = () =>
   ({
     driver,
     loaders: createLoaders(driver, null),
+    readScopes: createReadScopes(),
     cypherParams: { currentUserId: null },
   }) as unknown as Context
 
@@ -109,6 +111,20 @@ describe('Post.comments', () => {
     await expect(
       postsResolvers.Post.comments({ id: 'never-existed' }, {}, fieldContext()),
     ).resolves.toEqual([])
+  })
+})
+
+describe('Post.commentsCount', () => {
+  it('counts nothing for a parent that carries no id', async () => {
+    // Keyed on the parent id, as `comments` above: without one, every such parent would share
+    // the answer of the key `undefined`.
+    await expect(postsResolvers.Post.commentsCount({}, {}, fieldContext())).resolves.toBe(0)
+  })
+
+  it('counts nothing for a post the batch query found no row for', async () => {
+    await expect(
+      postsResolvers.Post.commentsCount({ id: 'never-existed' }, {}, fieldContext()),
+    ).resolves.toBe(0)
   })
 })
 

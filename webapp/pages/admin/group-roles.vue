@@ -56,7 +56,6 @@
           :blocked-for="blockedRole"
           :highlight-for="highlightsRole"
           :drafted-for="isRoleDrafted"
-          :drafted-title="$t('group.rights.drafted')"
           :badge-title="$t('group.rights.systemRole')"
           @select="activeRoleName = $event"
           @hover="hoveredRoleName = $event"
@@ -64,13 +63,18 @@
 
         <ocelot-input
           v-if="activeRole"
+          id="role-label"
           v-model="draftLabel"
           class="role-label"
           :label="$t('admin.groupRoles.labelField')"
           :placeholder="roleLabel({ name: activeRole.name })"
           :disabled="saving"
           data-test="role-label"
-        />
+        >
+          <template #label-append>
+            <drafted-mark v-if="labelDrafted" data-test="role-label-drafted" />
+          </template>
+        </ocelot-input>
 
         <p v-if="pendingUnreachable" class="note" data-test="pending-unreachable">
           {{ $t('group.rights.pendingUnreachable') }}
@@ -85,6 +89,7 @@
           v-if="activeRole"
           :permissions="catalog"
           :granted="grantedOnScreen"
+          :drafted="draftedRights"
           :diff="hoverDiff"
           :highlight="highlightedRights"
           :group-label="(name) => $t(`permissions.sections.${name}`)"
@@ -95,6 +100,17 @@
           @toggle="toggle"
           @hover="hoveredRight = $event"
         />
+        <!-- Back to what is stored, for the role on screen only: the other roles keep their draft.
+             Here rather than among the buttons below, which act on every role at once. -->
+        <div v-if="activeRole" class="role-actions">
+          <os-button
+            :disabled="!isRoleDrafted(activeRole) || saving"
+            data-test="role-discard"
+            @click="discardRole(activeRole.name)"
+          >
+            {{ $t('group.rights.discardRole') }}
+          </os-button>
+        </div>
       </section>
 
       <!-- One draft, so one Save: under whatever is unfolded, after everything it writes. -->
@@ -103,7 +119,7 @@
           {{ $t('actions.save') }}
         </os-button>
         <os-button :disabled="!dirty || saving" data-test="revert" @click="resetDraft">
-          {{ $t('actions.cancel') }}
+          {{ $t('group.rights.discardAll') }}
         </os-button>
         <button
           type="button"
@@ -157,6 +173,7 @@ import { OsButton, OsCard, OsToggleGroup } from '@ocelot-social/ui'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import GroupRightsSimple from '~/components/Permissions/GroupRightsSimple'
 import OcelotInput from '~/components/OcelotInput/OcelotInput'
+import DraftedMark from '~/components/Permissions/DraftedMark.vue'
 import PermissionMatrix from '~/components/Permissions/PermissionMatrix'
 import RoleTabs from '~/components/Permissions/RoleTabs'
 
@@ -167,13 +184,14 @@ import {
 } from '~/graphql/adminGroups.js'
 import groupRightsEditor from '~/mixins/groupRightsEditor'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import warnBeforeUnload from '~/mixins/warnBeforeUnload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 
 export default {
-  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, warnBeforeUnload],
+  mixins: [groupRightsEditor, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
     ConfirmModal,
     GroupRightsSimple,
+    DraftedMark,
     OcelotInput,
     OsButton,
     OsCard,
@@ -207,7 +225,7 @@ export default {
     },
   },
   methods: {
-    // Asked by confirmLeaveIfUnsavedChanges and warnBeforeUnload: the template being edited
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: the template being edited
     // holds a change nobody saved.
     hasUnsavedChanges() {
       return this.dirty
@@ -338,6 +356,10 @@ export default {
 .untouched {
   flex: 1 1 20rem;
   margin: 0;
+}
+
+.role-actions {
+  margin-top: var(--space-base);
 }
 
 .actions {

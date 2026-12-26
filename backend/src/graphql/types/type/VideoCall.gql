@@ -17,21 +17,49 @@ type VideoCallJoinPayload {
 type VideoCallParticipantCount {
   groupId: ID!
   count: Int!
+  "Whether the current user was removed from the call running now. Until it is over, they cannot join it."
+  removed: Boolean!
+}
+
+"A video call running in a group right now."
+type ActiveVideoCall {
+  group: Group!
+  "People in the call: a user on several tabs or devices counts once."
+  participantCount: Int!
+  "The user behind each connection, in the order they joined — a user twice for two connections, as two people may share an account."
+  participants: [User!]!
+  "Whether the current user was removed from this call. Until it is over, they cannot join it."
+  removed: Boolean!
+}
+
+"A group's call started, changed or ended."
+type ActiveVideoCallChange {
+  groupId: ID!
+  "The running call, or null once it has ended."
+  call: ActiveVideoCall
 }
 
 type Query {
   "Whether video calls are enabled on this instance. Public."
   videoCallConfig: VideoCallConfig!
-  "Current number of participants in a group's video call. Requires authentication."
+  "Current number of people in a group's video call, a user on several devices once. Requires authentication."
   videoCallParticipantCount(groupId: ID!): Int!
+  "Whether the current user was removed from the group's call running now. Until it is over, they cannot join it. Requires authentication."
+  videoCallRemoved(groupId: ID!): Boolean!
+  "The calls running right now in groups whose call the current user may join. Requires authentication."
+  activeVideoCalls: [ActiveVideoCall!]!
 }
 
 type Mutation {
   "Join a group's video call, returning the credentials to connect. Requires authentication."
   joinGroupVideoCall(groupId: ID!): VideoCallJoinPayload!
+  "Join the conference chat of the group's running video call — the chat room only the participants of this one call share — and return its room id. Requires taking part in the call."
+  joinGroupVideoCallChat(groupId: ID!): ID
 }
 
 type Subscription {
   "Pushes the updated participant count as users join or leave a group's video call."
   videoCallParticipantCountChanged(groupId: ID!): VideoCallParticipantCount!
+  "Pushes every start, change and end of a call the current user may join."
+  activeVideoCallChanged: ActiveVideoCallChange!
 }

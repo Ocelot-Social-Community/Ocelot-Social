@@ -1,10 +1,16 @@
 import '@testing-library/jest-dom'
+import blockReloadWhileUnsaved, { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { reloadBlockers } from '~/utils/reloadGuard'
 import { mount } from '@vue/test-utils'
+import flushPromises from 'flush-promises'
+import { defineBranding, setBranding } from '@ocelot-social/branding'
 import ContributionForm from './ContributionForm.vue'
+import Editor from '~/components/Editor/Editor'
 import PostMutations from '~/graphql/PostMutations.js'
 
 import Vuex from 'vuex'
 
+import ImageActions from '~/components/Uploader/ImageActions'
 import ImageUploader from '~/components/Uploader/ImageUploader'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage.vue'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
@@ -135,6 +141,36 @@ describe('ContributionForm.vue', () => {
     describe('validation hint display', () => {
       it('shows the title length as "count / min–max"', () => {
         expect(wrapper.find('.os-validation-hint').text()).toContain('0 / 3–100')
+      })
+
+      // The validator and the backend both measure the trimmed title, so the hint does too: " x "
+      // must not read "3 / 3–100" while it is rejected as too short.
+      it('counts the title without its surrounding spaces', async () => {
+        await wrapper.find('.ds-input').setValue(' x ')
+        expect(wrapper.find('.os-validation-hint').text()).toContain('1 / 3–100')
+      })
+
+      describe('with a brand that overrides the title length', () => {
+        beforeEach(() => {
+          setBranding(defineBranding({ post: { titleLengthMin: 5, titleLengthMax: 20 } }))
+          wrapper = Wrapper()
+        })
+
+        afterEach(() => {
+          setBranding(undefined)
+        })
+
+        it('shows the branded limits in the hint', () => {
+          expect(wrapper.find('.os-validation-hint').text()).toContain('0 / 5–20')
+        })
+
+        it('validates the title against the branded limits', () => {
+          const { validator } = wrapper.vm.formSchema.title
+          expect(validator(null, 'four')).toHaveLength(1)
+          expect(validator(null, 'five!')).toEqual([])
+          expect(validator(null, 'x'.repeat(20))).toEqual([])
+          expect(validator(null, 'x'.repeat(21))).toHaveLength(1)
+        })
       })
     })
 
@@ -354,6 +390,59 @@ describe('ContributionForm.vue', () => {
         expect(wrapper.vm.formData.content).toEqual(propsData.contribution.content)
       })
 
+      // An article sends no event fields, so what its hidden event fields hold was not saved.
+      it('does not take the hidden event place of a saved article for the saved place', async () => {
+        propsData = {
+          postType: 'Article',
+          contribution: {
+            id: 'p1456',
+            slug: 'kindergeburtstag',
+            title: 'Kindergeburtstag',
+            content: 'auf Deutsch geschrieben',
+            image,
+          },
+        }
+        wrapper = Wrapper()
+        wrapper.vm.formData.eventLocationName = {
+          label: 'Hamburg',
+          value: 'Hamburg',
+          id: 'place.hh',
+          lat: 53.5,
+          lng: 10,
+        }
+        wrapper.vm.formData.eventIsOnline = true
+        mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+          data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+        })
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.vm.savedEventLocationName).toBe('')
+        expect(wrapper.vm.savedEventIsOnline).toBe(false)
+      })
+
+      it('keeps the changed place of an event flagged after an article was saved', async () => {
+        propsData = {
+          postType: 'Article',
+          contribution: {
+            id: 'p1456',
+            slug: 'kindergeburtstag',
+            title: 'Kindergeburtstag',
+            content: 'auf Deutsch geschrieben',
+            image,
+          },
+        }
+        wrapper = Wrapper()
+        wrapper.vm.locationChangedByUser = true
+        mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+          data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+        })
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+      })
+
       describe('editing an event with a saved location', () => {
         beforeEach(() => {
           propsData = {
@@ -393,19 +482,188 @@ describe('ContributionForm.vue', () => {
           })
         })
 
-        it('sends the saved coordinates along with the name, not just the name', async () => {
+        // #11468: the backend checks every place it is sent at Mapbox, and keeps one it is not
+        // sent, so an edit that did not touch the place saves without Mapbox.
+        it('sends no place while it is untouched, so that it stays as it is', async () => {
+          await wrapper.find('form').trigger('submit')
+          const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
+          expect(eventInput).not.toHaveProperty('eventLocationName')
+          expect(eventInput).not.toHaveProperty('lat')
+          expect(eventInput).not.toHaveProperty('lng')
+        })
+
+        it('saves an untouched place that has no coordinates, without asking for them', async () => {
+          propsData.contribution.eventLocation = null
+          wrapper = Wrapper()
+          mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+            data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+          })
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+          expect(mocks.$apollo.mutate).toHaveBeenCalled()
+          const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
+          expect(eventInput).not.toHaveProperty('eventLocationName')
+          expect(mocks.$router.push).toHaveBeenCalledWith({
+            name: 'post-id-slug',
+            params: { id: 'p1456', slug: 'kindergeburtstag' },
+          })
+        })
+
+        it('sends the new place with its coordinates once another one was picked', async () => {
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
           await wrapper.find('form').trigger('submit')
           expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
             expect.objectContaining({
               variables: expect.objectContaining({
                 eventInput: expect.objectContaining({
-                  eventLocationName: 'Berlin, Germany',
-                  lat: 52.52,
-                  lng: 13.405,
+                  eventLocationName: 'Hamburg, Germany',
+                  lat: 53.55,
+                  lng: 9.99,
                 }),
               }),
             }),
           )
+        })
+
+        it('sends no place for an event that is online, when it was already', async () => {
+          propsData.contribution.eventIsOnline = true
+          propsData.contribution.eventLocationName = null
+          wrapper = Wrapper()
+          await wrapper.find('form').trigger('submit')
+          const { eventInput } = mocks.$apollo.mutate.mock.calls[0][0].variables
+          expect(eventInput).not.toHaveProperty('eventLocationName')
+        })
+
+        it('removes the place when the event becomes an online one', async () => {
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: true } })
+          await wrapper.find('form').trigger('submit')
+          expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+            expect.objectContaining({
+              variables: expect.objectContaining({
+                eventInput: expect.objectContaining({
+                  eventLocationName: null,
+                  lat: null,
+                  lng: null,
+                }),
+              }),
+            }),
+          )
+        })
+
+        it('keeps a place picked while the save was under way, when the save fails', async () => {
+          let reject
+          mocks.$apollo.mutate = jest.fn(
+            () => new Promise((_, rejectMutation) => (reject = rejectMutation)),
+          )
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          await wrapper.find('form').trigger('submit')
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Munich, Germany',
+            value: 'Munich, Germany',
+            id: 'place.munich',
+            lat: 48.1,
+            lng: 11.6,
+          })
+          reject({ graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }] })
+          await flushPromises()
+
+          expect(wrapper.vm.formData.eventLocationName).toMatchObject({ label: 'Munich, Germany' })
+          expect(wrapper.vm.locationChangedByUser).toBe(true)
+        })
+
+        it('compares with the place that was saved last, not the one the page was opened with', async () => {
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          mocks.$apollo.mutate = jest.fn().mockResolvedValueOnce({
+            data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } },
+          })
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+
+          expect(wrapper.vm.eventPlaceChanged).toBe(false)
+        })
+
+        // What the request persisted is the baseline, whatever was edited while it ran.
+        it('compares with the online event that was saved, also when it was switched back meanwhile', async () => {
+          let resolve
+          mocks.$apollo.mutate = jest.fn(() => new Promise((done) => (resolve = done)))
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: true } })
+          await wrapper.find('form').trigger('submit')
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: false } })
+          resolve({ data: { UpdatePost: { id: 'p1456', slug: 'kindergeburtstag' } } })
+          await flushPromises()
+
+          expect(wrapper.vm.savedEventIsOnline).toBe(true)
+          expect(wrapper.vm.savedEventLocationName).toBe('')
+          expect(wrapper.vm.eventPlaceChanged).toBe(true)
+        })
+
+        it('puts the saved place back when the map service could not check the new one', async () => {
+          mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
+            graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+          })
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+          expect(wrapper.vm.formData.eventLocationName).toEqual({
+            label: 'Berlin, Germany',
+            value: 'Berlin, Germany',
+            id: 'place.berlin',
+            lat: 52.52,
+            lng: 13.405,
+          })
+          expect(wrapper.vm.locationChangedByUser).toBe(false)
+        })
+        it('switches "online" back on when the place that switched it off could not be checked', async () => {
+          propsData.contribution.eventIsOnline = true
+          propsData.contribution.eventLocationName = null
+          propsData.contribution.eventLocation = null
+          wrapper = Wrapper()
+          mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
+            graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+          })
+          await wrapper.setData({ formData: { ...wrapper.vm.formData, eventIsOnline: false } })
+          wrapper.vm.onLocationPickerMapInput({
+            label: 'Hamburg, Germany',
+            value: 'Hamburg, Germany',
+            id: 'place.hamburg',
+            lat: 53.55,
+            lng: 9.99,
+          })
+          await wrapper.vm.$nextTick()
+          await wrapper.find('form').trigger('submit')
+          await flushPromises()
+
+          expect(wrapper.vm.formData.eventIsOnline).toBe(true)
+          expect(wrapper.vm.formData.eventLocationName).toBeFalsy()
+          expect(wrapper.vm.locationChangedByUser).toBe(false)
         })
       })
 
@@ -606,11 +864,29 @@ describe('ContributionForm.vue', () => {
               .findComponent({ name: 'DatePicker' })
               .vm.$emit('change', new Date(now.getFullYear(), now.getMonth() + 1).toISOString())
             wrapper.find('input[name="eventVenue"]').setValue('Ellis Kinderzimmer')
-            wrapper.vm.updateFormField('eventLocationName', 'Deutschland')
+            // Picked from the search results: a name with the coordinates it was picked with.
+            wrapper.vm.updateFormField('eventLocationName', {
+              label: 'Deutschland',
+              value: 'Deutschland',
+              id: 'country.de',
+              lat: 51.165691,
+              lng: 10.451526,
+            })
           })
 
           it('has submit button not disabled', () => {
             expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBe(undefined)
+          })
+
+          it('is put to online without a place when the map service could not check the place', async () => {
+            mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({
+              graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+            })
+            await wrapper.find('form').trigger('submit')
+            await flushPromises()
+
+            expect(wrapper.vm.formData.eventLocationName).toBeFalsy()
+            expect(wrapper.vm.formData.eventIsOnline).toBe(true)
           })
 
           describe('submit', () => {
@@ -630,34 +906,60 @@ describe('ContributionForm.vue', () => {
                     eventLocationName: 'Deutschland',
                     eventIsOnline: false,
                     eventEnd: null,
-                    lat: null,
-                    lng: null,
+                    lat: 51.165691,
+                    lng: 10.451526,
                   },
                 }),
               })
             })
           })
 
-          describe('submit with LocationSelect object payload', () => {
+          // The form's own hint under the location field (LocationSelect renders its own inside).
+          const locationHint = () => wrapper.find('[data-test="event-location-hint"]')
+
+          // #7239: typed text was searched by the server, and Mapbox's top result stored — "7112
+          // Duvin" became a road in Ohio. The place has to be picked.
+          describe.each([
+            ['typed text', 'Deutschland'],
+            ['a result without coordinates', { value: 'Deutschland, Germany', id: 'place.abc123' }],
+          ])('a location that was not picked (%s)', (_what, value) => {
             beforeEach(async () => {
-              wrapper.vm.updateFormField('eventLocationName', {
-                label: 'Deutschland, Germany',
-                value: 'Deutschland, Germany',
-                id: 'place.abc123',
-              })
+              wrapper.vm.updateFormField('eventLocationName', value)
               await wrapper.find('form').trigger('submit')
               await wrapper.vm.$nextTick()
             })
 
-            it('extracts the value string from the location object', () => {
-              expect(mocks.$apollo.mutate).toHaveBeenCalledWith({
-                mutation: PostMutations().CreatePost,
-                variables: expect.objectContaining({
-                  eventInput: expect.objectContaining({
-                    eventLocationName: 'Deutschland, Germany',
-                  }),
-                }),
-              })
+            it('is not submitted, and says why', () => {
+              expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+              expect(locationHint().text()).toBe('common.validations.eventLocationNotPicked')
+            })
+          })
+
+          // The hint under the location says what is actually wrong, not always the same thing.
+          describe('the location hint', () => {
+            const submitWith = async (value) => {
+              wrapper.vm.updateFormField('eventLocationName', value)
+              await wrapper.find('form').trigger('submit')
+              await wrapper.vm.$nextTick()
+            }
+
+            it('explains when an address is needed for an empty field', async () => {
+              await submitWith('')
+              expect(locationHint().text()).toBe('post.viewEvent.eventLocationRequired')
+            })
+
+            it('gives the length a name has to have', async () => {
+              await submitWith({ value: 'ab', lat: 1, lng: 2 })
+              expect(locationHint().text()).toBe('common.validations.eventLocationNameLength')
+            })
+
+            // LocationSelect explains typed text no place was picked for itself; to the form that
+            // field is empty, and a second, contradicting message would sit under it.
+            it('leaves typed text no place was picked for to the field', async () => {
+              wrapper.findComponent({ name: 'LocationSelect' }).vm.$emit('unpicked', true)
+              await submitWith('')
+              expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+              expect(locationHint().exists()).toBe(false)
             })
           })
 
@@ -794,6 +1096,106 @@ describe('ContributionForm.vue', () => {
       })
     })
 
+    describe('image actions beside the card', () => {
+      const imageActions = () => wrapper.findComponent(ImageActions)
+
+      it('are not shown without an image', () => {
+        expect(imageActions().exists()).toBe(false)
+      })
+
+      describe('with an image', () => {
+        let uploader
+
+        beforeEach(() => {
+          propsData.contribution = { image: { url: '/uploads/someimage.jpg' } }
+          wrapper = Wrapper()
+          uploader = wrapper.findComponent(ImageUploader)
+        })
+
+        it('are shown outside the card', () => {
+          expect(imageActions().exists()).toBe(true)
+          expect(wrapper.find('.os-card').findComponent(ImageActions).exists()).toBe(false)
+        })
+
+        // #11411: the cropper shows the image itself and takes the height it needs; the image
+        // below it would only set a height the cropper does not fit in on a phone.
+        it('hide the image while it is cropped, and show it again after', async () => {
+          const image = () => wrapper.find('.os-card__hero-image > .image')
+          expect(image().isVisible()).toBe(true)
+          uploader.vm.$emit('actionsChange', { canCrop: true, cropping: true })
+          await wrapper.vm.$nextTick()
+          expect(image().isVisible()).toBe(false)
+          uploader.vm.$emit('actionsChange', { canCrop: true, cropping: false })
+          await wrapper.vm.$nextTick()
+          expect(image().isVisible()).toBe(true)
+        })
+
+        it('offer what the uploader reports', async () => {
+          uploader.vm.$emit('actionsChange', { canCrop: true, cropping: true })
+          await wrapper.vm.$nextTick()
+          expect(imageActions().props()).toEqual({ canCrop: true, cropping: true })
+        })
+
+        it.each([
+          ['crop', 'initCropper'],
+          ['confirm', 'cropImage'],
+          ['cancel', 'closeCropper'],
+          ['delete', 'deleteImage'],
+        ])('hand %s to the uploader', (event, method) => {
+          const spy = jest.spyOn(uploader.vm, method).mockImplementation(() => {})
+          imageActions().vm.$emit(event)
+          expect(spy).toHaveBeenCalled()
+        })
+
+        it('open the FAQ on the blur setting in a new tab, so the form is not left', () => {
+          const link = wrapper.find('.blur-toggle .link')
+          expect(link.attributes('target')).toBe('_blank')
+          expect(link.attributes('rel')).toBe('noopener noreferrer')
+        })
+
+        it('hold the blur setting of the image', async () => {
+          await wrapper.find('#blur-img').setChecked(true)
+          expect(wrapper.vm.formData.imageBlurred).toBe(true)
+          expect(wrapper.vm.hasUnsavedChanges).toBe(true)
+        })
+      })
+    })
+
+    describe('group hint', () => {
+      beforeEach(() => {
+        // Mirrors the real translation, which carries markup around the interpolated name
+        mocks.$t = jest.fn((key, params) =>
+          key === 'contribution.visibleOnlyForMembersOfGroup'
+            ? `Only visible to members of the “<b>${params.name}</b>” group.`
+            : key,
+        )
+      })
+
+      it('is not shown for a public group', () => {
+        propsData = { group: { id: 'g1', name: 'Public group', visibility: 'public' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('[data-test="group-hint"]').exists()).toBe(false)
+      })
+
+      it('shows the name of a closed group in bold', () => {
+        propsData = { group: { id: 'g1', name: 'Garden friends', visibility: 'closed' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('[data-test="group-hint"] b').text()).toBe('Garden friends')
+      })
+
+      it('escapes a group name with markup, so it is never interpreted as HTML', () => {
+        const name = '<i class="injected">Tom</i> & Jerry'
+        propsData = { group: { id: 'g1', name, visibility: 'hidden' } }
+        wrapper = Wrapper()
+        expect(mocks.$t).toHaveBeenCalledWith('contribution.visibleOnlyForMembersOfGroup', {
+          name: '&lt;i class=&quot;injected&quot;&gt;Tom&lt;/i&gt; &amp; Jerry',
+        })
+        const hint = wrapper.find('[data-test="group-hint"]')
+        expect(hint.find('.injected').exists()).toBe(false)
+        expect(hint.find('b').text()).toBe(name)
+      })
+    })
+
     describe('groupId sourcing', () => {
       it('submits with formData.groupId even before the group prop has loaded', async () => {
         // Simulates the race where ?groupId=g1 has already seeded the draft
@@ -838,6 +1240,15 @@ describe('ContributionForm.vue', () => {
       it('is false right after mount', () => {
         wrapper = Wrapper()
         expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+      })
+
+      // The editor reports its content only after a throttle; text being typed counts at once.
+      it('becomes true while the editor still holds back what is being typed', () => {
+        wrapper = Wrapper()
+        const { view } = wrapper.findComponent(Editor).vm.editor
+        view.dispatch(view.state.tr.insertText('Hel'))
+        expect(wrapper.vm.dirtyFields.content).toBeUndefined()
+        expect(wrapper.vm.hasUnsavedChanges).toBe(true)
       })
 
       it('becomes true once a field goes through updateFormField (e.g. the title)', () => {
@@ -1082,40 +1493,68 @@ describe('ContributionForm.vue', () => {
       })
     })
 
-    describe('onBeforeUnload (native browser tab-close/reload prompt)', () => {
-      it('registers the listener on mount and unregisters it via its own beforeDestroy hook', () => {
-        const addSpy = jest.spyOn(window, 'addEventListener')
-        const removeSpy = jest.spyOn(window, 'removeEventListener')
-        wrapper = Wrapper()
+    // blockReloadWhileUnsaved: unsaved changes hold back a reload and have the browser ask
+    // before the tab is left (utils/reloadGuard.js).
+    describe('as a blocker of reloads', () => {
+      // A store of its own: the forms the other tests leave mounted (and changed) block on the
+      // shared one.
+      const Wrapper = () =>
+        mount(ContributionForm, {
+          mocks,
+          localVue,
+          store: new Vuex.Store({ getters, actions: { 'categories/init': jest.fn() } }),
+          propsData,
+          stubs,
+        })
 
-        expect(addSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-
-        // Not wrapper.destroy(): tiptap's own EditorContent#beforeDestroy
-        // throws when torn down outside a full page unmount (see this
-        // file's other mounts, none of which call .destroy() either) —
-        // call the hook directly instead of triggering a real destroy
-        // cascade.
-        wrapper.vm.$options.beforeDestroy[0].call(wrapper.vm)
-
-        expect(removeSpy).toHaveBeenCalledWith('beforeunload', wrapper.vm.onBeforeUnload)
-        addSpy.mockRestore()
-        removeSpy.mockRestore()
+      // Not wrapper.destroy(): tiptap's own EditorContent#beforeDestroy
+      // throws when torn down outside a full page unmount (see this
+      // file's other mounts, none of which call .destroy() either) —
+      // call the mixin's hook directly instead of a real destroy cascade.
+      afterEach(() => {
+        blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
       })
 
-      it('does nothing when there are no unsaved changes', () => {
+      it('does not block while nothing is changed', () => {
         wrapper = Wrapper()
-        const event = { preventDefault: jest.fn() }
-        wrapper.vm.onBeforeUnload(event)
-        expect(event.preventDefault).not.toHaveBeenCalled()
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([])
       })
 
-      it('prevents the default and sets returnValue when there are unsaved changes', () => {
+      it('blocks once something is changed', () => {
         wrapper = Wrapper()
         wrapper.vm.updateFormField('title', 'A new title')
-        const event = { preventDefault: jest.fn() }
-        wrapper.vm.onBeforeUnload(event)
-        expect(event.preventDefault).toHaveBeenCalled()
-        expect(event.returnValue).toBe('')
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([UNSAVED_CHANGES])
+      })
+
+      // Saving navigates to the post: the reload belongs there, not on the form's page.
+      it('holds on after saving, though nothing is unsaved any more', async () => {
+        wrapper = Wrapper()
+        wrapper.find('.ds-input').setValue(postTitle)
+        await wrapper.vm.updateEditorContent(postContent)
+        await wrapper.find('form').trigger('submit')
+        await mocks.$apollo.mutate
+
+        expect(wrapper.vm.hasUnsavedChanges).toBe(false)
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([UNSAVED_CHANGES])
+      })
+
+      it('lets go after saving when the navigation to the post fails', async () => {
+        mocks.$router.push.mockReturnValueOnce(Promise.reject(new Error('navigation failed')))
+        wrapper = Wrapper()
+        wrapper.find('.ds-input').setValue(postTitle)
+        await wrapper.vm.updateEditorContent(postContent)
+        await wrapper.find('form').trigger('submit')
+        await mocks.$apollo.mutate
+        await flushPromises()
+
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([])
+      })
+
+      it('stops blocking when the form goes', () => {
+        wrapper = Wrapper()
+        wrapper.vm.updateFormField('title', 'A new title')
+        blockReloadWhileUnsaved.beforeDestroy.call(wrapper.vm)
+        expect(reloadBlockers(wrapper.vm.$store)).toEqual([])
       })
     })
   })

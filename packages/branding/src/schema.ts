@@ -22,9 +22,19 @@ export interface MenuEntry {
   target?: '_blank' | '_self'
 }
 
+/** The icon a theme may have of its own (`customButton.light`, `customButton.dark`). See `resolveCustomButtonIcon`. */
+export interface CustomButtonThemeIcon {
+  iconPath?: string
+}
+
 /** Optional custom button in the header menu. */
 export interface CustomButton {
+  /** The icon of both themes, unless a theme names its own. */
   iconPath?: string
+  /** An icon for the light theme only; the plain `iconPath` is used where it is missing. */
+  light?: CustomButtonThemeIcon
+  /** An icon for the dark theme only; the plain `iconPath` is used where it is missing. */
+  dark?: CustomButtonThemeIcon
   iconWidth?: string
   iconAltText?: string
   toolTipIdent?: string
@@ -40,11 +50,30 @@ export interface LogoClick {
 }
 
 /**
+ * The logo paths a theme may have of its own (`logos.light`, `logos.dark`). Each one is optional:
+ * `null` leaves the place to the plain `logos.<path>`, which every brand has and which is the logo of
+ * both themes unless a theme names its own. See `resolveLogos`.
+ */
+export interface ThemeLogos {
+  headerPath: string | null
+  headerTabletPath: string | null
+  headerMobilePath: string | null
+  signupPath: string | null
+  /** Also the logo of the e-mails: they use the light one, `logos.light.welcomePath` first. */
+  welcomePath: string | null
+  logoutPath: string | null
+  passwordResetPath: string | null
+}
+
+/**
  * A webapp page-layout name (a file in `webapp/layouts/`), used for the auth pages (login /
  * registration / password-reset). `error` is Nuxt's dedicated error layout, not a page choice, so it
  * is excluded. Keep in sync with the layout files if the set changes.
  */
 export type PageLayout = 'basic' | 'blank' | 'default' | 'no-header'
+
+/** A length of `Intl.DateTimeFormat`'s `dateStyle` / `timeStyle`. */
+export type DateTimeStyle = 'short' | 'medium' | 'long' | 'full'
 
 /** The footer / static pages a brand can point at an external URL or re-order. */
 export type LinkPageKey =
@@ -81,6 +110,15 @@ export interface LinkPageOverride {
     hasLoginInHeader?: boolean
   }
 }
+
+/** A CSS `color-scheme` value the webapp supports — see `theme.colorScheme`. */
+export type ColorScheme = 'light' | 'dark' | 'light dark'
+
+/**
+ * A map style the webapp's maps offer (the ids of `MAP_STYLES` in `webapp/constants/mapStyles.js`; the
+ * label of each is the translation `map.styles.<id>`). `map.defaultStyle` is chosen from them.
+ */
+export type MapStyleId = 'outdoors' | 'navigation-night' | 'streets' | 'satellite' | 'dark'
 
 export interface BrandingConfig {
   /**
@@ -141,6 +179,28 @@ export interface BrandingConfig {
      * provides identity but no theme would otherwise carry colours it does not define.
      */
     tokens: Record<string, string>
+    /**
+     * The dark half of the tokens a brand declares as `light-dark(light, dark)`, concrete like `tokens`
+     * (which keeps the light half, as every consumer without a colour scheme reads it).
+     *
+     * Derived, never authored, and SPARSE: a token appears only where its dark half differs from its
+     * light one, so a token that is one literal for both schemes is simply absent here. Read for the
+     * browser-chrome colour in dark (`resolveThemeColors`). An archive built before this field existed
+     * has none, and its dark colours read as its light ones.
+     */
+    darkTokens: Record<string, string>
+    /**
+     * Which colour schemes the brand's look is BUILT ON, in CSS `color-scheme` words: `'light'`, `'dark'`,
+     * or `'light dark'` (both — the page follows the visitor's choice, the header shows the switch).
+     * Not a claim that the look IS light or dark: a look in between still sits on one ground, and that
+     * ground decides the browser's own widgets and which half of every framework token it did not set.
+     *
+     * With one scheme the server pins `<html data-theme>` to it and ignores the visitor's cookie and
+     * system preference. The framework default is `'light'`, so a brand built before this field
+     * existed keeps looking exactly as it did; only vanilla (no brand at all) offers both. A brand
+     * opts in once its stylesheets carry dark values — as `light-dark(light, dark)` pairs.
+     */
+    colorScheme: ColorScheme
   }
   group: {
     nameLengthMin: number
@@ -169,6 +229,28 @@ export interface BrandingConfig {
   user: {
     nameLengthMin: number
     nameLengthMax: number
+    /**
+     * Length bounds of the slug a user chooses (the unique name in their profile URL).
+     *
+     * Enforced where a slug is SENT — signup and every save of the profile settings, which always
+     * send the slug. A slug stored before these bounds (or before a brand tightened them) is not
+     * migrated, but has to be brought into bounds with the account's next profile change; profile
+     * URLs resolve by id, so a new slug breaks no link. A slug the backend derives from the
+     * name at signup is cut and padded into these bounds, so a generated slug cannot break them
+     * either. The maximum exists because the slug ends up in every profile URL and in the unique
+     * index; without one, a client could store a slug of any length. It cannot go below 8
+     * (USER_SLUG_LENGTH_MAX_FLOOR): a derived slug needs room for its `-<n>` uniqueness suffix.
+     */
+    slugLengthMin: number
+    slugLengthMax: number
+  }
+  post: {
+    /**
+     * Allowed length of a post's title, counted on the trimmed title. Checked by the webapp's
+     * contribution form and enforced again by the backend on CreatePost/UpdatePost.
+     */
+    titleLengthMin: number
+    titleLengthMax: number
   }
   registration: {
     nonceLength: number
@@ -186,11 +268,14 @@ export interface BrandingConfig {
   dateTime: {
     relativeDateTime: boolean
     /**
-     * Absolute timestamp format — a date-fns format-token string (e.g. `P` = localized short date,
-     * `PPpp` = long date + time), consumed by the webapp `DateTime` component via date-fns `format`.
-     * An OPEN vocabulary (any token string), so deliberately `string` and not a union.
+     * Absolute timestamp, as `Intl.DateTimeFormat`'s `dateStyle` and `timeStyle`: the browser
+     * localizes it, so a brand picks a length, not a pattern. `null` leaves that part out; at least
+     * one of the two must be set. Two scalars rather than one options object: a brand's override
+     * replaces a scalar, where a nested object would merge and keep the default's other key.
+     * The relative format falls back to `dateStyle` for anything older than a week.
      */
-    absoluteDateTimeFormat: string
+    dateStyle: DateTimeStyle | null
+    timeStyle: DateTimeStyle | null
   }
   metadata: {
     // NOTE: no brand `version` here — the brand's version lives ONLY in the archive manifest
@@ -202,15 +287,14 @@ export interface BrandingConfig {
     applicationDescription: string
     organizationName: string
     organizationJurisdiction: string
-    // NOTE: no `cookieName` — the auth cookie name is INFRA, not branding (see
-    // docu/branding-buckets-konzept.md). It was unreachable here in the first place: @nuxtjs/apollo
-    // bakes its token name into the generated plugin at BUILD time, so the cookie was always written
+    // NOTE: no `cookieName` — the auth cookie name is INFRA, not branding. It was unreachable here in the first
+    // place: @nuxtjs/apollo bakes its token name into the generated plugin at BUILD time, so the cookie was always written
     // under the framework default while the auth store checked for the branded name — a login that
     // worked but reported "no cookie". It is the webapp's `COOKIE_NAME` deployment variable now
     // (webapp/utils/authCookie.js), settable per instance without a rebuild but NOT switchable while
     // the app runs — renaming it mid-flight would end every session.
-    // NOTE: no `themeColor` — the browser-chrome / PWA theme_color is the `color-primary` theme token
-    // (see theme.ts resolveThemeColor). It used to be a metadata field carved into the theme bucket,
+    // NOTE: no `themeColor` — the browser-chrome / PWA theme_color is the `color-header-background`
+    // theme token (see theme.ts resolveThemeColors). It used to be a metadata field carved into the theme bucket,
     // which broke for partial packages providing identity but not theme.
     /** Open Graph image (link previews). Path is asset-coupled (served from static/). */
     ogImage: string
@@ -234,6 +318,13 @@ export interface BrandingConfig {
     welcomePath: string
     logoutPath: string
     passwordResetPath: string
+    /**
+     * Logos for the light theme and for the dark one. A place shows its logo of the theme, else the
+     * plain field above; the tablet logo without one of its own follows the header logo of the same
+     * theme. Widths and the click target are shared. E-mails use the light logos.
+     */
+    light: ThemeLogos
+    dark: ThemeLogos
   }
   headerMenu: {
     customButton: CustomButton
@@ -241,6 +332,14 @@ export interface BrandingConfig {
   }
   donation: {
     progressBarColorType: 'gradient' | 'uni'
+  }
+  map: {
+    /**
+     * The style a map opens on, for a page in the light and for one in the dark theme. The person can
+     * still switch in the style switcher. Only styles the maps already offer (`MapStyleId`): an own
+     * style URL would need a label and its translations in the switcher.
+     */
+    defaultStyle: { light: MapStyleId; dark: MapStyleId }
   }
   badges: {
     /** Maximum number of trophy badges a user may select for display. */
@@ -302,6 +401,13 @@ export interface BrandingConfig {
      * brand ships custom rules. Declare anything that has a theme token as a `:root` property: those
      * re-theme the webapp AND packages/ui at once, and rules here can read them back via var(--…). */
     css: string[]
+    /** One stylesheet for overrides of framework tokens only, e.g. 'assets/css/tokens.css'. Optional.
+     * Every `--custom-property` it declares must be a name in FRAMEWORK_TOKENS, or the brand build
+     * fails: a token the framework renamed, removed or never had would otherwise go nowhere without a
+     * word. Variables of the brand's own, or of a third-party tool, belong under `css`, which takes any
+     * name. For the build only: it checks the file, appends it to `css` (loaded last) and packs `null`.
+     */
+    tokens: string | null
     /** Static-page HTML per page per locale code, e.g. `html.imprint.de = 'html/de/imprint.html'`.
      * Loaded at runtime by the InternalPage view (replaces the build-bundled html i18n). */
     html: Partial<Record<LinkPageKey, Record<string, string>>>
@@ -339,11 +445,7 @@ export interface BrandingConfig {
 
 /** A recursive partial — a brand override is sparse, supplying only the keys it changes. */
 export type DeepPartial<T> = {
-  [P in keyof T]?: T[P] extends Array<infer U>
-    ? Array<U>
-    : T[P] extends object
-      ? DeepPartial<T[P]>
-      : T[P]
+  [P in keyof T]?: T[P] extends (infer U)[] ? U[] : T[P] extends object ? DeepPartial<T[P]> : T[P]
 }
 
 export type BrandingOverrides = DeepPartial<BrandingConfig>

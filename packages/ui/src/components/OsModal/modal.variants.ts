@@ -1,12 +1,37 @@
 import { cva } from 'class-variance-authority'
 
+import type { VariantProps } from 'class-variance-authority'
+
 /**
  * Modal panel classes using CVA (Class Variance Authority)
+ *
+ * `size` caps the panel width; below that cap the panel takes 90% of the viewport.
  */
-export const modalPanelVariants = cva([
-  'os-modal',
-  'relative',
-  'bg-white rounded-lg shadow-xl',
-  'flex flex-col',
-  'w-[90vw] max-w-[500px]',
-])
+export const modalPanelVariants = cva(
+  [
+    'os-modal',
+    'relative',
+    'bg-[var(--background-color-base,white)] rounded-lg shadow-xl',
+    'flex flex-col',
+    'w-[90vw]',
+    // The panel itself receives focus on open when nothing inside asks for it
+    'outline-none',
+  ],
+  {
+    variants: {
+      size: {
+        sm: 'max-w-100',
+        md: 'max-w-125',
+        lg: 'max-w-175',
+      },
+    },
+    defaultVariants: {
+      size: 'md',
+    },
+  },
+)
+
+export type ModalPanelVariants = VariantProps<typeof modalPanelVariants>
+
+/** Modal panel size: sm | md | lg */
+export type ModalSize = NonNullable<ModalPanelVariants['size']>

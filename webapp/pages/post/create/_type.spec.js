@@ -2,6 +2,11 @@ import Vue from 'vue'
 import { mount } from '@vue/test-utils'
 import create, { __resetSharedDraftForTests, __resetCancelReturnPathForTests } from './_type.vue'
 import Vuex from 'vuex'
+import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import confirmLeaveIfUnsavedChanges, {
+  LEAVE_CONFIRMED,
+} from '~/mixins/confirmLeaveIfUnsavedChanges'
+import { reloadBlockers } from '~/utils/reloadGuard'
 
 const localVue = global.localVue
 
@@ -44,6 +49,15 @@ describe('create.vue', () => {
 
   const Wrapper = (customMocks = mocks) => {
     return mount(create, { mocks: customMocks, localVue, stubs, store })
+  }
+
+  // The page is left for `path`: by the time it is destroyed, the route is the new one.
+  const leaveTo = (page, path) => {
+    const route = page.vm.$route
+    const previous = route.path
+    route.path = path
+    page.destroy()
+    route.path = previous
   }
 
   beforeEach(() => {
@@ -378,10 +392,7 @@ describe('create.vue', () => {
       wrapper = Wrapper()
       wrapper.vm.draft.title = 'Abandoned draft'
       wrapper.vm.draft.groupId = 'g1'
-      const next = jest.fn()
-      const leave = create.beforeRouteLeave
-      leave.call(wrapper.vm, { path: '/some/other/page' }, {}, next)
-      expect(next).toHaveBeenCalled()
+      leaveTo(wrapper, '/some/other/page')
 
       const fresh = Wrapper()
       expect(fresh.vm.draft.title).toBe('')
@@ -392,14 +403,33 @@ describe('create.vue', () => {
       wrapper = Wrapper()
       wrapper.vm.draft.title = 'Still editing'
       wrapper.vm.draft.groupId = 'g1'
-      const next = jest.fn()
-      const leave = create.beforeRouteLeave
-      leave.call(wrapper.vm, { path: '/post/create/event' }, {}, next)
-      expect(next).toHaveBeenCalled()
+      leaveTo(wrapper, '/post/create/event')
 
       const fresh = Wrapper()
       expect(fresh.vm.draft.title).toBe('Still editing')
       expect(fresh.vm.draft.groupId).toBe('g1')
+    })
+
+    // A later guard calls leaving off (logging out, while staying in a running video call): the
+    // page stays, and so does its draft — a type switch afterwards still has it.
+    it('keeps the shared draft when leaving is called off after the page let it go', () => {
+      wrapper = Wrapper()
+      wrapper.vm.draft.title = 'Still editing'
+      wrapper
+        .findComponent({ name: 'ContributionForm' })
+        .vm.$emit('has-unsaved-changes-change', true)
+      const next = jest.fn()
+      // Every beforeRouteLeave of the page: the mixin's and, if it has one, its own.
+      const hooks = [confirmLeaveIfUnsavedChanges.beforeRouteLeave, create.beforeRouteLeave]
+      for (const leave of hooks.filter(Boolean)) {
+        leave.call(wrapper.vm, { path: '/logout', params: { [LEAVE_CONFIRMED]: true } }, {}, next)
+      }
+      expect(next).toHaveBeenCalled()
+      leaveTo(wrapper, '/post/create/event')
+
+      const fresh = Wrapper()
+      expect(fresh.vm.draft.title).toBe('Still editing')
+      expect(fresh.vm.hasUnsavedChanges()).toBe(true)
     })
 
     // The actual regression this guards against: dirtyFields/
@@ -407,7 +437,7 @@ describe('create.vue', () => {
     // own instance, not in sharedDraft — switching type remounts
     // ContributionForm (same as the draft-content tests above), which would
     // silently reset them to "nothing changed" even though sharedDraft's
-    // actual content survived. Without sharedDraftIsDirty mirroring this
+    // actual content survived. Without sharedDraftState mirroring this
     // across the remount, "edit a field → switch type → leave" would
     // discard the draft without ever asking, since
     // confirmLeaveIfUnsavedChanges calls this exact method to decide.
@@ -420,14 +450,35 @@ describe('create.vue', () => {
       expect(second.vm.hasUnsavedChanges()).toBe(true)
     })
 
+    // The draft blocks a reload itself: the fresh ContributionForm after a type switch knows
+    // nothing of what was typed before it, and between the old page and the new one (an out-in
+    // page transition) no page or form is mounted at all.
+    it('holds back a reload for the draft across that remount, until it is clean again', () => {
+      // A store of its own: the pages the other tests leave mounted block on the shared one.
+      const ownStore = new Vuex.Store({ getters: { 'auth/user': () => currentUser } })
+      const mountOwn = () => mount(create, { mocks, localVue, stubs, store: ownStore })
+      const first = mountOwn()
+      first.findComponent({ name: 'ContributionForm' }).vm.$emit('has-unsaved-changes-change', true)
+      first.destroy()
+      // The gap of the transition: nothing of the page is mounted.
+      expect(reloadBlockers(ownStore)).toEqual([UNSAVED_CHANGES])
+
+      const second = mountOwn()
+      expect(reloadBlockers(ownStore)).toEqual([UNSAVED_CHANGES])
+
+      second
+        .findComponent({ name: 'ContributionForm' })
+        .vm.$emit('has-unsaved-changes-change', false)
+      expect(reloadBlockers(ownStore)).toEqual([])
+      second.destroy()
+    })
+
     it('resets hasUnsavedChanges once the user actually leaves the post-create flow', () => {
       wrapper = Wrapper()
       wrapper
         .findComponent({ name: 'ContributionForm' })
         .vm.$emit('has-unsaved-changes-change', true)
-      const next = jest.fn()
-      const leave = create.beforeRouteLeave
-      leave.call(wrapper.vm, { path: '/some/other/page' }, {}, next)
+      leaveTo(wrapper, '/some/other/page')
 
       const fresh = Wrapper()
       expect(fresh.vm.hasUnsavedChanges()).toBe(false)
@@ -438,9 +489,7 @@ describe('create.vue', () => {
       wrapper
         .findComponent({ name: 'ContributionForm' })
         .vm.$emit('has-unsaved-changes-change', true)
-      const next = jest.fn()
-      const leave = create.beforeRouteLeave
-      leave.call(wrapper.vm, { path: '/post/create/event' }, {}, next)
+      leaveTo(wrapper, '/post/create/event')
 
       const fresh = Wrapper()
       expect(fresh.vm.hasUnsavedChanges()).toBe(true)
@@ -535,9 +584,7 @@ describe('create.vue', () => {
       enter({}, { fullPath: '/groups/g1/slug' }, jest.fn())
 
       wrapper = Wrapper()
-      const next = jest.fn()
-      const leave = create.beforeRouteLeave
-      leave.call(wrapper.vm, { path: '/some/other/page' }, {}, next)
+      leaveTo(wrapper, '/some/other/page')
 
       const fresh = Wrapper()
       expect(fresh.findComponent({ name: 'ContributionForm' }).props('cancelTo')).toBeNull()

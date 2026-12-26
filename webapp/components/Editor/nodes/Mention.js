@@ -1,8 +1,15 @@
 import { Mention as TipTapMention } from 'tiptap-extensions'
+import nodeToText from '../commands/nodeToText'
 
 export default class Mention extends TipTapMention {
   get name() {
     return 'mention'
+  }
+
+  keys({ type }) {
+    return {
+      Backspace: (state, dispatch) => nodeToText(state, dispatch, type, this.options.matcher.char),
+    }
   }
 
   get schema() {

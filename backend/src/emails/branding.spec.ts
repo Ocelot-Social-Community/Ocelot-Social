@@ -29,6 +29,9 @@ const data = {
 
 const render = async (): Promise<string> => {
   const message = await sendResetPasswordMail(data)
+  if (!message) {
+    throw new Error('the mail was not rendered')
+  }
   return message.html
 }
 
@@ -58,6 +61,41 @@ describe('branding in rendered mails', () => {
 
     it('renders the brand organisation name', async () => {
       expect(await render()).toContain('Acme Network')
+    })
+  })
+
+  // The mails have no dark layout: whatever logos the brand has for the dark theme, they take the light one.
+  describe('with logos for the themes', () => {
+    const themed = (logos: Partial<typeof BRAND.logos>): typeof BRAND => ({
+      ...BRAND,
+      logos: { ...BRAND.logos, ...logos },
+    })
+    const src = (path: string): string => `src="${new URL(path, CONFIG.CLIENT_URI).toString()}"`
+
+    it('renders the light logo of the welcome place, not the dark one', async () => {
+      setBranding(
+        themed({
+          light: { ...BRAND.logos.light, welcomePath: '/branding/acme/assets/mail.svg' },
+          dark: { ...BRAND.logos.dark, welcomePath: '/branding/acme/assets/dark.svg' },
+        }),
+      )
+
+      const html = await render()
+
+      expect(html).toContain(src('/branding/acme/assets/mail.svg'))
+      expect(html).not.toContain('/branding/acme/assets/dark.svg')
+      expect(html).not.toContain('/branding/acme/assets/logo-squared.svg')
+    })
+
+    it('renders the plain welcome logo when only the dark theme has one of its own', async () => {
+      setBranding(
+        themed({ dark: { ...BRAND.logos.dark, welcomePath: '/branding/acme/assets/dark.svg' } }),
+      )
+
+      const html = await render()
+
+      expect(html).toContain(src('/branding/acme/assets/logo-squared.svg'))
+      expect(html).not.toContain('/branding/acme/assets/dark.svg')
     })
   })
 

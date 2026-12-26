@@ -1,5 +1,8 @@
 import { mount } from '@vue/test-utils'
+import Vuex from 'vuex'
+import flushPromises from 'flush-promises'
 import Security from './security.vue'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 
 const localVue = global.localVue
 
@@ -114,6 +117,40 @@ describe('security.vue', () => {
             expect(mocks.$toast.error).toHaveBeenCalledWith('Ouch!')
           })
         })
+      })
+    })
+
+    describe('unsaved changes', () => {
+      let store
+      let page
+
+      beforeEach(() => {
+        store = new Vuex.Store({ mutations: { 'auth/SET_TOKEN': () => {} } })
+        const { $store, ...withoutStore } = mocks
+        page = mount(Security, { mocks: withoutStore, store, localVue })
+      })
+
+      it('neither holds a reload nor asks before leaving while the fields are empty', () => {
+        expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
+      })
+
+      it.each(['oldPassword', 'password', 'passwordConfirmation'])(
+        'holds a reload and asks before leaving once something is typed into %s',
+        async (field) => {
+          await page.find(`input#${field}`).setValue('secret')
+
+          expect(unsavedState(page, store)).toEqual(UNSAVED)
+        },
+      )
+
+      it('lets go once the password is changed', async () => {
+        await page.find('input#oldPassword').setValue('supersecret')
+        await page.find('input#password').setValue('superdupersecret')
+        await page.find('input#passwordConfirmation').setValue('superdupersecret')
+        await page.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(unsavedState(page, store)).toEqual(NOTHING_UNSAVED)
       })
     })
   })

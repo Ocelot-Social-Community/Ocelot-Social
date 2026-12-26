@@ -4,7 +4,7 @@
 # there until someone notices. Dependabot now resolves that itself.
 #
 # It is cheaper than it sounds. "auto" does NOT rebase on every push to master; it re-checks a pull
-# request when the weekly schedule runs, when a closed one is reopened, when `target-branch` changes,
+# request when the daily schedule runs, when a closed one is reopened, when `target-branch` changes,
 # or when a push to master puts the pull request in CONFLICT. Only the last one is event-driven, and
 # only conflicting pull requests pay for it. Two limits worth knowing: Dependabot gives up rebasing a
 # pull request 30 days after it was opened, and it stops rebasing any branch that has received
@@ -15,16 +15,14 @@ updates:
   open-pull-requests-limit: 99
   directory: "/"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
   groups:
@@ -42,21 +40,39 @@ updates:
       patterns:
         - "*vuepress*"
 
+# The compose files at the root (docker-compose*.yml — Dependabot's docker-compose ecosystem matches
+# docker-compose.test.yml and docker-compose.override.yml as well). Only the images listed are
+# updated: the Playwright image in docker-compose.visual.yml takes its version from the npm
+# @playwright/test, so the npm bump moves it; the chainguard/imagor images run on floating tags.
+# maildev is pinned because the notification e2e tests read its REST API, which has moved before
+# (3.0 serves it under /api) — a bump arrives as a pull request whose e2e run shows if it still fits.
+# The CI workflows name neither image, they ask compose for it by service, so a bump there is all a
+# bump takes.
+- package-ecosystem: docker-compose
+  open-pull-requests-limit: 99
+  directory: "/"
+  schedule:
+    interval: daily
+    timezone: "Europe/Berlin"
+    time: "03:00"
+  allow:
+    - dependency-name: "maildev/maildev"
+    - dependency-name: "node"
+    - dependency-name: "redis"
+
 # backend
 - package-ecosystem: docker
   open-pull-requests-limit: 99
   directory: "/backend"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/backend"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
   groups:
@@ -97,16 +113,14 @@ updates:
   open-pull-requests-limit: 99
   directory: "/webapp"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/webapp"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
   groups:
@@ -139,8 +153,7 @@ updates:
   open-pull-requests-limit: 99
   directory: "/neo4j"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 
@@ -150,8 +163,7 @@ updates:
   open-pull-requests-limit: 99
   directory: "/.vuepress"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 
@@ -160,16 +172,14 @@ updates:
   open-pull-requests-limit: 99
   directory: "/maintenance"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/maintenance"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
   groups:
@@ -203,16 +213,14 @@ updates:
   open-pull-requests-limit: 99
   directory: "/packages/ui"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/packages/ui"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
   groups:
@@ -277,18 +285,32 @@ updates:
   open-pull-requests-limit: 99
   directory: "/packages/branding"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
+
+# release-please for the application's release (publish.yml runs .github/release-please/release.mjs
+# on it) and for the config lint. Its own lockfile instead of release-please-action, because the
+# application's release needs a plugin the action cannot load — see .github/release-please/README.md.
+# A bump runs the config lint and the plugin tests in its pull request (release-please-lint.yml).
+# picomatch is ignored: it must stay at the version dorny/paths-filter bundles, which the lint
+# matches the filter rule with; a newer one would answer a slightly different question.
+- package-ecosystem: npm
+  open-pull-requests-limit: 99
+  directory: "/.github/release-please"
+  schedule:
+    interval: daily
+    timezone: "Europe/Berlin"
+    time: "03:00"
+  ignore:
+    - dependency-name: "picomatch"
 
 # ui examples
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/packages/ui/examples/vue3-tailwind"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 
@@ -296,8 +318,7 @@ updates:
   open-pull-requests-limit: 99
   directory: "/packages/ui/examples/vue3-css"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
 
@@ -305,16 +326,38 @@ updates:
   open-pull-requests-limit: 99
   directory: "/packages/ui/examples/vue2-tailwind"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
+  ignore:
+    # Vue 2 compatibility check: stay on the 2.x line (2.7.16 is final)
+    - dependency-name: "vue"
+      update-types: ["version-update:semver-major"]
+    # @vue/test-utils 2.x only supports Vue 3
+    - dependency-name: "@vue/test-utils"
+      update-types: ["version-update:semver-major"]
+    # @vitejs/plugin-vue2 (2.3.4 is final, Vue 2 is EOL) supports vite only up to 7. vite 8 needs
+    # overrides plus esbuild and vue-template-compiler installed by hand — a setup no real Vue 2
+    # project has, so the compatibility check would no longer test what users run (#11345, #11346)
+    - dependency-name: "vite"
+      update-types: ["version-update:semver-major"]
 
 - package-ecosystem: npm
   open-pull-requests-limit: 99
   directory: "/packages/ui/examples/vue2-css"
   schedule:
-    interval: weekly
-    day: "saturday"
+    interval: daily
     timezone: "Europe/Berlin"
     time: "03:00"
+  ignore:
+    # Vue 2 compatibility check: stay on the 2.x line (2.7.16 is final)
+    - dependency-name: "vue"
+      update-types: ["version-update:semver-major"]
+    # @vue/test-utils 2.x only supports Vue 3
+    - dependency-name: "@vue/test-utils"
+      update-types: ["version-update:semver-major"]
+    # @vitejs/plugin-vue2 (2.3.4 is final, Vue 2 is EOL) supports vite only up to 7. vite 8 needs
+    # overrides plus esbuild and vue-template-compiler installed by hand — a setup no real Vue 2
+    # project has, so the compatibility check would no longer test what users run (#11345, #11346)
+    - dependency-name: "vite"
+      update-types: ["version-update:semver-major"]

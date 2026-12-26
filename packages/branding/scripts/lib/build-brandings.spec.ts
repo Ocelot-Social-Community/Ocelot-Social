@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, describe, test } from 'node:test'
 
+import { brandingDefaults } from '../../dist/defaults.js'
 import { composeArchive, readManifest } from '../../dist/discover.js'
 import { readTarGz } from '../../dist/tar.js'
 
@@ -18,6 +19,8 @@ import {
   findConfig,
   outSpecifyRoot,
   publishBrandArchive,
+  singleSchemeColours,
+  unusedThemeLogos,
 } from './build-brandings.ts'
 
 const roots = []
@@ -104,6 +107,23 @@ test('findConfig locates brand.config.mjs, or null when there is none', () => {
   assert.equal(findConfig(brandDir({})), null)
 })
 
+test('findConfig ignores a brand.config.js: ESM or CommonJS would depend on the brand repo', () => {
+  const dir = brandDir({})
+  writeFileSync(join(dir, 'brand.config.js'), ACME_CONFIG)
+  assert.equal(findConfig(dir), null)
+})
+
+test('buildBrandArchive: a brand that names no network is labelled by its id, not as ocelot.social', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ logos: { signupPath: 'assets/logo-squared.svg' } })\n`,
+      assets: { 'logo-squared.svg': '<svg/>' },
+    }),
+  )
+  assert.equal(built.label, 'acme')
+  assert.equal(readManifest(readTarGz(built.gz)).label, 'acme')
+})
+
 test('buildBrandArchive throws when the brand has no config file', async () => {
   await assert.rejects(async () => buildBrandArchive(brandDir({})), /no brand\.config/)
 })
@@ -180,11 +200,13 @@ test('buildBrandArchive namespaces asset paths', async () => {
   assert.equal(config.logos.signupPath, '/branding/acme/assets/logo-squared.svg')
   // the referenced asset is bundled into the archive
   assert.ok(files.has('assets/logo-squared.svg'))
-  // The two warnings this fixture draws are about the icon slot it leaves empty and the SVG logo that
-  // cannot stand in as OG image — both pinned in their own blocks below, and orthogonal to the
+  // The warnings this fixture draws are about the icon slot and the token file it leaves out and the
+  // SVG logo that cannot stand in as OG image — all pinned in their own blocks, and orthogonal to the
   // namespacing this test is about.
   assert.deepEqual(
-    built.warnings.filter((w) => !w.includes('assets.icon') && !w.includes('ogImage')),
+    built.warnings.filter(
+      (w) => !w.includes('assets.icon') && !w.includes('ogImage') && !w.includes('assets.tokens'),
+    ),
     [],
   )
 })
@@ -201,7 +223,7 @@ test('buildBrandArchive leaves an external path alone whatever the case of its s
   assert.equal(config.logos.headerPath, 'HTTPS://cdn.example/logo.svg')
   assert.equal(config.metadata.ogImage, '/img/custom/logo-squared.png') // a data: logo stands in for nothing
   assert.deepEqual(
-    built.warnings.filter((w) => !w.includes('assets.icon')),
+    built.warnings.filter((w) => !w.includes('assets.icon') && !w.includes('assets.tokens')),
     [],
   )
 })
@@ -495,16 +517,35 @@ test('a dark-mode override does not become the PWA colour', async () => {
   assert.equal(theme.theme.tokens['color-primary'], 'rgb(1, 2, 3)')
 })
 
-test('a --color-primary that only holds inside an at-rule is reported', async () => {
+test('a header background that only holds inside an at-rule is reported', async () => {
   const dir = brandDir({
     config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
     assets: {
-      'theme.css': '@media (prefers-color-scheme: dark) { :root { --color-primary: black } }\n',
+      'theme.css':
+        '@media (prefers-color-scheme: dark) { :root { --color-header-background: black } }\n',
     },
   })
 
   const built = await buildBrandArchive(dir)
-  assert.match(built.warnings.join('\n'), /--color-primary is only declared inside an at-rule/)
+  assert.match(
+    built.warnings.join('\n'),
+    /--color-header-background is only declared inside an at-rule/,
+  )
+})
+
+test('the dark half of a light-dark() pair is kept next to the light one, and only where it differs', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
+    assets: {
+      'theme.css':
+        ':root { --color-header-background: light-dark(rgb(1, 2, 3), rgb(4, 5, 6)); --color-primary: rgb(7, 8, 9) }\n',
+    },
+  })
+
+  const built = await buildBrandArchive(dir)
+  const { theme } = JSON.parse(readTarGz(built.gz).get('fragments/theme.default.json'))
+  assert.equal(theme.tokens['color-header-background'], 'rgb(1, 2, 3)')
+  assert.deepEqual(theme.darkTokens, { 'color-header-background': 'rgb(4, 5, 6)' })
 })
 
 test('an unparseable stylesheet is reported instead of failing the build', async () => {
@@ -553,6 +594,112 @@ test('raising :root does not reach into strings or comments', () => {
 test('an unparseable stylesheet ships unchanged rather than failing the pack', () => {
   const broken = ':root { --a: 1px'
   assert.equal(outSpecifyRoot(broken), broken)
+})
+
+const tokensBrand = (tokens, { css = [], sheets = { 'tokens.css': tokens } } = {}) =>
+  brandDir({
+    config: `export default (d) => d({ assets: ${JSON.stringify({ tokens: 'assets/tokens.css', css })} })\n`,
+    assets: sheets,
+  })
+
+test('assets.tokens: framework tokens build, and the sheet is loaded last with its :root raised', async () => {
+  const dir = tokensBrand(':root { --color-primary: red }', {
+    css: ['assets/tokens.css', 'assets/theme.css'],
+    sheets: {
+      'tokens.css': ':root { --color-primary: red }',
+      'theme.css': ':root { --my-own: 1px }',
+    },
+  })
+  const built = await buildBrandArchive(dir)
+  const files = readTarGz(built.gz)
+  const config = composeArchive(files)
+
+  assert.deepEqual(config.assets.css, [
+    '/branding/acme/assets/theme.css',
+    '/branding/acme/assets/tokens.css',
+  ])
+  assert.equal(config.assets.tokens, null)
+  assert.equal(config.theme.tokens['color-primary'], 'red')
+  assert.match(String(files.get('assets/tokens.css')), /:root:root \{ --color-primary: red/)
+})
+
+test('assets.tokens: every unknown name fails the build, wherever it is declared', async () => {
+  const dir = tokensBrand(
+    ':root { --color-primry: red; --color-primary: red }\n@media print { .card { --my-own: 1px } }',
+  )
+
+  await assert.rejects(buildBrandArchive(dir), (err) => {
+    assert.match(err.message, /acme: assets\.tokens 'assets\/tokens\.css'/)
+    assert.match(err.message, /no framework token: --color-primry, --my-own\./)
+    return true
+  })
+})
+
+test('assets.tokens: a missing file fails the build', async () => {
+  const dir = tokensBrand('', { sheets: {} })
+
+  await assert.rejects(buildBrandArchive(dir), /'assets\/tokens\.css' does not exist/)
+})
+
+test('assets.tokens: a file that is no CSS fails the build', async () => {
+  const dir = tokensBrand(':root { --color-primary: red')
+
+  await assert.rejects(buildBrandArchive(dir), /is not parseable CSS/)
+})
+
+test('assets.tokens: a file outside assets/ fails the build', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: 'https://example.org/tokens.css' } })\n`,
+  })
+
+  await assert.rejects(buildBrandArchive(dir), /must be a file under assets\//)
+})
+
+test('assets.tokens: a path that leaves assets/ again fails the build', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: 'assets/../tokens.css' } })\n`,
+    files: { 'tokens.css': ':root { --color-primary: red }' },
+  })
+
+  await assert.rejects(buildBrandArchive(dir), /must be a file under assets\//)
+})
+
+test('assets.tokens: a file that is not .css fails the build', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: 'assets/tokens.scss' } })\n`,
+    assets: { 'tokens.scss': ':root { --color-primary: red }' },
+  })
+
+  await assert.rejects(buildBrandArchive(dir), /must be a \.css file/)
+})
+
+test('assets.tokens: the path is packed normalized, once, whatever the extension is written like', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { tokens: './assets/css/../Tokens.CSS', css: ['assets/Tokens.CSS'] } })\n`,
+    assets: { 'Tokens.CSS': ':root { --color-primary: red }' },
+  })
+  const built = await buildBrandArchive(dir)
+
+  assert.deepEqual(composeArchive(readTarGz(built.gz)).assets.css, [
+    '/branding/acme/assets/Tokens.CSS',
+  ])
+})
+
+test('assets.css takes any name, with assets.tokens beside it or without', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ assets: { css: ['assets/theme.css'] } })\n`,
+    assets: { 'theme.css': ':root { --third-party-thing: 1px }' },
+  })
+
+  await assert.doesNotReject(buildBrandArchive(dir))
+})
+
+test('assets.tokens: a brand without it builds, with a warning that points to it', async () => {
+  const without = await buildBrandArchive(brandDir({ config: `export default (d) => d({})\n` }))
+  const withIt = await buildBrandArchive(tokensBrand(':root { --color-primary: red }'))
+
+  assert.match(without.warnings.join('\n'), /acme: no assets\.tokens — /)
+  assert.equal(withIt.warnings.join('\n').includes('assets.tokens'), false)
 })
 
 test('a stylesheet listed in assets.css that does not exist is reported', async () => {
@@ -880,4 +1027,197 @@ describe('metadata.ogImage', () => {
       assert.equal(await ogWarnings(missing), '') // reported once, as "referenced asset not found"
     })
   })
+})
+
+test('singleSchemeColours: a brand with both schemes is warned about one-colour literals only', () => {
+  const declared = {
+    'color-header-background': '#fff',
+    'color-primary': 'light-dark(rgb(1, 2, 3), rgb(4, 5, 6))',
+    'text-color-link': 'var(--color-primary)',
+    'font-family-text': 'Overpass, sans-serif',
+  }
+  assert.deepEqual(singleSchemeColours('b', 'light dark', declared), [
+    '  ! b: --color-header-background is one colour for both schemes — declare it as light-dark(light, dark)',
+  ])
+  assert.deepEqual(singleSchemeColours('b', 'light', declared), [])
+})
+
+test('singleSchemeColours: every CSS named colour and the newer colour functions count too', () => {
+  for (const value of [
+    'whitesmoke',
+    'hwb(0 0% 0%)',
+    'lab(50% 0 0)',
+    'lch(50% 0 0)',
+    'color(srgb 1 0 0)',
+  ]) {
+    assert.equal(
+      singleSchemeColours('b', 'light dark', { 'color-header-background': value }).length,
+      1,
+      value,
+    )
+  }
+  assert.deepEqual(
+    singleSchemeColours('b', 'light dark', { 'color-header-background': 'inherit' }),
+    [],
+  )
+})
+
+test('singleSchemeColours: only a token the framework declares as a pair is checked', () => {
+  const warn = (declared: Record<string, string>) =>
+    singleSchemeColours('b', 'light dark', declared, {
+      'color-header-background': 'light-dark(white, black)',
+      'color-primary': 'rgb(1, 2, 3)',
+    })
+  // The framework keeps these single, or does not know them at all.
+  assert.deepEqual(warn({ 'color-primary': '#123456' }), [])
+  assert.deepEqual(warn({ 'my-brand-accent': '#123456', '--wf-gap': '#abcdef' }), [])
+  // `transparent` is the same in both schemes; `color-mix(var(…))` follows its variables.
+  assert.deepEqual(warn({ 'color-header-background': 'transparent' }), [])
+  assert.deepEqual(
+    warn({ 'color-header-background': 'color-mix(in srgb, var(--color-primary) 10%, white)' }),
+    [],
+  )
+  assert.equal(warn({ 'color-header-background': '#123456' }).length, 1)
+})
+
+test('a light-dark() pair is not reported because a media rule overrides it with a literal', async () => {
+  const dir = brandDir({
+    config: `export default (d) => d({ theme: { colorScheme: 'light dark' }, assets: { css: ['assets/theme.css'] } })\n`,
+    assets: {
+      'theme.css':
+        ':root { --color-header-background: light-dark(#fff, #111) }\n' +
+        '@media (prefers-color-scheme: dark) { :root { --color-header-background: #111 } }\n',
+    },
+  })
+
+  const built = await buildBrandArchive(dir)
+  assert.doesNotMatch(built.warnings.join('\n'), /one colour for both schemes/)
+})
+
+test('singleSchemeColours: a named colour counts as one colour too', () => {
+  assert.deepEqual(singleSchemeColours('b', 'light dark', { 'color-header-background': 'White' }), [
+    '  ! b: --color-header-background is one colour for both schemes — declare it as light-dark(light, dark)',
+  ])
+})
+
+test('buildBrandArchive namespaces the logos of a theme like the plain ones and packs the file', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config:
+        `export default (d) => d({ theme: { colorScheme: 'light dark' }, logos: { dark: { headerPath: 'assets/logo-dark.svg', ` +
+        `signupPath: 'HTTPS://cdn.example/dark.svg' }, light: { welcomePath: 'assets/mail.svg' } } })\n`,
+      assets: { 'logo-dark.svg': '<svg/>', 'mail.svg': '<svg/>' },
+    }),
+  )
+  const files = readTarGz(built.gz)
+  const config = composeArchive(files)
+  assert.equal(config.logos.dark.headerPath, '/branding/acme/assets/logo-dark.svg')
+  assert.equal(config.logos.dark.signupPath, 'HTTPS://cdn.example/dark.svg')
+  assert.equal(config.logos.light.welcomePath, '/branding/acme/assets/mail.svg')
+  assert.equal(config.logos.dark.logoutPath, null)
+  assert.ok(files.has('assets/logo-dark.svg'))
+  assert.ok(files.has('assets/mail.svg'))
+})
+
+test('buildBrandArchive warns when the logo of a theme is missing, as for the plain logos', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ theme: { colorScheme: 'light dark' }, logos: { dark: { headerPath: 'assets/nowhere.svg' } } })\n`,
+    }),
+  )
+  assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/nowhere\.svg/)
+})
+
+test('unusedThemeLogos: a theme the brand does not have never shows its logos', () => {
+  const config = (colorScheme, light, dark) => ({
+    theme: { colorScheme },
+    logos: {
+      light: { welcomePath: null, headerPath: null, ...light },
+      dark: { signupPath: null, ...dark },
+    },
+  })
+  // both themes: everything is used
+  assert.deepEqual(
+    unusedThemeLogos('b', config('light dark', { headerPath: 'l.svg' }, { signupPath: 'd.svg' })),
+    [],
+  )
+  // light only: the dark logos are never shown
+  assert.deepEqual(unusedThemeLogos('b', config('light', {}, { signupPath: 'd.svg' })), [
+    "  ! b: logos.dark.signupPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
+  ])
+  // dark only: the light logos are, except the one the e-mails take
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg' }, {})), [])
+  assert.deepEqual(
+    unusedThemeLogos('b', config('dark', { welcomePath: 'mail.svg', headerPath: 'l.svg' }, {})),
+    [
+      "  ! b: logos.light.headerPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+    ],
+  )
+  // several are named in one line
+  const [line] = unusedThemeLogos('b', {
+    theme: { colorScheme: 'light' },
+    logos: { light: {}, dark: { headerPath: 'a', signupPath: 'b' } },
+  })
+  assert.match(line, /logos\.dark\.headerPath, logos\.dark\.signupPath are never shown/)
+})
+
+test('buildBrandArchive reports the logos of a theme the brand does not have', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ logos: { dark: { headerPath: 'assets/dark.svg' } } })\n`,
+      assets: { 'dark.svg': '<svg/>' },
+    }),
+  )
+  assert.match(built.warnings.join('\n'), /logos\.dark\.headerPath is never shown/)
+})
+
+test('the header button icon of a theme is namespaced and checked like a logo', async () => {
+  const built = await buildBrandArchive(
+    brandDir({
+      config: `export default (d) => d({ theme: { colorScheme: 'light dark' }, headerMenu: { customButton: { iconPath: 'assets/button.svg', dark: { iconPath: 'assets/button-dark.svg' }, light: { iconPath: 'assets/missing.svg' } } } })\n`,
+      assets: { 'button.svg': '<svg/>', 'button-dark.svg': '<svg/>' },
+    }),
+  )
+  const { customButton } = composeArchive(readTarGz(built.gz)).headerMenu
+  assert.equal(customButton.iconPath, '/branding/acme/assets/button.svg')
+  assert.equal(customButton.dark.iconPath, '/branding/acme/assets/button-dark.svg')
+  assert.match(built.warnings.join('\n'), /referenced asset not found: assets\/missing\.svg/)
+})
+
+test('unusedThemeLogos: a resolved config without theme blocks names nothing', () => {
+  assert.deepEqual(unusedThemeLogos('b', { theme: { colorScheme: 'light' }, logos: {} }), [])
+  assert.deepEqual(unusedThemeLogos('b', { theme: { colorScheme: 'dark' }, logos: {} }), [])
+})
+
+// A `.mjs` config can export the object a branding package of an older version resolved: it has every
+// field of that version, but no `logos.light` and `logos.dark`. It still builds, with its plain logos.
+for (const colorScheme of ['light dark', 'light']) {
+  test(`buildBrandArchive builds a resolved config without theme logos (${colorScheme})`, async () => {
+    const resolved = JSON.parse(JSON.stringify(brandingDefaults))
+    delete resolved.logos.light
+    delete resolved.logos.dark
+    resolved.theme.colorScheme = colorScheme
+    const built = await buildBrandArchive(
+      brandDir({ config: `export default ${JSON.stringify(resolved)}\n` }),
+    )
+    const config = composeArchive(readTarGz(built.gz))
+    assert.equal(config.logos.headerPath, brandingDefaults.logos.headerPath)
+    // The brand names no logo: the archive carries no `logos` instance of its own.
+    assert.ok(!readManifest(readTarGz(built.gz)).instances.some((i) => i.type === 'logos'))
+  })
+}
+
+test('unusedThemeLogos: the header button icon of a theme the brand does not have is reported', () => {
+  const config = (colorScheme, customButton) => ({
+    theme: { colorScheme },
+    logos: { light: {}, dark: {} },
+    headerMenu: { customButton },
+  })
+  assert.deepEqual(unusedThemeLogos('b', config('light dark', { dark: { iconPath: 'd.svg' } })), [])
+  assert.deepEqual(unusedThemeLogos('b', config('light', { dark: { iconPath: 'd.svg' } })), [
+    "  ! b: headerMenu.customButton.dark.iconPath is never shown — theme.colorScheme is 'light', so the brand has no dark theme",
+  ])
+  assert.deepEqual(unusedThemeLogos('b', config('dark', { light: { iconPath: 'l.svg' } })), [
+    "  ! b: headerMenu.customButton.light.iconPath is never shown — theme.colorScheme is 'dark', so the brand has no light theme",
+  ])
 })

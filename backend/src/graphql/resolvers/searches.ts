@@ -61,14 +61,14 @@ const searchPostsSetup = {
           OPTIONAL MATCH (user)-[block:MUTED]->(author)
           WITH user, resource, author, block, score`,
   whereClause: postWhereClause,
+  // No commentsCount here: Post.commentsCount counts only the comments the viewer may read (a
+  // former member sees their own, not the members'), and a value projected here would bypass it.
   withClause: `WITH resource, author, score,
-  [(resource)<-[:COMMENTS]-(comment:Comment) | comment] AS comments,
   [(resource)<-[:SHOUTED]-(user:User) | user] AS shouter`,
   returnClause: `resource {
     .*,
     __typename: 'Post',
     author: properties(author),
-    commentsCount: toString(size(comments)),
     shoutedCount: toString(size(shouter)),
     clickedCount: toString(resource.clickedCount),
     viewedTeaserCount: toString(resource.viewedTeaserCount)
@@ -109,6 +109,10 @@ const searchGroupsSetup = {
   limit: 'LIMIT toInteger($limit)',
 }
 
+// The groups whose chat the viewer may open — the chat search's other half. Asked of the right
+// the room follows (group.chat.read) rather than of the role name: a member whose group
+// withholds its chat would otherwise find it here and get an error for clicking it, and an
+// applicant whose role was given the read right finds it as the group page offers it.
 const searchMyGroupsSetup = {
   fulltextIndex: 'group_fulltext_search',
   match: `MATCH (resource:Group)
@@ -116,7 +120,8 @@ const searchMyGroupsSetup = {
           WITH user, resource, membership, score`,
   whereClause: `WHERE score >= 0.0
                 AND NOT (resource.deleted = true OR resource.disabled = true)
-                AND membership.role <> 'pending'`,
+                AND (${memberHoldsInGroup('resource', 'group.chat.read', 'user.id')}
+                  OR ${memberHoldsInGroup('resource', 'group.chat.write', 'user.id')})`,
   withClause: 'WITH resource, membership, score',
   returnClause: `resource { .*, myRole: membership.role, __typename: 'Group' }`,
   limit: 'LIMIT toInteger($limit)',

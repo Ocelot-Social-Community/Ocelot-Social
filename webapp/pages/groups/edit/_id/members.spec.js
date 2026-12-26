@@ -19,14 +19,27 @@ const stubs = {
 // Adding somebody to a group gives them a role in it, so the form hangs on the same right the
 // backend asks for — the default here holds it; one test below takes it away.
 const factory = ({
+  vue = localVue,
   apolloOverrides = {},
   initialMembers,
   myGroupPermissions = ['group.member.role.assign', 'group.member.remove'],
 } = {}) => {
   const refetch = jest.fn()
   const $toast = { success: jest.fn(), error: jest.fn() }
+  // The live signal of a changed member list: captured, so a test can fire it.
+  const membersChanged = {}
+  const unsubscribe = jest.fn()
+  const subscribe = jest.fn((options) => {
+    membersChanged.options = options
+    return {
+      subscribe: (callbacks) => {
+        membersChanged.callbacks = callbacks
+        return { unsubscribe }
+      },
+    }
+  })
   const wrapper = mount(Members, {
-    localVue,
+    localVue: vue,
     propsData: { group: { id: 'g1', myGroupPermissions } },
     stubs,
     // Apollo would normally add `GroupMembers` to the instance; in tests we
@@ -37,12 +50,13 @@ const factory = ({
       $t: (k) => k,
       $toast,
       $apollo: {
-        queries: { GroupMembers: { refetch } },
+        queries: { GroupMembers: { refetch, skip: false } },
+        subscribe,
         ...apolloOverrides,
       },
     },
   })
-  return { wrapper, refetch, $toast }
+  return { wrapper, refetch, $toast, subscribe, membersChanged, unsubscribe }
 }
 
 describe('pages/groups/edit/_id/members.vue', () => {
@@ -95,6 +109,126 @@ describe('pages/groups/edit/_id/members.vue', () => {
       wrapper.findComponent({ name: 'GroupMember' }).vm.$emit('loadGroupMembers')
       await wrapper.vm.$nextTick()
       expect(refetch).toHaveBeenCalled()
+    })
+  })
+
+  // #10483: another admin, or the member themselves, changes the list while it is open here.
+  describe('when the members change elsewhere', () => {
+    it('listens for the group from the start', () => {
+      const { membersChanged } = factory()
+
+      expect(membersChanged.options).toMatchObject({
+        variables: { groupId: 'g1' },
+        fetchPolicy: 'no-cache',
+      })
+    })
+
+    describe('reading it again', () => {
+      beforeEach(() => jest.useFakeTimers())
+      afterEach(() => jest.useRealTimers())
+
+      it('reads the list again, once for a wave of changes, a little later', () => {
+        const { refetch, membersChanged } = factory()
+
+        membersChanged.callbacks.next({ data: { groupMembersChanged: { groupId: 'g1' } } })
+        membersChanged.callbacks.next({ data: { groupMembersChanged: { groupId: 'g1' } } })
+        expect(refetch).not.toHaveBeenCalled()
+        jest.advanceTimersByTime(2000)
+
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
+
+      it('reads nothing while the viewer may not read the list', () => {
+        const { wrapper, refetch, membersChanged } = factory()
+        wrapper.vm.$apollo.queries.GroupMembers.skip = true
+
+        membersChanged.callbacks.next({})
+        jest.advanceTimersByTime(2000)
+
+        expect(refetch).not.toHaveBeenCalled()
+      })
+
+      // The list's first read does not go through the bundling: a change during it is read once
+      // it is in, not handed the answer already on its way (#11449 review).
+      it('reads once more after a read of its own that was on its way during the change', () => {
+        const { wrapper, refetch, membersChanged } = factory()
+        const { watchLoading } = Members.apollo.GroupMembers
+        watchLoading.call(wrapper.vm, true)
+
+        membersChanged.callbacks.next({})
+        jest.advanceTimersByTime(2000)
+        expect(refetch).not.toHaveBeenCalled()
+
+        watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
+
+      // In the order vue-apollo runs it: the query starts in a GLOBAL `created` hook, before the
+      // page's own hooks — its first `watchLoading(true)` comes before the page's `created`.
+      it('is told of the first read even when it starts before the page is created', () => {
+        const apolloLikeVue = createLocalVue()
+        apolloLikeVue.mixin({
+          created() {
+            this.$options.apollo?.GroupMembers?.watchLoading.call(this, true)
+          },
+        })
+        const { wrapper, refetch, membersChanged } = factory({ vue: apolloLikeVue })
+
+        membersChanged.callbacks.next({})
+        jest.advanceTimersByTime(2000)
+        expect(refetch).not.toHaveBeenCalled()
+
+        Members.apollo.GroupMembers.watchLoading.call(wrapper.vm, false)
+        jest.advanceTimersByTime(2000)
+        expect(refetch).toHaveBeenCalledTimes(1)
+      })
+
+      it('reads nothing once the page is left', () => {
+        const { wrapper, refetch, membersChanged } = factory()
+
+        membersChanged.callbacks.next({})
+        wrapper.destroy()
+        jest.advanceTimersByTime(2000)
+
+        expect(refetch).not.toHaveBeenCalled()
+      })
+    })
+
+    it('stops listening when the page is left', () => {
+      const { wrapper, unsubscribe } = factory()
+
+      wrapper.destroy()
+
+      expect(unsubscribe).toHaveBeenCalled()
+    })
+
+    it('does not listen without a group', () => {
+      const subscribe = jest.fn()
+      mount(Members, {
+        localVue,
+        propsData: { group: { myGroupPermissions: [] } },
+        stubs,
+        mocks: {
+          $t: (k) => k,
+          $apollo: { queries: { GroupMembers: { refetch: jest.fn() } }, subscribe },
+        },
+      })
+
+      expect(subscribe).not.toHaveBeenCalled()
+    })
+
+    it('logs a failing subscription instead of breaking the page', () => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+      const { membersChanged } = factory()
+
+      membersChanged.callbacks.error(new Error('socket'))
+
+      expect(error).toHaveBeenCalledWith(
+        'groupMembersChanged subscription error:',
+        expect.any(Error),
+      )
+      error.mockRestore()
     })
   })
 

@@ -5,12 +5,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 
-import { createRequire } from 'node:module'
+import { allow, and, deny, guard, or, rule } from 'graphql-guard'
 
 import CONFIG from '@config/index'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError } from '@graphql/errors'
-import { viewerOutranksUser } from '@graphql/resolvers/helpers/actOnHierarchy'
+import { viewerOutranksRole, viewerOutranksUser } from '@graphql/resolvers/helpers/actOnHierarchy'
 import {
   elevatedIn,
   memberRoleHolds,
@@ -20,10 +20,7 @@ import {
 } from '@graphql/resolvers/helpers/groupAccessCypher'
 import {
   assignmentError,
-  changeError,
   roleAssignmentRefusal,
-  roleChangeRefusal,
-  roleCreateRefusal,
 } from '@graphql/resolvers/helpers/networkRoleAuthority'
 import { inviteCodeAllowsRegistration } from '@graphql/resolvers/inviteCodes'
 import {
@@ -36,40 +33,16 @@ import {
   templateVisibility,
 } from '@src/groupRole'
 import { isPermissionAvailable } from '@src/permission'
-import { dominatesInNetwork } from '@src/role'
 
 import type { Context } from '@src/context'
 import type { GroupPermissionKey } from '@src/groupPermission'
 import type { GroupPrivacyLevel } from '@src/groupRole'
 import type { GroupAuthorization } from '@src/groupRole/requestScope'
 import type { PermissionKey } from '@src/permission'
-import type {
-  allow as Allow,
-  and as And,
-  deny as Deny,
-  or as Or,
-  rule as Rule,
-  shield as Shield,
-} from 'graphql-shield'
-
-// Loaded through createRequire because graphql-shield 7.6.5's ESM build is broken: `esm/rules.js`
-// does `import { isUndefined } from 'util'`, and Node's `util` ESM namespace has no such export
-// (it is a deprecated CommonJS-only property), so importing the package the normal way throws at
-// load. Its `exports` map offers no subpath, so the working CJS build cannot be addressed
-// directly either. The type import below still comes from the package's own declarations, so
-// this costs no type safety — only the illusion that the package supports ESM.
-// Revisit when graphql-shield ships a fixed ESM build.
-const { rule, shield, deny, allow, or, and } = createRequire(import.meta.url)('graphql-shield') as {
-  rule: typeof Rule
-  shield: typeof Shield
-  deny: typeof Deny
-  allow: typeof Allow
-  or: typeof Or
-  and: typeof And
-}
+import type { GraphQLSchema } from 'graphql'
+import type { Options, Rules } from 'graphql-guard'
 
 const debug = !!CONFIG.DEBUG
-const allowExternalErrors = true
 
 const isAuthenticated = rule({
   cache: 'contextual',
@@ -177,7 +150,7 @@ const groupsEnabled = rule({ cache: 'contextual' })(
 // Gates the dev/test-only cache-resync trigger: db:reset/db:seed and the e2e harness
 // must be able to call it when no users exist yet (right after a wipe), so it is open
 // outside production and fully disabled in production. Prod cache resyncs are handled
-// by a rolling restart (each instance re-reads the DB on boot), not this mutation.
+// by the periodic resync (context/cacheResync.ts) or a restart, not this mutation.
 const isNotProduction = rule({ cache: 'contextual' })(async () => !CONFIG.PRODUCTION)
 
 const onlyYourself = rule({
@@ -208,6 +181,32 @@ const isMySocialMedia = rule({
       RETURN count(owner) > 0 AS isMine
     `,
     variables: { id: args.id, userId: user.id },
+  })
+  return Boolean(result.records[0]?.get('isMine'))
+})
+
+// An invite code's bookkeeping — who redeemed it, how often, when it was made and runs out, the
+// note its issuer wrote on it — belongs to whoever generated it. The code itself is public on
+// purpose (validateInviteCode answers anybody holding it, so the registration screen can show
+// who invites and into which group), which is why these fields cannot ride on how the code was
+// reached: holding the code must not be enough to read its issuer's notes or its redeemers.
+// Every legitimate path to them (User.inviteCodes, Group.inviteCodes, the generate/invalidate
+// mutations) only ever hands the issuer their own codes, so nobody else needs them.
+// `strict` caches per parent, so the five fields of one code cost one lookup.
+const isOwnInviteCode = rule({
+  cache: 'strict',
+})(async (parent, _args, context: Context) => {
+  const { user } = context
+  const code = (parent as { code?: unknown } | null)?.code
+  if (!user || typeof code !== 'string') {
+    return false
+  }
+  const result = await context.database.query({
+    query: `
+      MATCH (:InviteCode {code: $code})<-[:GENERATED]-(generator:User {id: $userId})
+      RETURN count(generator) > 0 AS isMine
+    `,
+    variables: { code, userId: user.id },
   })
   return Boolean(result.records[0]?.get('isMine'))
 })
@@ -245,7 +244,7 @@ const isDeletingOwnAccount = rule({
 })
 
 // Act-on hierarchy guard for per-user destructive actions (delete, disable): the actor may only
-// act on a target whose role grants strictly less AUTHORITY than theirs (dominatesInNetwork() —
+// act on a target whose role grants strictly less AUTHORITY than theirs (outranksInNetwork() —
 // see role/authority.ts). Closes the privilege-escalation hole where a holder of
 // user.delete.any / user.disable could act on a peer or a higher-privileged user (admin/owner).
 //
@@ -288,26 +287,12 @@ const canSetUserRole = rule({ cache: 'no_cache' })(async (_parent, args, context
   return refusal ? assignmentError(refusal) : true
 })
 
-const canCreateRole = rule({ cache: 'no_cache' })((_parent, args, context: Context) => {
-  if (!hasPermissionEffective(context, 'role.manage')) {
-    return false
-  }
-  const refusal = roleCreateRefusal(context, args.permissions as string[])
-  return refusal ? changeError(refusal) : true
-})
-
-// updateRole carries the new rights; renameRole and deleteRole only name the role.
-const canChangeRole = rule({ cache: 'no_cache' })((_parent, args, context: Context) => {
-  if (!hasPermissionEffective(context, 'role.manage')) {
-    return false
-  }
-  const refusal = roleChangeRefusal(
-    context,
-    args.name as string,
-    args.permissions as string[] | undefined,
-  )
-  return refusal ? changeError(refusal) : true
-})
+// Shaping roles — creating, changing, renaming, deleting — needs `role.manage` and nothing else:
+// that right is for shaping every role but `owner` freely, removing rights included, and adding
+// any right there is. RoleService keeps the anchors: `owner` cannot be changed, renamed or
+// deleted, `user` cannot be renamed or deleted, and a role with members cannot be deleted.
+// Whom a role is given to stays ranked (canSetUserRole).
+const canShapeRoles = hasPermission('role.manage')
 
 // Same hierarchy guard for the report `review` mutation, which can disable the
 // reported resource. Only Users carry a role, so Posts/Comments pass through; a
@@ -349,8 +334,7 @@ const canModerateTargetUser = rule({ cache: 'no_cache' })(async (
   }
   // coalesce() in the statement above already guarantees a name, same as in
   // viewerOutranksUser.
-  const targetPermissions = context.role.permissionsForRole(row.get('roleName') as string)
-  if (dominatesInNetwork(context.effectivePermissions, targetPermissions)) {
+  if (viewerOutranksRole(context, row.get('roleName') as string)) {
     return true
   }
   // Explained to a moderator only, for the reason given at canActOnTargetUser.
@@ -512,8 +496,7 @@ const byRoom =
  * whether a hidden group is there. A member who merely lacks the right still gets the default,
  * and so does a guest: the reason is only worth giving to somebody who could get a membership.
  * (Decided here rather than by ordering the rules: `and` answers with the first custom error
- * among ALL refusals, and graphql-shield's `chain` cannot run on this Node — it calls the
- * removed `util.isUndefined`, see the import above.)
+ * among ALL refusals.)
  */
 const hasGroupPermission = (
   permission: GroupPermissionKey,
@@ -562,7 +545,7 @@ const parentHasGroupPermission = (permission: GroupPermissionKey) =>
 /**
  * Creating a group-defined role is switched off for now (#10356).
  *
- * Returns the reason rather than `false`: graphql-shield passes an Error through as the
+ * Returns the reason rather than `false`: graphql-guard passes an Error through as the
  * message, and "Not Authorized!" would send an owner looking for a right they are missing
  * instead of telling them the capability is not there yet.
  */
@@ -760,7 +743,14 @@ export const groupAuthorizationRules = {
 }
 
 // Permissions
-export default shield(
+// guard() returns a new schema rather than a middleware, so the permissions are a function of the
+// schema that middleware/index.ts calls at their place in the middleware order.
+const guardSchema =
+  (rules: Rules, options: Options) =>
+  (schema: GraphQLSchema): GraphQLSchema =>
+    guard(schema, rules, options)
+
+export default guardSchema(
   {
     Query: {
       '*': deny,
@@ -826,6 +816,21 @@ export default shield(
       UnreadRooms: isAuthenticated,
       videoCallConfig: allow,
       videoCallParticipantCount: and(isAuthenticated, hasGroupPermission('group.videoCall.join')),
+      videoCallRemoved: and(isAuthenticated, hasGroupPermission('group.videoCall.join')),
+      // Taking part in the call is checked in the resolvers (livekit/moderation.ts): only the
+      // media server knows who is in it.
+      videoCallModerationRights: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      videoCallModerationSuccessor: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      // Which calls are listed is decided per group in the resolver, on the same right.
+      activeVideoCalls: isAuthenticated,
       PostsPinnedCounts: hasPermission('post.pin'),
 
       // Invite Code
@@ -946,10 +951,10 @@ export default shield(
       adminRevokeApiKey: hasPermission('apiKey.administer'),
       adminRevokeUserApiKeys: hasPermission('apiKey.administer'),
 
-      createRole: canCreateRole,
-      updateRole: canChangeRole,
-      renameRole: canChangeRole,
-      deleteRole: canChangeRole,
+      createRole: canShapeRoles,
+      updateRole: canShapeRoles,
+      renameRole: canShapeRoles,
+      deleteRole: canShapeRoles,
       setUserRole: canSetUserRole,
 
       // Group roles: editing a group's own role definitions is the group's meta right, and
@@ -995,29 +1000,78 @@ export default shield(
       setBrandingComposition: hasPermission('branding.manage'),
 
       // Cache resync: dev/test recovery hook only (db:reset/seed + e2e). Disabled in
-      // production — fleet resyncs there are done via a rolling restart.
+      // production — instances resync there by themselves (context/cacheResync.ts).
       resyncCaches: isNotProduction,
 
       saveCategorySettings: isAuthenticated,
       updateOnlineStatus: isAuthenticated,
-      CreateGroupRoom: and(
-        groupsEnabled,
-        isAuthenticated,
-        hasGroupPermission('group.chat.participate'),
-      ),
-      CreateMessage: and(
-        isAuthenticated,
-        hasGroupPermission('group.chat.participate', byRoom('roomId')),
-      ),
+      // Setting the room up is part of reading it: a member who may only read opens the chat
+      // through this mutation too (the webapp falls back to it when the room does not exist).
+      CreateGroupRoom: and(groupsEnabled, isAuthenticated, hasGroupPermission('group.chat.read')),
+      CreateMessage: and(isAuthenticated, hasGroupPermission('group.chat.write', byRoom('roomId'))),
       joinGroupVideoCall: and(
         groupsEnabled,
         isAuthenticated,
         hasGroupPermission('group.videoCall.join'),
       ),
-      MarkMessagesAsSeen: and(
+      joinGroupVideoCallChat: and(
+        groupsEnabled,
         isAuthenticated,
-        hasGroupPermission('group.chat.participate', byRoom('roomId')),
+        hasGroupPermission('group.videoCall.join'),
       ),
+      // Whether the caller moderates the call, and ranks high enough for what they ask, is the
+      // call's business and decided in the resolvers (videoCallModeration.ts).
+      moderateVideoCallParticipant: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      muteAllInVideoCall: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      setVideoCallModerator: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      setVideoCallEveryoneModerates: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      setVideoCallFloor: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      handOverVideoCallModeration: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+      ),
+      takeOverVideoCallModeration: and(
+        groupsEnabled,
+        isAuthenticated,
+        hasGroupPermission('group.videoCall.join'),
+        hasGroupPermission('group.videoCall.moderate'),
+      ),
+      // As for a message: whoever may write in the room may keep a draft there.
+      SaveRoomDraft: and(isAuthenticated, hasGroupPermission('group.chat.write', byRoom('roomId'))),
+      AddRoomDraftFile: and(
+        isAuthenticated,
+        hasGroupPermission('group.chat.write', byRoom('roomId')),
+      ),
+      RemoveRoomDraftFile: and(
+        isAuthenticated,
+        hasGroupPermission('group.chat.write', byRoom('roomId')),
+      ),
+      // No group gate: the mutation names messages, not a room, so a `byRoom('roomId')` locator
+      // finds nothing and the check passed for everybody — a gate in appearance only. What the
+      // resolver does is bounded by the caller anyway: it removes their OWN unread markers, which
+      // only exist on messages in rooms they are in (CHATS_IN follows group.chat.read).
+      MarkMessagesAsSeen: isAuthenticated,
       toggleObservePost: isAuthenticated,
       muteGroup: and(groupsEnabled, isAuthenticated, hasGroupPermission('group.content.read')),
       unmuteGroup: and(groupsEnabled, isAuthenticated, hasGroupPermission('group.content.read')),
@@ -1069,11 +1123,11 @@ export default shield(
     },
     InviteCode: {
       '*': allow,
-      redeemedBy: isAuthenticated, // TODO only for self generated, must be done in resolver
-      redeemedByCount: isAuthenticated, // TODO only for self generated, must be done in resolver
-      createdAt: isAuthenticated, // TODO only for self generated, must be done in resolver
-      expiresAt: isAuthenticated, // TODO only for self generated, must be done in resolver
-      comment: isAuthenticated, // TODO only for self generated, must be done in resolver
+      redeemedBy: isOwnInviteCode,
+      redeemedByCount: isOwnInviteCode,
+      createdAt: isOwnInviteCode,
+      expiresAt: isOwnInviteCode,
+      comment: isOwnInviteCode,
     },
     Location: {
       distanceToMe: isAuthenticated,
@@ -1082,7 +1136,6 @@ export default shield(
   },
   {
     debug,
-    allowExternalErrors,
     fallbackRule: allow,
     fallbackError: new AppError(Errors.PERMISSION_RULE_ACCESS_DENIED),
   },

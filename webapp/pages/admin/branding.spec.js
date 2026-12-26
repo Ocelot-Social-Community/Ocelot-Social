@@ -1,9 +1,9 @@
 import BrandingPage from './branding.vue'
-import { reloadWhenIdle } from '~/utils/reloadWhenIdle'
+import { requestReload } from '~/utils/reloadGuard'
 
-// The reload decision (now, or after the admin's own call) is utils/reloadWhenIdle.js's; here only
+// The reload decision (now, or after the admin's own call) is utils/reloadGuard.js's; here only
 // what the page does with its answer.
-jest.mock('~/utils/reloadWhenIdle', () => ({ reloadWhenIdle: jest.fn(() => false) }))
+jest.mock('~/utils/reloadGuard', () => ({ requestReload: jest.fn(() => false) }))
 
 // Both fetch-driven suites below install their own URL fixture on the global. Restoring it after every
 // test keeps a later one from silently answering out of an earlier one's fixture — the failure mode is
@@ -80,7 +80,7 @@ describe('admin/branding applying a switch', () => {
   })
 
   beforeEach(() => {
-    reloadWhenIdle.mockClear()
+    requestReload.mockClear()
   })
 
   it.each([
@@ -94,7 +94,7 @@ describe('admin/branding applying a switch', () => {
 
     await save(ctx)
 
-    expect(reloadWhenIdle).toHaveBeenCalledWith(ctx.$store)
+    expect(requestReload).toHaveBeenCalledWith(ctx.$store)
     expect(ctx.$toast.success).not.toHaveBeenCalled()
   })
 
@@ -107,7 +107,7 @@ describe('admin/branding applying a switch', () => {
   ])(
     'says that saving %s takes effect after the call, and unlocks the page',
     async (_what, save) => {
-      reloadWhenIdle.mockReturnValueOnce(true)
+      requestReload.mockReturnValueOnce(true)
       const ctx = makeCtx()
 
       await save(ctx)
@@ -470,5 +470,134 @@ describe('admin/branding unreadable stylesheets', () => {
     expect(BrandingPage.methods.sheetLabel.call({ $t: t }, { customProperties: {} })).toBe(
       'admin.branding.stylesheetVars',
     )
+  })
+})
+
+describe('admin/branding logo preview of the available list', () => {
+  const logoSources = BrandingPage.methods.logoSources
+  const headerBackground = BrandingPage.methods.headerBackground
+  const slotStyle = BrandingPage.methods.slotStyle
+  const schemeOf = BrandingPage.methods.schemeOf
+
+  const brand = { id: 'acme' }
+  const ctx = (logos, colorScheme = 'light dark') => ({
+    details: { acme: { theme: { colorScheme }, logos } },
+    schemeOf,
+  })
+  const sources = (logos, colorScheme) => logoSources.call(ctx(logos, colorScheme), brand)
+
+  it('shows the plain header logo for both themes, as one image', () => {
+    expect(sources({ headerPath: '/l.svg', light: {}, dark: {} })).toEqual({
+      src: '/l.svg',
+      darkSrc: null,
+    })
+  })
+
+  it('lists the dark header logo where it differs', () => {
+    expect(sources({ headerPath: '/l.svg', light: {}, dark: { headerPath: '/d.svg' } })).toEqual({
+      src: '/l.svg',
+      darkSrc: '/d.svg',
+    })
+  })
+
+  it('takes the light logo of the light theme, not the plain one', () => {
+    expect(
+      sources({
+        headerPath: '/plain.svg',
+        light: { headerPath: '/l.svg' },
+        dark: { headerPath: '/d.svg' },
+      }),
+    ).toEqual({ src: '/l.svg', darkSrc: '/d.svg' })
+  })
+
+  it('tolerates a config from before the logos of a theme', () => {
+    expect(sources({ headerPath: '/l.svg' })).toEqual({ src: '/l.svg', darkSrc: null })
+  })
+
+  it('has no logo for a brand whose config could not be read', () => {
+    expect(logoSources.call({ details: {}, schemeOf }, brand)).toEqual({ src: '', darkSrc: null })
+  })
+
+  describe('a brand with one theme', () => {
+    const logos = { headerPath: '/l.svg', light: {}, dark: { headerPath: '/d.svg' } }
+
+    it('shows its light logo only, even where a dark one is named', () => {
+      expect(sources(logos, 'light')).toEqual({ src: '/l.svg', darkSrc: null })
+    })
+
+    it('shows its dark logo only, as the one image', () => {
+      expect(sources(logos, 'dark')).toEqual({ src: '/d.svg', darkSrc: null })
+    })
+
+    it('takes the theme as the color-scheme of the slot', () => {
+      const base = { ...ctx(logos, 'light'), stylesheets: {}, themeTokens: {}, headerBackground }
+      expect(slotStyle.call(base, brand).colorScheme).toBe('light')
+      expect(slotStyle.call({ ...base, ...ctx(logos, 'dark') }, brand).colorScheme).toBe('dark')
+    })
+
+    it('leaves the color-scheme to the page for a brand with both', () => {
+      const base = {
+        ...ctx(logos, 'light dark'),
+        stylesheets: {},
+        themeTokens: {},
+        headerBackground,
+      }
+      expect(slotStyle.call(base, brand).colorScheme).toBeUndefined()
+    })
+  })
+
+  describe('the framework default', () => {
+    it('has both themes, whatever its defaults name', () => {
+      expect(schemeOf.call({ details: {} }, { id: '', isVanilla: true })).toBe('light dark')
+    })
+
+    it('is read as a brand, light, without a scheme in its config', () => {
+      expect(schemeOf.call({ details: { acme: {} } }, brand)).toBe('light')
+    })
+  })
+
+  describe('the header colour', () => {
+    const ctx = (customProperties, themeTokens) => ({
+      stylesheets: { acme: customProperties ? [{ href: '/a.css', customProperties }] : undefined },
+      themeTokens,
+    })
+    const framework = {
+      'color-header-background': 'light-dark(var(--color-neutral-100), var(--color-neutral-5))',
+      'color-neutral-100': 'rgb(255, 255, 255)',
+      'color-neutral-5': 'rgb(20, 20, 20)',
+    }
+
+    it("is the brand's own where its stylesheets declare one", () => {
+      expect(
+        headerBackground.call(ctx({ 'color-header-background': 'rgb(1, 2, 3)' }, framework), {
+          id: 'acme',
+        }),
+      ).toBe('rgb(1, 2, 3)')
+    })
+
+    it('is the framework default without one, with its references settled', () => {
+      expect(headerBackground.call(ctx({}, framework), { id: 'acme' })).toBe(
+        'light-dark(rgb(255, 255, 255), rgb(20, 20, 20))',
+      )
+      expect(headerBackground.call(ctx(undefined, framework), { id: 'acme' })).toBe(
+        'light-dark(rgb(255, 255, 255), rgb(20, 20, 20))',
+      )
+    })
+
+    it("settles a reference with the brand's own tokens, not the active brand's", () => {
+      expect(
+        headerBackground.call(
+          ctx(
+            { 'color-header-background': 'var(--color-primary)', 'color-primary': 'rgb(9, 9, 9)' },
+            { ...framework, 'color-primary': 'rgb(200, 0, 0)' },
+          ),
+          { id: 'acme' },
+        ),
+      ).toBe('rgb(9, 9, 9)')
+    })
+
+    it('is empty while the framework tokens are not read yet', () => {
+      expect(headerBackground.call(ctx(undefined, {}), { id: 'acme' })).toBe('')
+    })
   })
 })

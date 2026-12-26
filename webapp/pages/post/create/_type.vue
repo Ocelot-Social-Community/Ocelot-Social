@@ -68,6 +68,7 @@
 </template>
 
 <script>
+import Vue from 'vue'
 import { OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { mapGetters } from 'vuex'
 import { iconRegistry } from '~/utils/iconRegistry'
@@ -75,6 +76,8 @@ import { myGroupsForPostCreation } from '~/graphql/groups'
 import ContributionForm from '~/components/ContributionForm/ContributionForm'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
+import { UNSAVED_CHANGES } from '~/mixins/blockReloadWhileUnsaved'
+import { registerReloadBlocker } from '~/utils/reloadGuard'
 
 const buildEmptyDraft = () => ({
   title: '',
@@ -96,8 +99,8 @@ const buildEmptyDraft = () => ({
 
 // Module-level draft cache. Nuxt remounts this page when the :type param
 // changes, which would normally wipe the draft. Hoisting it to module scope
-// lets the same object survive the remount. It is reset in beforeRouteLeave
-// when the user navigates out of /post/create/*.
+// lets the same object survive the remount. It is reset in destroyed once the
+// user has really left /post/create/* (see leftTheFlow).
 //
 // SSR NOTE: this module lives inside the Node.js process that serves all
 // requests. Caching across requests on the server would leak draft state
@@ -114,14 +117,28 @@ let sharedDraft = null
 // Without this, "edit a field → switch type → try to leave" would silently
 // discard the draft: hasUnsavedChanges() below would read false from the
 // fresh instance, confirmLeaveIfUnsavedChanges wouldn't ask, and
-// beforeRouteLeave would clear sharedDraft right along with it. Kept in
+// leaving would clear sharedDraft right along with it. Kept in
 // sync via ContributionForm's own has-unsaved-changes-change event (see the
 // template) — switching type on its own does NOT set this directly (unlike
 // pages/post/edit/_id.vue's identical switch): nothing is saved yet here,
 // so the type alone doesn't carry that same weight, only what's actually
 // typed does. Reset alongside sharedDraft itself below and in
-// __resetSharedDraftForTests.
-let sharedDraftIsDirty = false
+// __resetSharedDraftForTests. Observable, as the reload guard watches it: a
+// reload held back for the draft happens once it is saved or undone.
+const sharedDraftState = Vue.observable({ isDirty: false })
+
+// The draft holds back a reload through a blocker of its own, registered once
+// per store and never removed: a blocker of the page instance (or of
+// ContributionForm) is gone between the old and the new page of a type switch
+// — the page transition is out-in — and a reload waiting for the draft would
+// happen right in that gap. Blocking only while sharedDraftState.isDirty, it
+// is free again once the draft is saved or discarded.
+const storesBlockedForDraft = new WeakSet()
+const blockReloadForDraft = (store) => {
+  if (!store || storesBlockedForDraft.has(store)) return
+  storesBlockedForDraft.add(store)
+  registerReloadBlocker(store, UNSAVED_CHANGES, { isBlocking: () => sharedDraftState.isDirty })
+}
 
 const acquireDraft = () => {
   if (process.server) return buildEmptyDraft()
@@ -131,7 +148,7 @@ const acquireDraft = () => {
 
 export const __resetSharedDraftForTests = () => {
   sharedDraft = null
-  sharedDraftIsDirty = false
+  sharedDraftState.isDirty = false
 }
 
 // Where "Cancel" should return to — captured once on genuine arrival via
@@ -140,12 +157,14 @@ export const __resetSharedDraftForTests = () => {
 // (see switchPostType), which Nuxt remounts this page for, and
 // beforeRouteEnter does not re-fire for that (same matched route, only the
 // :type param changes) — a plain data() value would be wiped by the
-// remount. Reset in beforeRouteLeave when actually leaving the flow.
+// remount. Reset in destroyed when actually leaving the flow.
 let cancelReturnPath = null
 
 export const __resetCancelReturnPathForTests = () => {
   cancelReturnPath = null
 }
+
+const leftTheFlow = (route) => !route?.path?.startsWith('/post/create/')
 
 export default {
   mixins: [confirmLeaveIfUnsavedChanges],
@@ -202,6 +221,7 @@ export default {
     }
   },
   mounted() {
+    blockReloadForDraft(this.$store)
     // Arriving via the main map's "place a new event here" pin tool: bring
     // the (already-filled-in) location section into view so its resolved
     // address/pin is immediately visible to confirm or correct, without
@@ -239,13 +259,14 @@ export default {
     cancelReturnPath = from.fullPath || '/'
     next()
   },
-  beforeRouteLeave(to, _from, next) {
-    if (!to.path || !to.path.startsWith('/post/create/')) {
-      sharedDraft = null
-      sharedDraftIsDirty = false
-      cancelReturnPath = null
-    }
-    next()
+  // Not in beforeRouteLeave: a later guard may still call the navigation off (logging out, when
+  // the user stays in a running video call), and the page — with its draft — stays then. Once it
+  // is destroyed, the route is the one it was left for: a type switch stays in the flow.
+  destroyed() {
+    if (!leftTheFlow(this.$route)) return
+    sharedDraft = null
+    sharedDraftState.isDirty = false
+    cancelReturnPath = null
   },
   created() {
     this.icons = iconRegistry
@@ -346,18 +367,18 @@ export default {
     },
   },
   methods: {
-    // sharedDraftIsDirty alone (not OR'd with the live instance below) is
+    // sharedDraftState.isDirty alone (not OR'd with the live instance below) is
     // deliberate: it's kept in sync with the current instance's own
     // hasUnsavedChanges via the has-unsaved-changes-change event (see the
-    // template and sharedDraftIsDirty's own doc comment above), including
+    // template and sharedDraftState's own doc comment above), including
     // right after mount — so it already reflects a prior instance's state
     // correctly across a type-switch remount, without needing a live ref at
     // all.
     hasUnsavedChanges() {
-      return sharedDraftIsDirty
+      return sharedDraftState.isDirty
     },
     onContributionFormUnsavedChangesChange(value) {
-      sharedDraftIsDirty = value
+      sharedDraftState.isDirty = value
     },
     selectContext(groupId) {
       this.draft.groupId = groupId
@@ -472,8 +493,8 @@ export default {
 }
 @media (--vp-tablet-up) {
   .post-create-layout__sidebar {
-    flex: 0 0 200px;
-    width: 200px;
+    flex: 0 0 var(--size-width-form-sidebar);
+    width: var(--size-width-form-sidebar);
   }
   .post-create-layout__main {
     flex: 1 0 0;

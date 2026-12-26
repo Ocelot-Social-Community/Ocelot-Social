@@ -46,11 +46,12 @@ import { iconRegistry } from '~/utils/iconRegistry'
 import PasswordStrength from './Strength'
 import PasswordForm from '~/components/utils/PasswordFormHelper'
 import formValidation from '~/mixins/formValidation'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 
 export default {
   name: 'PasswordForm',
-  mixins: [formValidation],
+  mixins: [formValidation, blockReloadWhileUnsaved],
   components: {
     OsButton,
     OsIcon,
@@ -62,6 +63,19 @@ export default {
     requireOldPassword: {
       type: Boolean,
       default: false,
+    },
+    /** Count typed-in passwords as unsaved changes: hold back a reload and let the page ask before leaving */
+    guardUnsaved: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  computed: {
+    // Asked by blockReloadWhileUnsaved, and by the page (through its ref) before leaving. Any field
+    // with something typed in is unsaved; after a successful change, done() empties them all.
+    hasUnsavedChanges() {
+      if (!this.guardUnsaved) return false
+      return Object.values(this.formData).some((value) => !!value)
     },
   },
   created() {

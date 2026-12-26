@@ -45,7 +45,7 @@ jobs:
       # never run on the release PR. The app token lets them run.
       - name: Generate it4c-release-bot token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -55,15 +55,48 @@ jobs:
           # app happens to be installed with would reach every later step in this job.
           #   contents      — commits, branches, tags and the GitHub release
           #   pull-requests — the release pull request itself
-          #   issues        — its `autorelease: pending`/`tagged` labels; labelling a pull request
+          #   issues        — its `autorelease: pending (branding)`/`tagged (branding)` labels; labelling a pull request
           #                   goes through the issues API, so it is a separate scope
           permission-contents: write
           permission-pull-requests: write
           permission-issues: write
 
+      # release-please cannot recover on its own from one failed write of an overflowing release pull
+      # request's notes: it force-resets the `…--release-notes` side branch, the commit with
+      # `release-notes.md` that should follow never lands, and every later run fails reading that file
+      # before it gets to write it again (v3.22.0, 2026-11-25). This step points the branch back at
+      # the last commit that still has the file, and is a no-op otherwise. Same config file as the
+      # step below — lint.mjs checks the pairing. Details in heal-release-notes.mjs.
+      #
+      # A sparse checkout of the script and .nvmrc only, with GITHUB_TOKEN's read access; the script
+      # itself works through the app token, which already carries the scopes it uses (contents for
+      # the ref, issues to find the release pull requests by label).
+      - name: Checkout the release-please helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/release-please
+            .nvmrc
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # `continue-on-error`, because the heal is an aid, not a gate: a timeout, a 5xx or a rate limit
+      # here must not hold back a release that needed no healing. When healing WAS needed and failed,
+      # release-please fails right after, and this step's annotation says why.
+      - name: Restore lost overflow release notes
+        continue-on-error: true
+        run: node .github/release-please/heal-release-notes.mjs .github/release-please/branding-config.json
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+
       - name: Release Please
         id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ steps.app-token.outputs.token }}
           # Scoped to packages/branding alone — see the `on: paths` comment above. Paths inside the
@@ -96,7 +129,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'packages/branding/.tool-versions'
           cache: 'npm'
@@ -178,7 +211,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Trusted publishing needs npm >= 11.5.1, whose own floor is Node >= 22.14.0. npm is
           # taken from Node's bundle here, and that is the tighter of the two constraints: Node 22
@@ -231,7 +264,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'packages/branding/.tool-versions'
           # `scope` is what makes npm route `@ocelot-social-community/*` at GitHub rather than at

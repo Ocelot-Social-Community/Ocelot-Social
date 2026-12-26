@@ -2,7 +2,18 @@
 // these; a brand overrides a sparse subset. Values previously lived in the per-domain constants
 // files of backend and webapp (which had already drifted apart — the point of one shared source).
 
-import type { BrandingConfig } from './schema.js'
+import type { BrandingConfig, ThemeLogos } from './schema.js'
+
+// One object per theme, not a shared one: the defaults are merged into and must not alias.
+const themeLogosNone = (): ThemeLogos => ({
+  headerPath: null,
+  headerTabletPath: null,
+  headerMobilePath: null,
+  signupPath: null,
+  welcomePath: null,
+  logoutPath: null,
+  passwordResetPath: null,
+})
 
 export const brandingDefaults: BrandingConfig = {
   about: {
@@ -19,6 +30,9 @@ export const brandingDefaults: BrandingConfig = {
     // Vanilla declares its palette in the webapp's own stylesheets; a brand that overrides nothing
     // adds nothing here (consumers fall back to FRAMEWORK_TOKENS).
     tokens: {},
+    darkTokens: {},
+    // A brand has the one look it always had; vanilla offers both (index.ts → vanilla).
+    colorScheme: 'light',
   },
   group: {
     nameLengthMin: 3,
@@ -30,6 +44,12 @@ export const brandingDefaults: BrandingConfig = {
   user: {
     nameLengthMin: 3,
     nameLengthMax: 50,
+    slugLengthMin: 3,
+    slugLengthMax: 50,
+  },
+  post: {
+    titleLengthMin: 3,
+    titleLengthMax: 100,
   },
   registration: {
     nonceLength: 5,
@@ -46,7 +66,8 @@ export const brandingDefaults: BrandingConfig = {
   },
   dateTime: {
     relativeDateTime: true,
-    absoluteDateTimeFormat: 'P',
+    dateStyle: 'medium',
+    timeStyle: null,
   },
   metadata: {
     applicationName: 'ocelot.social',
@@ -75,6 +96,9 @@ export const brandingDefaults: BrandingConfig = {
     welcomePath: '/img/custom/logo-squared.svg',
     logoutPath: '/img/custom/logo-squared.svg',
     passwordResetPath: '/img/custom/logo-squared.svg',
+    // A theme's own logos: none, every place shows the plain field above.
+    light: themeLogosNone(),
+    dark: themeLogosNone(),
   },
   headerMenu: {
     customButton: {},
@@ -82,6 +106,11 @@ export const brandingDefaults: BrandingConfig = {
   },
   donation: {
     progressBarColorType: 'gradient',
+  },
+  map: {
+    // "outdoors" in both themes: it draws the most detail (the night styles are quiet, in the dark theme
+    // the details of a zoomed-in map were hard to see).
+    defaultStyle: { light: 'outdoors', dark: 'outdoors' },
   },
   badges: {
     trophyBadgesSelectedMax: 9,
@@ -123,6 +152,8 @@ export const brandingDefaults: BrandingConfig = {
   // No extra assets by default; a brand references its served content here.
   assets: {
     css: [],
+    // Authoring only — the build folds it into `css` (see schema.ts).
+    tokens: null,
     html: {},
     favicon: null,
     icon: null,

@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, markRaw } from 'vue-demi'
+import { Comment, Text, defineComponent, h, markRaw } from 'vue-demi'
+
+import { IconPlus } from '#src/components/OsIcon'
+import OsIcon from '#src/components/OsIcon/OsIcon.vue'
 
 import OsButton from './OsButton.vue'
 
@@ -26,7 +29,7 @@ describe('osButton', () => {
         props: { variant: 'primary' },
       })
 
-      expect(wrapper.classes()).toContain('bg-[var(--color-primary)]')
+      expect(wrapper.classes()).toContain('bg-[var(--color-primary-fill,var(--color-primary))]')
     })
 
     it('applies danger variant classes', () => {
@@ -34,7 +37,7 @@ describe('osButton', () => {
         props: { variant: 'danger' },
       })
 
-      expect(wrapper.classes()).toContain('bg-[var(--color-danger)]')
+      expect(wrapper.classes()).toContain('bg-[var(--color-danger-fill,var(--color-danger))]')
     })
   })
 
@@ -42,7 +45,7 @@ describe('osButton', () => {
     it('applies filled appearance by default', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)]')
+      expect(wrapper.classes()).toContain('inset-ring')
     })
 
     it('applies outline appearance classes', () => {
@@ -70,7 +73,8 @@ describe('osButton', () => {
     it('applies md size by default', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('h-[36px]')
+      expect(wrapper.classes()).toContain('h-9')
+      expect(wrapper.classes()).toContain('text-base')
     })
 
     it('applies sm size classes', () => {
@@ -78,8 +82,8 @@ describe('osButton', () => {
         props: { size: 'sm' },
       })
 
-      expect(wrapper.classes()).toContain('h-[26px]')
-      expect(wrapper.classes()).toContain('text-[12px]')
+      expect(wrapper.classes()).toContain('h-6.5')
+      expect(wrapper.classes()).toContain('text-xs')
     })
 
     it('applies lg size classes', () => {
@@ -92,8 +96,8 @@ describe('osButton', () => {
 
     it('has min-width matching height for each size', () => {
       const sizes = {
-        sm: 'min-w-[26px]',
-        md: 'min-w-[36px]',
+        sm: 'min-w-6.5',
+        md: 'min-w-9',
         lg: 'min-w-12',
         xl: 'min-w-14',
       } as const
@@ -119,6 +123,17 @@ describe('osButton', () => {
     })
 
     expect(wrapper.classes()).toContain('my-custom-class')
+  })
+
+  // in Tailwind v4 the inset ring is its own box-shadow layer: `shadow-none` leaves it,
+  // `inset-ring-0` replaces it
+  it('lets a caller remove the inset ring of a filled button with inset-ring-0', () => {
+    const wrapper = mount(OsButton, {
+      attrs: { class: 'inset-ring-0' },
+    })
+
+    expect(wrapper.classes()).toContain('inset-ring-0')
+    expect(wrapper.classes()).not.toContain('inset-ring')
   })
 
   it('sets disabled attribute', () => {
@@ -170,9 +185,9 @@ describe('osButton', () => {
     it('default variant has dashed outline focus style using currentColor', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('focus:outline-dashed')
-      expect(wrapper.classes()).toContain('focus:outline-current')
-      expect(wrapper.classes()).toContain('focus:outline-1')
+      expect(wrapper.classes()).toContain('focus-visible:outline-dashed')
+      expect(wrapper.classes()).toContain('focus-visible:outline-current')
+      expect(wrapper.classes()).toContain('focus-visible:outline-1')
     })
 
     it('colored variants have dashed outline focus style', () => {
@@ -180,8 +195,8 @@ describe('osButton', () => {
         props: { variant: 'primary' },
       })
 
-      expect(wrapper.classes()).toContain('focus:outline-dashed')
-      expect(wrapper.classes()).toContain('focus:outline-1')
+      expect(wrapper.classes()).toContain('focus-visible:outline-dashed')
+      expect(wrapper.classes()).toContain('focus-visible:outline-1')
     })
   })
 
@@ -253,7 +268,7 @@ describe('osButton', () => {
       const contentSpan = wrapper.find('button > span')
 
       expect(contentSpan.classes()).not.toContain('gap-2')
-      expect(wrapper.find('.os-button__icon').classes()).toContain('-mr-1')
+      expect(wrapper.find('.os-button__icon').classes()).toContain('-mx-1')
     })
 
     it('does not add gap-2 without icon', () => {
@@ -373,14 +388,13 @@ describe('osButton', () => {
       expect(suffixWrapper.classes()).toContain('overflow-visible')
     })
 
-    it('suffix-only button (no icon, no text) has -ml-1 -mr-1', () => {
+    it('suffix-only button (no icon, no text) has -mx-1', () => {
       const wrapper = mount(OsButton, {
         slots: { suffix: '<svg></svg>' },
       })
       const suffixWrapper = wrapper.find('.os-button__suffix')
 
-      expect(suffixWrapper.classes()).toContain('-ml-1')
-      expect(suffixWrapper.classes()).toContain('-mr-1')
+      expect(suffixWrapper.classes()).toContain('-mx-1')
     })
 
     it('icon + suffix without text: icon has -ml-1 but no -mr-1', () => {
@@ -436,6 +450,35 @@ describe('osButton', () => {
     })
   })
 
+  // A slot whose `v-if` is false still hands back a comment, and the line breaks around it a blank
+  // text node. Neither may count as content: the wrapper and the gap would render around nothing.
+  describe('slots that show nothing', () => {
+    const empty = () => [h(Comment, 'v-if'), h(Text, '\n  '), h(Comment, 'v-if')]
+
+    it('renders no suffix wrapper for a suffix slot that shows nothing', () => {
+      const wrapper = mount(OsButton, { slots: { default: 'Role', suffix: empty } })
+
+      expect(wrapper.find('.os-button__suffix').exists()).toBe(false)
+      expect(wrapper.find('.gap-1, .gap-2').exists()).toBe(false)
+    })
+
+    it('renders no icon wrapper for an icon slot that shows nothing', () => {
+      const wrapper = mount(OsButton, { slots: { default: 'Save', icon: empty } })
+
+      expect(wrapper.find('.os-button__icon').exists()).toBe(false)
+    })
+
+    it('treats a default slot that shows nothing as no text', () => {
+      const wrapper = mount(OsButton, {
+        slots: { default: empty, icon: () => h('svg') },
+      })
+
+      // Icon only: no gap after the icon, and the icon keeps both negative margins.
+      expect(wrapper.find('.gap-1, .gap-2').exists()).toBe(false)
+      expect(wrapper.find('.os-button__icon').classes()).toContain('-mx-1')
+    })
+  })
+
   describe('circle prop', () => {
     it('renders as round button with rounded-full and p-0', () => {
       const wrapper = mount(OsButton, {
@@ -448,24 +491,24 @@ describe('osButton', () => {
       expect(wrapper.classes()).toContain('p-0')
     })
 
-    it('applies w-[36px] width for md size (default)', () => {
+    it('applies w-9 width for md size (default)', () => {
       const wrapper = mount(OsButton, {
         props: { circle: true },
         slots: { icon: '<svg></svg>' },
         attrs: { 'aria-label': 'Add' },
       })
 
-      expect(wrapper.classes()).toContain('w-[36px]')
+      expect(wrapper.classes()).toContain('w-9')
     })
 
-    it('applies w-[26px] width for sm size', () => {
+    it('applies w-6.5 width for sm size', () => {
       const wrapper = mount(OsButton, {
         props: { circle: true, size: 'sm' },
         slots: { icon: '<svg></svg>' },
         attrs: { 'aria-label': 'Add' },
       })
 
-      expect(wrapper.classes()).toContain('w-[26px]')
+      expect(wrapper.classes()).toContain('w-6.5')
     })
 
     it('applies w-12 width for lg size', () => {
@@ -496,7 +539,7 @@ describe('osButton', () => {
       })
 
       expect(wrapper.classes()).toContain('rounded-full')
-      expect(wrapper.classes()).toContain('bg-[var(--color-primary)]')
+      expect(wrapper.classes()).toContain('bg-[var(--color-primary-fill,var(--color-primary))]')
     })
 
     it('is combinable with ghost appearance', () => {
@@ -520,6 +563,54 @@ describe('osButton', () => {
 
       expect(iconWrapper.classes()).not.toContain('-ml-1')
       expect(iconWrapper.classes()).not.toContain('-mr-1')
+      expect(iconWrapper.classes()).not.toContain('-mx-1')
+    })
+
+    it.each([
+      ['sm', 'text-xs'],
+      ['md', 'text-base'],
+      ['lg', 'text-xl'],
+      ['xl', 'text-2xl'],
+    ] as const)(
+      'sizes the icon of a %s circle to about half the button (%s)',
+      (size, textClass) => {
+        const wrapper = mount(OsButton, {
+          props: { circle: true, size },
+          slots: { icon: '<svg></svg>' },
+          attrs: { 'aria-label': 'Add' },
+        })
+
+        expect(wrapper.find('.os-button__icon').classes()).toContain(textClass)
+      },
+    )
+
+    it('scales an OsIcon in a circle through the text size, as its height is in em', () => {
+      const wrapper = mount(OsButton, {
+        props: { circle: true, size: 'xl' },
+        slots: { icon: () => h(OsIcon, { icon: markRaw(IconPlus) }) },
+        attrs: { 'aria-label': 'Add' },
+      })
+      const iconWrapper = wrapper.find('.os-button__icon')
+
+      expect(iconWrapper.classes()).toContain('text-2xl')
+      expect(iconWrapper.classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.find('.os-icon').classes()).toContain('h-[1.2em]')
+    })
+
+    it.each([
+      ['a button with text', { size: 'xl' }, { default: 'Add' }],
+      ['a circle with text', { size: 'xl', circle: true }, { default: 'Add' }],
+      ['a circle with a suffix', { size: 'xl', circle: true }, { suffix: '<svg></svg>' }],
+    ] as const)('keeps the icon of %s at 1.2em of the text', (_, props, slots) => {
+      const wrapper = mount(OsButton, {
+        props,
+        slots: { icon: '<svg></svg>', ...slots },
+        attrs: { 'aria-label': 'Add' },
+      })
+      const iconWrapper = wrapper.find('.os-button__icon')
+
+      expect(iconWrapper.classes()).toContain('h-[1.2em]')
+      expect(iconWrapper.classes()).not.toContain('text-2xl')
     })
 
     it('uses gap-1 for circle with icon and text', () => {
@@ -757,7 +848,7 @@ describe('osButton', () => {
       })
 
       expect(wrapper.classes()).toContain('os-button')
-      expect(wrapper.classes()).toContain('bg-[var(--color-primary)]')
+      expect(wrapper.classes()).toContain('bg-[var(--color-primary-fill,var(--color-primary))]')
     })
   })
 

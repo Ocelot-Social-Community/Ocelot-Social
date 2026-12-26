@@ -12,7 +12,8 @@ const MEMBER = [
   'group.post.create',
   'group.comment.create',
   'group.leave',
-  'group.chat.participate',
+  'group.chat.read',
+  'group.chat.write',
   'group.videoCall.join',
   'group.videoCall.create',
 ]
@@ -25,6 +26,7 @@ const ADMIN = [
   'group.settings.manage',
   'group.invite',
   'group.invite.external',
+  'group.videoCall.moderate',
 ]
 
 const OWNER = [...ADMIN, 'group.role.manage']

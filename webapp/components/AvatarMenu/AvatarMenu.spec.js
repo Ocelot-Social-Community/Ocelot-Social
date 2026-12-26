@@ -51,6 +51,31 @@ describe('AvatarMenu.vue', () => {
       expect(wrapper.find('.avatar-image').exists()).toBe(true)
     })
 
+    // The owner reads translated, like a group's owner; any other role keeps its title-cased name.
+    describe('the role under the name', () => {
+      const roleLine = (roleName) => {
+        getters['auth/user'] = () => ({ id: 'u343', name: 'Matt', roleName })
+        const menu = Wrapper()
+        menu.find('.avatar-menu-trigger').trigger('click')
+        return menu.find('.avatar-menu-popover p')
+      }
+
+      it('names the owner translated', async () => {
+        const line = roleLine('owner')
+        await line.vm?.$nextTick?.()
+
+        expect(line.text()).toBe('networkRoles.owner')
+      })
+
+      it('names another role by its title-cased name', () => {
+        expect(roleLine('moderator').text()).toBe('Moderator')
+      })
+
+      it('names nothing for the baseline user', () => {
+        expect(roleLine('user').exists()).toBe(false)
+      })
+    })
+
     describe('given a userName', () => {
       it('displays the userName', () => {
         expect(wrapper.find('b').text()).toEqual('Matt')
@@ -183,6 +208,37 @@ describe('AvatarMenu.vue', () => {
         it('displays a total of 8 links', () => {
           const allLinks = wrapper.findAll('.os-menu-item')
           expect(allLinks).toHaveLength(8)
+        })
+      })
+
+      describe('active entry', () => {
+        const activeEntries = (path) => {
+          mocks.$route.path = path
+          wrapper = Wrapper()
+          wrapper.find('.avatar-menu-trigger').trigger('click')
+          return wrapper.findAll('.os-menu-item--active').wrappers.map((link) => link.text())
+        }
+
+        it('highlights "Groups" on a group page', () => {
+          expect(activeEntries('/groups/g1/school-for-citizens')).toEqual([
+            'header.avatarMenu.groups',
+          ])
+        })
+
+        it('highlights the section of a subpage, e.g. "Settings"', () => {
+          expect(activeEntries('/settings/my-email-address')).toEqual(['settings.name'])
+        })
+
+        it('highlights "My profile" on the own profile', () => {
+          expect(activeEntries('/profile/u343/matt')).toEqual(['header.avatarMenu.myProfile'])
+        })
+
+        it('highlights nothing on someone else’s profile', () => {
+          expect(activeEntries('/profile/u7/jenny')).toEqual([])
+        })
+
+        it('highlights nothing on a page outside the menu', () => {
+          expect(activeEntries('/post/p1/some-post')).toEqual([])
         })
       })
     })

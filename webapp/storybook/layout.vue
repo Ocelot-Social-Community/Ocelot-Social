@@ -14,6 +14,9 @@
 /*  every var(--color-primary) in a story resolves to nothing — the app gets it via nuxt.config css:. */
 @import '~/assets/css/ocelot-ui-variables.css';
 @import '~/assets/css/ds-compat.css';
+/*  Which half of the light-dark() tokens a story takes: as in the app without a theme chosen, the
+    one of the browser's colour scheme. The visual tests run in both (playwright.config.js). */
+@import '~/assets/css/theme-dark.css';
 /*  @ocelot-social/ui component styles (Tailwind utilities + OsMenu/ActionButton/LabeledButton CSS).
     Without these every OsButton/OsCard/OsSpinner/... in a story renders completely unstyled — nuxt.config.js
     loads them the same way via its `css:` array, storybook needs the same two files explicitly. */

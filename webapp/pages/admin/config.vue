@@ -358,7 +358,7 @@ export default {
     /*  by border-collapse while scrolling); opaque background so scrolled rows don't show through. */
     border-bottom: none;
     position: sticky;
-    top: var(--header-height);
+    top: calc(var(--header-height) + var(--call-dock-height));
     z-index: var(--z-index-sticky);
     background: var(--background-color-base);
     box-shadow: inset 0 -2px 0 var(--border-color-softer);
@@ -507,8 +507,8 @@ export default {
   background: var(--background-color-inverse);
   color: var(--text-color-inverse);
   border-radius: var(--border-radius-base);
-  /*  color-mix, not rgba(): var(--color-neutral-0) is a var() and Sass cannot decompose one. */
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-neutral-0) 25%, transparent);
+  /*  color-mix, not rgba(): var(--shadow-ink) is a var() and Sass cannot decompose one. */
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
   /*  Undo the header/cell text styling for a plain, readable tooltip. */
   white-space: normal;
   overflow-wrap: anywhere;

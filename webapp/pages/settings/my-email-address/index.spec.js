@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import EmailSettingsIndexPage from './index.vue'
 import Vuex from 'vuex'
+import { NOTHING_UNSAVED, UNSAVED, unsavedState } from '~/test/unsavedChanges'
 
 const localVue = global.localVue
 
@@ -48,6 +49,46 @@ describe('EmailSettingsIndexPage', () => {
         stubs,
       })
     }
+
+    describe('unsaved changes', () => {
+      beforeEach(() => {
+        wrapper = Wrapper()
+      })
+
+      it('neither holds a reload nor asks before leaving while the address is the current one', () => {
+        expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+      })
+
+      it('holds a reload and asks before leaving once another address is typed in', async () => {
+        await wrapper.find('#email').setValue('yet-another-email@example.org')
+
+        expect(unsavedState(wrapper, store)).toEqual(UNSAVED)
+      })
+
+      it('lets go again once the current address is back', async () => {
+        await wrapper.find('#email').setValue('yet-another-email@example.org')
+        await wrapper.find('#email').setValue('some-mail@example.org')
+
+        expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+      })
+
+      it('lets go once the new address is sent', async () => {
+        await wrapper.find('#email').setValue('yet-another-email@example.org')
+        await wrapper.find('form').trigger('submit')
+        await wrapper.vm.$nextTick()
+
+        expect(unsavedState(wrapper, store)).toEqual(NOTHING_UNSAVED)
+      })
+
+      it('shows the save button inactive, with a hint, as long as nothing changed', async () => {
+        const save = () => wrapper.find('button[type="submit"]')
+        expect(save().classes()).toContain('permission-denied')
+
+        await wrapper.find('#email').setValue('yet-another-email@example.org')
+
+        expect(save().classes()).not.toContain('permission-denied')
+      })
+    })
 
     describe('form', () => {
       describe('submit', () => {
@@ -99,6 +140,30 @@ describe('EmailSettingsIndexPage', () => {
                 query: { email: 'yet-another-email@example.org' },
               })
             })
+          })
+        })
+
+        describe('backend returns an email address with markup', () => {
+          const email = '<i class="injected">tom</i>&jerry@example.org'
+
+          beforeEach(async () => {
+            // Mirrors the real translation, which carries markup around the interpolated email
+            mocks.$t = jest.fn((key, params) =>
+              key === 'settings.email.submitted'
+                ? `An e-mail has been sent to <b>${params.email}</b>.`
+                : key,
+            )
+            mocks.$apollo.mutate = jest
+              .fn()
+              .mockResolvedValue({ data: { AddEmailAddress: { email } } })
+            wrapper = Wrapper()
+            wrapper.find('#email').setValue('yet-another-email@example.org')
+            await wrapper.find('form').trigger('submit')
+          })
+
+          it('renders it as text in bold, never as HTML', () => {
+            expect(wrapper.find('.injected').exists()).toBe(false)
+            expect(wrapper.find('p b').text()).toBe(email)
           })
         })
 

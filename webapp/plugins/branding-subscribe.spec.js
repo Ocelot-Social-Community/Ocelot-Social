@@ -2,7 +2,9 @@ import Vuex from 'vuex'
 import { createLocalVue } from '@vue/test-utils'
 
 import brandingSubscribe from './branding-subscribe.js'
+import * as reloadStore from '~/store/reload'
 import * as videoCall from '~/store/videoCall'
+import { registerCallBlocker } from '~/utils/reloadGuard'
 import { reloadPage } from '~/utils/reloadPage'
 
 // The reload is asserted through its module seam: jsdom 26 makes `window.location` non-configurable
@@ -186,9 +188,10 @@ describe('plugins/branding-subscribe (base normalisation)', () => {
   })
 })
 
-// #10353: a switch must not drop a running video call. The store is a real one here, so the
-// deferral in utils/reloadWhenIdle.js watches the real call phase; the plugin's own watcher is
-// still driven by hand, as above.
+// #10353: a switch must not drop a running video call. The store is a real one here, with the call
+// registered as a blocker as plugins/reload-guard.js does it, so the deferral in
+// utils/reloadGuard.js watches the real call phase; the plugin's own watcher is still driven by
+// hand, as above.
 describe('plugins/branding-subscribe during a video call', () => {
   const localVue = createLocalVue()
   localVue.use(Vuex)
@@ -197,8 +200,14 @@ describe('plugins/branding-subscribe during a video call', () => {
 
   const setupInCall = (brandingId, phase = 'in-call') => {
     window.__NUXT__ = { brandingId, brandingComposition: '' }
-    const store = new Vuex.Store({ modules: { videoCall: { namespaced: true, ...videoCall } } })
+    const store = new Vuex.Store({
+      modules: {
+        reload: { namespaced: true, ...reloadStore },
+        videoCall: { namespaced: true, ...videoCall },
+      },
+    })
     store.commit('videoCall/SET_PHASE', phase)
+    registerCallBlocker(store)
     const storeWatch = store.watch.bind(store)
     let callback
     // The plugin registers first; everything after it (the deferral) gets the real watcher.
@@ -227,7 +236,7 @@ describe('plugins/branding-subscribe during a video call', () => {
     emit('yunite')
 
     expect(reload).not.toHaveBeenCalled()
-    expect(store.getters['videoCall/reloadPending']).toBe(true)
+    expect(store.getters['reload/pending']).toBe(true)
   })
 
   it('leaves the loop guard alone while it waits, so the deferred reload still has its attempt', () => {
@@ -267,6 +276,6 @@ describe('plugins/branding-subscribe during a video call', () => {
     await endCall()
 
     expect(reload).not.toHaveBeenCalled()
-    expect(store.getters['videoCall/reloadPending']).toBe(false)
+    expect(store.getters['reload/pending']).toBe(false)
   })
 })

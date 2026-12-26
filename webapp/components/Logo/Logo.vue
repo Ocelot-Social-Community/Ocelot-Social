@@ -1,38 +1,37 @@
 <template>
   <component :is="tag" class="ds-logo" :class="[inverse && 'ds-logo-inverse']">
-    <!-- Desktop logo -->
-    <img
-      class="ds-logo-svg ds-logo-desktop"
-      :alt="metadata.APPLICATION_NAME + ' ' + logo.alt"
-      :src="logo.path"
-      :style="logoWidthStyle"
-    />
-
-    <!-- Tablet logo (falls back to desktop if not provided) -->
-    <img
-      class="ds-logo-svg ds-logo-tablet"
-      :alt="metadata.APPLICATION_NAME + ' ' + logo.alt"
-      :src="logo.tabletPath || logo.path"
-      :style="tabletLogoWidthStyle"
-    />
-
-    <!-- Mobile logo (falls back to desktop if not provided) -->
-    <img
-      class="ds-logo-svg ds-logo-mobile"
-      :alt="metadata.APPLICATION_NAME + ' ' + logo.alt"
-      :src="logo.mobilePath || logo.path"
-      :style="mobileLogoWidthStyle"
-    />
+    <!-- Desktop, tablet (falls back to desktop) and mobile (falls back to desktop) logo. A slot with a
+         logo of its own for the dark theme has two images, one of them hidden by the theme (see
+         the style below); without one, a single image serves both themes. -->
+    <template v-for="slot in slots">
+      <img
+        :key="slot.name + '-light'"
+        class="ds-logo-svg"
+        :class="[`ds-logo-${slot.name}`, slot.dark && 'ds-logo-for-light']"
+        :alt="alt"
+        :src="slot.light"
+        :style="slot.style"
+      />
+      <img
+        v-if="slot.dark"
+        :key="slot.name + '-dark'"
+        class="ds-logo-svg ds-logo-for-dark"
+        :class="`ds-logo-${slot.name}`"
+        :alt="alt"
+        :src="slot.dark"
+        :style="slot.style"
+      />
+    </template>
   </component>
 </template>
 
 <script>
-import { branding } from '@ocelot-social/branding'
+import { branding, resolveLogos } from '@ocelot-social/branding'
 import metadata from '~/constants/metadata.js'
 
 /**
  * This component displays the brand's logo.
- * @version 1.1.0
+ * @version 1.2.0
  */
 export default {
   name: 'Logo',
@@ -81,31 +80,62 @@ export default {
     },
   },
   data() {
+    const light = resolveLogos(branding.logos, 'light')
+    const dark = resolveLogos(branding.logos, 'dark')
+    // The logo of every place, in a theme: the three header logos, or the one of an auth page.
+    const places = (logos) => ({
+      header: {
+        desktop: logos.headerPath,
+        tablet: logos.headerTabletPath,
+        mobile: logos.headerMobilePath,
+      },
+      welcome: { desktop: logos.welcomePath },
+      signup: { desktop: logos.signupPath },
+      logout: { desktop: logos.logoutPath },
+      passwordReset: { desktop: logos.passwordResetPath },
+    })
     const logosObject = {
       header: {
-        path: branding.logos.headerPath,
-        tabletPath: branding.logos.headerTabletPath || null,
-        mobilePath: branding.logos.headerMobilePath || null,
         alt: 'Header',
         widthDefault: branding.logos.headerWidth,
         tabletWidthDefault: branding.logos.headerTabletWidth || branding.logos.headerWidth,
         mobileWidthDefault: branding.logos.headerMobileWidth || branding.logos.headerWidth,
       },
-      welcome: { path: branding.logos.welcomePath, alt: 'Welcome', widthDefault: '200px' },
-      signup: { path: branding.logos.signupPath, alt: 'Sign Up', widthDefault: '200px' },
-      logout: { path: branding.logos.logoutPath, alt: 'Logging Out', widthDefault: '200px' },
-      passwordReset: {
-        path: branding.logos.passwordResetPath,
-        alt: 'Reset Your Password',
-        widthDefault: '200px',
-      },
+      welcome: { alt: 'Welcome', widthDefault: '200px' },
+      signup: { alt: 'Sign Up', widthDefault: '200px' },
+      logout: { alt: 'Logging Out', widthDefault: '200px' },
+      passwordReset: { alt: 'Reset Your Password', widthDefault: '200px' },
     }
     return {
       logo: logosObject[this.logoType],
+      paths: { light: places(light)[this.logoType], dark: places(dark)[this.logoType] },
       metadata,
     }
   },
   computed: {
+    alt() {
+      return this.metadata.APPLICATION_NAME + ' ' + this.logo.alt
+    },
+    // The three sizes of the logo. The tablet and the mobile one fall back to the desktop logo of their
+    // theme; a dark logo is only listed where it differs from the light one.
+    slots() {
+      const src = (theme, name) => this.paths[theme][name] || this.paths[theme].desktop
+      const styles = {
+        desktop: this.logoWidthStyle,
+        tablet: this.tabletLogoWidthStyle,
+        mobile: this.mobileLogoWidthStyle,
+      }
+      return ['desktop', 'tablet', 'mobile'].map((name) => {
+        const light = src('light', name)
+        const dark = src('dark', name)
+        return {
+          name,
+          light,
+          dark: dark === light ? null : dark,
+          style: styles[name],
+        }
+      })
+    },
     logoWidthStyle() {
       const width = this.logoWidth === null ? this.logo.widthDefault : this.logoWidth
       return `width: ${width};`
@@ -147,8 +177,28 @@ export default {
 
 .ds-logo-svg {
   height: auto;
-  fill: #000000;
+  fill: var(--color-logo);
   max-width: 100%;
+}
+
+/* The theme decides between the two images of a slot, the way theme-dark.css does: the choice on
+   <html data-theme>, else the system's. The slot rules below decide which size shows at all, so these
+   only ever hide the image of the other theme. */
+:root[data-theme='light'] .ds-logo-for-dark,
+:root[data-theme='dark'] .ds-logo-for-light {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .ds-logo-for-dark {
+    display: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .ds-logo-for-light {
+    display: none;
+  }
 }
 
 /* Show desktop logo by default and hide mobile logo */

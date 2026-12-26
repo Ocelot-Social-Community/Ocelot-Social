@@ -1,4 +1,5 @@
 import { mount, createLocalVue } from '@vue/test-utils'
+import flushPromises from 'flush-promises'
 import Create from './create.vue'
 
 const localVue = createLocalVue()
@@ -114,13 +115,28 @@ describe('pages/groups/create.vue', () => {
       expect(doneCallOrder).toBeLessThan(pushCallOrder)
     })
 
+    it("releases GroupForm's hold on a reload when the navigation to the new group fails", async () => {
+      const mutate = jest.fn().mockImplementation(({ update }) => {
+        update(null, { data: { CreateGroup: { id: 'g1', slug: 'my-group' } } })
+        return Promise.resolve()
+      })
+      const { wrapper, $router } = factory(mutate)
+      $router.push.mockReturnValueOnce(Promise.reject(new Error('navigation failed')))
+      wrapper.vm.$refs.groupForm.releaseReloadHold = jest.fn()
+
+      await wrapper.vm.createGroup(samplePayload, jest.fn())
+      await flushPromises()
+
+      expect(wrapper.vm.$refs.groupForm.releaseReloadHold).toHaveBeenCalledTimes(1)
+    })
+
     it('surfaces mutation errors via toast and does not navigate', async () => {
       const mutate = jest.fn().mockRejectedValue(new Error('boom'))
       const { wrapper, $router, $toast } = factory(mutate)
       const done = jest.fn()
       await wrapper.vm.createGroup(samplePayload, done)
       expect($toast.error).toHaveBeenCalledWith('boom')
-      expect(done).toHaveBeenCalled()
+      expect(done).toHaveBeenCalledWith(false, expect.any(Error))
       expect($router.push).not.toHaveBeenCalled()
     })
 

@@ -26,10 +26,18 @@ services:
       - minio
       - minio-mc
       - mailserver
+      - redis
+      - mapbox
     build:
       target: test
     environment:
-      - NODE_ENV="test"
+      - NODE_ENV=test
+      # The e2e stack seeds and wipes its database (backend/src/db/assertWipeAllowed.ts).
+      - DB_WIPE_ALLOWED=true
+      # Tested on what production runs on, not on the process-local fallback development uses.
+      - REDIS_DOMAIN=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=redis-test-password
       - AWS_ACCESS_KEY_ID=minio
       - AWS_SECRET_ACCESS_KEY=12341234
       - AWS_ENDPOINT=http:/minio:9000
@@ -47,6 +55,8 @@ services:
       - LIVEKIT_URL=wss://livekit.example.test
       - LIVEKIT_API_KEY=test-key
       - LIVEKIT_API_SECRET=test-secret
+      # Geocoding against the stub below, not against Mapbox (see the service).
+      - MAPBOX_API_URL=http://mapbox:8080
     volumes:
       - ./coverage:/app/coverage
       # Two backend tests read the webapp's SOURCES to check the client against the schema:
@@ -57,6 +67,28 @@ services:
       # backend image. `/webapp` is where the specs look: they resolve
       # `<backend>/src/graphql/../../../webapp`, and the backend lives at /app.
       - ./webapp:/webapp:ro
+
+  # The second backend of test/multi-instance. The only thing the two share is Neo4j and Redis, and
+  # that is the point: an event only gets from one to the other the way it does in production.
+  backend-2:
+    image: ghcr.io/ocelot-social-community/ocelot-social/backend:test
+    profiles:
+      - multi-instance
+    depends_on:
+      - neo4j
+      - redis
+    env_file:
+      - ./backend/.env
+    environment:
+      - NODE_ENV=test
+      - NEO4J_URI=bolt://neo4j:7687
+      # The same as the first one's: the token of a user is issued for one network, not one pod.
+      - GRAPHQL_URI=http://backend:4000
+      - CLIENT_URI=http://webapp:3000
+      - REDIS_DOMAIN=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=redis-test-password
+      - MAPBOX_API_URL=http://mapbox:8080
 
   maintenance:
     # name the image so that it cannot be found in a DockerHub repository, otherwise it will not be built locally from the 'dockerfile' but pulled from there
@@ -77,8 +109,37 @@ services:
     #  - NEO4J_dbms_connector_http_listen__address=0.0.0.0:7474
     #  - NEO4J_dbms_connector_https_listen__address=0.0.0.0:7473
 
+  # Only ever a message bus here, so nothing is written to disk.
+  redis:
+    image: redis:8.12-alpine
+    command: redis-server --requirepass redis-test-password --save "" --appendonly no
+
+  # A stand-in for Mapbox's geocoding API, answering from a fixed list of places
+  # (backend/test/mapbox-stub). Every location the end-to-end tests search, pick or save and every
+  # one `db:seed` writes used to be a real request, billed to the token's account on every run.
+  # The backend's own image is not used: the stub has no dependencies, only Node, which runs the
+  # TypeScript file as it is.
+  mapbox:
+    image: node:26.15.1-alpine
+    working_dir: /stub
+    command: node server.ts
+    volumes:
+      - ./backend/test/mapbox-stub:/stub:ro
+
+  # Only the README screenshots start it (test-e2e.yml): the seed's post images are uploads, which
+  # the browser gets through imagor. No feature needs it — they build what they show, without images.
+  # Configured as in development (docker-compose.override.yml), on the version production runs.
+  imagor:
+    image: shumc/imagor:1.9.12
+    ports:
+      - 8000:8000
+    environment:
+      PORT: 8000
+      IMAGOR_SECRET: mysecret
+      HTTP_LOADER_BASE_URL: http://minio:9000
+
   mailserver:
-    image: maildev/maildev
+    image: maildev/maildev:3.0.0
     ports:
       - 1080:1080
       - 1025:1025

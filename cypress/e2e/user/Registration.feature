@@ -3,10 +3,12 @@ Feature: Register and recover an account
   I want to sign up, confirm my e-mail address, and get back in
   So that I can take part
 
-  # The codes the server mails are read from the database instead of the mailbox: the e2e stack
-  # sends no mail, and a test that waits for one would only be slower and flakier. What is tested
-  # is everything around it — the slides the network's policies choose, the code check, the
-  # account creation and the login that follows.
+  # The codes are read from the mails the server sends (maildev), as the user would: the code
+  # comes from the link in the mail, and the mail-link scenario opens that very link. Reading them
+  # from the database instead raced the request still on its way — the step after a click looked
+  # before the server had stored the code. A mail in the box means the code is stored. What is
+  # tested around it: the slides the network's policies choose, the code check, the account
+  # creation and the login that follows.
 
   # Optional fields of the last slide, off so every scenario fills the same form — the policy cache
   # survives the database wipe between scenarios, so they are set rather than assumed.
@@ -25,6 +27,18 @@ Feature: Register and recover an account
     And I enter the code that was sent to "newcomer@example.org"
     And I create my account as "Nora Newcomer" with the password "Secret1234"
     Then I am logged in with username "Nora Newcomer"
+
+  # Back to the e-mail step after the code was sent, and another address: that one gets a mail
+  # of its own, and its code is the one checked (#10888).
+  Scenario: Change the e-mail address after the code was sent
+    Given the network policy "publicRegistration" is "true"
+    When I navigate to page "/registration"
+    And I enter the e-mail address "first@example.org"
+    And I go back to the e-mail step
+    And I enter the e-mail address "second@example.org"
+    And I enter the code that was sent to "second@example.org"
+    And I create my account as "Sam Second" with the password "Secret1234"
+    Then I am logged in with username "Sam Second"
 
   # Where the network asks for a location, the account is created with the place picked from the
   # suggestions — sent by its Mapbox id, not searched again by its name (#7018).
@@ -52,6 +66,26 @@ Feature: Register and recover an account
     And I enter the code that was sent to "invited@example.org"
     And I create my account as "Ivan Invited" with the password "Secret1234"
     Then I am logged in with username "Ivan Invited"
+
+  # The link in the mail of a registration with an invite code skips the invite slide; the new
+  # account still lands in the group it was invited to (#10889).
+  Scenario: Register from the mail link of a group invitation and end up in the group
+    Given the network policy "publicRegistration" is "false"
+    And the network policy "inviteRegistration" is "true"
+    And the following "users" are in the database:
+      | slug  | email             | password | id    | name  | termsAndConditionsAgreedVersion |
+      | owner | owner@example.org | 1234     | owner | Olga  | 0.0.4                           |
+    And the following "groups" are in the database:
+      | id          | name        | slug        | template | ownerId | about        | description                                                       | actionRadius |
+      | open-circle | Open Circle | open-circle | public   | owner   | Come on in   | A public group whose owner invites people by a code of the group. | regional     |
+    And "owner" has the invite code "E2EGRP" to the group "open-circle"
+    When I navigate to page "/registration"
+    And I enter the invite code "E2EGRP"
+    And I enter the e-mail address "joiner@example.org"
+    And I open the link in the registration mail to "joiner@example.org" with the invite code "E2EGRP"
+    And I create my account as "Jo Joiner" with the password "Secret1234"
+    Then I am on page "/groups/open-circle"
+    And "joiner@example.org" is a member of the group "open-circle"
 
   Scenario: No registration where the network admits nobody
     Given the network policy "publicRegistration" is "false"

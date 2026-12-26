@@ -1,4 +1,7 @@
+import Vue from 'vue'
 import { shallowMount } from '@vue/test-utils'
+import { getBranding, setBranding } from '@ocelot-social/branding'
+import Schema from 'async-validator'
 import flushPromises from 'flush-promises'
 import RegistrationSlideCreate from './RegistrationSlideCreate.vue'
 
@@ -33,15 +36,25 @@ describe('RegistrationSlideCreate', () => {
       $i18n: { locale: () => 'en' },
       $apollo: { mutate: jest.fn().mockResolvedValue({}) },
       $store: { dispatch: jest.fn().mockResolvedValue() },
-      $toast: { success: jest.fn() },
+      $toast: { success: jest.fn(), error: jest.fn() },
+      $toastBackendError: jest.fn(),
       $router: { push: jest.fn() },
     }
     propsData = {
-      sliderData: {
+      sliderData: Vue.observable({
         collectedInputData: baseCollected(),
-        setSliderValuesCallback: jest.fn(),
+        // Merges the collected input like RegistrationSlider, into a new object, for the slide to
+        // read it back.
+        setSliderValuesCallback: jest.fn((_valid, { collectedInputData } = {}) => {
+          if (!collectedInputData) return
+          const { sliderData } = propsData
+          sliderData.collectedInputData = {
+            ...sliderData.collectedInputData,
+            ...collectedInputData,
+          }
+        }),
         sliders: [{ data: { response: {} } }],
-      },
+      }),
     }
   })
 
@@ -157,6 +170,144 @@ describe('RegistrationSlideCreate', () => {
         receiveCommunicationAsEmailsEtcConfirmed: true,
       })
       expect(wrapper.vm.validInput).toBeTruthy()
+    })
+
+    describe('name length (branding.user.nameLength*)', () => {
+      const completeForm = (wrapper, names) =>
+        wrapper.setData({
+          formData: {
+            ...wrapper.vm.formData,
+            ...names,
+            password: 'pw',
+            passwordConfirmation: 'pw',
+          },
+          termsAndConditionsConfirmed: true,
+          receiveCommunicationAsEmailsEtcConfirmed: true,
+        })
+
+      it('refuses a name shorter than the minimum, not counting surrounding spaces', async () => {
+        const wrapper = Wrapper()
+        await completeForm(wrapper, { name: '  Pe  ' })
+        expect(wrapper.vm.validInput).toBe(false)
+      })
+
+      it('refuses a name longer than the maximum', async () => {
+        const wrapper = Wrapper()
+        await completeForm(wrapper, { name: 'a'.repeat(51) })
+        expect(wrapper.vm.validInput).toBe(false)
+        await completeForm(wrapper, { name: 'a'.repeat(50) })
+        expect(wrapper.vm.validInput).toBe(true)
+      })
+
+      describe('form schema', () => {
+        const validateName = (wrapper, name) =>
+          new Schema({ name: wrapper.vm.formSchema.name }).validate(
+            { name },
+            { suppressWarning: true },
+          )
+
+        it('measures the name without surrounding spaces, like the counter', async () => {
+          const wrapper = Wrapper()
+          await expect(validateName(wrapper, ` ${'a'.repeat(50)} `)).resolves.toBeDefined()
+          await expect(validateName(wrapper, '  ab  ')).rejects.toMatchObject({
+            errors: [expect.objectContaining({ field: 'name' })],
+          })
+        })
+
+        // With real names asked for, the single name field is not used and may be missing.
+        it('lets a missing name through when real names are asked for', async () => {
+          policyValues.askForRealName = true
+          const wrapper = Wrapper()
+          await expect(validateName(wrapper, undefined)).resolves.toBeDefined()
+        })
+
+        it('leaves the name in the form as it was typed', async () => {
+          const wrapper = Wrapper()
+          await completeForm(wrapper, { name: ` ${'a'.repeat(50)} ` })
+          await new Promise((resolve) => wrapper.vm.$validateForm(resolve))
+
+          expect(wrapper.vm.formErrors).toBeNull()
+          expect(wrapper.vm.formData.name).toBe(` ${'a'.repeat(50)} `)
+        })
+      })
+
+      it('counts given and surname together, as they are submitted', async () => {
+        policyValues.askForRealName = true
+        const wrapper = Wrapper()
+        // 25 + 1 + 25 = 51
+        await completeForm(wrapper, { givenName: 'a'.repeat(25), surName: 'b'.repeat(25) })
+        expect(wrapper.vm.nameLength).toBe(51)
+        expect(wrapper.vm.validInput).toBe(false)
+      })
+
+      // A valid form keeps its layout: the counter only appears with the error it explains.
+      it('shows no counter while the name is within bounds or not yet left', async () => {
+        const wrapper = Wrapper()
+        await completeForm(wrapper, { name: 'Pe' })
+        expect(wrapper.findComponent({ name: 'OsValidationHint' }).exists()).toBe(false)
+
+        await completeForm(wrapper, { name: 'Peter' })
+        wrapper.vm.touchField('name')
+        await wrapper.vm.$nextTick()
+        expect(wrapper.findComponent({ name: 'OsValidationHint' }).exists()).toBe(false)
+      })
+
+      it('shows the counter with the bounds of the brand once the name is out of them', async () => {
+        const wrapper = Wrapper()
+        await completeForm(wrapper, { name: 'Pe' })
+        wrapper.vm.touchField('name')
+        await wrapper.vm.$nextTick()
+
+        const hint = wrapper.findComponent({ name: 'OsValidationHint' })
+        expect(hint.props()).toMatchObject({
+          count: 2,
+          min: 3,
+          max: 50,
+          variant: 'error',
+          text: 'common.validations.nameLength',
+        })
+      })
+
+      it('explains the bounds once the field was left out of them', async () => {
+        const wrapper = Wrapper()
+        await completeForm(wrapper, { name: 'Pe' })
+        expect(wrapper.vm.nameErrorText).toBeNull()
+
+        wrapper.vm.touchField('name')
+        expect(wrapper.vm.nameErrorText).toBe('common.validations.nameLength')
+        expect(mocks.$t).toHaveBeenCalledWith('common.validations.nameLength', { min: 3, max: 50 })
+
+        await completeForm(wrapper, { name: 'Peter' })
+        expect(wrapper.vm.nameErrorText).toBeNull()
+      })
+
+      it('explains them under the surname when real names are asked for', async () => {
+        policyValues.askForRealName = true
+        const wrapper = Wrapper()
+        await completeForm(wrapper, { givenName: 'a'.repeat(30), surName: 'b'.repeat(30) })
+
+        wrapper.vm.touchField('surName')
+        expect(wrapper.vm.nameErrorText).toBe('common.validations.nameLength')
+      })
+
+      describe('with the bounds of a brand', () => {
+        let original
+
+        beforeEach(() => {
+          original = getBranding()
+          setBranding({ ...original, user: { ...original.user, nameLengthMin: 2 } })
+        })
+
+        afterEach(() => {
+          setBranding(original)
+        })
+
+        it('accepts a name the default minimum would refuse', async () => {
+          const wrapper = Wrapper()
+          await completeForm(wrapper, { name: 'Jo' })
+          expect(wrapper.vm.validInput).toBe(true)
+        })
+      })
     })
 
     it('toggles the password reveal icons', async () => {
@@ -292,6 +443,138 @@ describe('RegistrationSlideCreate', () => {
       await wrapper.vm.submit()
       await flushPromises()
       expect(mocks.$router.push).toHaveBeenCalledWith('/groups/my-group')
+    })
+
+    it('on success: stops loading after it was taken on', async () => {
+      const wrapper = Wrapper()
+      await wrapper.vm.submit()
+      await flushPromises()
+      expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(null, {
+        sliderSettings: { buttonLoading: false },
+      })
+    })
+
+    // #11416: the account exists at this point, only logging it in failed. That was an unhandled
+    // rejection in a timeout: the button spun for good, without a word.
+    describe('when logging the new account in fails', () => {
+      const loginFails = (error) => mocks.$store.dispatch.mockRejectedValueOnce(error)
+
+      const submitted = async () => {
+        const wrapper = Wrapper()
+        await wrapper.vm.submit()
+        await flushPromises()
+        return wrapper
+      }
+
+      it('says that cookies are blocked, when they are', async () => {
+        // As the auth store throws it.
+        loginFails(new Error(String(new Error('no-cookie'))))
+        await submitted()
+        expect(mocks.$toast.error).toHaveBeenCalledWith('login.no-cookie')
+        expect(mocks.$toastBackendError).not.toHaveBeenCalled()
+      })
+
+      it('says what went wrong otherwise', async () => {
+        const error = new Error('Network error')
+        loginFails(error)
+        await submitted()
+        expect(mocks.$toastBackendError).toHaveBeenCalledWith(error)
+        expect(mocks.$toast.error).not.toHaveBeenCalled()
+      })
+
+      it.each([
+        ['blocked cookies', new Error('Error: no-cookie')],
+        ['another error', new Error('Network error')],
+      ])('with %s: keeps the success, stops loading, and offers to log in', async (_c, error) => {
+        loginFails(error)
+        const wrapper = await submitted()
+        expect(wrapper.vm.response).toBe('success')
+        expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(null, {
+          sliderSettings: { buttonLoading: false },
+        })
+        expect(mocks.$router.push).not.toHaveBeenCalled()
+        expect(mocks.$toast.success).not.toHaveBeenCalled()
+        const hint = wrapper.find('[data-test="login-failed"]')
+        expect(hint.text()).toContain('components.registration.create-user-account.login-failed')
+        expect(hint.find('nuxt-link-stub').attributes('to')).toBe('/login')
+      })
+
+      // A second Create would be refused, the e-mail taken, and replace the success with a
+      // failed signup.
+      describe('Create', () => {
+        beforeEach(() => {
+          loginFails(new Error('Network error'))
+        })
+
+        it('is disabled once the account is created', async () => {
+          await submitted()
+          expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenCalledWith(false, {
+            collectedInputData: { accountCreated: true },
+          })
+        })
+
+        it('does not create the account again', async () => {
+          const wrapper = await submitted()
+          await wrapper.vm.submit()
+          expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+          expect(wrapper.vm.response).toBe('success')
+        })
+
+        it('stays disabled, with the way to log in, when the slide is shown again', async () => {
+          ;(await submitted()).destroy()
+          propsData.sliderData.setSliderValuesCallback.mockClear()
+
+          const wrapper = Wrapper()
+          await wrapper.vm.$nextTick()
+
+          expect(propsData.sliderData.setSliderValuesCallback).toHaveBeenLastCalledWith(false)
+          expect(wrapper.vm.response).toBe('success')
+          expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(true)
+          await wrapper.vm.onNextClick()
+          expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+        })
+      })
+    })
+
+    // Back on the slide while the new account is still being logged in: created, but nothing
+    // failed yet.
+    describe('when the slide is shown again while logging in is under way', () => {
+      let login
+      let first
+
+      beforeEach(async () => {
+        mocks.$store.dispatch.mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              login = { succeed: resolve, fail: reject }
+            }),
+        )
+        first = Wrapper()
+        first.vm.submit()
+        await flushPromises()
+        first.destroy()
+      })
+
+      it('shows the success, without the way to log in by hand', async () => {
+        const wrapper = Wrapper()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.vm.response).toBe('success')
+        expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(false)
+      })
+
+      it('offers to log in by hand once logging in failed', async () => {
+        const wrapper = Wrapper()
+        login.fail(new Error('Network error'))
+        await flushPromises()
+        expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(true)
+      })
+    })
+
+    it('shows no way to log in by hand when logging in worked', async () => {
+      const wrapper = Wrapper()
+      await wrapper.vm.submit()
+      await flushPromises()
+      expect(wrapper.find('[data-test="login-failed"]').exists()).toBe(false)
     })
 
     it('on failure: sets the error response and stops loading', async () => {

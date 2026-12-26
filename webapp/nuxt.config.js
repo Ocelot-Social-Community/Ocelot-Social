@@ -4,6 +4,9 @@ import manifest from './constants/manifest.js'
 import metadata from './constants/metadata.js'
 import locales from './locales/index.js'
 import { brandingHeadHtml } from './utils/brandingHead.js'
+import { langOfHtmlAttrs, noscriptBannerHtml } from './utils/noscriptBanner.js'
+import { colorSchemeOf } from '@ocelot-social/branding'
+import { pinnedTheme, themeFromCookieHeader } from './utils/theme.js'
 import brandIcons from './server-middleware/brand-icons.js'
 import workbox from './server-middleware/workbox.js'
 
@@ -161,6 +164,12 @@ export default {
     '~assets/css/main.css',
     // @ocelot-social/ui CSS variables
     '~assets/css/ocelot-ui-variables.css',
+    // Dark theme: the semantic tokens of the two files above, mapped anew (data-theme / system)
+    '~assets/css/theme-dark.css',
+    // mapbox-gl's and the geocoder's control chrome on the same tokens
+    '~assets/css/mapbox-theme.css',
+    // vue2-datepicker's popup on the same tokens
+    '~assets/css/datepicker-theme.css',
     // Utility classes replacing ds-* Vue components
     '~assets/css/ds-compat.css',
     // UI library component styles (Tailwind utilities + OsMenu CSS)
@@ -208,6 +217,18 @@ export default {
     'vue-renderer:ssr:templateParams'(templateParams, renderContext) {
       const branding = renderContext && renderContext.nuxt && renderContext.nuxt.branding
       if (branding) templateParams.HEAD += brandingHeadHtml(branding)
+      // The theme rides on <html> from the first byte — set on the client, it would flash light.
+      const theme = pinnedTheme(
+        colorSchemeOf(branding),
+        themeFromCookieHeader(renderContext.req && renderContext.req.headers.cookie),
+      )
+      templateParams.HTML_ATTRS += ` data-theme="${theme}"`
+      // Without JavaScript nothing of the app runs, so the notice has to be part of the served HTML.
+      // It sits in front of the app's root element and does not take part in hydration. Its language
+      // is the page's own: mixins/seo.js has already put it on <html lang> (the store state carries
+      // no locale to read it from).
+      templateParams.APP =
+        noscriptBannerHtml(langOfHtmlAttrs(templateParams.HTML_ATTRS)) + templateParams.APP
     },
 
     // Brand the WELL-KNOWN icon paths (/favicon.ico, /icon.png, /apple-touch-icon*.png) — the ones a
@@ -239,6 +260,8 @@ export default {
     { src: '~/plugins/policy-subscribe.js', ssr: false },
     // Live branding switch: reload when the activeBranding policy value diverges from the
     // server-rendered brand. After policy-subscribe so the policy store is live.
+    // Before branding-subscribe: a reload it asks for waits for a running video call (#10354).
+    { src: '~/plugins/reload-guard.js', ssr: false },
     { src: '~/plugins/branding-subscribe.js', ssr: false },
     { src: '~/plugins/permissions.js', ssr: true },
     { src: '~/plugins/permissions-subscribe.js', ssr: false },
@@ -255,6 +278,8 @@ export default {
     { src: '~/plugins/v-mapbox.js', mode: 'client' },
     { src: '~/plugins/vue-advanced-chat.js', mode: 'client' },
     { src: '~/plugins/onlineStatus.js', mode: 'client' },
+    // While a video call runs, links to other sites open in a new tab (#11263).
+    { src: '~/plugins/keep-call-on-external-links.js', mode: 'client' },
   ],
 
   router: {
@@ -300,21 +325,6 @@ export default {
     proxy: true,
   },
   proxy: {
-    '/.well-known/webfinger': {
-      target: CONFIG.GRAPHQL_URI,
-      toProxy: true, // cloudflare needs that
-      headers: {
-        Accept: 'application/json',
-      },
-    },
-    '/activitypub': {
-      // make this configurable (nuxt-dotenv)
-      target: CONFIG.GRAPHQL_URI,
-      toProxy: true, // cloudflare needs that
-      headers: {
-        Accept: 'application/json',
-      },
-    },
     '/api': {
       // make this configurable (nuxt-dotenv)
       target: CONFIG.GRAPHQL_URI,
@@ -352,13 +362,6 @@ export default {
     },
     // includeNodeModules: true, // optional, default: false (this includes graphql-tag for node_modules folder)
 
-    // Watch loading state for all queries
-    // See 'Smart Query > options > watchLoading' for detail
-    // TODO: find a way to get this working
-    // watchLoading(isLoading) {
-    //   console.log('Global loading', countModifier)
-    //   this.$nuxt.$loading.start()
-    // },
     // required
     clientConfigs: {
       default: '~/plugins/apollo-config.js',
@@ -459,11 +462,17 @@ export default {
      ** `@media (--vp-mobile)` would pass through to the browser unresolved and the rule would be dead.
      */
     postcss: {
+      // light-dark() goes to the browser as written (Chrome 123, Firefox 120, Safari 17.5): preset-env's
+      // polyfill would redeclare every token on every element (`:root *`) for a theme that only <html>
+      // chooses. An older browser gets both halves of each pair from postcss/light-dark-fallback.js.
+      preset: { features: { 'light-dark-function': false } },
       postcssOptions: {
         plugins: {
           '@csstools/postcss-global-data': {
             files: ['./assets/css/breakpoints.css'],
           },
+          // The light halves of the light-dark() pairs for browsers that lack it (see the file).
+          [path.join(__dirname, 'postcss/light-dark-fallback.js')]: {},
         },
       },
     },

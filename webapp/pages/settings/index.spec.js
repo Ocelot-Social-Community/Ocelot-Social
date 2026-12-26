@@ -120,6 +120,61 @@ describe('index.vue', () => {
       expect(wrapper.vm.formSchema.name.validator(null, '  Peter Lustig  ')).toEqual([])
     })
 
+    describe('slug length', () => {
+      beforeEach(() => {
+        jest.useFakeTimers()
+      })
+
+      afterEach(() => {
+        jest.useRealTimers()
+      })
+
+      // The uniqueness check is debounced by 500ms, and async-validator reports no error before
+      // every rule of the field has answered.
+      const settle = async () => {
+        jest.advanceTimersByTime(500)
+        await flushPromises()
+      }
+
+      it('shows the slug length as "count / min–max"', async () => {
+        getters['auth/user'] = () => ({ slug: 'peter' })
+        const wrapper = Wrapper()
+        await wrapper.vm.$nextTick()
+
+        expect(wrapper.findAll('.os-validation-hint').at(1).text()).toContain('5 / 3–50')
+      })
+
+      // The backend refuses a save that carries a slug out of bounds, the stored one included.
+      it('shows a stored slug out of bounds as an error as soon as the page opens', async () => {
+        getters['auth/user'] = () => ({ slug: 'j'.repeat(60) })
+        const wrapper = Wrapper()
+        await settle()
+
+        expect(wrapper.vm.visibleErrors).toEqual({ slug: 'settings.validation.slug.length' })
+        expect(wrapper.findAll('.os-validation-hint').at(1).text()).toContain(
+          'settings.validation.slug.length',
+        )
+      })
+
+      it('shows it again after the form is reset', async () => {
+        getters['auth/user'] = () => ({ slug: 'j'.repeat(60) })
+        const wrapper = Wrapper()
+        await settle()
+        wrapper.vm.resetForm()
+        await settle()
+
+        expect(wrapper.vm.visibleErrors).toEqual({ slug: 'settings.validation.slug.length' })
+      })
+
+      it('shows no error for a stored slug within bounds before the field is touched', async () => {
+        getters['auth/user'] = () => ({ slug: 'peter' })
+        const wrapper = Wrapper()
+        await settle()
+
+        expect(wrapper.vm.visibleErrors).toBeNull()
+      })
+    })
+
     describe('given form validation errors', () => {
       beforeEach(() => {
         options = {
@@ -202,9 +257,10 @@ describe('index.vue', () => {
         // GroupForm.vue's own identical computed), not .label.
         it('extracts value from locationName', () => {
           const wrapper = Wrapper()
-          wrapper.setData({
-            formData: { locationName: { label: 'Berlin, Germany', value: 'Berlin, Germany' } },
-          })
+          // Picked, as the user does: only a changed place goes with the mutation.
+          wrapper
+            .findComponent(LocationSelect)
+            .vm.$emit('input', { label: 'Berlin, Germany', value: 'Berlin, Germany' })
           wrapper.find('#name').setValue('Peter')
           wrapper.find('form').trigger('submit')
 
@@ -648,18 +704,164 @@ describe('index.vue', () => {
         options = { computed: { formSchema: () => ({}) } }
       })
 
+      // #11468: the backend checks every place sent at Mapbox; one left out stays as it is. So a
+      // save that does not touch the place must not depend on Mapbox being reachable.
+      it('sends no place when only other fields changed', () => {
+        const wrapper = Wrapper()
+        wrapper.find('#name').setValue('Peter')
+        wrapper.find('form').trigger('submit')
+
+        const { variables } = mocks.$apollo.mutate.mock.calls[0][0]
+        expect(variables).toMatchObject({ name: 'Peter' })
+        for (const key of ['locationName', 'locationId', 'lat', 'lng']) {
+          expect(variables).not.toHaveProperty(key)
+        }
+      })
+
+      it('sends a place cleared by the user, which needs no Mapbox', () => {
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', '')
+        wrapper.find('form').trigger('submit')
+
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: expect.objectContaining({ locationName: '' }),
+          }),
+        )
+      })
+
+      // The map service could not check the new place: the form takes it back to the saved one, as
+      // the message says, and the rest is saved with the next try.
+      it('puts the saved place back when the map service could not check the new one', async () => {
+        mocks.$apollo.mutate = jest.fn().mockRejectedValue({
+          graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+        })
+        const wrapper = Wrapper()
+        const saved = wrapper.vm.savedLocationValue
+        wrapper.vm.onLocationPickerMapInput({
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
+        })
+        wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.vm.formData.locationName).toBe(saved)
+        expect(wrapper.vm.locationChangedByUser).toBe(false)
+      })
+
+      // The field stays editable while a save is under way: a place picked then is the user's
+      // newer choice, and neither a failed save nor a finished one may take it away.
+      it('keeps a place picked while the save was under way, when the save fails', async () => {
+        let reject
+        mocks.$apollo.mutate = jest.fn(
+          () => new Promise((_, rejectMutation) => (reject = rejectMutation)),
+        )
+        const wrapper = Wrapper()
+        wrapper.vm.onLocationPickerMapInput({
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
+        })
+        wrapper.find('form').trigger('submit')
+        await flushPromises()
+        wrapper.vm.onLocationPickerMapInput({
+          label: 'Munich',
+          value: 'Munich',
+          id: 'place.munich',
+          lat: 48.1,
+          lng: 11.6,
+        })
+        reject({ graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }] })
+        await flushPromises()
+
+        expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Munich' })
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+      })
+
+      it('keeps the new place after a failure that is none of the map service', async () => {
+        mocks.$apollo.mutate = jest.fn().mockRejectedValue({ message: 'Ouch!' })
+        const wrapper = Wrapper()
+        wrapper.vm.onLocationPickerMapInput({
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
+        })
+        wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        expect(wrapper.vm.formData.locationName).toMatchObject({ label: 'Berlin' })
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+      })
+
+      // Without Mapbox the lookup that normalizes the saved place on mount never comes, so the
+      // user's clearing is the first input. It must not be taken for that lookup and dropped.
+      it('sends a cleared place even when the saved one was never looked up', () => {
+        getters = { ...getters, 'auth/user': () => ({ locationName: 'Hamburg' }) }
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', '')
+        wrapper.find('form').trigger('submit')
+
+        expect(wrapper.vm.locationChangedByUser).toBe(true)
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: expect.objectContaining({ locationName: '' }),
+          }),
+        )
+      })
+
+      // Without Mapbox on opening, the lookup of the saved place never comes, and the user's first
+      // pick is taken for it. It still names another place than the saved one, so it is sent.
+      it('sends a new place picked when the saved one was never looked up', () => {
+        getters = { ...getters, 'auth/user': () => ({ locationName: 'Hamburg' }) }
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', {
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
+        })
+        wrapper.find('form').trigger('submit')
+
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            variables: expect.objectContaining({
+              locationName: 'Berlin',
+              locationId: 'place.berlin',
+            }),
+          }),
+        )
+      })
+
+      // The lookup of the saved place on opening gives back its name: still nothing to send.
+      it('sends no place when the saved one was only looked up', () => {
+        getters = { ...getters, 'auth/user': () => ({ locationName: 'Hamburg, Germany' }) }
+        const wrapper = Wrapper()
+        wrapper.findComponent(LocationSelect).vm.$emit('input', {
+          label: 'Hamburg, Germany',
+          value: 'Hamburg, Germany',
+          id: 'place.hh',
+        })
+        wrapper.find('form').trigger('submit')
+
+        expect(mocks.$apollo.mutate.mock.calls[0][0].variables).not.toHaveProperty('locationName')
+      })
+
       it('sends the id and lat/lng alongside locationName when a map pin/search result carries them', () => {
         const wrapper = Wrapper()
-        wrapper.setData({
-          formData: {
-            locationName: {
-              label: 'Berlin, Germany',
-              value: 'Berlin, Germany',
-              id: 'place.berlin',
-              lat: 52.5,
-              lng: 13.4,
-            },
-          },
+        wrapper.findComponent(LocationSelect).vm.$emit('input', {
+          label: 'Berlin, Germany',
+          value: 'Berlin, Germany',
+          id: 'place.berlin',
+          lat: 52.5,
+          lng: 13.4,
         })
         wrapper.find('#name').setValue('Peter')
         wrapper.find('form').trigger('submit')
@@ -678,16 +880,12 @@ describe('index.vue', () => {
 
       it('sends no id for a place Mapbox returned without coordinates', () => {
         const wrapper = Wrapper()
-        wrapper.setData({
-          formData: {
-            locationName: {
-              label: 'Berlin',
-              value: 'Berlin',
-              id: 'place.berlin',
-              lat: null,
-              lng: null,
-            },
-          },
+        wrapper.findComponent(LocationSelect).vm.$emit('input', {
+          label: 'Berlin',
+          value: 'Berlin',
+          id: 'place.berlin',
+          lat: null,
+          lng: null,
         })
         wrapper.find('#name').setValue('Peter')
         wrapper.find('form').trigger('submit')

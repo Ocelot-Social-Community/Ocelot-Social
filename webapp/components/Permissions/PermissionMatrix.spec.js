@@ -20,10 +20,9 @@ describe('PermissionMatrix', () => {
   it('groups the catalog by its own group field, in declaration order', () => {
     const wrapper = Wrapper()
 
-    expect(wrapper.findAll('.perm-group__title').wrappers.map((t) => t.text())).toEqual([
-      'content',
-      'moderation',
-    ])
+    expect(
+      wrapper.findAll('.perm-group .os-fieldset__legend').wrappers.map((t) => t.text()),
+    ).toEqual(['content', 'moderation'])
   })
 
   it('ticks what the role holds and nothing else', () => {
@@ -76,7 +75,7 @@ describe('PermissionMatrix', () => {
       testPrefix: 'role-user-perm-',
     })
 
-    expect(wrapper.find('.perm-group__title').text()).toBe('GROUP:content')
+    expect(wrapper.find('.perm-group .os-fieldset__legend').text()).toBe('GROUP:content')
     expect(wrapper.find('.perm-row__desc').text()).toBe('DESC:post.create')
     expect(wrapper.find('[data-test="role-user-perm-post.create"]').exists()).toBe(true)
   })
@@ -121,5 +120,37 @@ describe('the highlight', () => {
 
     await label.trigger('mouseleave')
     expect(wrapper.emitted('hover').at(-1)).toEqual([null])
+  })
+})
+
+describe('unsaved rights', () => {
+  const Wrapper = (propsData = {}) =>
+    mount(PermissionMatrix, {
+      localVue,
+      propsData: { permissions: PERMISSIONS, granted: ['post.create'], ...propsData },
+    })
+
+  it('marks the rights the page names as unsaved, named for a screen reader', () => {
+    const wrapper = Wrapper({ drafted: ['comment.create'], draftedTitle: 'Unsaved changes' })
+    const mark = wrapper.find('[data-test="perm-drafted-comment.create"]')
+
+    expect(mark.attributes()).toMatchObject({ role: 'img', 'aria-label': 'Unsaved changes' })
+    expect(wrapper.find('[data-test="perm-drafted-post.create"]').exists()).toBe(false)
+  })
+
+  it('calls the mark "Unsaved changes" unless the page says otherwise', () => {
+    const wrapper = mount(PermissionMatrix, {
+      localVue,
+      mocks: { $t: (key) => key },
+      propsData: { permissions: PERMISSIONS, drafted: ['post.create'] },
+    })
+
+    expect(wrapper.find('[data-test="perm-drafted-post.create"]').attributes('aria-label')).toBe(
+      'actions.unsavedChanges.title',
+    )
+  })
+
+  it('marks nothing when nothing is unsaved', () => {
+    expect(Wrapper().find('.perm-row__drafted').exists()).toBe(false)
   })
 })

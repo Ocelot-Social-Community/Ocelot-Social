@@ -139,10 +139,6 @@ enum _PostOrdering {
 "A contribution — an article or event — written by a user, optionally within a group."
 type Post {
   id: ID!
-  "ActivityPub activity id, for federated posts."
-  activityId: String
-  "ActivityPub object id, for federated posts."
-  objectId: String
   author: User
   title: String!
   "URL-safe unique handle for the post."

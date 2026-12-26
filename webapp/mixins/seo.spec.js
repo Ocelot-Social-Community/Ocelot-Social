@@ -1,4 +1,4 @@
-import seo, { absoluteUrl } from './seo.js'
+import seo, { absoluteUrl, applyThemeColorTags, themeColorTags } from './seo.js'
 
 // Mock the metadata adapter with fixed, DISTINCT values per field so the assertions are independent of
 // the real branding proxy AND a cross-wiring bug (e.g. og:title reading the description) is caught.
@@ -9,6 +9,7 @@ jest.mock('~/constants/metadata', () => ({
     APPLICATION_NAME: 'Test Network',
     APPLICATION_DESCRIPTION: 'Test network description',
     THEME_COLOR: '#abcdef',
+    THEME_COLOR_DARK: '#123456',
     OG_IMAGE: '/test/og.png',
     OG_IMAGE_ALT: 'Test OG alt',
     OG_IMAGE_WIDTH: '1200',
@@ -16,6 +17,9 @@ jest.mock('~/constants/metadata', () => ({
     OG_IMAGE_TYPE: 'image/png',
   },
 }))
+
+// head() reads the colours through the mixin's method, which a bare `this` lacks.
+const withMethods = (ctx) => ({ ...ctx, ...seo.methods, themeChoice: ctx.themeChoice })
 
 const mockMetadata = jest.requireMock('~/constants/metadata').default
 
@@ -26,7 +30,7 @@ describe('seo mixin', () => {
       $route: { name: 'profile' },
       $env: { CLIENT_URI: 'https://network.example' },
     }
-    const head = seo.head.call(ctx)
+    const head = seo.head.call(withMethods(ctx))
     expect(head.htmlAttrs).toEqual({ lang: 'de' })
     expect(head.bodyAttrs).toEqual({ class: 'page-name-profile' })
     // Title + Open-Graph come from the metadata adapter (branding.metadata); asserted against the fixed
@@ -36,7 +40,18 @@ describe('seo mixin', () => {
     expect(head.meta).toEqual(
       expect.arrayContaining([
         { hid: 'description', name: 'description', content: 'Test network description' },
-        { hid: 'theme-color', name: 'theme-color', content: '#abcdef' },
+        {
+          hid: 'theme-color',
+          name: 'theme-color',
+          content: '#abcdef',
+          media: '(prefers-color-scheme: light)',
+        },
+        {
+          hid: 'theme-color-dark',
+          name: 'theme-color',
+          content: '#123456',
+          media: '(prefers-color-scheme: dark)',
+        },
         { hid: 'og:title', property: 'og:title', content: 'Test Network' },
         { hid: 'og:description', property: 'og:description', content: 'Test network description' },
         { hid: 'og:site_name', property: 'og:site_name', content: 'Test Network' },
@@ -52,7 +67,7 @@ describe('seo mixin', () => {
       $route: { name: undefined },
       $env: {},
     }
-    const head = seo.head.call(ctx)
+    const head = seo.head.call(withMethods(ctx))
     expect(head.htmlAttrs).toEqual({ lang: 'en' })
     expect(head.bodyAttrs).toEqual({ class: 'page-name-undefined' })
   })
@@ -64,7 +79,7 @@ describe('seo mixin', () => {
     mockMetadata.OG_IMAGE_WIDTH = ''
     try {
       const ctx = { $i18n: { locale: () => 'en' }, $route: { name: 'index' }, $env: {} }
-      const tag = seo.head.call(ctx).meta.find((t) => t.hid === 'og:image:width')
+      const tag = seo.head.call(withMethods(ctx)).meta.find((t) => t.hid === 'og:image:width')
       expect(tag).toEqual({
         hid: 'og:image:width',
         property: 'og:image:width',
@@ -78,7 +93,7 @@ describe('seo mixin', () => {
 
   it('leaves og:image relative when no public origin is configured', () => {
     const ctx = { $i18n: { locale: () => 'en' }, $route: { name: 'index' }, $env: {} }
-    const ogImage = seo.head.call(ctx).meta.find((tag) => tag.hid === 'og:image')
+    const ogImage = seo.head.call(withMethods(ctx)).meta.find((tag) => tag.hid === 'og:image')
     expect(ogImage.content).toBe('/test/og.png')
   })
 })
@@ -107,5 +122,116 @@ describe('absoluteUrl', () => {
     expect(absoluteUrl(undefined, 'https://network.example')).toBeUndefined()
     expect(absoluteUrl('/og.png', undefined)).toBe('/og.png')
     expect(absoluteUrl('/og.png', 'not a url')).toBe('/og.png')
+  })
+})
+
+describe('themeColorTags', () => {
+  const colors = { light: '#ffffff', dark: '#111111' }
+
+  it('offers both colours to a visitor on the system setting, the browser picks', () => {
+    expect(themeColorTags({ ...colors, scheme: 'light dark', theme: 'system' })).toEqual([
+      {
+        hid: 'theme-color',
+        name: 'theme-color',
+        content: '#ffffff',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        hid: 'theme-color-dark',
+        name: 'theme-color',
+        content: '#111111',
+        media: '(prefers-color-scheme: dark)',
+      },
+    ])
+  })
+
+  it('gives one colour, without a media query, to a visitor who chose light or dark', () => {
+    expect(themeColorTags({ ...colors, scheme: 'light dark', theme: 'light' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#ffffff' },
+    ])
+    expect(themeColorTags({ ...colors, scheme: 'light dark', theme: 'dark' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#111111' },
+    ])
+  })
+
+  it('pins a brand with one colour scheme to it, whatever the visitor chose', () => {
+    expect(themeColorTags({ ...colors, scheme: 'light', theme: 'dark' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#ffffff' },
+    ])
+    expect(themeColorTags({ ...colors, scheme: 'dark', theme: 'system' })).toEqual([
+      { hid: 'theme-color', name: 'theme-color', content: '#111111' },
+    ])
+  })
+
+  it('gives one tag when both colours are the same', () => {
+    expect(
+      themeColorTags({ light: '#ff0000', dark: '#ff0000', scheme: 'light dark', theme: 'system' }),
+    ).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#ff0000' }])
+  })
+
+  it('follows the choice the page keeps, and the cookie it starts from', () => {
+    const ctx = (themeChoice) => ({
+      $i18n: { locale: () => 'en' },
+      $route: { name: 'index' },
+      $env: {},
+      themeChoice,
+    })
+    const tags = (themeChoice) =>
+      seo.head.call(withMethods(ctx(themeChoice))).meta.filter((tag) => tag.name === 'theme-color')
+    expect(tags('dark')).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#123456' }])
+    expect(tags('light')).toEqual([{ hid: 'theme-color', name: 'theme-color', content: '#abcdef' }])
+    expect(tags('system')).toHaveLength(2)
+  })
+})
+
+describe('applyThemeColorTags', () => {
+  const tags = [{ hid: 'theme-color', name: 'theme-color', content: '#ffffff' }]
+
+  beforeEach(() => {
+    document.head.innerHTML = ''
+  })
+
+  it('sets the colour of the tag already in the document and drops a stale media query', () => {
+    document.head.innerHTML =
+      '<meta name="theme-color" data-hid="theme-color" content="#000000" media="(prefers-color-scheme: light)">'
+    applyThemeColorTags(tags)
+    const element = document.head.querySelector('meta[name="theme-color"]')
+    expect(element.getAttribute('content')).toBe('#ffffff')
+    expect(element.hasAttribute('media')).toBe(false)
+  })
+
+  it('sets the media query where the tag carries one', () => {
+    document.head.innerHTML = '<meta name="theme-color" data-hid="theme-color" content="#000000">'
+    applyThemeColorTags([{ ...tags[0], media: '(prefers-color-scheme: light)' }])
+    expect(document.head.querySelector('meta').getAttribute('media')).toBe(
+      '(prefers-color-scheme: light)',
+    )
+  })
+
+  it('adds no tag where there is none', () => {
+    applyThemeColorTags(tags)
+    expect(document.head.querySelector('meta')).toBeNull()
+  })
+})
+
+describe('seo mixin: the theme choice', () => {
+  const cookies = (value) => ({ get: () => value })
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  it('starts from the page, not the cookie, in the browser', () => {
+    // Another tab has since changed the cookie; this page still shows dark.
+    document.documentElement.setAttribute('data-theme', 'dark')
+    expect(seo.data.call({ $cookies: cookies('light') })).toEqual({ themeChoice: 'dark' })
+  })
+
+  it('falls back to the cookie where the page names no theme', () => {
+    expect(seo.data.call({ $cookies: cookies('light') })).toEqual({ themeChoice: 'light' })
+  })
+
+  it('is the system setting when neither names a theme', () => {
+    expect(seo.data.call({})).toEqual({ themeChoice: 'system' })
   })
 })

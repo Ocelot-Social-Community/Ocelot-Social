@@ -16,11 +16,19 @@ import {
 import { Errors } from '@graphql/errorRegistry'
 import { AppError } from '@graphql/errors'
 
-import { attachments } from './attachments/attachments'
+import { attachments, deleteStoredFiles } from './attachments/attachments'
 import cypherFields, { underscoreIdResolver, unwrap } from './helpers/cypherField'
 import { pagingClause } from './helpers/paging'
 import Resolver from './helpers/Resolver'
-import { getRoomProperties, groupChatGated, roomIsGroupRoom } from './rooms'
+import {
+  BLOCKED_IN_DIRECT_ROOM,
+  DIRECT_ROOM,
+  getRoomProperties,
+  groupChatGated,
+  OPEN_DIRECT_ROOM,
+  roomIsGroupRoom,
+  TOUCH_DRAFT,
+} from './rooms'
 
 import type { File } from './attachments/attachments'
 
@@ -174,6 +182,17 @@ export default {
   Mutation: {
     CreateMessage: async (_parent, params, context, _resolveInfo) => {
       const { roomId, userId, content, files = [] } = params
+      // Explicit nulls taken as left out: no draft files named, and the draft ending, which
+      // only an explicit false keeps from it.
+      const draftFiles: string[] = params.draftFiles ?? []
+      const endsDraft = params.endsDraft !== false
+      // Files of the draft that stay when it ends: they belong to messages the client still holds
+      // to send again after failing, which name them by their address (#11068).
+      // A null in the list would make `NOT file.url IN $keepDraftFiles` null for every other file,
+      // which then kept them all: nulls name no file, so they go.
+      const keepDraftFiles: string[] = (params.keepDraftFiles ?? []).filter(
+        (url: string | null) => url != null,
+      )
       const {
         user: { id: currentUserId },
       } = context
@@ -186,29 +205,26 @@ export default {
         throw new Error('Either roomId or userId must be provided')
       }
 
-      if (!content?.trim() && files.length === 0) {
+      if (!content?.trim() && files.length === 0 && draftFiles.length === 0) {
         throw new AppError(Errors.CHAT_MESSAGE_CONTENT_MISSING)
       }
 
       const session = context.driver.session()
+      // The draft's files not sent along, removed from the storage once the message is in.
+      let unsentDraftFiles: string[] = []
 
       try {
-        return await session.writeTransaction(async (transaction) => {
+        const created = await session.writeTransaction(async (transaction) => {
+          // Neo4j may run this again after a transient failure: what an attempt rolled back
+          // found is not to be removed from the storage.
+          unsentDraftFiles = []
           // If userId is provided, find-or-create a DM room first
           if (userId) {
             await transaction.run(
               `
               MATCH (currentUser:User { id: $currentUserId })
               MATCH (user:User { id: $userId })
-              OPTIONAL MATCH (currentUser)-[:CHATS_IN]->(existingRoom:Room)<-[:CHATS_IN]-(user)
-              WHERE NOT (existingRoom)-[:ROOM_FOR]->(:Group)
-              WITH currentUser, user, collect(existingRoom)[0] AS existingRoom
-              WITH currentUser, user, existingRoom
-              WHERE existingRoom IS NULL
-              CREATE (currentUser)-[:CHATS_IN]->(:Room {
-                createdAt: toString(datetime()),
-                id: apoc.create.uuid()
-              })<-[:CHATS_IN]-(user)
+              ${OPEN_DIRECT_ROOM}
               `,
               { currentUserId, userId },
             )
@@ -216,9 +232,18 @@ export default {
 
           // Resolve the room — either by roomId or by finding the DM room with userId
           const matchRoom = roomId
-            ? `MATCH (currentUser:User { id: $currentUserId })-[:CHATS_IN]->(room:Room { id: $roomId })`
+            ? // The conference chat of a video call that is over is kept, but no longer
+              // written to. Refused in the match, which reads the call as it is when the
+              // message is written: a call ending at that very moment may still get it.
+              `MATCH (currentUser:User { id: $currentUserId })-[:CHATS_IN]->(room:Room { id: $roomId })
+               WHERE NOT EXISTS {
+                 MATCH (room)-[:ROOM_FOR]->(call:VideoCallSession)
+                 WHERE call.endedAt IS NOT NULL
+               }
+               AND NOT ${BLOCKED_IN_DIRECT_ROOM}`
             : `MATCH (currentUser:User { id: $currentUserId })-[:CHATS_IN]->(room:Room)<-[:CHATS_IN]-(user:User { id: $userId })
-               WHERE NOT (room)-[:ROOM_FOR]->(:Group)`
+               WHERE ${DIRECT_ROOM}
+               AND NOT ${BLOCKED_IN_DIRECT_ROOM}`
 
           const createMessageCypher = `
             ${matchRoom}
@@ -232,6 +257,14 @@ export default {
                 END,
                 room.lastMessageAt = toString(datetime())
             WITH room, currentUser, image
+            ${
+              endsDraft
+                ? `// What was sent is no draft any more (SaveRoomDraft).
+                   MATCH (currentUser)-[sentFrom:CHATS_IN]->(room)
+                   REMOVE sentFrom.draft, sentFrom.draftUpdatedAt
+                   WITH room, currentUser, image`
+                : ''
+            }
             CREATE (currentUser)-[:CREATED]->(message:Message {
               createdAt: toString(datetime()),
               id: apoc.create.uuid(),
@@ -265,7 +298,55 @@ export default {
           const [message] = txResponse.records.map((record) => record.get('message'))
 
           if (!message) {
+            // No room matched. For a participant of a video call that is over, that is the
+            // read-only conference chat — say so, instead of leaving the message unanswered.
+            if (roomId) {
+              const closed = await transaction.run(
+                `
+                  MATCH (:User { id: $currentUserId })-[:CHATS_IN]->(room:Room { id: $roomId })
+                  MATCH (room)-[:ROOM_FOR]->(call:VideoCallSession)
+                  WHERE call.endedAt IS NOT NULL
+                  RETURN count(room) > 0 AS closed
+                `,
+                { currentUserId, roomId },
+              )
+              if (closed.records[0]?.get('closed') === true) {
+                throw new AppError(Errors.CHAT_CALL_ROOM_CLOSED)
+              }
+            }
+            // Or a block between the two of a direct chat — the room stays, the writing ends.
+            const blocked = await transaction.run(
+              roomId
+                ? `MATCH (currentUser:User { id: $currentUserId })-[:CHATS_IN]->(room:Room { id: $roomId })
+                   WHERE ${BLOCKED_IN_DIRECT_ROOM}
+                   RETURN room.id`
+                : `MATCH (currentUser:User { id: $currentUserId })-[:BLOCKED]-(:User { id: $userId })
+                   RETURN currentUser.id`,
+              { currentUserId, roomId, userId },
+            )
+            if (blocked.records.length > 0) {
+              throw new AppError(Errors.CHAT_DIRECT_ROOM_BLOCKED)
+            }
             return null
+          }
+
+          // The draft's files named are taken over as they are, in the order named — before
+          // anything is uploaded, which would be left over in the storage should one be missing.
+          const moved = await transaction.run(
+            `
+              MATCH (message:Message { id: $messageId })-[:INSIDE]->(room:Room)
+              MATCH (:User { id: $currentUserId })-[draftFile:DRAFT_FILE]->(file:File)-[draftFileIn:DRAFT_FILE_IN]->(room)
+              WHERE file.url IN $draftFiles
+              DELETE draftFile, draftFileIn
+              MERGE (message)-[:ATTACHMENT]->(file)
+              RETURN file { .* } AS file
+            `,
+            { messageId: message.id, currentUserId, draftFiles },
+          )
+          // One of them no longer there — taken away by another message sent since, say — fails
+          // the message, rather than letting it arrive without it.
+          if (moved.records.length < new Set(draftFiles).size) {
+            throw new AppError(Errors.CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND)
           }
 
           const atns: File[] = []
@@ -283,8 +364,42 @@ export default {
             atns.push(atn)
           }
 
-          return { ...message, files: atns }
+          // The rest of the draft goes, unless it goes on (endsDraft: false).
+          const left = endsDraft
+            ? await transaction.run(
+                `
+                  MATCH (:Message { id: $messageId })-[:INSIDE]->(room:Room)
+                  MATCH (:User { id: $currentUserId })-[:DRAFT_FILE]->(file:File)-[:DRAFT_FILE_IN]->(room)
+                  WHERE NOT file.url IN $keepDraftFiles
+                  WITH file, file.url AS url
+                  DETACH DELETE file
+                  RETURN url
+                `,
+                { messageId: message.id, currentUserId, keepDraftFiles },
+              )
+            : { records: [] }
+          // A draft that goes on may have lost its last file to the message; one that ended but
+          // kept the files of messages waiting to be sent again is still a draft, and the chat
+          // list shows it only with its marker.
+          if ((!endsDraft && moved.records.length) || (endsDraft && keepDraftFiles.length)) {
+            await transaction.run(
+              `
+                MATCH (:Message { id: $messageId })-[:INSIDE]->(room:Room)
+                MATCH (currentUser:User { id: $currentUserId })-[chatsIn:CHATS_IN]->(room)
+                ${TOUCH_DRAFT}
+              `,
+              { messageId: message.id, currentUserId },
+            )
+          }
+          unsentDraftFiles = left.records.map((record) => record.get('url') as string)
+          const takenOver = moved.records
+            .map((record) => record.get('file') as File)
+            .sort((a, b) => draftFiles.indexOf(a.url) - draftFiles.indexOf(b.url))
+
+          return { ...message, files: [...takenOver, ...atns] }
         })
+        await deleteStoredFiles(CONFIG, unsentDraftFiles)
+        return created
       } finally {
         await session.close()
       }
@@ -298,11 +413,14 @@ export default {
           const cypher = `
             MATCH (user:User { id: $currentUserId })-[r:HAS_NOT_SEEN]->(m:Message)
             WHERE m.id IN $messageIds
+            // Only in a room the caller is still in: a marker left in a room they lost the right
+            // to read (group.chat.read) is not theirs to clear, nor to tell its author about.
+            MATCH (m)-[:INSIDE]->(room:Room)<-[:CHATS_IN]-(user)
             DELETE r
-            WITH m
-            MATCH (m)-[:INSIDE]->(room:Room)
+            WITH m, room
             MATCH (m)<-[:CREATED]-(author:User)
-            RETURN DISTINCT room.id AS roomId, author.id AS authorId
+            // Each author hears of their own messages that were cleared here, no others.
+            RETURN room.id AS roomId, author.id AS authorId, collect(DISTINCT m.id) AS seenIds
           `
           return transaction.run(cypher, {
             messageIds,
@@ -314,10 +432,11 @@ export default {
         for (const record of result.records) {
           const roomId = record.get('roomId')
           const authorId = record.get('authorId')
+          const seenIds = record.get('seenIds') as string[]
           roomIds.add(roomId)
           void context.pubsub.publish(CHAT_MESSAGE_STATUS_UPDATED, {
             authorId,
-            chatMessageStatusUpdated: { roomId, messageIds, status: 'seen' },
+            chatMessageStatusUpdated: { roomId, messageIds: seenIds, status: 'seen' },
           })
         }
         // Notify the reader that their per-room unread count has changed.

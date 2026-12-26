@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only the code from the email, quickly typed again -->
   <form class="enter-nonce" @submit.prevent="onSubmit" novalidate>
     <ocelot-input
       :placeholder="$t('components.registration.email-nonce.form.nonce')"

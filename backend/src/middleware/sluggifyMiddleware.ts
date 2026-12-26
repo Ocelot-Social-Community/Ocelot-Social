@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 
 /* eslint-disable @typescript-eslint/no-unsafe-return */
+import { branding } from '@src/branding'
+
 import uniqueSlug from './slugify/uniqueSlug'
 
 import type { Context } from '@src/context'
@@ -46,7 +48,14 @@ export default {
       context: Context,
       info,
     ) => {
-      args.slug = args.slug || (await uniqueSlug(args.name, isUniqueFor(context, 'User')))
+      // Within the brand's slug bounds: a slug chosen in the settings is held to them, so one the
+      // backend picks for the user must be too (validationMiddleware checks a client-sent one).
+      args.slug =
+        args.slug ||
+        (await uniqueSlug(args.name, isUniqueFor(context, 'User'), {
+          minLength: branding.user.slugLengthMin,
+          maxLength: branding.user.slugLengthMax,
+        }))
       return resolve(root, args, context, info)
     },
     CreateGroup: async (
@@ -76,7 +85,6 @@ export default {
       context: Context,
       info,
     ) => {
-      // TODO: is this absolutely correct? what happens if "args.title" is not defined? may it works accidentally, because "args.title" or "args.slug" is always send?
       // excludeId: without it, re-saving a post without an explicit slug
       // always collides with its own current slug and picks up an unwanted
       // "-1" suffix (or increments further on every subsequent save).

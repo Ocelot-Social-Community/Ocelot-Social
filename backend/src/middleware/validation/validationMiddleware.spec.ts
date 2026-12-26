@@ -8,8 +8,11 @@ import CreateComment from '@graphql/queries/comments/CreateComment.gql'
 import UpdateComment from '@graphql/queries/comments/UpdateComment.gql'
 import fileReport from '@graphql/queries/moderation/fileReport.gql'
 import review from '@graphql/queries/moderation/review.gql'
+import CreatePost from '@graphql/queries/posts/CreatePost.gql'
+import UpdatePost from '@graphql/queries/posts/UpdatePost.gql'
 import UpdateUser from '@graphql/queries/users/UpdateUser.gql'
 import { createApolloTestSetup } from '@root/test/helpers'
+import { brandingDefaults, getBranding, setBranding } from '@src/branding'
 
 import { validateNotifyUsers } from './validationMiddleware'
 
@@ -96,7 +99,6 @@ beforeEach(async () => {
   offensivePost = posts[0]
 })
 
-// TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
 afterEach(async () => {
   await cleanDatabase()
 })
@@ -188,6 +190,80 @@ describe('validateCreateComment', () => {
       ).resolves.toMatchObject({
         data: { UpdateComment: null },
         errors: [{ message: 'The comment must be at least 1 characters long.' }],
+      })
+    })
+  })
+})
+
+describe('validatePostTitle', () => {
+  beforeEach(async () => {
+    authenticatedUser = await commentingUser.toJson()
+  })
+
+  afterEach(() => {
+    setBranding(undefined)
+  })
+
+  const createPost = async (title: string) =>
+    mutate({ mutation: CreatePost, variables: { title, content: 'Some content' } })
+  const updatePost = async (title: string) =>
+    mutate({
+      mutation: UpdatePost,
+      variables: { id: 'post-4-commenting', title, content: 'Some content' },
+    })
+
+  describe.each([
+    ['CreatePost', createPost],
+    ['UpdatePost', updatePost],
+  ])('%s', (mutationName, save) => {
+    it('rejects a title shorter than the minimum, counted without surrounding spaces', async () => {
+      await expect(save('  xy  ')).resolves.toMatchObject({
+        data: { [mutationName]: null },
+        errors: [{ message: 'The post title must be between 3 and 100 characters long.' }],
+      })
+    })
+
+    it('rejects a title longer than the maximum', async () => {
+      await expect(save('x'.repeat(101))).resolves.toMatchObject({
+        data: { [mutationName]: null },
+        errors: [{ message: 'The post title must be between 3 and 100 characters long.' }],
+      })
+    })
+
+    it('accepts a title at both limits', async () => {
+      await expect(save('xyz')).resolves.toMatchObject({
+        data: { [mutationName]: { title: 'xyz' } },
+        errors: undefined,
+      })
+      await expect(save('x'.repeat(100))).resolves.toMatchObject({
+        data: { [mutationName]: { title: 'x'.repeat(100) } },
+        errors: undefined,
+      })
+    })
+
+    // Checked trimmed and stored untrimmed, this title would pass with 100 characters and be saved
+    // with 104, over the brand's maximum.
+    it('stores the title without the surrounding spaces it was checked without', async () => {
+      await expect(save(`    ${'x'.repeat(100)}  `)).resolves.toMatchObject({
+        data: { [mutationName]: { title: 'x'.repeat(100) } },
+        errors: undefined,
+      })
+    })
+
+    it('follows the limits of the active branding', async () => {
+      setBranding({ ...brandingDefaults, post: { titleLengthMin: 5, titleLengthMax: 20 } })
+
+      await expect(save('four')).resolves.toMatchObject({
+        data: { [mutationName]: null },
+        errors: [{ message: 'The post title must be between 5 and 20 characters long.' }],
+      })
+      await expect(save('x'.repeat(21))).resolves.toMatchObject({
+        data: { [mutationName]: null },
+        errors: [{ message: 'The post title must be between 5 and 20 characters long.' }],
+      })
+      await expect(save('five!')).resolves.toMatchObject({
+        data: { [mutationName]: { title: 'five!' } },
+        errors: undefined,
       })
     })
   })
@@ -366,6 +442,201 @@ describe('validateReview', () => {
       await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
         data: { UpdateUser: null },
         errors: [{ message: 'The name must be at least 3 characters long.' }],
+      })
+    })
+
+    it('with name too long', async () => {
+      variables = { ...variables, name: 'a'.repeat(51) }
+
+      await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+        data: { UpdateUser: null },
+        errors: [{ message: 'The name must be at most 50 characters long.' }],
+      })
+    })
+
+    it('stores the name without surrounding spaces', async () => {
+      variables = { ...variables, name: '  John Doughnut  ' }
+
+      await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+        data: { UpdateUser: { name: 'John Doughnut' } },
+      })
+    })
+
+    it('does not let surrounding spaces carry a name past the maximum', async () => {
+      variables = { ...variables, name: ` ${'a'.repeat(50)} ` }
+
+      await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+        data: { UpdateUser: { name: 'a'.repeat(50) } },
+      })
+    })
+
+    it('with a name exactly as long as the maximum', async () => {
+      variables = { ...variables, name: 'a'.repeat(50) }
+
+      await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+        data: { UpdateUser: { name: 'a'.repeat(50) } },
+      })
+    })
+
+    describe('with the name bounds of a brand', () => {
+      let original: ReturnType<typeof getBranding>
+
+      beforeEach(() => {
+        original = getBranding()
+        setBranding({
+          ...original,
+          user: { ...original.user, nameLengthMin: 2, nameLengthMax: 10 },
+        })
+      })
+
+      afterEach(() => {
+        setBranding(original)
+      })
+
+      it('accepts a name the default minimum would refuse', async () => {
+        variables = { ...variables, name: 'Jo' }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: { name: 'Jo' } },
+        })
+      })
+
+      it('refuses a name the default maximum would accept', async () => {
+        variables = { ...variables, name: 'John Doughnut' }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: null },
+          errors: [{ message: 'The name must be at most 10 characters long.' }],
+        })
+      })
+    })
+
+    describe('slug', () => {
+      it('refuses a new slug shorter than the minimum', async () => {
+        variables = { ...variables, slug: 'jd' }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: null },
+          errors: [{ message: 'The slug must be at least 3 characters long.' }],
+        })
+      })
+
+      it('refuses a new slug longer than the maximum', async () => {
+        variables = { ...variables, slug: 'j'.repeat(51) }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: null },
+          errors: [{ message: 'The slug must be at most 50 characters long.' }],
+        })
+      })
+
+      it('accepts a new slug within the bounds', async () => {
+        variables = { ...variables, slug: 'john-doughnut' }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: { slug: 'john-doughnut' } },
+        })
+      })
+
+      it.each([
+        ['spaces and punctuation', 'Foo Bar!'],
+        ['an uppercase letter', 'John-doughnut'],
+        ['a path separator', 'john/doughnut'],
+        ['a non-ascii letter', 'jöhn'],
+        ['a trailing newline', 'john-doughnut\n'],
+      ])('refuses a new slug with %s', async (_, slug) => {
+        variables = { ...variables, slug }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: null },
+          errors: [
+            {
+              message:
+                'The slug may only contain lowercase letters (a–z), numbers (0–9), underscores and hyphens.',
+            },
+          ],
+        })
+      })
+
+      it('accepts every character of the slug alphabet', async () => {
+        variables = { ...variables, slug: 'john_doughnut-42' }
+
+        await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+          data: { UpdateUser: { slug: 'john_doughnut-42' } },
+        })
+      })
+
+      describe('stored with characters outside the alphabet', () => {
+        const legacy = 'John Doughnut'
+
+        beforeEach(async () => {
+          await database.write({
+            query: 'MATCH (user:User {id: $id}) SET user.slug = $slug',
+            variables: { id: 'updating-user', slug: legacy },
+          })
+        })
+
+        it('is refused when sent again unchanged', async () => {
+          variables = { ...variables, slug: legacy }
+
+          await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+            data: { UpdateUser: null },
+            errors: [
+              {
+                message:
+                  'The slug may only contain lowercase letters (a–z), numbers (0–9), underscores and hyphens.',
+              },
+            ],
+          })
+        })
+
+        it('does not hold up a save that carries no slug', async () => {
+          await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+            data: { UpdateUser: { name: 'John Doughnut', slug: legacy } },
+          })
+        })
+      })
+
+      describe('stored before the bounds', () => {
+        const legacy = 'j'.repeat(60)
+
+        beforeEach(async () => {
+          await database.write({
+            query: 'MATCH (user:User {id: $id}) SET user.slug = $slug',
+            variables: { id: 'updating-user', slug: legacy },
+          })
+        })
+
+        // The settings form sends the slug with every profile change, so the next change brings
+        // it into bounds.
+        it('is refused when sent again unchanged', async () => {
+          variables = { ...variables, slug: legacy }
+
+          await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+            data: { UpdateUser: null },
+            errors: [{ message: 'The slug must be at most 50 characters long.' }],
+          })
+        })
+
+        it('does not hold up a save that carries no slug', async () => {
+          await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+            data: { UpdateUser: { name: 'John Doughnut', slug: legacy } },
+          })
+        })
+      })
+
+      it('reads the bounds from the branding', async () => {
+        const original = getBranding()
+        setBranding({ ...original, user: { ...original.user, slugLengthMin: 2 } })
+        try {
+          variables = { ...variables, slug: 'jd' }
+
+          await expect(mutate({ mutation: UpdateUser, variables })).resolves.toMatchObject({
+            data: { UpdateUser: { slug: 'jd' } },
+          })
+        } finally {
+          setBranding(original)
+        }
       })
     })
   })

@@ -43,6 +43,21 @@ Feature: Admin roles & permissions (RBAC)
     And I select the role "user"
     Then the permission "comment.create" for role "user" should "not.be.checked"
 
+  # 3b — #11140: a tab switch keeps the draft; its tab says so, and leaving names the role.
+  Scenario: An unsaved change on a role no longer shown is marked and named on leaving
+    Given I am logged in as "admin"
+    When I navigate to page "/admin/roles"
+    And I select the role "user"
+    And I disable the permission "comment.create" for role "user"
+    And I select the role "owner"
+    Then the tab of the role "user" says it has unsaved changes
+    And the tab of the role "owner" does not say it has unsaved changes
+    When I follow the admin menu link to "/admin/users"
+    Then the leave dialog names the role "User"
+    When I choose to stay
+    Then I am on page "/admin/roles"
+    And the permission "comment.create" for role "user" should "not.be.checked"
+
   # 4 — the cross-cutting RBAC loop: revoking comment.create disables commenting for
   # that role (the effect no unit/integration test can span end to end).
   Scenario: Granting and revoking comment.create toggles the comment form for a normal user
@@ -174,10 +189,10 @@ Feature: Admin roles & permissions (RBAC)
     Then I see a toaster with status "success"
     And I do not see the element with test id "user-delete-peter"
 
-  # G — #10485: role.manage is no lever against those above. A moderator holding it demoted an
-  # admin on stage. Now they re-role only users they outrank, and the admin role is not theirs
-  # to change — the page offers neither, and the backend would refuse both.
-  Scenario: A moderator who may manage roles cannot touch the admins
+  # G — #10485: role.manage is no lever against the people above. A moderator holding it demoted
+  # an admin on stage; they still re-role only users they outrank. The roles themselves are theirs
+  # to shape freely — the admin role too — except owner, the anchor nobody changes.
+  Scenario: A moderator who may manage roles shapes every role but owner, yet assigns only below
     Given the role "moderator" has the permission "role.manage"
     And I am logged in as "moderator"
     When I navigate to page "/admin/users"
@@ -185,9 +200,10 @@ Feature: Admin roles & permissions (RBAC)
     And I do not see the element with test id "user-role-select-admin"
     When I navigate to page "/admin/roles"
     And I select the role "admin"
-    Then the save button for role "admin" is disabled
+    Then the permission "comment.create" for role "admin" should "be.enabled"
     And the delete button for role "admin" is disabled
-    And the permission "comment.create" for role "admin" should "be.disabled"
     When I select the role "user"
-    Then the permission "comment.create" for role "user" should "be.enabled"
-    And the permission "policy.manage" for role "user" should "be.disabled"
+    Then the permission "policy.manage" for role "user" should "be.enabled"
+    When I select the role "owner"
+    Then the permission "comment.create" for role "owner" should "be.disabled"
+    And the delete button for role "owner" is disabled

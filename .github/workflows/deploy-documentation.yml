@@ -64,7 +64,7 @@ jobs:
       # mis-resolves on Node 22.x — schema:print runs cleanly only on the backend's
       # Node 25). So generate it here on the backend's Node, into .vuepress/public/api.
       - name: Setup backend Node (for the GraphQL API reference)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'backend/.nvmrc'
 
@@ -75,7 +75,7 @@ jobs:
       # .vuepress/public/api into the site. Keep these as separate steps so each
       # tool runs on the Node version it supports.
       - name: Setup Node 20 (for VuePress)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
 
@@ -83,7 +83,7 @@ jobs:
         run: npm install && npm run docs:build
 
       - name: Deploy Vuepress to Github Pages
-        uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v4.0.0
+        uses: crazy-max/ghaction-github-pages@80cf0dddcbee30a0e5f9da6af0402c3aef8d1856 # v4.0.0
         with:
           target_branch: gh-pages
           build_dir: .vuepress/dist

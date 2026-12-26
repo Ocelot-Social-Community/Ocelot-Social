@@ -1,15 +1,19 @@
 <template>
-  <div :class="['avatar-image', size && `--${size}`, !showImage && '--no-image']">
-    <!-- '--no-image' is neccessary, because otherwise we still have a little unwanted boarder araund the image for images with white backgrounds -->
+  <div :class="['avatar-image', size && `--${size}`, !imageLoaded && '--no-image']">
+    <!-- '--no-image' (the dark background the initials are legible against) stays until the image has actually loaded: one that hangs never errors for minutes. Once loaded, it goes, or images with white backgrounds get a dark rim. -->
     <span class="initials">{{ profileInitials }}</span>
     <os-icon v-if="isAnonymous" :icon="icons.eyeSlash" />
+    <!-- Keyed by the URL: a reused <img> keeps showing the previous picture until the new one has
+         loaded, and for a host that never answers that is the previous person's face. -->
     <responsive-image
       v-if="showImage"
+      :key="profile.avatar.url"
       :image="profile.avatar"
       class="image"
       :alt="profile.name"
       :title="showProfileNameTitle ? profile.name : ''"
       :loading="loading"
+      @loaded="imageLoaded = true"
       @error="imageFailed = true"
       sizes="320px"
     />
@@ -32,7 +36,7 @@ export default {
       type: String,
       required: false,
       validator: (value) => {
-        return /^(small|large)$/.test(value)
+        return /^(small|medium|large)$/.test(value)
       },
     },
     profile: {
@@ -54,6 +58,7 @@ export default {
   data() {
     return {
       imageFailed: false,
+      imageLoaded: false,
     }
   },
   watch: {
@@ -62,11 +67,14 @@ export default {
       // permanently pin this instance to the initials fallback even after the
       // component is reused for a different profile.
       this.imageFailed = false
+      this.imageLoaded = false
     },
   },
   computed: {
     isAnonymous() {
-      return !this.profile || !this.profile.name || this.profile.name.toLowerCase() === 'anonymous'
+      if (!this.profile || !this.profile.name) return true
+      // The name only marks an anonymous author; a group may simply be called that.
+      return this.profile.__typename !== 'Group' && this.profile.name.toLowerCase() === 'anonymous'
     },
     isAvatar() {
       return this.profile && this.profile.avatar
@@ -81,7 +89,18 @@ export default {
     profileInitials() {
       if (this.isAnonymous) return ''
 
-      return this.profile.name.match(/\b\w/g).join('').substring(0, 3).toUpperCase()
+      // The first letter or digit of each word, in any script (`Éric team` → ÉT, `東京` → 東,
+      // `राम कुमार` → रक); a name of only punctuation, such as `---`, has none. Combining marks
+      // (\p{M}, e.g. Devanagari vowel signs) belong to their word, but never are its initial.
+      return this.profile.name
+        .normalize('NFC')
+        .split(/[^\p{L}\p{M}\p{N}]+/u)
+        .map((word) => word.match(/[\p{L}\p{N}]/u))
+        .filter(Boolean)
+        .map(([initial]) => initial)
+        .slice(0, 3)
+        .join('')
+        .toUpperCase()
     },
   },
   created() {
@@ -103,6 +122,11 @@ export default {
   &.--small {
     width: var(--size-avatar-small);
     height: var(--size-avatar-small);
+  }
+
+  &.--medium {
+    width: var(--size-avatar-medium);
+    height: var(--size-avatar-medium);
   }
 
   &.--large {

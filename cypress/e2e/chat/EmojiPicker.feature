@@ -1,0 +1,25 @@
+Feature: The emoji picker of the chat
+  As somebody writing in a chat
+  I want to see the whole emoji picker
+  So that I can search and pick from all of it, also in a narrow chat (#10838)
+
+  Background:
+    Given the following "users" are in the database:
+      | slug  | email             | password | id    | name  | termsAndConditionsAgreedVersion |
+      | alice | alice@example.org | 1234     | alice | Alice | 0.0.4                           |
+      | bob   | bob@example.org   | 1234     | bob   | Bob   | 0.0.4                           |
+    And I am logged in as "alice"
+
+  # The floating chat window is narrower than the picker hung at its button reached; in a low
+  # window the library itself put it off the chat.
+  Scenario Outline: In the floating chat window of a <width> by <height> window, the picker lies inside the chat
+    Given the window is <width> by <height> pixels
+    When I open the chat with "bob" from his profile
+    And I open the emoji picker of the message field
+    Then the whole emoji picker lies inside the chat, above the message field
+
+    Examples:
+      | width | height |
+      | 1280  | 800    |
+      | 820   | 800    |
+      | 1000  | 600    |

@@ -31,7 +31,9 @@
    * pointer events, which would swallow the very tooltip that says why it is disabled.
    *
    * @slot option - Extra content after an option's label, e.g. an icon. Props: `{ option, selected }`.
+   *   Rendered in the button's `suffix` slot, so it keeps the button's gap to the label.
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsToggleGroup',
     inheritAttrs: false,
@@ -61,6 +63,7 @@
         default: 'auto',
       },
     },
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['select', 'hover'],
     setup(props, { slots, attrs, emit }) {
       const root = ref<HTMLElement | null>(null)
@@ -103,6 +106,7 @@
 
       // A disabled option never gets here: its button takes no click, and the arrow keys skip it.
       function pick(option: ToggleGroupOption) {
+        // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
         emit('select', option.value)
       }
 
@@ -181,15 +185,23 @@
             mouseenter: () => emit('hover', option.value),
             mouseleave: () => emit('hover', null),
           })
+          // The button's suffix slot, not the label's text: the suffix keeps the button's gap to
+          // the label, which a lock or a dot run straight into otherwise. Output that shows
+          // nothing (a false `v-if`) opens no suffix — OsButton tells that apart itself.
           const extra = slots.option?.({ option, selected })
-          const content = extra ? [option.label, ...extra] : [option.label]
 
           /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
           if (isVue2) {
             const button = h(
               OsButton,
-              { class: buttonClass, props: buttonProps, attrs: buttonAttrs, ...events },
-              content,
+              {
+                class: buttonClass,
+                props: buttonProps,
+                attrs: buttonAttrs,
+                ...events,
+                scopedSlots: extra ? { suffix: () => extra } : undefined,
+              },
+              [option.label],
             )
             return h(
               'span',
@@ -206,7 +218,9 @@
           const button = h(
             OsButton as Component,
             { class: buttonClass, ...buttonProps, ...buttonAttrs, ...events },
-            { default: () => content },
+            extra
+              ? { default: () => [option.label], suffix: () => extra }
+              : { default: () => [option.label] },
           )
           return h(
             'span',
@@ -215,7 +229,7 @@
           )
         })
 
-        const groupClass = 'os-toggle-group flex flex-wrap items-center gap-[4px]'
+        const groupClass = 'os-toggle-group flex flex-wrap items-center gap-1'
 
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {

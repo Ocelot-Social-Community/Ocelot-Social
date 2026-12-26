@@ -76,7 +76,7 @@ export default {
         done(true)
       } catch (error) {
         this.$toastBackendError(error)
-        done()
+        done(false, error)
       }
     },
   },

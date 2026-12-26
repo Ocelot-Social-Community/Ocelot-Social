@@ -61,6 +61,7 @@
           <slot v-if="innerValue" name="value" :value="innerValue">
             {{ innerValue[labelProp] || innerValue }}
           </slot>
+          <template v-else-if="keepSearchVisible && searchString">{{ searchString }}</template>
           <div v-else-if="placeholder" class="ds-select-placeholder">
             {{ placeholder }}
           </div>
@@ -201,6 +202,15 @@ export default {
       type: Boolean,
       default: true,
     },
+    /**
+     * Show text typed into the search but never selected while the select is closed, instead of
+     * the placeholder. Without it the text is still there (it comes back on the next open) but
+     * looks gone — a field the user filled in that reads as empty.
+     */
+    keepSearchVisible: {
+      type: Boolean,
+      default: false,
+    },
     prefillOnOpen: {
       type: Boolean,
       default: false,
@@ -287,15 +297,38 @@ export default {
     },
   },
   mounted() {
-    this._clickOutsideHandler = (e) => {
-      if (!this.$el.contains(e.target)) {
-        this.closeAndBlur()
-      }
+    // Selecting the search text with the mouse and releasing beyond the field fires the click on
+    // the nearest common ancestor of press and release — outside this select, but always an
+    // element that contains it. Closing then would blur the input and drop the selection
+    // (#11198). So a click keeps the select open if it lands inside, or if it ends a press that
+    // began inside AND lands on an element containing the select: decided by the click itself,
+    // not by timing. Any other click closes it — on a button beside it, say, even if the last
+    // press inside never ended in a click.
+    this._pressStartedInside = false
+    this._pressHandler = (e) => {
+      this._pressStartedInside = this.$el.contains(e.target)
     }
+    // A press whose release never reaches the page (the window left with the button held).
+    this._forgetPress = () => {
+      this._pressStartedInside = false
+    }
+    this._clickOutsideHandler = (e) => {
+      const endsSelectionFromInside =
+        this._pressStartedInside && typeof e.target?.contains === 'function'
+          ? e.target.contains(this.$el)
+          : false
+      this._pressStartedInside = false
+      if (this.$el.contains(e.target) || endsSelectionFromInside) return
+      this.closeAndBlur()
+    }
+    document.addEventListener('mousedown', this._pressHandler, true)
     document.addEventListener('click', this._clickOutsideHandler, true)
+    window.addEventListener('blur', this._forgetPress)
   },
   beforeDestroy() {
+    document.removeEventListener('mousedown', this._pressHandler, true)
     document.removeEventListener('click', this._clickOutsideHandler, true)
+    window.removeEventListener('blur', this._forgetPress)
     clearTimeout(this.hadKeyboardInput)
   },
   methods: {

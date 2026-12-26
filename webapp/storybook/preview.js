@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import Vuex from 'vuex'
 import { action } from '@storybook/addon-actions'
+import { setBranding } from '@ocelot-social/branding'
 import '../assets/css/resets.css'
 
 Vue.use(Vuex)
@@ -43,6 +44,41 @@ const cssReq = require.context('!!raw-loader!~/assets/css', false, /^\.\/root-to
 const cssTokenFiles = cssReq
   .keys()
   .map((filename) => ({ filename, content: cssReq(filename).default }))
+
+// Light or dark, chosen in the toolbar for every story, and in the address for a test
+// (`&globals=theme:dark`). As in the app (assets/css/theme-dark.css): <html data-theme> decides,
+// and "system" leaves it away, so the browser's colour scheme does.
+export const globalTypes = {
+  theme: {
+    description: 'Colour theme',
+    defaultValue: 'system',
+    toolbar: {
+      title: 'Theme',
+      icon: 'mirror',
+      dynamicTitle: true,
+      items: [
+        { value: 'system', title: 'System theme' },
+        { value: 'light', title: 'Light theme' },
+        { value: 'dark', title: 'Dark theme' },
+      ],
+    },
+  },
+}
+
+export const decorators = [
+  (story, context) => {
+    // The brand is global. A story that sets one (the Logo stories) must not leave it to the next
+    // story, so every story starts from the framework defaults.
+    setBranding(undefined)
+    const { theme } = context.globals
+    if (theme === 'light' || theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', theme)
+    } else {
+      document.documentElement.removeAttribute('data-theme')
+    }
+    return story()
+  },
+]
 
 export const parameters = {
   designToken: {

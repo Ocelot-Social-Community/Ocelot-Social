@@ -1,3 +1,4 @@
+import flushPromises from 'flush-promises'
 import { mount } from '@vue/test-utils'
 import GroupMember from './GroupMember.vue'
 import { removeUserFromGroupMutation } from '~/graphql/groups.js'
@@ -251,6 +252,126 @@ describe('GroupMember', () => {
       })
     })
 
+    // #10483: the list is read again whenever the members change, here or elsewhere. An answer
+    // from before this admin's change must not put the picker back on the old role.
+    describe('a refetch around a role change', () => {
+      let resolveChange, rejectChange
+      const picker = () => wrapper.find('tbody').findAll('tr').at(1).find('select')
+      const listWithUserAs = (role) =>
+        wrapper.setProps({
+          groupMembers: [
+            propsData.groupMembers[0],
+            { user: { slug: 'user', id: 'user' }, membership: { role } },
+          ],
+        })
+
+      beforeEach(async () => {
+        mocks.$apollo.mutate = jest.fn(
+          () =>
+            new Promise((resolve, reject) => {
+              resolveChange = resolve
+              rejectChange = reject
+            }),
+        )
+        wrapper = mount(GroupMember, { propsData, mocks, localVue, stubs })
+        await picker().findAll('option').at(2).setSelected()
+      })
+
+      it('keeps the picked role while the change is under way', async () => {
+        await listWithUserAs('usual')
+
+        expect(picker().element.value).toBe('admin')
+      })
+
+      it('keeps it after the change, until the list has caught up', async () => {
+        resolveChange({})
+        await wrapper.vm.$nextTick()
+        await listWithUserAs('usual')
+        expect(picker().element.value).toBe('admin')
+
+        await listWithUserAs('admin')
+        expect(picker().element.value).toBe('admin')
+        expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+
+      it('shows what somebody else made of the member meanwhile', async () => {
+        resolveChange({})
+        await wrapper.vm.$nextTick()
+
+        await listWithUserAs('pending')
+
+        expect(picker().element.value).toBe('pending')
+      })
+
+      it('lets go of a member who is no longer in the list', async () => {
+        resolveChange({})
+        await wrapper.vm.$nextTick()
+
+        await wrapper.setProps({ groupMembers: [propsData.groupMembers[0]] })
+
+        expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+
+      // Picked twice before the first change is through: the later pick owns what is shown.
+      describe('picked again while the first change is under way', () => {
+        let resolvers, rejecters
+
+        beforeEach(async () => {
+          resolvers = []
+          rejecters = []
+          mocks.$apollo.mutate = jest.fn(
+            () =>
+              new Promise((resolve, reject) => {
+                resolvers.push(resolve)
+                rejecters.push(reject)
+              }),
+          )
+          wrapper = mount(GroupMember, { propsData, mocks, localVue, stubs })
+          await picker().findAll('option').at(2).setSelected() // admin
+          await picker().findAll('option').at(0).setSelected() // pending
+          jest.clearAllMocks()
+        })
+
+        it('reports a first change that went through as such, though the second was refused', async () => {
+          rejecters[1]({ message: 'refused' })
+          await flushPromises()
+          resolvers[0]({})
+          await flushPromises()
+
+          expect(toastSuccessMock).toHaveBeenCalledWith('group.changeMemberRole')
+          expect(wrapper.emitted('loadGroupMembers')).toBeTruthy()
+        })
+
+        it('keeps showing the later pick when the earlier change is refused', async () => {
+          rejecters[0]({ message: 'refused' })
+          await flushPromises()
+
+          expect(picker().element.value).toBe('pending')
+          expect(wrapper.vm.pendingRoles.user.role).toBe('pending')
+        })
+
+        it('lets the later change settle what is shown', async () => {
+          resolvers[0]({})
+          resolvers[1]({})
+          await flushPromises()
+          await listWithUserAs('pending')
+
+          expect(picker().element.value).toBe('pending')
+          expect(wrapper.vm.pendingRoles).toEqual({})
+        })
+      })
+
+      it('goes back to the role the member holds when the change is refused', async () => {
+        rejectChange({ message: 'refused' })
+        await wrapper.vm.$nextTick()
+        await wrapper.vm.$nextTick()
+        await listWithUserAs('usual')
+
+        expect(picker().element.value).toBe('usual')
+        expect(wrapper.vm.pendingRoles).toEqual({})
+      })
+    })
+
     describe('click remove user', () => {
       beforeAll(() => {
         apolloMock.mockRejectedValueOnce({ message: 'Oh no!!' }).mockResolvedValue({
@@ -279,7 +400,7 @@ describe('GroupMember', () => {
         beforeEach(() => {
           wrapper
             .find('div.os-modal-wrapper')
-            .find('[data-testid="os-modal-cancel"]')
+            .find('[data-testid="os-confirm-dialog-cancel"]')
             .trigger('click')
         })
 
@@ -292,16 +413,52 @@ describe('GroupMember', () => {
         beforeEach(() => {
           wrapper
             .find('div.os-modal-wrapper')
-            .find('[data-testid="os-modal-confirm"]')
+            .find('[data-testid="os-confirm-dialog-confirm"]')
             .trigger('click')
         })
 
-        it('toasts an error message', () => {
+        // One test, not two: the rejection is queued once, and every `it` clicks anew.
+        it('toasts an error message and keeps the modal open for another try', () => {
           expect(toastErrorMock).toHaveBeenCalledWith('Oh no!!')
+          expect(wrapper.find('div.os-modal-wrapper').exists()).toBe(true)
         })
+      })
 
-        it('closes the modal', () => {
-          expect(wrapper.find('div.os-modal-wrapper').exists()).toBe(false)
+      describe('click on confirm while the mutation runs', () => {
+        it('keeps the modal open and loading until it is through', async () => {
+          // Reset first: other tests leave queued rejections on the shared mock. The default
+          // resolution is put back afterwards, the tests that follow rely on it.
+          apolloMock.mockReset()
+          let resolveMutation
+          apolloMock.mockImplementationOnce(
+            () => new Promise((resolve) => (resolveMutation = resolve)),
+          )
+          try {
+            wrapper
+              .find('div.os-modal-wrapper')
+              .find('[data-testid="os-confirm-dialog-confirm"]')
+              .trigger('click')
+            await wrapper.vm.$nextTick()
+            expect(wrapper.find('div.os-modal-wrapper').exists()).toBe(true)
+            expect(wrapper.vm.removeLoading).toBe(true)
+            resolveMutation({
+              data: {
+                RemoveUserFromGroup: { user: { id: 'user', name: '<b>Huey</b>', slug: 'huey' } },
+              },
+            })
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            expect(wrapper.vm.removeLoading).toBe(false)
+            expect(wrapper.find('div.os-modal-wrapper').exists()).toBe(false)
+          } finally {
+            apolloMock.mockResolvedValue({
+              data: {
+                RemoveUserFromGroup: {
+                  user: { id: 'user', name: '<b>Huey</b>', slug: 'huey' },
+                  membership: null,
+                },
+              },
+            })
+          }
         })
       })
 
@@ -310,7 +467,7 @@ describe('GroupMember', () => {
           jest.clearAllMocks()
           wrapper
             .find('div.os-modal-wrapper')
-            .find('[data-testid="os-modal-confirm"]')
+            .find('[data-testid="os-confirm-dialog-confirm"]')
             .trigger('click')
         })
 
@@ -327,6 +484,12 @@ describe('GroupMember', () => {
 
         it('toasts a success message', () => {
           expect(toastSuccessMock).toHaveBeenCalledWith('group.memberRemoved')
+          // The text names the user twice, by name and by @slug — both must reach it, as plain text:
+          // a toast renders HTML, so a name with markup in it is escaped.
+          expect(mocks.$t).toHaveBeenCalledWith('group.memberRemoved', {
+            name: '&lt;b&gt;Huey&lt;/b&gt;',
+            slug: 'huey',
+          })
         })
 
         it('closes the modal', () => {

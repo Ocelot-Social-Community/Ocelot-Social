@@ -1,6 +1,5 @@
 <template>
   <div class="group-profile" v-if="isGroupVisible">
-    <div class="ds-mb-large"></div>
     <!-- Where a moderator or admin LANDS when a report points them at a group they are not in.
          Picking the network rights up is a decision, and this is where it is offered — the
          settings pages are behind the very rights it unlocks. -->
@@ -57,7 +56,7 @@
             </button>
             <!-- group created at -->
             <p class="ds-text ds-text-center ds-text-soft ds-text-size-small">
-              {{ $t('group.foundation') }} {{ group.createdAt | date('MMMM yyyy') }}
+              {{ $t('group.foundation') }} {{ group.createdAt | date('monthYear') }}
             </p>
           </div>
           <div class="ds-flex" v-if="isAllowedSeeingGroupMembers">
@@ -115,12 +114,14 @@
               variant="primary"
               appearance="outline"
               full-width
-              :class="{ 'permission-denied': videoCallOpenDenied }"
-              :aria-disabled="videoCallOpenDenied"
+              :class="{ 'permission-denied': videoCallOpenDenied || videoCallRemoved }"
+              :aria-disabled="videoCallOpenDenied || videoCallRemoved"
               v-tooltip="{
-                content: videoCallOpenDenied
-                  ? $t('permissions.deniedHint')
-                  : $t('videoCall.groupVideoCallButton.tooltip', { name: groupName }),
+                content: videoCallRemoved
+                  ? $t('backendErrors.VIDEO_CALL_REMOVED_FROM_CALL')
+                  : videoCallOpenDenied
+                    ? $t('permissions.deniedHint')
+                    : $t('videoCall.groupVideoCallButton.tooltip', { name: groupName }),
                 placement: 'bottom-start',
               }"
               @click="openGroupVideoCall(group.id)"
@@ -128,7 +129,12 @@
               <template #icon>
                 <os-counter-icon :icon="icons.videoCamera" :count="videoCallParticipantCount" />
               </template>
-              {{ $t('videoCall.groupVideoCallButton.label') }}
+              <!-- Removed from the call running now: said on the button, not only on hover. -->
+              {{
+                videoCallRemoved
+                  ? $t('videoCall.groupVideoCallButton.removed')
+                  : $t('videoCall.groupVideoCallButton.label')
+              }}
             </os-button>
           </div>
           <hr />
@@ -239,6 +245,7 @@
         <!-- Group members list -->
         <group-page-member-list
           v-if="group.id"
+          ref="memberList"
           :group-id="group.id"
           :members-count="group.membersCount || null"
           :subtitle="membersListSubtitle"
@@ -309,7 +316,7 @@
           <template v-else-if="posts === null">
             <div style="grid-row-end: span 4; grid-column: 1 / -1">
               <div style="text-align: center; padding: 48px 0">
-                <os-spinner size="lg" />
+                <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
               </div>
             </div>
           </template>
@@ -320,9 +327,7 @@
           </template>
         </masonry-grid>
         <client-only>
-          <infinite-loading v-if="hasMore" @infinite="showMoreContributions">
-            <os-spinner slot="spinner" size="lg" />
-          </infinite-loading>
+          <post-list-more :key="listGeneration" v-if="hasMore" @infinite="showMoreContributions" />
         </client-only>
       </div>
     </div>
@@ -345,8 +350,11 @@ import { profilePagePosts } from '~/graphql/PostQuery'
 import {
   updateGroupMutation,
   groupQuery,
+  groupMembersChangedSubscription,
   groupShowMembersChangedSubscription,
+  groupUpdatedSubscription,
 } from '~/graphql/groups'
+import { coalescedRefresh } from '~/utils/coalescedRefresh'
 import { groupPermissionsChangedSubscription } from '~/graphql/groupRoles'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
 import {
@@ -354,7 +362,14 @@ import {
   videoCallParticipantCountChangedSubscription,
 } from '~/graphql/VideoCalls'
 import { muteGroup, unmuteGroup } from '~/graphql/settings/MutedGroups'
-import UpdateQuery from '~/components/utils/UpdateQuery'
+import {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+  refetchFirstPage,
+} from '~/components/utils/UpdateQuery'
+import PostListMore from '~/components/PostList/PostListMore'
 import postListActions from '~/mixins/postListActions'
 import AvatarUploader from '~/components/Uploader/AvatarUploader'
 import Category from '~/components/Category'
@@ -388,6 +403,7 @@ import groupRights from '~/mixins/groupRights'
 export default {
   components: {
     OsBadge,
+    PostListMore,
     OsCard,
     OsButton,
     OsCounterIcon,
@@ -429,6 +445,8 @@ export default {
       posts: null,
       hasMore: true,
       offset: 0,
+      // Counted up whenever the list starts anew: its loader and its pages belong to one list.
+      listGeneration: 0,
       pageSize: 6,
       // tabActive: 'post',
       filter,
@@ -437,6 +455,10 @@ export default {
       chatRoom: null,
       hydrated: false,
       videoCallParticipantCount: 0,
+      // Removed from the call running now: no joining it until it is over.
+      videoCallRemoved: false,
+      // A count pushed while the count query was still loading: its answer may predate the push.
+      reloadVideoCallCountAfterLoad: false,
     }
   },
   computed: {
@@ -491,8 +513,10 @@ export default {
     // close its chat for members or open a channel's posting to nobody. The backend decides on
     // exactly these keys, so the button that triggers it has to ask the same question —
     // otherwise the only feedback is the shield's error toast.
+    // Reading is enough to open it: a member who may only read gets the conversation without
+    // the input field (see Chat.vue).
     canParticipateInChat() {
-      return this.canInGroup('group.chat.participate', this.group)
+      return this.canInGroup('group.chat.read', this.group)
     },
     canPostInGroup() {
       // No separate $can('post.create'): myGroupPermissions is already capped by the viewer's
@@ -511,19 +535,14 @@ export default {
       return Boolean(this.group?.id) && this.canInGroup('group.read', this.group)
     },
     isAllowedSeeingGroupMembers() {
-      // One right instead of the visibility/showMembers/membership cascade this used to be.
-      if (this.canInGroup('group.members.read', this.group)) return true
-      if (!this.group) return false
-      if (this.group.visibility === 'public') return true
-      if (['closed', 'hidden'].includes(this.group.visibility) && this.isGroupMemberNonePending)
-        return true
-      // non-members can see the member list of a closed group when the owner enabled showMembers
-      if (this.group.visibility === 'closed' && this.group.showMembers === true) return true
-      return false
+      // The right alone, no fallback on the visibility or the membership: without it the
+      // backend answers neither the member list nor the count (null), whatever the group is.
+      return this.canInGroup('group.members.read', this.group)
     },
     membersListSubtitle() {
       if (!this.group || !this.isGroupMemberNonePending) return null
-      if (this.group.visibility === 'public' || this.group.showMembers === true) {
+      // A public group may keep its member list to itself too, so the visibility says nothing.
+      if (this.group.showMembers === true) {
         return this.$t('group.membersListVisibleToNonMembers')
       }
       return this.$t('group.membersListNotVisibleToNonMembers')
@@ -551,6 +570,12 @@ export default {
     //   ]
     // },
   },
+  beforeCreate() {
+    // As early as this: vue-apollo starts the group's first read in a global `created` hook, before
+    // the page's own `created`, and that read must already be told to the bundling (watchLoading).
+    // Bundled: several saves in a row are one read of the group (coalescedRefresh).
+    this._groupRefresh = coalescedRefresh(() => this.reloadGroup())
+  },
   created() {
     this.icons = iconRegistry
   },
@@ -562,16 +587,26 @@ export default {
     this._videoCallCountSub = null
     this._groupShowMembersSub = null
     this._groupPermissionsSub = null
+    this._groupMembersSub = null
+    this._groupUpdatedSub = null
     if (this.canParticipateInChat) this.setupRoomUpdatedSubscription()
     if (this.canShowVideoCallButton) this.setupVideoCallCountSubscription()
     if (this.group?.myGroupRole) this.setupGroupShowMembersSubscription()
     this.setupGroupPermissionsSubscription()
+    this.setupGroupMembersSubscription()
+    this.setupGroupUpdatedSubscription()
   },
   beforeDestroy() {
+    // A read still on its way settles after this: its failure is no news on the next page.
+    this._pageLeft = true
     this._roomUpdatedSub?.unsubscribe()
     this._videoCallCountSub?.unsubscribe()
     this._groupShowMembersSub?.unsubscribe()
     this._groupPermissionsSub?.unsubscribe()
+    this._groupMembersSub?.unsubscribe()
+    this._membersRefresh?.cancel()
+    this._groupUpdatedSub?.unsubscribe()
+    this._groupRefresh?.cancel()
   },
   watch: {
     // What the viewer may do in this group comes with the group, already capped by their
@@ -610,7 +645,24 @@ export default {
      * `$nuxt.refresh()` does not touch it, which is why only a browser reload showed the change.
      */
     async reloadGroup() {
-      await this.$apollo.queries.Group.refetch()
+      // Straight from the server, not `refetch()`: under `cache-and-network` that resolves from
+      // the cache while its network answer is still on its way, and so would the bundling's wait
+      // for it (#11450 review). The answer lands in the cache, and the Group query shows it.
+      this._groupRefresh?.begin()
+      // After a failed read Apollo keeps the error on the Group query, and hands it every answer
+      // reaching the cache as that error again; cleared, it shows the answer of this read.
+      if (this._groupFailed) this.$apollo.queries.Group.observer?.resetQueryStoreErrors()
+      try {
+        await this.$apollo.query({
+          query: groupQuery(this.$i18n),
+          variables: { id: this.$route.params.id },
+          fetchPolicy: 'network-only',
+        })
+      } catch (error) {
+        if (!this._pageLeft) this.$toastBackendError(error)
+      } finally {
+        this._groupRefresh?.end()
+      }
     },
     // Reading a group's content on a network right waits for the elevation (#10506): starting
     // it opens the posts, ending it — or its running out — closes them again. The member list
@@ -637,7 +689,7 @@ export default {
       })
       this._groupShowMembersSub = observer.subscribe({
         next: () => {
-          this.$apollo.queries.Group.refetch()
+          this.reloadGroup()
         },
         error: (err) => {
           // eslint-disable-next-line no-console
@@ -672,6 +724,57 @@ export default {
         },
       })
     },
+    /**
+     * Somebody joined, left, was removed or changed role (#10483): the member list reads itself
+     * again. The count and this viewer's own rights come with the group, which
+     * groupPermissionsChanged — sent for each of these too — already reloads. The server tells
+     * only viewers who may read the list.
+     */
+    setupGroupMembersSubscription() {
+      if (this._groupMembersSub) return
+      const groupId = this.$route.params.id
+      if (!groupId) return
+      const observer = this.$apollo.subscribe({
+        query: groupMembersChangedSubscription(),
+        variables: { groupId },
+        fetchPolicy: 'no-cache',
+      })
+      // Bundled: a wave of joins is one read of the list, not one per join (coalescedRefresh).
+      this._membersRefresh = coalescedRefresh(() => this.$refs.memberList?.refresh())
+      this._groupMembersSub = observer.subscribe({
+        next: () => {
+          this._membersRefresh.request()
+        },
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('groupMembersChanged subscription error:', err)
+        },
+      })
+    },
+    /**
+     * Somebody edited the group — a new picture, name, description, location (#10681): the page
+     * reads it again, instead of showing what it looked like when it was opened. The server
+     * tells only viewers who may see the group.
+     */
+    setupGroupUpdatedSubscription() {
+      if (this._groupUpdatedSub) return
+      const groupId = this.$route.params.id
+      if (!groupId) return
+      const observer = this.$apollo.subscribe({
+        query: groupUpdatedSubscription(),
+        variables: { groupId },
+        fetchPolicy: 'no-cache',
+      })
+      this._groupUpdatedSub = observer.subscribe({
+        next: () => {
+          this._groupRefresh.request()
+        },
+        error: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('groupUpdated subscription error:', err)
+        },
+      })
+    },
     setupVideoCallCountSubscription() {
       if (this._videoCallCountSub) return
       const groupId = this.$route.params.id
@@ -685,7 +788,15 @@ export default {
         next: ({ data }) => {
           const update = data?.videoCallParticipantCountChanged
           if (update && update.groupId === groupId) {
+            if (this.$apollo.queries.videoCallParticipantCount?.loading) {
+              // The count query is still on its way, and its answer may predate this push —
+              // applied after it, it would undo it. Asked again once it is there, the answer
+              // includes it.
+              this.reloadVideoCallCountAfterLoad = true
+            }
             this.videoCallParticipantCount = update.count
+            // Answered for this viewer: the count of a call that is over frees them again.
+            this.videoCallRemoved = !!update.removed
           }
         },
         error: (err) => {
@@ -698,6 +809,7 @@ export default {
       this._videoCallCountSub?.unsubscribe()
       this._videoCallCountSub = null
       this.videoCallParticipantCount = 0
+      this.videoCallRemoved = false
     },
     async refetchVideoCallParticipantCount() {
       try {
@@ -714,7 +826,7 @@ export default {
       // The deny rests on the live participant count, so refetch before blocking: a
       // stale snapshot (subscription lag / load race) must not reject a JOIN that the
       // backend would allow once a call is actually running.
-      if (this.videoCallOpenDenied) {
+      if (this.videoCallOpenDenied || this.videoCallRemoved) {
         try {
           await this.$apollo.queries.videoCallParticipantCount?.refetch()
         } catch (err) {
@@ -722,6 +834,10 @@ export default {
           // eslint-disable-next-line no-console
           console.error('videoCallParticipantCount refetch failed:', err)
         }
+      }
+      if (this.videoCallRemoved) {
+        this.$toast.error(this.$t('backendErrors.VIDEO_CALL_REMOVED_FROM_CALL'))
+        return
       }
       if (this.videoCallOpenDenied) {
         this.$toast.error(this.$t('permissions.deniedHint'))
@@ -797,27 +913,31 @@ export default {
     },
     showMoreContributions($state) {
       const { profilePagePosts: PostQuery } = this.$apollo.queries
-      if (!PostQuery) return // seems this can be undefined on subpages
+      const retry = () => this.showMoreContributions($state)
+      if (deferUntilFirstPage(this, PostQuery, { retry, $state, pageKey: 'profilePagePosts' }))
+        return
       this.offset += this.pageSize
 
-      PostQuery.fetchMore({
+      fetchMorePage(this, PostQuery, {
         variables: {
           offset: this.offset,
           filter: this.filter,
           first: this.pageSize,
           orderBy: ['groupPinned_asc', 'sortDate_desc'],
         },
-        updateQuery: UpdateQuery(this, { $state, pageKey: 'profilePagePosts' }),
+        $state,
+        pageKey: 'profilePagePosts',
       })
     },
     resetPostList() {
+      this.listGeneration += 1
       this.offset = 0
       this.posts = null
       this.hasMore = true
     },
     refetchPostList() {
       this.resetPostList()
-      this.$apollo.queries.profilePagePosts.refetch()
+      refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
     },
     // async muteUser(user) {
     //   try {
@@ -889,7 +1009,7 @@ export default {
     //   this.user.followedBy = followedBy
     // },
     async updateJoinLeave() {
-      await this.$apollo.queries.Group.refetch()
+      await this.reloadGroup()
     },
   },
   apollo: {
@@ -908,10 +1028,15 @@ export default {
       update({ profilePagePosts }) {
         this.posts = profilePagePosts
       },
+      result(result) {
+        noteFirstPage(this, result, 'profilePagePosts')
+      },
       // A failed load — the first one or a refetch, from wherever it was started — calls no
       // update(): without this the list would wait for posts that never come, spinning forever.
-      error() {
+      // And its loader, waiting for the first page, offers to try again.
+      error(error) {
         if (this.posts === null) this.posts = []
+        noteFirstPageFailed(this, error)
       },
       fetchPolicy: 'cache-and-network',
     },
@@ -925,12 +1050,21 @@ export default {
         }
       },
       update({ Group }) {
+        this._groupFailed = false
         this.group = Group && Group[0] ? Group[0] : {}
       },
       error(error) {
+        this._groupFailed = true
         this.$toastBackendError(error)
       },
       fetchPolicy: 'cache-and-network',
+      // The query's own reads, its first one above all, are told to the bundling: an edit arriving
+      // meanwhile is read once they are done. Asked again while an answer is on its way, Apollo
+      // hands back that same one, from before the edit (#11450 review).
+      watchLoading(isLoading) {
+        if (isLoading) this._groupRefresh?.begin()
+        else this._groupRefresh?.end()
+      },
     },
     chatRoom: {
       query() {
@@ -955,7 +1089,19 @@ export default {
         return { groupId: this.$route.params.id }
       },
       update({ videoCallParticipantCount }) {
+        // An answer older than a count pushed meanwhile is not taken (see result).
+        if (this.reloadVideoCallCountAfterLoad) return this.videoCallParticipantCount
         return videoCallParticipantCount || 0
+      },
+      result({ data }) {
+        if (this.reloadVideoCallCountAfterLoad) {
+          // Older than the push: neither its count nor its removal is taken, the pushed ones
+          // stay — also should asking again fail.
+          this.reloadVideoCallCountAfterLoad = false
+          this.refetchVideoCallParticipantCount()
+          return
+        }
+        this.videoCallRemoved = !!(data && data.videoCallRemoved)
       },
       skip() {
         return !this.canShowVideoCallButton || !this.$route.params.id
@@ -989,9 +1135,20 @@ export default {
   margin: auto;
   margin-top: -60px;
 }
+/* Room for the avatar, which sticks out of its card upwards. It belongs to the layout, not to the
+   page: with the elevation banner shown first, the banner sits where any first card does and the
+   avatar keeps its distance from the banner instead. Padding, not an empty spacer, so it does not
+   collapse into the banner's margin. */
+.group-layout {
+  padding-top: var(--space-large);
+}
+/* The page layout leaves no gap below the header on mobile; the page brings its own. */
 @media (--vp-mobile) {
   .group-profile {
-    padding-top: var(--space-large);
+    padding-top: var(--space-small);
+  }
+  .group-layout {
+    padding-top: calc(var(--space-large) + var(--space-small));
   }
 }
 .group-layout__sidebar ::v-deep .group-profile-content-menu {

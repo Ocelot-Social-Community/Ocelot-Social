@@ -14,7 +14,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
         class="profile-layout__sidebar"
       >
         <div
-          class="os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6"
+          class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
           <div
@@ -55,7 +55,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               >
                 <button
                   aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[26px] min-w-[26px] text-[12px] leading-[normal] tracking-[0.6px] overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-[26px]"
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-6.5 min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-6.5"
                   data-appearance="outline"
                   data-test="content-menu-button"
                   data-variant="primary"
@@ -65,7 +65,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -265,7 +265,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -276,7 +276,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.followers
                 </span>
@@ -290,7 +290,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -301,7 +301,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.following
                 </span>
@@ -317,7 +317,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
             <!---->
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
               data-test="follow-btn"
               data-variant="primary"
@@ -351,7 +351,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
             </button>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
               data-appearance="outline"
               data-original-title="null"
               data-test="chat-btn"
@@ -401,7 +401,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
         />
          
         <div
-          class="profile-location-map os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 profile-location-map"
+          class="profile-location-map os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 profile-location-map"
         >
           <div
             class="location-picker-map"
@@ -415,7 +415,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -486,7 +486,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           class="tab-navigation ds-mb-large"
         >
           <div
-            class="ds-tab-nav os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 ds-tab-nav"
+            class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
             <ul
               class="Tabs"
@@ -508,7 +508,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -519,7 +519,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                           6
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           common.post
                         </span>
@@ -545,7 +545,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -556,7 +556,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                           8
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.commented
                         </span>
@@ -582,7 +582,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -593,7 +593,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                           7
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.shouted
                         </span>
@@ -619,7 +619,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -646,7 +646,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -655,7 +655,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -700,19 +700,54 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               data-v-644ea9c9=""
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
-              
-        Opps, something went wrong :(
-        
-              <br
-                data-v-644ea9c9=""
-              />
-               
-              <button
-                class="btn-try-infinite"
+              <div
+                class="post-list-more__error"
+                data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                Retry
-              </button>
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
+                >
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
+                 
+                <button
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                  data-appearance="outline"
+                  data-variant="primary"
+                  type="button"
+                >
+                  <span
+                    class="inline-flex items-center"
+                  >
+                    
+        postList.retry
+      
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </client-only-stub>
@@ -738,7 +773,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
         class="profile-layout__sidebar"
       >
         <div
-          class="os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6"
+          class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
           <div
@@ -779,7 +814,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               >
                 <button
                   aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[26px] min-w-[26px] text-[12px] leading-[normal] tracking-[0.6px] overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-[26px]"
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-6.5 min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-6.5"
                   data-appearance="outline"
                   data-test="content-menu-button"
                   data-variant="primary"
@@ -789,7 +824,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -1028,7 +1063,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -1039,7 +1074,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.followers
                 </span>
@@ -1053,7 +1088,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -1064,7 +1099,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.following
                 </span>
@@ -1080,7 +1115,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
             <!---->
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
               data-test="follow-btn"
               data-variant="primary"
@@ -1114,7 +1149,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
             </button>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] px-[16px] py-0 text-[15px] leading-[normal] rounded-[5px] align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
               data-appearance="outline"
               data-original-title="null"
               data-test="chat-btn"
@@ -1164,7 +1199,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
         />
          
         <div
-          class="profile-location-map os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 profile-location-map"
+          class="profile-location-map os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 profile-location-map"
         >
           <div
             class="location-picker-map"
@@ -1178,7 +1213,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -1249,7 +1284,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           class="tab-navigation ds-mb-large"
         >
           <div
-            class="ds-tab-nav os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 ds-tab-nav"
+            class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
             <ul
               class="Tabs"
@@ -1271,7 +1306,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -1282,7 +1317,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                           6
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           common.post
                         </span>
@@ -1308,7 +1343,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -1319,7 +1354,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                           8
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.commented
                         </span>
@@ -1345,7 +1380,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -1356,7 +1391,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                           7
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.shouted
                         </span>
@@ -1382,7 +1417,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -1409,7 +1444,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -1418,7 +1453,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -1463,19 +1498,54 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               data-v-644ea9c9=""
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
-              
-        Opps, something went wrong :(
-        
-              <br
-                data-v-644ea9c9=""
-              />
-               
-              <button
-                class="btn-try-infinite"
+              <div
+                class="post-list-more__error"
+                data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                Retry
-              </button>
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
+                >
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
+                 
+                <button
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                  data-appearance="outline"
+                  data-variant="primary"
+                  type="button"
+                >
+                  <span
+                    class="inline-flex items-center"
+                  >
+                    
+        postList.retry
+      
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </client-only-stub>
@@ -1501,7 +1571,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         class="profile-layout__sidebar"
       >
         <div
-          class="os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6"
+          class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
           <div
@@ -1570,7 +1640,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               >
                 <button
                   aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[26px] min-w-[26px] text-[12px] leading-[normal] tracking-[0.6px] overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-[26px]"
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-6.5 min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-6.5"
                   data-appearance="outline"
                   data-test="content-menu-button"
                   data-variant="primary"
@@ -1580,7 +1650,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -1722,7 +1792,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -1733,7 +1803,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.followers
                 </span>
@@ -1747,7 +1817,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -1758,7 +1828,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.following
                 </span>
@@ -1776,7 +1846,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         />
          
         <div
-          class="profile-location-map os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 profile-location-map"
+          class="profile-location-map os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 profile-location-map"
         >
           <div
             class="location-picker-map"
@@ -1790,7 +1860,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -1862,7 +1932,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
           class="tab-navigation ds-mb-large"
         >
           <div
-            class="ds-tab-nav os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 ds-tab-nav"
+            class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
             <ul
               class="Tabs"
@@ -1884,7 +1954,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -1895,7 +1965,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                           6
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           common.post
                         </span>
@@ -1921,7 +1991,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -1932,7 +2002,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                           8
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.commented
                         </span>
@@ -1958,7 +2028,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -1969,7 +2039,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                           7
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.shouted
                         </span>
@@ -1987,7 +2057,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         >
           <nuxt-link-stub
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)] disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:shadow-[inset_0_0_0_1px_transparent] disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] text-[15px] leading-[normal] align-middle bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-[36px] profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 text-base align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-9 profile-post-add-button has-tooltip"
             data-appearance="filled"
             data-original-title="null"
             data-variant="primary"
@@ -1997,7 +2067,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               class="inline-flex items-center"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
               >
                 <span
                   aria-hidden="true"
@@ -2029,7 +2099,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -2056,7 +2126,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -2065,7 +2135,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -2110,19 +2180,54 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               data-v-644ea9c9=""
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
-              
-        Opps, something went wrong :(
-        
-              <br
-                data-v-644ea9c9=""
-              />
-               
-              <button
-                class="btn-try-infinite"
+              <div
+                class="post-list-more__error"
+                data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                Retry
-              </button>
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
+                >
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
+                 
+                <button
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                  data-appearance="outline"
+                  data-variant="primary"
+                  type="button"
+                >
+                  <span
+                    class="inline-flex items-center"
+                  >
+                    
+        postList.retry
+      
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </client-only-stub>
@@ -2148,7 +2253,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         class="profile-layout__sidebar"
       >
         <div
-          class="os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6"
+          class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
           <div
@@ -2217,7 +2322,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               >
                 <button
                   aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-[26px] min-w-[26px] text-[12px] leading-[normal] tracking-[0.6px] overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-[26px]"
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-6.5 min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-6.5"
                   data-appearance="outline"
                   data-test="content-menu-button"
                   data-variant="primary"
@@ -2227,7 +2332,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                     class="inline-flex items-center"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                     >
                       <span
                         aria-hidden="true"
@@ -2413,7 +2518,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -2424,7 +2529,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.followers
                 </span>
@@ -2438,7 +2543,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 class="os-number flex flex-col items-center text-center"
               >
                 <span
-                  class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                  class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                   style="min-width: 1ch;"
                 >
                   0
@@ -2449,7 +2554,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   0
                 </span>
                 <span
-                  class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                  class="os-number-label text-xs text-[var(--color-text-soft)]"
                 >
                   profile.following
                 </span>
@@ -2467,7 +2572,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         />
          
         <div
-          class="profile-location-map os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 profile-location-map"
+          class="profile-location-map os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 profile-location-map"
         >
           <div
             class="location-picker-map"
@@ -2481,7 +2586,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="ds-text"
                 >
                   <img
-                    alt="Empty"
+                    alt=""
                     class="hc-empty-icon"
                     src="/img/empty/alert.svg"
                     style="margin-bottom: 5px;"
@@ -2553,7 +2658,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
           class="tab-navigation ds-mb-large"
         >
           <div
-            class="ds-tab-nav os-card relative rounded-[5px] break-words bg-white shadow-[0px_12px_26px_-4px_rgba(0,0,0,0.1)] p-6 ds-tab-nav"
+            class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
             <ul
               class="Tabs"
@@ -2575,7 +2680,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -2586,7 +2691,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                           6
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           common.post
                         </span>
@@ -2612,7 +2717,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -2623,7 +2728,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                           8
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.commented
                         </span>
@@ -2649,7 +2754,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                         class="os-number flex flex-col items-center text-center"
                       >
                         <span
-                          class="os-number-count font-bold text-[1.5rem] tabular-nums text-center inline-block"
+                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
                           style="min-width: 1ch;"
                         >
                           0
@@ -2660,7 +2765,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                           7
                         </span>
                         <span
-                          class="os-number-label text-[12px] text-[var(--color-text-soft)]"
+                          class="os-number-label text-xs text-[var(--color-text-soft)]"
                         >
                           profile.shouted
                         </span>
@@ -2678,7 +2783,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         >
           <nuxt-link-stub
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-[0.05em] transition-[color,background-color] duration-[80ms] ease-[cubic-bezier(0.25,0.46,0.45,0.94)] cursor-pointer select-none border-[0.8px] border-solid focus:outline-1 disabled:pointer-events-none disabled:cursor-default focus:outline-dashed focus:outline-[var(--color-primary)] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)] disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:shadow-[inset_0_0_0_1px_transparent] disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-[36px] min-w-[36px] text-[15px] leading-[normal] align-middle bg-[var(--color-primary)] text-[var(--color-primary-contrast)] border-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-[36px] profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 text-base align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 w-9 profile-post-add-button has-tooltip"
             data-appearance="filled"
             data-original-title="null"
             data-variant="primary"
@@ -2688,7 +2793,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               class="inline-flex items-center"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
               >
                 <span
                   aria-hidden="true"
@@ -2720,7 +2825,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="text-align: center; padding: 48px 0px;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 role="status"
               >
@@ -2747,7 +2852,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
          
         <client-only-stub>
           <div
-            class="infinite-loading-container"
+            class="infinite-loading-container post-list-more"
             data-v-644ea9c9=""
           >
             <div
@@ -2756,7 +2861,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               style="display: none;"
             >
               <span
-                aria-label="Loading"
+                aria-label="client-only.loading"
                 class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
                 data-v-644ea9c9=""
                 role="status"
@@ -2801,19 +2906,54 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               data-v-644ea9c9=""
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
-              
-        Opps, something went wrong :(
-        
-              <br
-                data-v-644ea9c9=""
-              />
-               
-              <button
-                class="btn-try-infinite"
+              <div
+                class="post-list-more__error"
+                data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                Retry
-              </button>
+                <div
+                  class="hc-empty ds-space-centered ds-my-large"
+                >
+                  <p
+                    class="ds-text"
+                  >
+                    <img
+                      alt=""
+                      class="hc-empty-icon"
+                      src="/img/empty/docs.svg"
+                      style="margin-bottom: 5px;"
+                      width="80"
+                    />
+                     
+                    <br />
+                     
+                    <span
+                      class="ds-text-softer hc-empty-message"
+                    >
+                      
+        postList.loadMoreFailed
+      
+                    </span>
+                  </p>
+                </div>
+                 
+                <!---->
+                 
+                <button
+                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-9 min-w-9 px-4 py-0 text-base align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                  data-appearance="outline"
+                  data-variant="primary"
+                  type="button"
+                >
+                  <span
+                    class="inline-flex items-center"
+                  >
+                    
+        postList.retry
+      
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </client-only-stub>

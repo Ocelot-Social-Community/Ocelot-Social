@@ -2,41 +2,41 @@
   import { computed, defineComponent, h, isVue2 } from 'vue-demi'
 
   import OsBadge from '#src/components/OsBadge/OsBadge.vue'
+  import { IconQuestionCircle, IconWarning } from '#src/components/OsIcon/icons'
   import OsIcon from '#src/components/OsIcon/OsIcon.vue'
-  import { ocelotIcons } from '#src/ocelot'
   import { cn } from '#src/utils'
 
   import type { Component, PropType } from 'vue-demi'
 
   /**
    * Validation feedback row: optional text message + character counter and/or variant icon badge.
-   *
-   * @prop variant - 'warning' | 'error' — drives icon, badge color and text color
-   * @prop text    - Human-readable feedback message
-   * @prop count   - Current character / item count
-   * @prop max     - Maximum allowed count; shown as "count / max", or "count / min–max" if min is also given
-   * @prop min     - Minimum required count; only shown alongside max, as "count / min–max"
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsValidationHint',
     props: {
+      /** 'warning' | 'error' — drives icon, badge color and text color */
       variant: {
         type: String as PropType<'warning' | 'error' | null>,
         default: null,
         validator: (v: string) => v === null || v === 'warning' || v === 'error',
       },
+      /** Human-readable feedback message */
       text: {
         type: String as PropType<string | null>,
         default: null,
       },
+      /** Current character / item count */
       count: {
         type: [Number, String] as PropType<number | string | null>,
         default: null,
       },
+      /** Maximum allowed count; shown as "count / max", or "count / min–max" if min is also given */
       max: {
         type: [Number, String] as PropType<number | string | null>,
         default: null,
       },
+      /** Minimum required count; only shown alongside max, as "count / min–max" */
       min: {
         type: [Number, String] as PropType<number | string | null>,
         default: null,
@@ -46,7 +46,7 @@
       const hasCount = computed(() => props.count != null)
       const hasContent = computed(() => !!(props.text || hasCount.value || props.variant))
       const resolvedIcon = computed<Component>(() =>
-        props.variant === 'warning' ? ocelotIcons.questionCircle : ocelotIcons.warning,
+        props.variant === 'warning' ? IconQuestionCircle : IconWarning,
       )
       const badgeVariant = computed(() => (props.variant === 'error' ? 'danger' : undefined))
 
@@ -56,12 +56,12 @@
         }
 
         const rootClasses = cn(
-          'os-validation-hint mt-[4px]',
+          'os-validation-hint mt-1',
           props.text ? 'flex items-center justify-between w-full' : 'flex justify-end',
         )
 
         const textClass = cn(
-          'os-validation-hint__text text-[0.75rem] leading-none m-0 flex-1 min-w-0',
+          'os-validation-hint__text text-xs/none m-0 flex-1 min-w-0',
           props.variant === 'warning' && 'text-[var(--color-warning)]',
           props.variant === 'error' && 'text-[var(--color-danger)]',
         )
@@ -69,7 +69,8 @@
         const badgeStyle =
           props.variant === 'warning'
             ? ({
-                '--color-default': 'var(--color-warning)',
+                // filled surface under the contrast colour: darker than --color-warning in dark themes
+                '--color-default': 'var(--color-warning-fill,var(--color-warning))',
                 '--color-default-contrast': 'var(--color-warning-contrast)',
               } as Record<string, string>)
             : undefined

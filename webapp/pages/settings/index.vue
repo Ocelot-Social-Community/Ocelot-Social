@@ -32,6 +32,9 @@
           @blur="dirtyFields.slug && touchField('slug')"
         />
         <os-validation-hint
+          :count="formData.slug.length"
+          :min="branding.user.slugLengthMin"
+          :max="branding.user.slugLengthMax"
           :variant="visibleErrors && visibleErrors.slug ? 'error' : null"
           :text="visibleErrors && visibleErrors.slug"
         />
@@ -61,7 +64,6 @@
           type="textarea"
           rows="3"
           :label="$t('settings.data.labelBio')"
-          :placeholder="$t('settings.data.labelBio')"
         />
         <div class="buttons">
           <os-button
@@ -112,7 +114,9 @@ import { updateUserMutation } from '~/graphql/User'
 import scrollToContent from './scroll-to-content.js'
 import formValidation from '~/mixins/formValidation'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import { locationName, locationPayload } from '~/utils/locationPayload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import { locationName, locationPayload, sameLocation } from '~/utils/locationPayload'
+import { backendErrorCode } from '~/plugins/backend-error'
 
 // Same coarse precision as GroupForm.vue's own location — deliberately as
 // imprecise as a group's, not an event's exact pin (see the backend's
@@ -121,7 +125,7 @@ import { locationName, locationPayload } from '~/utils/locationPayload'
 const USER_LOCATION_TYPES = 'neighborhood,locality,place,region,country'
 
 export default {
-  mixins: [scrollToContent, formValidation, confirmLeaveIfUnsavedChanges],
+  mixins: [scrollToContent, formValidation, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   name: 'Settings',
   components: {
     OsButton,
@@ -184,10 +188,7 @@ export default {
     // auto-resolve only ever fires once, and only when there was already a
     // saved locationName to resolve.
     this.ignoreNextLocationInput = !!this.currentUser.locationName
-    window.addEventListener('beforeunload', this.onBeforeUnload)
-  },
-  beforeDestroy() {
-    window.removeEventListener('beforeunload', this.onBeforeUnload)
+    this.revealSlugOutOfBounds()
   },
   computed: {
     ...mapGetters({
@@ -285,29 +286,35 @@ export default {
     }),
     // A method, not a computed — confirmLeaveIfUnsavedChanges (see its own
     // doc comment) calls this exact name as a function on the page itself.
+    // blockReloadWhileUnsaved asks it too, to hold back a reload.
     // Unlike GroupForm.vue/ContributionForm.vue, there's no separate child
     // form component to delegate to here — this page IS the form.
     hasUnsavedChanges() {
       return Object.keys(this.dirtyFields).length > 0 || this.locationChangedByUser
     },
-    onBeforeUnload(event) {
-      if (!this.hasUnsavedChanges()) return
-      // Browsers show their own fixed wording here for security reasons —
-      // setting returnValue (the legacy way to opt in) is what triggers it;
-      // the actual string is ignored by every modern browser.
-      event.preventDefault()
-      event.returnValue = ''
-    },
     onLocationPickerMapInput(location) {
       this.locationChangedByUser = true
       this.formData.locationName = location
     },
+    // Changed by the user, or named differently than the saved place. The second catches a pick
+    // taken for the lookup of the saved place on mount — which never comes while Mapbox cannot be
+    // reached, so the first real pick would be dropped. That lookup gives back the saved name.
+    locationChanged() {
+      return (
+        this.locationChangedByUser ||
+        locationName(this.formData.locationName) !== this.savedLocationName
+      )
+    },
     onLocationSelectInput(location) {
       // See ignoreNextLocationInput's own doc comment (data()) — the first
       // input after mount is LocationSelect normalizing the already-saved
-      // value on its own, not a pick the user made.
-      if (this.ignoreNextLocationInput) {
-        this.ignoreNextLocationInput = false
+      // value on its own, not a pick the user made. An empty value never is:
+      // that is the user clearing the place, which matters most when the
+      // normalizing lookup could not reach the map service and never came
+      // (#11468).
+      const normalizing = this.ignoreNextLocationInput && locationName(location) !== ''
+      this.ignoreNextLocationInput = false
+      if (normalizing) {
         // The bare string savedLocationValue started as (see its own doc
         // comment) just became the real resolved object — capture it so a
         // later reset can restore it directly, pin and all.
@@ -348,6 +355,27 @@ export default {
       this.touchedFields = {}
       this.submitAttempted = false
       this.$validateForm()
+      this.revealSlugOutOfBounds()
+    },
+    // The place put back to the saved one, after the map service could not check the new one: the
+    // message says so, and the rest is saved with the next try (#11468). The same value and the
+    // same armed flag as resetForm() above, but for the place alone.
+    restoreSavedLocation() {
+      this.formData.locationName = this.savedLocationValue
+      this.ignoreNextLocationInput =
+        typeof this.savedLocationValue === 'string' && !!this.savedLocationValue
+      this.locationChangedByUser = false
+    },
+    // A slug stored before the brand's bounds (or before a brand tightened them) has to be brought
+    // into bounds with the next save — the backend refuses it otherwise. Shown as soon as the page
+    // opens, not once the field is touched: else saving an unrelated change is what reveals it.
+    revealSlugOutOfBounds() {
+      const { length } = this.formData.slug
+      const { slugLengthMin, slugLengthMax } = branding.user
+      if (length && (length < slugLengthMin || length > slugLengthMax)) {
+        this.touchField('slug')
+        this.$validateForm()
+      }
     },
     onSubmit() {
       this.formSubmit(this.submit, () => {
@@ -381,7 +409,9 @@ export default {
             id: this.currentUser.id,
             name,
             slug,
-            ...locationPayload(this.formData.locationName),
+            // Only a changed place: the backend checks each one sent at Mapbox, and one left out
+            // stays as it is — so the rest can be saved while Mapbox cannot be reached (#11468).
+            ...(this.locationChanged() && locationPayload(this.formData.locationName)),
             about,
           },
           update: (store, { data: { UpdateUser } }) => {
@@ -397,13 +427,23 @@ export default {
             this.$delete(this.dirtyFields, key)
           }
         })
-        if (this.formLocationName === submittedLocationName) {
+        // The whole place, not its name: another place of the same name, picked meanwhile, is not
+        // what was saved.
+        if (sameLocation(this.formData.locationName, submittedLocationValue)) {
           this.savedLocationName = submittedLocationName
           this.savedLocationValue = submittedLocationValue
           this.locationChangedByUser = false
         }
       } catch (err) {
         this.$toastBackendError(err)
+        // Only while the field still holds what was sent: a place picked while the save was under
+        // way is the user's newer choice, and stays.
+        if (
+          backendErrorCode(err) === 'LOCATION_SERVICE_UNREACHABLE' &&
+          sameLocation(this.formData.locationName, submittedLocationValue)
+        ) {
+          this.restoreSavedLocation()
+        }
       } finally {
         this.loadingData = false
       }
@@ -436,18 +476,12 @@ export default {
     margin: 0;
   }
 
+  /* The hint sits in the gap to the next field instead of adding its own height to it: a field
+     without a hint is followed by --space-base, one with a hint by its 4px lead-in, the ~19px hint
+     and this — about the same. */
   > .os-validation-hint {
-    margin-bottom: var(--space-base);
+    margin-bottom: var(--space-xx-small);
     cursor: default;
-  }
-
-  /* The slug field's own hint (unlike name's) renders NOTHING when there's
-     no error — OsValidationHint returns null with no text/count/variant to
-     show (see its own source) — so the rule above never applies there and
-     the field needs its own gap to the next one (the location label)
-     instead. */
-  > .ds-form-item:has(#slug) {
-    margin-bottom: var(--space-base);
   }
 
   > .location-selet {

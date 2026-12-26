@@ -133,6 +133,12 @@ async function setupNodeEvents(on, config) {
       if (process.env.README_SCREENSHOTS) {
         launchOptions.args.push('--window-size=1920,1080')
         launchOptions.args.push('--force-device-scale-factor=2')
+        // The map picture needs WebGL, and the runners have no GPU: headless Chrome only gets it
+        // from its software renderer, which it no longer falls back to by itself (since the
+        // runners' Chrome 159 the canvas never appears). Only here: the features are meant to
+        // see a browser without WebGL as it is, and the map then degrades to its notice.
+        launchOptions.args.push('--enable-unsafe-swiftshader')
+        launchOptions.args.push('--use-angle=swiftshader')
       }
     }
     return launchOptions
@@ -161,12 +167,25 @@ const { parsed } = dotenv.config({ path: '../backend/.env' })
 // Drift is self-announcing: a new required variable in the backend config produces exactly that
 // loud, immediate error on the first spec rather than a subtle mis-run.
 const PLACEHOLDER = 'unused-in-e2e'
+
+// A duration in ms from the environment, or its default when unset. Anything but a whole number
+// stops the run: a mistyped value would otherwise become NaN, which no elapsed time ever
+// exceeds — the mail polling would then never time out.
+const milliseconds = (name, fallback) => {
+  const raw = process.env[name]
+  if (raw === undefined || raw === '') return fallback
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`${name} must be a whole number of milliseconds, got "${raw}"`)
+  }
+  return Number(raw)
+}
+
 const exposedToSpecs = {
   // --- real ---
   NODE_ENV: parsed.NODE_ENV,
   CLIENT_URI: parsed.CLIENT_URI,
   GRAPHQL_URI: parsed.GRAPHQL_URI,
-  PRODUCTION_DB_CLEAN_ALLOW: parsed.PRODUCTION_DB_CLEAN_ALLOW,
+  DB_WIPE_ALLOWED: parsed.DB_WIPE_ALLOWED,
   // The fixtures talk to neo4j straight from the browser, so these cannot be withheld without
   // moving fixture setup into a Node task.
   NEO4J_URI: parsed.NEO4J_URI,
@@ -185,6 +204,10 @@ const exposedToSpecs = {
   IMAGOR_PUBLIC_URL: PLACEHOLDER,
   IMAGOR_SECRET: PLACEHOLDER,
   MAPBOX_TOKEN: PLACEHOLDER,
+  // maildev of docker-compose.test.yml and how long to wait on it (see cypress/support/mailbox.js)
+  MAILDEV_URL: process.env.MAILDEV_URL || 'http://localhost:1080',
+  MAIL_TIMEOUT: milliseconds('MAIL_TIMEOUT', 30000),
+  MAIL_SETTLE: milliseconds('MAIL_SETTLE', 1500),
 }
 
 module.exports = defineConfig({

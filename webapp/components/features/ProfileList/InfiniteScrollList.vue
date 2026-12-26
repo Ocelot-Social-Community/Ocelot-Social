@@ -19,7 +19,7 @@
         <slot />
         <p v-if="empty && !loading" class="nobody-message">{{ nobodyMessage }}</p>
         <div v-if="loading" class="loading-indicator">
-          <os-spinner size="md" />
+          <os-spinner size="md" :aria-label="$t('client-only.loading')" />
         </div>
       </div>
       <div v-if="showFilter" class="filter-wrap">

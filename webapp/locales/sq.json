@@ -13,6 +13,8 @@
     "unsavedChanges": {
       "discard": "Hidhi",
       "message": "Ke bërë ndryshime që ende nuk janë ruajtur. Nëse vazhdon tani, ato do të humbasin.",
+      "messageIn": "Ke bërë ndryshime që ende nuk janë ruajtur, te: <b>{places}</b>. Nëse vazhdon tani, ato do të humbasin.",
+      "reloadPending": "Platforma ka një dizajn të ri. Do të zbatohet sapo të mos kesh më ndryshime të paruajtura.",
       "stay": "Qëndro",
       "title": "Ndryshime të paruajtura"
     }
@@ -278,6 +280,7 @@
         "showContentFilterMasonryGrid": "Shfaq filtrin e përmbajtjes në rrjetën masonry (lajme).",
         "showGroupButtonInHeader": "Shfaq butonin e grupeve në krye.",
         "socialMediaEnabled": "Aktivizon funksionin e lidhjeve të mediave sociale: lidhjet shfaqen në profile dhe menaxhohen te cilësimet e përdoruesit.",
+        "videoCallDtx": "Parazgjedhja për telefonatat me video: për sa kohë dikush hesht, mikrofoni i tij nuk dërgon pothuajse asnjë të dhënë. Kursen gjerësinë e brezit, por mund t’i bëjë pjesëmarrës të veçantë të padëgjueshëm për dëgjues të veçantë. Çdo përdorues mund ta ndryshojë për mikrofonin e vet te cilësimet e pajisjeve të një telefonate.",
         "videoConference": "Aktivizon videokonferencën (LiveKit). Çelësi në kohën e ekzekutimit për lejet e telefonatave me video. Kërkon variablat e mjedisit të LiveKit; pa to mbetet i fikur dhe i zbehur."
       },
       "envLink": "Shiko mjedisin",
@@ -301,6 +304,7 @@
         "showContentFilterMasonryGrid": "Filtri i përmbajtjes në rrjetë",
         "showGroupButtonInHeader": "Butoni i grupeve në krye",
         "socialMediaEnabled": "Media sociale",
+        "videoCallDtx": "Shtypja e heshtjes në telefonata",
         "videoConference": "Videokonferencë"
       },
       "lastUpdated": "Ndryshuar së fundi: {timestamp} nga {actor}",
@@ -327,10 +331,15 @@
       "deleteError": "Roli nuk u fshi dot: {message}",
       "deleteSuccess": "Roli u fshi.",
       "description": "Kush mund të bëjë çfarë në të gjithë rrjetin. Krijo role dhe cakto të drejta — ndryshimet veprojnë menjëherë.",
+      "discard": "Hidhi",
+      "grantRoleManage": {
+        "confirm": "Jepe gjithsesi",
+        "message": "<strong>{role}</strong> merr „menaxho rolet“: kush e ka rolin mund të formësojë lirisht çdo rol përveç owner, t’u heqë të drejta edhe roleve më të larta, dhe pastaj t’u ndryshojë rolin, t’i bllokojë ose t’i fshijë mbajtësit e tyre. Llogaritë dhe përmbajtjet e fshira nuk i rikthen dot as një owner. Jepjani rolin vetëm personave të cilëve do t’u besonit kompetenca administratori.",
+        "title": "Të jepet „menaxho rolet“?"
+      },
       "members": "{count} anëtarë",
       "name": "Rolet dhe të drejtat",
       "nameLabel": "Emri",
-      "notEditableHint": "Mund të ndryshosh vetëm rolin tënd dhe rolet me më pak autoritet se yti.",
       "perm": {
         "apiKey_administer": "Administro çelësat API të përdoruesve të tjerë.",
         "apiKey_create": "Krijo çelësa API personalë.",
@@ -364,7 +373,6 @@
         "videoCall_create_open": "Nis një thirrje video në një grup ku kushdo mund të hyjë — që gjendet lehtë dhe pranon anëtarë pa miratim.",
         "videoCall_create_restricted": "Nis një thirrje video në një grup ku nuk hyn kushdo: bashkimi kërkon miratim ose ftesë, ose grupi është i fshehur."
       },
-      "permNotHeld": "Nuk e ke vetë këtë të drejtë, ndaj nuk mund ta japësh.",
       "permUnavailable": "Funksioni nuk është konfiguruar — dhënia e kësaj të drejte nuk ka efekt.",
       "permUnavailableLink": "Shiko konfigurimin",
       "protected": "i mbrojtur",
@@ -431,9 +439,14 @@
     "API_KEY_DOES_NOT_EXIST": "API Key nuk u gjet.",
     "API_KEYS_FEATURE_DISABLED": "API Keys nuk janë aktivizuar në këtë rrjet.",
     "BADGE_SELECTION_BADGE_NOT_REWARDED": "Mund të zgjedhësh vetëm emblema që të janë dhënë ty.",
+    "CHAT_CALL_ROOM_CLOSED": "Kjo telefonatë me video ka përfunduar. Biseda e saj mund të lexohet ende, por nuk mund të shkruhet më në të.",
+    "CHAT_DIRECT_ROOM_BLOCKED": "Një bllokim mes teje dhe këtij personi i jep fund bisedës suaj të drejtpërdrejtë. Ajo që është shkruar mbetet e lexueshme.",
     "CHAT_GROUP_ROOM_NOT_CREATED": "Biseda e grupit nuk mund të krijohej.",
     "CHAT_MESSAGE_CONTENT_MISSING": "Mesazhi ka nevojë për një tekst ose një skedar.",
+    "CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND": "Një skedar i draftit që duhej dërguar nuk ekziston më. Ju lutemi bashkëngjiteni përsëri.",
     "CHAT_ROOM_PARTNER_IS_SELF": "Nuk mund të nisësh një bisedë me veten.",
+    "CHAT_ROOM_TARGET_MISSING": "Trego një bisedë ose personin me të cilin do të bisedosh.",
+    "COMMENT_SAVE_BLOCKED": "Një bllokim mes teje dhe autorit të këtij postimi nuk lejon më komente këtu.",
     "COMMENT_SAVE_CONTENT_TOO_SHORT": "Komenti duhet të ketë të paktën {min} karaktere.",
     "EMAIL_CHANGE_ADDRESS_ALREADY_IN_USE": "Ekziston tashmë një llogari përdoruesi me këtë adresë e-maili.",
     "EMAIL_CHANGE_ADDRESS_INVALID": "Fut një adresë e-maili të vlefshme.",
@@ -464,8 +477,11 @@
     "GROUP_ROLE_REASSIGN_TARGET_INVALID": "Zhvendosi anëtarët në një rol tjetër.",
     "GROUP_ROLE_SYSTEM_NOT_DELETABLE": "Një rol i sistemit nuk mund të fshihet.",
     "GROUP_ROLE_SYSTEM_NOT_RENAMEABLE": "Një rol i sistemit e mban çelësin e tij; ndrysho më mirë emrin e shfaqur.",
+    "GROUP_SAVE_CATEGORY_UNKNOWN": "Të paktën një nga temat nuk ekziston.",
     "GROUP_SAVE_DESCRIPTION_TOO_SHORT": "Përshkrimi duhet të ketë të paktën {min} karaktere.",
     "GROUP_SAVE_MEMBER_LIST_UNAVAILABLE": "Një grup që të jashtmit nuk mund ta gjejnë, nuk mund t'u tregojë as anëtarët e tij.",
+    "GROUP_SAVE_NAME_TOO_LONG": "Emri i grupit duhet të ketë jo më shumë se {max} karaktere.",
+    "GROUP_SAVE_NAME_TOO_SHORT": "Emri i grupit duhet të ketë të paktën {min} karaktere.",
     "GROUP_SAVE_SLUG_ALREADY_TAKEN": "Ky emër unik i grupit është i zënë tashmë.",
     "GROUP_SAVE_TOO_FEW_CATEGORIES": "Janë zgjedhur shumë pak tema (të paktën {min}).",
     "GROUP_SAVE_TOO_MANY_CATEGORIES": "Janë zgjedhur shumë tema (më së shumti {max}).",
@@ -487,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "Gjatësia gjeografike e vendndodhjes është e pavlefshme.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Vendi i zgjedhur nuk mund të përcaktohej saktësisht. Zgjidhe përsëri nga sugjerimet.",
     "LOCATION_NAME_NOT_FOUND": "Ky vend nuk u gjet.",
+    "LOCATION_SERVICE_UNREACHABLE": "Vendi nuk u kontrollua dot, sepse shërbimi i hartave nuk është i arritshëm. Vendi (i ri) nuk u ruajt dhe, nëse ka pasur një, ai i vjetri u rikthye. Mund ta ruash pa e treguar ose ndryshuar vendin, ose ta provosh sërish më vonë.",
     "LOGIN_ACCOUNT_DISABLED": "Llogaria jote është çaktivizuar.",
     "LOGIN_CREDENTIALS_INCORRECT": "Adresë e-maili ose fjalëkalim i pasaktë.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "Fjalëkalimi i ri duhet të jetë i ndryshëm nga i vjetri.",
@@ -499,13 +516,18 @@
     "POST_EVENT_LOCATION_COORDINATES_INCOMPLETE": "Mungon një koordinatë për vendndodhjen e eventit.",
     "POST_EVENT_LOCATION_LATITUDE_OUT_OF_RANGE": "Gjerësia gjeografike e vendndodhjes së eventit është e pavlefshme.",
     "POST_EVENT_LOCATION_LONGITUDE_OUT_OF_RANGE": "Gjatësia gjeografike e vendndodhjes së eventit është e pavlefshme.",
+    "POST_EVENT_LOCATION_NOT_PICKED": "Zgjidhni vendin nga rezultatet e kërkimit ose vendoseni në hartë.",
     "POST_EVENT_START_DATE_INVALID": "Data e fillimit nuk është një datë e vlefshme.",
     "POST_EVENT_START_DATE_NOT_ISO_FORMAT": "Data e fillimit duhet të jetë në formatin ISO.",
     "POST_EVENT_VENUE_LENGTH_INVALID": "Përshkrimi i vendit duhet të ketë midis {min} dhe {max} karaktere.",
     "POST_EVENT_VENUE_REQUIRED": "Shto një përshkrim të vendndodhjes.",
     "POST_PIN_FEATURE_DISABLED": "Ngulja e postimeve nuk është aktivizuar.",
     "POST_PIN_LIMIT_REACHED": "Është arritur numri maksimal i postimeve të ngulura. Hiq fillimisht një postim tjetër të ngulur.",
+    "POST_SAVE_CATEGORY_UNKNOWN": "Të paktën një nga temat nuk ekziston.",
     "POST_SAVE_SLUG_ALREADY_TAKEN": "Ekziston tashmë një postim me këtë slug.",
+    "POST_SAVE_TITLE_LENGTH_INVALID": "Titulli i postimit duhet të ketë midis {min} dhe {max} karaktere.",
+    "POST_SAVE_TOO_FEW_CATEGORIES": "Janë zgjedhur shumë pak tema (të paktën {min}).",
+    "POST_SAVE_TOO_MANY_CATEGORIES": "Janë zgjedhur shumë tema (më së shumti {max}).",
     "REGISTRATION_CONFIRMATION_CODE_INVALID": "Kodi i konfirmimit është i pavlefshëm.",
     "REGISTRATION_USER_SLUG_ALREADY_TAKEN": "Ky emër përdoruesi është i zënë tashmë.",
     "REPORT_TARGET_IS_OWN": "Nuk mund të raportosh as veten, as përmbajtjen tënde.",
@@ -516,7 +538,6 @@
     "ROLE_ASSIGNMENT_NOT_COVERED": "Nuk mund të japësh një rol me të drejta që nuk i ke vetë.",
     "ROLE_ASSIGNMENT_OWNER_ROLE_REQUIRES_OWNER": "Vetëm një pronar mund ta japë ose ta ndryshojë rolin e pronarit.",
     "ROLE_ASSIGNMENT_TARGET_NOT_OUTRANKED": "Mund të ndryshosh rolin vetëm të përdoruesve, roli i të cilëve ka më pak autoritet se yti.",
-    "ROLE_CHANGE_NOT_OUTRANKED": "Mund të ndryshosh vetëm rolin tënd ose role me më pak autoritet se yti.",
     "ROLE_DELETE_ROLE_HAS_MEMBERS": "Roli „{name}“ është ende i caktuar për {count} përdorues dhe nuk mund të fshihet.",
     "ROLE_DELETE_SYSTEM_ROLE": "Roli „{name}“ është rol sistemi dhe nuk mund të fshihet.",
     "ROLE_DOES_NOT_EXIST": "Roli „{name}“ nuk ekziston.",
@@ -524,23 +545,43 @@
     "ROLE_RENAME_SYSTEM_ROLE": "Roli „{name}“ është rol sistemi dhe nuk mund të riemërtohet.",
     "ROLE_SAVE_NAME_ALREADY_TAKEN": "Roli „{name}“ ekziston tashmë.",
     "ROLE_SAVE_NAME_INVALID": "Emri i rolit duhet të ketë 2 deri në 50 karaktere dhe mund të përmbajë vetëm shkronja, shifra, „_“ dhe „-“; karakteri i parë duhet të jetë shkronjë ose shifër.",
-    "ROLE_SAVE_NOT_COVERED": "Një rol mund të përmbajë vetëm të drejta që i ke vetë.",
     "ROLE_SAVE_PROTECTED_FLAG_NOT_ALLOWED": "Një rol nuk mund të krijohet ose të shënohet si i mbrojtur.",
-    "ROLE_SAVE_WOULD_OUTRANK": "Roli yt nuk mund të ngrihet mbi një rol që sot nuk e tejkalon.",
     "USER_ACTION_TARGET_NOT_OUTRANKED": "Këtë mund ta bësh vetëm me përdorues, roli i të cilëve jep më pak autoritet se yti.",
     "USER_ADMIN_SEARCH_NOT_PERMITTED": "Nuk mund të kërkosh në administrimin e përdoruesve.",
     "USER_DOES_NOT_EXIST": "Përdoruesi nuk u gjet.",
+    "USER_PROFILE_NAME_TOO_LONG": "Emri duhet të ketë jo më shumë se {max} karaktere.",
     "USER_PROFILE_NAME_TOO_SHORT": "Emri duhet të ketë të paktën {min} karaktere.",
+    "USER_PROFILE_SLUG_INVALID_CHARACTERS": "Karakteret e lejuara janë vetëm shkronja të vogla (a–z), numra (0–9), nënviza dhe viza.",
+    "USER_PROFILE_SLUG_TOO_LONG": "Emri i përdoruesit duhet të ketë jo më shumë se {max} karaktere.",
+    "USER_PROFILE_SLUG_TOO_SHORT": "Emri i përdoruesit duhet të ketë të paktën {min} karaktere.",
     "USER_UNBLOCK_USER_NOT_BLOCKED": "Ky përdorues nuk është i bllokuar.",
+    "VIDEO_CALL_CHAT_NOT_IN_CALL": "Biseda e një telefonate me video është e hapur vetëm për pjesëmarrësit e saj. Bashkohu fillimisht në telefonatë.",
     "VIDEO_CALL_GROUP_MEMBERSHIP_NOT_FOUND": "Për telefonatën me video nuk u gjet asnjë anëtarësim aktiv në këtë grup.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Nuk mund të nisësh një telefonatë me video në këtë grup."
+    "VIDEO_CALL_MODERATION_NOT_IN_CALL": "Vetëm pjesëmarrësit e video-thirrjes mund ta moderojnë.",
+    "VIDEO_CALL_MODERATION_NOT_MODERATOR": "Këtë mund ta bëjë vetëm moderimi i video-thirrjes.",
+    "VIDEO_CALL_MODERATION_OUTRANKED": "Roli yt në grup nuk është mjaft i lartë për këtë.",
+    "VIDEO_CALL_MODERATION_OWNER": "Pronari i grupit nuk mund të hiqet nga video-thirrja e tij.",
+    "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Ky person nuk është në video-thirrje.",
+    "VIDEO_CALL_REMOVED_FROM_CALL": "U hoqe nga kjo video-thirrje. Në tjetrën mund të marrësh pjesë.",
+    "VIDEO_CALL_START_NOT_PERMITTED": "Nuk mund të nisësh një telefonatë me video në këtë grup.",
+    "VIDEO_CALL_UNAVAILABLE": "Thirrjet me video nuk janë të disponueshme tani. Provo më vonë."
   },
   "chat": {
     "addRoomHeadline": "Kërko përdorues për bisedë të re",
+    "callRoomEmpty": "Ende nuk ka mesazhe. Kjo bisedë është e dukshme vetëm për pjesëmarrësit e kësaj telefonate me video.",
+    "callRoomName": "Telefonata · {name}",
     "cancelSelectMessage": "Anulo",
     "closeChat": "Mbyll bisedën",
     "conversationStarted": "Biseda filloi më:",
+    "draft": "Draft:",
     "expandChat": "Zgjero bisedën",
+    "export": {
+      "attachment": "Bashkëngjitje",
+      "callStarted": "Fillimi i telefonatës: {date}",
+      "savedAt": "Ruajtur: {date}",
+      "title": "Biseda e telefonatës me video në „{name}“"
+    },
+    "exportChat": "Shkarko bisedën si skedar teksti",
     "groupChatButton": {
       "label": "Bisedë grupi",
       "tooltip": "Bisedo me grupin „{name}“"
@@ -551,6 +592,11 @@
     "messageDeleted": "Ky mesazh u fshi",
     "messagesEmpty": "Nuk ka mesazhe",
     "newMessages": "Mesazhe të reja",
+    "notSent": "Mesazhi nuk u dërgua. Me pikëçuditjen pranë tij mund ta dërgoni përsëri.",
+    "readOnly": {
+      "callOver": "Telefonata me video ka përfunduar – në këtë bisedë nuk mund të shkruhet më.",
+      "noWriteRight": "Nuk ke leje të shkruash në këtë bisedë."
+    },
     "roomEmpty": "Asnjë dhomë e zgjedhur",
     "roomsEmpty": "Nuk ka dhoma",
     "search": "Filtro dhomat e bisedës",
@@ -558,6 +604,7 @@
     "searchBadgeUser": "Përdorues",
     "searchPlaceholder": "Kërko përdorues ose grup…",
     "typeMessage": "Shkruaj mesazh",
+    "unreadAbove": "Mesazhe të palexuara më lart: {count}",
     "userProfileButton": {
       "label": "Biseda",
       "tooltip": "Bisedo me „{name}“"
@@ -588,15 +635,17 @@
     "previousLocation": "Vendndodhja e mëparshme: {location}",
     "scrollToLocationMap": "Rrëshqit te harta",
     "validations": {
-      "categories": "Ju lutem zgjidhni midis një dhe tre temave.",
+      "categories": "Ju lutem zgjidhni midis {min} dhe {max} temave.",
       "contentNotEmpty": "Ju lutem shkruani përmbajtje.",
       "email": "Ju lutem shkruani një adresë e-mail të vlefshme.",
       "eventLocationNameLength": "Adresa duhet të ketë midis {min} dhe {max} karaktere.",
       "eventLocationNameNotEmpty": "Ju lutem shkruani një adresë.",
+      "eventLocationNotPicked": "Zgjidhni vendin nga rezultatet e kërkimit ose vendoseni në hartë.",
       "eventVenueLength": "Përshkrimi i vendit duhet të ketë midis {min} dhe {max} karaktere.",
       "eventVenueNotEmpty": "Ju lutem shkruani një përshkrim të vendit.",
       "followableUrl": "duhet të jetë një adresë uebi ose e-mail e vlefshme",
       "formHasErrors": "Ju lutem plotësoni të gjitha fushat e detyrueshme.",
+      "locationNotPicked": "Zgjidhe vendin nga sugjerimet.",
       "nameLength": "Emri duhet të ketë midis {min} dhe {max} karaktere.",
       "titleLength": "Titulli duhet të ketë midis {min} dhe {max} karaktere.",
       "titleNotEmpty": "Ju lutem shkruani një titull."
@@ -606,10 +655,6 @@
     "step": "Hapi {current} nga {total}"
   },
   "components": {
-    "dateTimeRange": {
-      "hourMinute": "HH:mm",
-      "yearMonthDay": "dd.MM.yyyy"
-    },
     "password-reset": {
       "change-password": {
         "error": "Ndryshimi i fjalëkalimit dështoi. Ndoshta kodi i sigurisë nuk ishte i saktë?",
@@ -629,6 +674,7 @@
         "buttonTitle": "Krijo",
         "error": "Nuk mund të krijohej llogaria e përdoruesit!",
         "help": " Ndoshta konfirmimi ishte i pavlefshëm? Në rast problemesh, mos ngurro të kërkosh ndihmë duke na dërguar një e-mail në:",
+        "login-failed": "Nuk u identifikove dot automatikisht. Hyr me adresën tënde të emailit dhe fjalëkalimin.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Gjithashtu pranoj të marr e-maile dhe forma të tjera komunikimi (p.sh. njoftimet push).",
         "success": "Llogaria jote u krijua!",
         "termsAndCondsEtcConfirmed": "Kam lexuar, kuptuar dhe pranoj sa vijon:",
@@ -775,7 +821,8 @@
     "postInPersonalProfile": "Profili personal",
     "success": "U ruajt!",
     "teaserImage": {
-      "cropImage": "Prit imazhin",
+      "actions": "Imazhi",
+      "cropImage": "Prit",
       "cropperConfirm": "Konfirmo",
       "errors": {
         "aspect-ratio-too-small": "Ky imazh është shumë i lartë.",
@@ -817,6 +864,20 @@
       "title": "Çaktivizo përdoruesin"
     }
   },
+  "dock": {
+    "activeVideoCalls": {
+      "blocked": "{name} (i bllokuar nga ti)",
+      "count": "{count} të lidhur",
+      "flag": "Thirrje video në vazhdim: {count}",
+      "join": "Bashkohu",
+      "joined": "Je në këtë thirrje",
+      "participants": "Pjesëmarrësit",
+      "title": "Thirrje video në vazhdim"
+    },
+    "close": "Mbyll shiritin anësor",
+    "label": "Shiriti anësor",
+    "open": "Hap shiritin anësor – {content}"
+  },
   "donations": {
     "amount-of-total": "{amount} nga {total} € të mbledhura",
     "donate-now": "Dhuro tani"
@@ -836,11 +897,21 @@
         "usedByMe": "Të përdorura nga unë"
       }
     },
+    "invalidLink": "Kjo nuk është lidhje e vlefshme. Shkruaj një adresë uebi, një adresë emaili ose një lidhje tjetër.",
     "legend": {
       "bold": "I trashë",
+      "editHashtagOrMention": "Ndrysho hashtag ose përmendje",
       "heading3": "Titulli 3",
       "heading4": "Titulli 4",
       "italic": "I pjerrët",
+      "keepTypedText": "Lëre tekstin e shkruar si tekst",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Space"
+      },
       "legendTitle": "Shkurtoret e tastierës dhe kodi markdown",
       "link": "Lidhje",
       "orderedList": "Listë e numëruar",
@@ -860,7 +931,14 @@
         "participant": "Të përfshirë në postim"
       }
     },
-    "placeholder": "Lër mendimet tuaja frymëzuese …"
+    "placeholder": "Lër mendimet tuaja frymëzuese …",
+    "suggestions": {
+      "keepAsText": "Lëre si tekst (Esc)"
+    },
+    "unfinished": {
+      "hashtag": "Nuk është zgjedhur asnjë hashtag: kështu hashtagu nuk lidhet. Zgjidhe nga lista.",
+      "mention": "Nuk është zgjedhur asnjë përdorues: kështu askush nuk njoftohet. Zgjidh emrin nga lista."
+    }
   },
   "error-pages": {
     "403-default": "Nuk je i autorizuar për këtë faqe!",
@@ -937,7 +1015,7 @@
     },
     "actionRadius": "Rrezja e veprimit të grupit",
     "addMember": "Shto anëtar",
-    "addMemberToGroupSuccess": "„{name}“ u shtua në grup me rolin „{role}“!",
+    "addMemberToGroupSuccess": "„<b>{name}</b>“ (<b>@{slug}</b>) u shtua në grup me rolin „<b>{role}</b>“!",
     "addUser": "Shto përdorues",
     "addUserNoOptions": "Nuk u gjetën përdorues!",
     "addUserPlaceholder": "Emri i përdoruesit",
@@ -982,15 +1060,15 @@
       "title": "Ndrysho grupin tim"
     },
     "elevation": {
-      "actingAsMember": "Këtu vepron si {role}.",
-      "actingAsNonMember": "Nuk je anëtar i këtij grupi.",
       "activeTitle": "Qasja si administrator është aktive.",
       "activeUntil": "Përfundon në {time}, ose kur ta mbyllësh ti.",
       "end": "Mbyll qasjen si administrator",
-      "offerBody": "Përveç kësaj ke të drejta rrjeti mbi të. Leximi i përmbajtjes ose çdo ndryshim kërkon këtë konfirmim, i cili regjistrohet te grupi.",
-      "offerBodyOwner": "Të drejtat e rrjetit të lejojnë gjithashtu të ulësh ose të heqësh pronarët e tjerë të këtij grupi. Kjo kërkon këtë konfirmim, i cili regjistrohet te grupi.",
-      "reasonPlaceholder": "Për çfarë bëhet fjalë?",
-      "start": "Përdor qasjen si administrator"
+      "offerBody": "Roli yt aktual në këtë grup: «{role}». Jep një arsye pse dëshiron ta administrosh këtë grup (do të regjistrohet).",
+      "offerBodyNoneMember": "Nuk je anëtar i grupit. Jep një arsye pse dëshiron ta administrosh këtë grup (do të regjistrohet).",
+      "offerBodyOwner": "Roli yt aktual në këtë grup: «{role}». Të drejtat e rrjetit të lejojnë gjithashtu të ulësh ose të heqësh pronarët e tjerë të këtij grupi. Jep një arsye pse dëshiron ta administrosh këtë grup (do të regjistrohet).",
+      "reasonPlaceholder": "Arsyeja e veprimit tënd",
+      "start": "Administro grupin",
+      "title": "Ke të drejtë ta administrosh këtë grup si super pronar."
     },
     "errors": {
       "userAlreadyMember": "Përdoruesi „{name}“ është tashmë anëtar!"
@@ -998,6 +1076,7 @@
     "foundation": "Themelimi",
     "general": "Përgjithshme",
     "goal": "Qëllimi i grupit",
+    "goalPlaceholder": "p.sh. Të krijojmë një kopsht të hapur për gjithë lagjen",
     "group": "Grup",
     "groupCreated": "Grupi u krijua!",
     "in": "në",
@@ -1019,7 +1098,7 @@
       "title": "A dëshiron vërtet të largohesh nga grupi?"
     },
     "memberOutranked": "Nuk mund ta ndryshosh rolin e kësaj personi — ka të paktën aq sa ti.",
-    "memberRemoved": "Përdoruesi „{name}“ u hoq nga grupi!",
+    "memberRemoved": "Përdoruesi „<b>{name}</b>“ (<b>@{slug}</b>) u hoq nga grupi!",
     "members": "Anëtarët",
     "membersAdministrationList": {
       "avatar": "Avatari",
@@ -1041,6 +1120,7 @@
     "muted": "Grupi u hesht",
     "myGroups": "Grupet e mia",
     "name": "Emri i grupit",
+    "namePlaceholder": "Kopshti i Lagjes Blloku",
     "removeMember": "Hiq anëtarin",
     "removeMemberButton": "Hiq",
     "removeMemberConfirmText": "Hiq përdoruesin „{name}“ nga grupi?",
@@ -1055,12 +1135,14 @@
       "confirmDelete": "Të fshihet roli „{role}“? Anëtarët e tij do të bëhen „{target}“.",
       "deleteRole": "Fshi rolin",
       "description": "Vendosni kush çfarë mund të bëjë në këtë grup — nga të jashtmit deri te administratorët.",
+      "discardAll": "Hidh poshtë të gjitha ndryshimet",
       "discardDraft": "Ndryshimet e paruajtura do të humbasin. Të vazhdohet gjithsesi?",
-      "drafted": "Ndryshime të paruajtura",
+      "discardRole": "Hidh poshtë ndryshimet e këtij roli",
       "hideAdvanced": "Fshih pamjen e detajuar",
       "labelField": "Emri i shfaqur",
       "mandatory": "Gjithmonë e dhënë: një anëtarësim që nuk mund të përfundohet nuk është një rregullim.",
       "members": "{count} anëtarë",
+      "mootChat": "Chat-i i grupit është vetëm për anëtarët: kush nuk është anëtar, nuk ka qasje në të.",
       "mootJoin": "Kush e ka tashmë një anëtarësi nuk bashkohet sërish.",
       "mootLeave": "Kush nuk është anëtar, nuk ka anëtarësi për të lënë.",
       "noRight": "Nuk mund të dhurosh një leje që ti vetë nuk e ke.",
@@ -1068,7 +1150,8 @@
       "pendingBlocked": "Askush nuk e ka këtë rol për momentin: askush nuk mund të kërkojë të bashkohet.",
       "pendingUnreachable": "Askush nuk mund të kërkojë të bashkohet për momentin, prandaj askush nuk e ka këtë rol. Këtë e vendos pranimi.",
       "perm": {
-        "group_chat_participate": "Lexo dhe shkruaj në bisedën e grupit.",
+        "group_chat_read": "Leximi i bisedës së grupit.",
+        "group_chat_write": "Shkrimi në bisedën e grupit; përfshin leximin e saj.",
         "group_comment_create": "Komento postimet në grup.",
         "group_content_read": "Lexo postimet dhe komentet e grupit.",
         "group_invite": "Krijo lidhje ftese për njerëz që kanë tashmë një llogari.",
@@ -1086,14 +1169,23 @@
         "group_role_manage": "Redakto rolet e grupit dhe të drejtat e tyre.",
         "group_settings_manage": "Ndrysho cilësimet e grupit: emrin, përshkrimin, imazhin, vendndodhjen dhe kategoritë.",
         "group_videoCall_create": "Nis një thirrje video në grup.",
-        "group_videoCall_join": "Merr pjesë në një thirrje video që po zhvillohet në grup."
+        "group_videoCall_join": "Merr pjesë në një thirrje video që po zhvillohet në grup.",
+        "group_videoCall_moderate": "Të marrë moderimin e një video-thirrjeje të grupit."
       },
       "resultingType": "Me këto leje grupi është:",
+      "roleManageWarning": {
+        "both": "<strong>{roles}</strong> do të mund t’i redaktojë rolet e grupit: kush e ka këtë rol mund të formësojë çdo rol përveç atij të pronarit, t’u heqë të drejta roleve të tjera dhe të ndryshojë atë që shohin jo-anëtarët. Jepjani rolin vetëm anëtarëve të cilëve do t’u besonit menaxhimin e grupit. <strong>{own}</strong>, roli juaj, nuk do të mund t’i redaktojë më rolet e grupit. Këtë mund ta zhbëjë vetëm një pronar.",
+        "confirm": "Ruaje gjithsesi",
+        "grant": "<strong>{roles}</strong> do të mund t’i redaktojë rolet e grupit: kush e ka këtë rol mund të formësojë çdo rol përveç atij të pronarit, t’u heqë të drejta roleve të tjera dhe të ndryshojë atë që shohin jo-anëtarët. Jepjani rolin vetëm anëtarëve të cilëve do t’u besonit menaxhimin e grupit.",
+        "lockout": "<strong>{own}</strong>, roli juaj, nuk do të mund t’i redaktojë më rolet e grupit. Këtë mund ta zhbëjë vetëm një pronar.",
+        "title": "Të ndryshohet kush i menaxhon rolet?"
+      },
       "saved": "Lejet u ruajtën",
       "saveFirst": "Fillimisht ruaj ose hidh poshtë — ka ndryshime të paruajtura.",
       "simple": {
         "applicants-read": "Aplikuesit në pritje mund të lexojnë postimet",
         "members-chat": "Anëtarët mund të shkruajnë në chat-in e grupit",
+        "members-chat-read": "Anëtarët mund të lexojnë chat-in e grupit",
         "members-comment": "Anëtarët mund të komentojnë",
         "members-invite": "Anëtarët mund të ftojnë të tjerë",
         "members-post": "Anëtarët mund të shkruajnë postime",
@@ -1120,6 +1212,7 @@
       "usual": "Anëtar"
     },
     "save": "Krijo grup të ri",
+    "slugPlaceholder": "kopshti-i-lagjes-blloku",
     "teaser": {
       "notReadable": "Këtë grup nuk mund ta hapësh ende — kërkesa jote është në pritje",
       "openGroup": "Hap grupin",
@@ -1132,6 +1225,7 @@
       "hidden": "Grupi (përfshirë emrin) është plotësisht i padukshëm",
       "public": "Grupi dhe të gjitha postimet janë të dukshme për të gjithë përdoruesit e regjistruar"
     },
+    "templateRefused": "Nuk është në dispozicion",
     "type": "Dukshmëria e grupit",
     "typeDescriptions": {
       "closed": "Të gjitha postimet janë të dukshme vetëm për anëtarët e grupit",
@@ -1237,7 +1331,8 @@
     "tooltip": "Zgjidh gjuhën"
   },
   "location": {
-    "distance": "{distance} km larg meje"
+    "distance": "{distance} km larg meje",
+    "lookupUnreachable": "Shërbimi i hartave nuk është i arritshëm tani. Vendi nuk mund të kërkohet."
   },
   "login": {
     "email": "E-maili yt",
@@ -1256,6 +1351,7 @@
   },
   "map": {
     "alertMessage": "Harta nuk mund të aksesohet: Tokeni i Mapbox nuk është vendosur në server!",
+    "blockedMessage": "Harta nuk mund të ngarkohet. Ka gjasa që shfletuesi yt ose një bllokues skriptesh (p.sh. NoScript) po e bllokon {domain}. Lejoje dhe ringarko faqen. Kontrollo gjithashtu lidhjen tënde me internetin.",
     "createEvent": {
       "pickLocation": "Vendos këtu një ngjarje të re",
       "resolvingLocation": "Duke kërkuar adresën…"
@@ -1277,11 +1373,13 @@
     "pageTitle": "Harta",
     "styles": {
       "dark": "E errët",
+      "navigation-night": "Natë",
       "outdoors": "Jashtë",
       "satellite": "Satelit",
       "streets": "Rrugë",
       "title": "Stili i hartës"
-    }
+    },
+    "unavailable": "Harta nuk mund të shfaqet në këtë shfletues."
   },
   "modals": {
     "deleteUser": {
@@ -1356,6 +1454,13 @@
     "users": {
       "name": "Përdoruesit"
     }
+  },
+  "networkRoles": {
+    "owner": "Pronar",
+    "user": "Përdorues"
+  },
+  "noscript": {
+    "message": "JavaScript është i çaktivizuar. Aktivizoje në shfletuesin tënd, përndryshe kjo faqe nuk funksionon siç duhet, p.sh. hyrja ose harta."
   },
   "notifications": {
     "comment": "Koment",
@@ -1481,6 +1586,10 @@
         "title": "Në grupin "
       }
     }
+  },
+  "postList": {
+    "loadMoreFailed": "Nuk u ngarkuan dot më shumë kontribute.",
+    "retry": "Provo përsëri"
   },
   "profile": {
     "avatar": {
@@ -1643,6 +1752,11 @@
         "copied": "API Key u kopjua në clipboard",
         "copy": "Kopjo",
         "copy-failed": "Kopjimi në clipboard dështoi",
+        "leave": {
+          "confirm": "Largohu gjithsesi",
+          "message": "API Key yt i ri shfaqet vetëm këtë herë. Nëse largohesh nga kjo faqe, nuk do të mundesh ta shohësh më.",
+          "title": "A e ke ruajtur API Key-n tënd?"
+        },
         "title": "API Key yt i ri (i dukshëm vetëm një herë!)",
         "warning": "Ruaje këtë key tani. Nuk do të mundesh ta shohësh përsëri pasi të mbyllësh këtë faqe."
       }
@@ -1684,6 +1798,7 @@
       "unblocked": "{name} u zhbllokua përsëri"
     },
     "data": {
+      "cityPlaceholder": "p.sh. Tiranë",
       "givenName": "Emri yt",
       "givenNamePlaceholder": "Femanon",
       "labelBio": "Rreth teje",
@@ -1852,7 +1967,8 @@
       "nameNotEmpty": "Ju lutem fut emrin tënd.",
       "slug": {
         "alreadyTaken": "Ky emër përdoruesi është tashmë i zënë.",
-        "regex": "Karakteret e lejuara janë vetëm shkronja të vogla, numra, nënviza dhe viza."
+        "length": "Emri i përdoruesit duhet të ketë midis {min} dhe {max} karaktere.",
+        "regex": "Karakteret e lejuara janë vetëm shkronja të vogla (a–z), numra (0–9), nënviza dhe viza."
       }
     }
   },
@@ -1878,6 +1994,11 @@
     "termsAndConditionsNewConfirm": "Kam lexuar dhe pranoj kushtet dhe rregullat e reja.",
     "termsAndConditionsNewConfirmText": "Ju lutem lexoni tani kushtet e reja të përdorimit!"
   },
+  "themeSwitch": {
+    "dark": "Tema: e errët",
+    "light": "Tema: e çelët",
+    "system": "Tema: si sistemi"
+  },
   "user-avatar": {
     "popover": {
       "open-profile": "Hap profilin",
@@ -1888,54 +2009,217 @@
     "activeSpeakers": "Folësit aktivë",
     "audioBlocked": "Shfletuesi juaj po bllokon zërin e kësaj thirrjeje.",
     "audioOnly": "Lidhje e dobët — videot janë ndalur që të vazhdoni t'i dëgjoni të gjithë.",
+    "chatTabs": {
+      "call": "Telefonata",
+      "callHint": "E dukshme vetëm për pjesëmarrësit e kësaj telefonate me video (pa njoftime)",
+      "callTitle": "Biseda e thirrjes",
+      "group": "Grupi",
+      "groupHint": "E dukshme për të gjithë anëtarët e grupit (me njoftime)",
+      "groupNoRight": "Nuk ke leje të lexosh bisedën e këtij grupi.",
+      "groupTitle": "Biseda e grupit",
+      "label": "Zgjidh bisedën",
+      "participants": "Pjesëmarrësit",
+      "participantsHint": "Kush është në thirrje dhe çfarë mund të bëhet"
+    },
     "closeChat": "Mbylle bisedën",
     "connecting": "Po lidhet…",
     "connectionLost": "Lidhja u humb: {name}",
     "connectionPoor": "Lidhje e dobët: {name}",
+    "controls": {
+      "camera": "Kamera",
+      "chat": "Bisedë",
+      "leave": "Largohu",
+      "microphone": "Mikrofoni",
+      "participants": "Pjesëmarrësit",
+      "screen": "Ekrani",
+      "startSharing": "Ndaj ekranin, një dritare ose një skedë",
+      "stopSharing": "{surface}: ndalo ndarjen",
+      "surface": {
+        "browser": "Skeda",
+        "monitor": "Ekrani",
+        "window": "Dritarja"
+      },
+      "turnOff": "{device}: fik",
+      "turnOn": "{device}: ndiz"
+    },
+    "cpuRelief": "Pajisja juaj është e mbingarkuar — kamerat punojnë me cilësi më të ulët që zëri të mbetet i qartë.",
+    "cpuStrained": "Pajisja juaj nuk po i përballon videot. Një cilësi më e ulët e mban zërin të qartë.",
+    "deviceIssue": {
+      "busy": {
+        "hint": "Një aplikacion tjetër po e përdor pajisjen.",
+        "label": "Në përdorim"
+      },
+      "denied": {
+        "hint": "Shfletuesi e bllokon aksesin.",
+        "label": "I bllokuar"
+      },
+      "generic": {
+        "hint": "Pajisja nuk niset.",
+        "label": "Nuk niset"
+      },
+      "noDevice": {
+        "hint": "Nuk u gjet asnjë pajisje — lidh një.",
+        "label": "Nuk u gjet"
+      }
+    },
     "deviceSettings": {
       "button": "Pajisjet",
+      "dtx": "Mos i transmeto pauzat në të folur",
+      "dtxFailed": "Cilësimi i pauzave në të folur nuk mund të ndryshohej – mikrofoni yt vazhdon si më parë.",
+      "dtxHint": "Kursen të dhëna për sa kohë hesht. Nëse të tjerët ndonjëherë nuk të dëgjojnë, fike.",
+      "quality": {
+        "audio": "Pa kamera (ndarjet e ekranit mbeten)",
+        "auto": "Automatike",
+        "high": "E lartë",
+        "low": "E ulët",
+        "medium": "Mesatare"
+      },
+      "receiveQuality": "Cilësia e videove që marr",
+      "sendQuality": "Cilësia e videos sime",
       "speakerError": "Altoparlanti nuk mund të ndërrohej.",
       "title": "Cilësimet e pajisjeve"
     },
     "dialogLabel": "Telefonatë me video në grup",
-    "disableCamera": "Fik kamerën",
+    "dismissNotice": "Fshih",
+    "dock": {
+      "back": "Kthehu",
+      "notices": "Telefonata me video kërkon vëmendjen tuaj",
+      "restore": "Kthehu te telefonata me video në {name}",
+      "restoreNotices": "Kthehu te telefonata me video në {name}, ajo kërkon vëmendjen tuaj"
+    },
     "enableAudio": "Aktivizo zërin",
-    "enableCamera": "Ndiz kamerën",
+    "enterFullscreen": "Ekran i plotë",
     "errorBackToPrejoin": "Ndrysho cilësimet",
     "errorRetry": "Riprovo",
     "errors": {
       "camera": {
-        "busy": "Kamera është në përdorim nga një aplikacion tjetër.",
-        "denied": "Qasja te kamera u refuzua. Aktivizo lejen në cilësimet e shfletuesit (ikona e dryrit në shiritin e adresës).",
-        "generic": "Nuk u arrit të ndizet kamera.",
-        "noDevice": "Nuk u gjet kamerë."
+        "unavailable": "Kamera nuk është e disponueshme."
       },
       "mic": {
-        "busy": "Mikrofoni është në përdorim nga një aplikacion tjetër.",
-        "denied": "Qasja te mikrofoni u refuzua. Aktivizo lejen në cilësimet e shfletuesit (ikona e dryrit në shiritin e adresës).",
-        "generic": "Nuk u arrit të ndizet mikrofoni.",
-        "noDevice": "Nuk u gjet mikrofon."
+        "unavailable": "Mikrofoni nuk është i disponueshëm."
+      },
+      "reason": {
+        "busy": "Një aplikacion tjetër po e përdor pajisjen — mbylle dhe provo përsëri.",
+        "denied": "Lejo qasjen në shfletues (ikona e drynit në shiritin e adresës) dhe provo përsëri.",
+        "generic": "Provo përsëri.",
+        "noDevice": "Nuk u gjet asnjë pajisje — lidh një dhe provo përsëri."
       },
       "screen": {
-        "busy": "Ndarja e ekranit nuk është e disponueshme tani.",
-        "denied": "Ndarja e ekranit u refuzua.",
-        "generic": "Nuk u arrit të ndahet ekrani.",
-        "noDevice": "Nuk ka ekran të disponueshëm për t'u ndarë."
+        "unavailable": "Ndarja e ekranit nuk është e disponueshme."
       }
     },
+    "exitFullscreen": "Dil nga ekrani i plotë",
     "gotoGroup": "Shko te grupi „{name}“",
     "groupVideoCallButton": {
       "label": "Video grupi",
+      "removed": "U hoqe nga kjo thirrje",
       "tooltip": "Telefonatë me video në grupin „{name}“"
     },
+    "handover": {
+      "confirm": "Kaloje dhe largohu",
+      "skip": "Largohu pa zgjedhur",
+      "suggestedName": "{name} (propozim)",
+      "text": "Je i fundit që moderon këtë thirrje. Kaloje moderimin para se të largohesh.",
+      "title": "Kush moderon tani e tutje?"
+    },
+    "hideBars": "Fshih shiritat",
+    "hideNotices": "Fshih njoftimet",
     "leave": "Largohu nga telefonata",
+    "logout": {
+      "confirm": "Largohu nga thirrja dhe dil",
+      "message": "Je në një thirrje. Nëse del nga llogaria, largohesh prej saj.",
+      "stay": "Qëndro në thirrje",
+      "title": "Të largohesh nga thirrja?"
+    },
+    "lowerQuality": "Ul cilësinë",
     "maximize": "Maksimizo",
     "micMuted": "Mikrofoni fikur",
     "micNoSignal": "Mikrofoni juaj nuk po jep zë — të tjerët nuk ju dëgjojnë.",
     "micUnmuted": "Mikrofoni ndezur",
     "minimize": "Minimizo",
-    "muteMic": "Heshtëzo mikrofonin",
+    "moderation": {
+      "cameraOff": "{name} të fiku kamerën.",
+      "everyone": "{name} i lejon tani të gjithë ta moderojnë thirrjen.",
+      "everyoneOff": "{name} e përfundoi moderimin nga të gjithë.",
+      "floor": "{name} të dha fjalën.",
+      "floorMicOff": "{name} të dha fjalën. Ndize mikrofonin që të dëgjohesh.",
+      "microphoneMuted": "{name} të heshti mikrofonin.",
+      "moderatorAppointed": "{name} të bëri moderator të kësaj thirrjeje.",
+      "moderatorAutomatic": "Tani e moderon ti këtë thirrje.",
+      "moderatorHandedOver": "{name} të kaloi moderimin e kësaj thirrjeje.",
+      "removed": "{name} të hoqi nga thirrja.",
+      "removedPlain": "U hoqe nga thirrja.",
+      "revoked": "{name} të hoqi moderimin.",
+      "screenShareStopped": "{name} të përfundoi ndarjen e ekranit.",
+      "switchMicOn": "Ndiz mikrofonin",
+      "takenOver": "{name} mori moderimin."
+    },
     "openChat": "Hap bisedën",
+    "participants": {
+      "actionsFor": "Veprime për {name}",
+      "cameraOff": "kamera fikur",
+      "cameraOffAction": "Fik kamerën",
+      "cameraOn": "kamera ndezur",
+      "cameraOnAction": "Ndiz kamerën",
+      "close": "Fshih pjesëmarrësit",
+      "coModerator": "Bashkëmoderator",
+      "countWithDevices": "Pjesëmarrësit: {people} · Pajisjet: {devices}",
+      "devices": "{count} pajisje",
+      "everyoneModerates": "Të gjithë moderojnë",
+      "filter": "Filtro pjesëmarrësit",
+      "filterBy": "Filtro sipas",
+      "filterChip": {
+        "cameraOn": "Kamera ndezur",
+        "floor": "Ka fjalën",
+        "micOn": "Mikrofoni ndezur",
+        "moderator": "Moderimi",
+        "mutedForMe": "I heshtur për mua",
+        "sharing": "Ndan ekranin",
+        "speaking": "Po flet tani"
+      },
+      "filterChipRemove": "Hiq „{name}“",
+      "filterCount": "{shown} nga {total}",
+      "filterName": "Filtro sipas emrit",
+      "filterNameClear": "Pastro emrin",
+      "filterNamePlaceholder": "Filtro emrat",
+      "filterNone": "Askush nuk përputhet me filtrin.",
+      "filterReset": "Rivendos filtrin",
+      "giveFloor": "Jepi fjalën",
+      "hasFloor": "Ka fjalën",
+      "label": "Pjesëmarrësit e thirrjes",
+      "makeModerator": "Bëje moderator",
+      "micOff": "mikrofoni fikur",
+      "micOn": "mikrofoni ndezur",
+      "micOnAction": "Ndiz mikrofonin",
+      "moderator": "Moderator",
+      "muteAll": "Hesht…",
+      "muteCancel": "Anulo zgjedhjen",
+      "muteCount": "Hesht {count}",
+      "muteForMe": "Hesht për mua",
+      "muteMicrophone": "Hesht mikrofonin",
+      "muteName": "Hesht {name}",
+      "muteSkip": {
+        "floor": "Kush ka fjalën nuk heshtet",
+        "micOff": "Mikrofoni është tashmë i fikur",
+        "moderator": "Moderatorët nuk heshten",
+        "self": "Kjo nuk të hesht ty"
+      },
+      "muteWhom": "Kë të heshtësh?",
+      "open": "Shfaq pjesëmarrësit",
+      "openProfile": "Hap profilin",
+      "remove": "Hiq",
+      "removeExplanation": "Nuk mund të rikthehet sa të zgjasë kjo thirrje. Në tjetrën po.",
+      "removeQuestion": "Ta heqësh {name} nga thirrja?",
+      "resign": "Hiq dorë nga moderimi",
+      "revokeModerator": "Hiqi moderimin",
+      "sharing": "ndan ekranin",
+      "showLarge": "Shfaq të madh",
+      "speaking": "po flet",
+      "stopSharing": "Përfundo ndarjen e ekranit",
+      "takeFloor": "Hiqja fjalën",
+      "takeOver": "Merr moderimin",
+      "unmuteForMe": "Dëgjo sërish"
+    },
     "prejoin": {
       "camera": "Kamera",
       "cameraDisabled": "Kamera është e fikur.",
@@ -1944,10 +2228,6 @@
       "cameraStarting": "Kamera po niset…",
       "cancel": "Anulo",
       "description": "Po bashkohesh me thirrjen video të këtij grupi. Kontrollo kamerën, mikrofonin dhe altoparlantin, pastaj bashkohu me thirrjen.",
-      "errorBusy": "Pajisja është në përdorim nga një aplikacion tjetër.",
-      "errorDenied": "Qasja u refuzua. Lejo qasjen te kamera dhe mikrofoni në cilësimet e shfletuesit.",
-      "errorNoDevice": "Nuk u gjet pajisje që përputhet.",
-      "errorUnknown": "Nuk u arrit të kontaktohen pajisjet e tua.",
       "headerTitle": "{name} – Bashkohu me thirrjen video",
       "hintBoth": "Po bashkohesh pa kamerë dhe mikrofon — do t'i shohësh dhe dëgjosh vetëm të tjerët.",
       "hintCamera": "Po bashkohesh pa kamerë — të tjerët do të dëgjojnë por nuk do të shohin.",
@@ -1977,17 +2257,37 @@
       "unnamedSpeaker": "Altoparlanti",
       "unsupportedBrowser": "Shfletuesi yt nuk mbështet audio/video."
     },
+    "qualityLimit": {
+      "cameraHidden": "Kamera e fshehur",
+      "ownBandwidth": "Videoja jote dërgohet me cilësi më të ulët: lidhja jote nuk lejon më shumë.",
+      "ownChoice": "Videoja jote dërgohet me cilësi më të ulët, siç zgjodhe te cilësimet e pajisjeve.",
+      "ownCpu": "Videoja jote dërgohet me cilësi më të ulët: pajisja jote është e mbingarkuar.",
+      "remoteChoice": "Videoja e {name} vjen me cilësi më të ulët, siç zgjodhe te cilësimet e pajisjeve.",
+      "remoteCpu": "Videoja e {name} vjen me cilësi më të ulët: pajisja jote është e mbingarkuar.",
+      "remoteHiddenBandwidth": "Kamera e {name} është e fshehur: lidhja jote është shumë e dobët.",
+      "remoteHiddenChoice": "Kamera e {name} është e fshehur, siç e zgjodhe te cilësimet e pajisjeve."
+    },
     "reconnecting": "Lidhja u humb — po rilidhet…",
     "reloadPending": "Platforma ka një dizajn të ri. Do të zbatohet sapo të largoheni nga thirrja.",
+    "resizeSidebar": "Ndrysho madhësinë e shiritit anësor",
     "restartMic": "Rinis mikrofonin",
+    "restoreQuality": "Rikthe cilësinë",
     "screenShare": "Ekrani",
     "screenShareEnded": "Ndarja e ekranit përfundoi",
+    "showBars": "Shfaq shiritat",
+    "showNotices": "Shfaq njoftimet",
     "showVideos": "Shfaq videot",
     "spotlightExit": "Dil nga spotlight",
-    "startScreenShare": "Ndaj ekranin",
-    "stopScreenShare": "Ndalo ndarjen",
+    "tile": {
+      "enlarge": "Shfaq më të madh",
+      "hideVideo": "Fshih videon",
+      "mirror": "Pasqyro",
+      "showVideo": "Shfaq videon",
+      "shrink": "Shfaq më të vogël",
+      "unmirror": "Mos pasqyro më",
+      "videoHidden": "Videoja e {name} është fshehur"
+    },
     "title": "Telefonatë me video në grup",
-    "unmuteMic": "Aktivizo mikrofonin",
     "you": "ti",
     "youAreSharingScreen": "Po ndan ekranin tënd"
   }

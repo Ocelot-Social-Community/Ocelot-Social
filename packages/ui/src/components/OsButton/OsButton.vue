@@ -2,7 +2,7 @@
   import { computed, defineComponent, getCurrentInstance, h, isVue2 } from 'vue-demi'
 
   import OsSpinner from '#src/components/OsSpinner/OsSpinner.vue'
-  import { cn } from '#src/utils'
+  import { cn, shownNodes } from '#src/utils'
 
   import { buttonVariants } from './button.variants'
 
@@ -26,10 +26,21 @@
    */
 
   const CIRCLE_WIDTHS: Record<ButtonSize, string> = {
-    sm: 'w-[26px]',
-    md: 'w-[36px]',
+    sm: 'w-6.5',
+    md: 'w-9',
     lg: 'w-12',
     xl: 'w-14',
+  }
+
+  // An icon alone in a round button follows the button, about half its height; next to text or a
+  // suffix it stays `1.2em` of the text, which grows slower than the button (26px → 56px, text
+  // 12px → 20px). A text size rather than a height, so everything sized in `em` follows: a bare SVG, OsIcon and
+  // an OsIcon with an explicit size (1.2em: 14 / 19 / 24 / 29px)
+  const CIRCLE_ICON_CLASS: Record<ButtonSize, string> = {
+    sm: 'text-xs',
+    md: 'text-base',
+    lg: 'text-xl',
+    xl: 'text-2xl',
   }
 
   const SLOT_BASE =
@@ -39,14 +50,19 @@
 
   const SPINNER_PX: Record<ButtonSize, number> = { sm: 24, md: 32, lg: 40, xl: 46 }
 
+  // Decorative: the button keeps its own text. Vue 2 reads attributes only from `attrs`; a
+  // top-level `aria-hidden` never reached the spinner there, which then counted as semantic.
+  const DECORATIVE = { 'aria-hidden': 'true' }
+
   function createSpinner(px: number, center: string) {
     return h(OsSpinner, {
       class: `os-button__spinner absolute ${center}`,
       style: `width:${px}px;height:${px}px`,
-      'aria-hidden': 'true',
+      .../* v8 ignore next -- Vue 2 */ (isVue2 ? { attrs: DECORATIVE } : DECORATIVE),
     })
   }
 
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsButton',
     inheritAttrs: false,
@@ -60,34 +76,42 @@
         type: [String, Object, Function] as PropType<string | Component>,
         default: 'button',
       },
+      /** Semantic colour: `default`, `primary`, `secondary`, `danger`, `warning`, `success`, `info`. */
       variant: {
         type: String as PropType<ButtonVariants['variant']>,
         default: 'default',
       },
+      /** Fill style: `filled` (solid background), `outline` (border only) or `ghost` (text only). */
       appearance: {
         type: String as PropType<ButtonVariants['appearance']>,
         default: 'filled',
       },
+      /** Height, padding and font size: `sm`, `md`, `lg`, `xl`. */
       size: {
         type: String as PropType<ButtonVariants['size']>,
         default: 'md',
       },
+      /** Stretches the button to the width of its container. */
       fullWidth: {
         type: Boolean,
         default: false,
       },
+      /** Native button type; applies only when rendered as a `button`. */
       type: {
         type: String as PropType<'button' | 'submit' | 'reset'>,
         default: 'button',
       },
+      /** Disables a native button; on other elements it has no effect. */
       disabled: {
         type: Boolean,
         default: false,
       },
+      /** Round, square-sized button for an icon alone; give it an `aria-label`. */
       circle: {
         type: Boolean,
         default: false,
       },
+      /** Shows a spinner over the content and disables a native button meanwhile. */
       loading: {
         type: Boolean,
         default: false,
@@ -108,16 +132,14 @@
       /* v8 ignore stop */
 
       return () => {
-        const iconContent = slots.icon?.()
+        // Only what shows counts: a slot whose `v-if` is false still hands back a comment (and
+        // the line breaks around it), and the wrapper with its gap would render around nothing.
+        const iconContent = shownNodes(slots.icon?.())
         const defaultContent = slots.default?.()
-        const suffixContent = slots.suffix?.()
-        const hasIcon = iconContent && iconContent.length > 0
-        const hasSuffix = suffixContent && suffixContent.length > 0
-        const hasText =
-          defaultContent?.some((node: unknown) => {
-            const children = (node as Record<string, unknown>).children
-            return typeof children !== 'string' || children.trim().length > 0
-          }) ?? false
+        const suffixContent = shownNodes(slots.suffix?.())
+        const hasIcon = iconContent.length > 0
+        const hasSuffix = suffixContent.length > 0
+        const hasText = shownNodes(defaultContent).length > 0
 
         const size = props.size as ButtonSize
         const spinnerPx = SPINNER_PX[size] // eslint-disable-line security/detect-object-injection
@@ -131,8 +153,7 @@
         if (hasIcon) {
           const iconChildren = isLoading
             ? [
-                /* v8 ignore next -- iconContent guaranteed truthy by hasIcon check */
-                ...(iconContent || []),
+                ...iconContent,
                 createSpinner(spinnerPx, 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'),
               ]
             : iconContent
@@ -142,7 +163,8 @@
               {
                 class: cn(
                   ICON_CLASS,
-                  !isSmall && (hasText || hasSuffix ? '-ml-1' : '-ml-1 -mr-1'),
+                  props.circle && !hasText && !hasSuffix && CIRCLE_ICON_CLASS[size], // eslint-disable-line security/detect-object-injection
+                  !isSmall && (hasText || hasSuffix ? '-ml-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),
               },
@@ -151,6 +173,9 @@
           )
         }
 
+        // Filtered only to ask whether there is text; rendered as given. Unlike the icon and suffix,
+        // whose wrappers hold nothing else, the label's comments and spaces are part of how the
+        // caller wrote it — dropping the blank text between two words' elements would join them.
         if (defaultContent && hasText) {
           innerChildren.push(...(defaultContent as ReturnType<typeof h>[]))
         }
@@ -162,7 +187,7 @@
               {
                 class: cn(
                   SUFFIX_CLASS,
-                  !isSmall && (hasText || hasIcon ? '-mr-1' : '-ml-1 -mr-1'),
+                  !isSmall && (hasText || hasIcon ? '-mr-1' : '-mx-1'),
                   isLoading && 'relative overflow-visible',
                 ),
               },
@@ -220,7 +245,11 @@
           return h(
             tag,
             {
-              class: [buttonClass, parentClass, parentDynClass].filter(Boolean),
+              // Merged like the Vue 3 branch below, not just listed: the caller's utilities must
+              // win over the button's own. Listed, `absolute` from the caller sat beside the base
+              // `relative`, and the stylesheet's order let `relative` win — a modal's close
+              // button dropped from its corner onto a line of its own.
+              class: cn(buttonClass, parentClass, parentDynClass),
               attrs: { ...buttonData, ...attrs },
               on: listeners,
             },

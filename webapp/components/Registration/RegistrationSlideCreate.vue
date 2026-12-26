@@ -6,6 +6,13 @@
     <p class="ds-text ds-text-center ds-text-bold ds-text-success">
       {{ $t('components.registration.create-user-account.success') }}
     </p>
+    <!-- The account exists, only logging in failed (#11416): the way to log in by hand. -->
+    <div v-if="loginFailed" class="ds-mb-large ds-space-centered" data-test="login-failed">
+      <p class="ds-text ds-text-center">
+        {{ $t('components.registration.create-user-account.login-failed') }}
+      </p>
+      <nuxt-link to="/login">{{ $t('site.back-to-login') }}</nuxt-link>
+    </div>
     <div class="ds-my-xxx-small"></div>
   </div>
   <div v-else-if="response === 'error'">
@@ -25,6 +32,7 @@
     <div class="ds-my-xxx-small"></div>
   </div>
   <div v-else class="create-account-card">
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- a registration step, quickly filled in again -->
     <form class="create-user-account" novalidate>
       <template>
         <email-display-and-verify :email="sliderData.collectedInputData.email" />
@@ -42,14 +50,27 @@
             model="surName"
             :label="$t('settings.data.surName')"
             :placeholder="$t('settings.data.surNamePlaceholder')"
+            @blur="touchField('surName')"
           />
         </div>
         <ocelot-input
           v-else
           id="name"
           model="name"
+          hide-error
           :label="$t('settings.data.labelName')"
           :placeholder="$t('settings.data.namePlaceholder')"
+          @blur="touchField('name')"
+        />
+        <!-- Counts the name as it is submitted: given and surname joined by one space. Only once
+             the name is out of bounds, so a valid form keeps its layout. -->
+        <os-validation-hint
+          v-if="nameErrorText"
+          :count="nameLength"
+          :min="branding.user.nameLengthMin"
+          :max="branding.user.nameLengthMax"
+          variant="error"
+          :text="nameErrorText"
         />
         <div class="password-wrapper">
           <ocelot-input
@@ -144,9 +165,11 @@
 
 <script>
 import { branding } from '@ocelot-social/branding'
+import { OsValidationHint } from '@ocelot-social/ui'
 import links from '~/constants/links'
 import { SignupVerificationMutation } from '~/graphql/Registration.js'
 import { locationName, locationPayload } from '~/utils/locationPayload'
+import { isNoCookieError } from '~/utils/loginError'
 import { SweetalertIcon } from 'vue-sweetalert-icons'
 import PasswordStrength from '~/components/Password/Strength'
 import EmailDisplayAndVerify from './EmailDisplayAndVerify'
@@ -171,6 +194,7 @@ export default {
     SweetalertIcon,
     LocationSelect,
     OcelotInput,
+    OsValidationHint,
   },
   props: {
     sliderData: { type: Object, required: true },
@@ -178,6 +202,7 @@ export default {
   data() {
     const passwordForm = PasswordForm({ translate: this.$t })
     return {
+      branding,
       links,
       supportEmail: this.$env.SUPPORT_EMAIL,
       formData: {
@@ -200,7 +225,12 @@ export default {
         name: {
           type: 'string',
           required: this.$policy.get('askForRealName') !== true,
-          min: 3,
+          // Measured trimmed, like the counter, validInput and the backend: otherwise surrounding
+          // spaces mark a valid name invalid (OcelotInput's red frame), or an invalid one valid.
+          // async-validator transforms a copy, so the input keeps what the user typed.
+          transform: (value) => (typeof value === 'string' ? value.trim() : value),
+          min: branding.user.nameLengthMin,
+          max: branding.user.nameLengthMax,
         },
         ...passwordForm.formSchema,
       },
@@ -241,8 +271,16 @@ export default {
     this.sliderData.setSliderValuesCallback(this.validInput, {
       sliderSettings: { buttonSliderCallback: this.onNextClick },
     })
+    // Back here after the account was created: the success again, not the form, and the way to
+    // log in by hand once logging in failed.
+    if (this.sliderData.collectedInputData.accountCreated) this.showCreated()
   },
   computed: {
+    // Kept by the slider, not the slide: a slide shown again while the login was under way learns
+    // of it failing, too.
+    loginFailed() {
+      return !!this.sliderData.collectedInputData.loginFailed
+    },
     formLocationName() {
       return locationName(this.locationName)
     },
@@ -252,11 +290,28 @@ export default {
     askForRealName() {
       return this.$policy.get('askForRealName') === true
     },
+    // The length the backend checks: the submitted name, trimmed.
+    nameLength() {
+      return this.buildName(this.formData).trim().length
+    },
+    nameInBounds() {
+      const { nameLengthMin, nameLengthMax } = branding.user
+      return this.nameLength >= nameLengthMin && this.nameLength <= nameLengthMax
+    },
+    nameErrorText() {
+      const field = this.askForRealName ? 'surName' : 'name'
+      if (!this.touchedFields[field] || this.nameInBounds) return null
+      return this.$t('common.validations.nameLength', {
+        min: branding.user.nameLengthMin,
+        max: branding.user.nameLengthMax,
+      })
+    },
     validInput() {
       return (
         (this.askForRealName
           ? this.formData.givenName.length >= 2 && this.formData.surName.length >= 2
-          : this.formData.name.length >= 3) &&
+          : true) &&
+        this.nameInBounds &&
         this.formData.password.length >= 1 &&
         this.formData.password === this.formData.passwordConfirmation &&
         this.termsAndConditionsConfirmed &&
@@ -315,7 +370,15 @@ export default {
     async handleInputValid() {
       this.sendValidation()
     },
+    // The account exists: nothing to create any more (a second try would be refused, the email
+    // taken, and show as a failed signup). Whether logging in failed is the slider's to say: it
+    // may still be under way.
+    showCreated() {
+      this.response = 'success'
+      this.sliderData.setSliderValuesCallback(false)
+    },
     async submit() {
+      if (this.sliderData.collectedInputData.accountCreated) return
       const { password } = this.formData
       const name = this.buildName(this.formData).replace(threePerEmSpace, ' ')
       const { email, inviteCode = null, nonce } = this.sliderData.collectedInputData
@@ -341,30 +404,51 @@ export default {
             ...locationPayload(this.locationName),
           },
         })
-        this.response = 'success'
-        setTimeout(async () => {
-          await this.$store.dispatch('auth/login', { email, password })
-          this.$toast.success(this.$t('login.success'))
-          const { validateInviteCode } = this.sliderData.sliders[0].data.response
-          if (
-            validateInviteCode &&
-            validateInviteCode.invitedTo &&
-            validateInviteCode.invitedTo.visibility === 'public'
-          ) {
-            const { invitedTo } = validateInviteCode
-            this.$router.push(`/groups/${invitedTo.slug}`)
-          } else {
-            this.$router.push('/')
-          }
-          this.sliderData.setSliderValuesCallback(null, {
-            sliderSettings: { buttonLoading: false },
-          })
-        }, 3000)
       } catch (err) {
         this.sliderData.setSliderValuesCallback(null, {
           sliderSettings: { buttonLoading: false },
         })
         this.response = 'error'
+        return
+      }
+      this.response = 'success'
+      // Created: Create is no more to be pressed, here or when the slide is shown again.
+      this.sliderData.setSliderValuesCallback(false, {
+        collectedInputData: { accountCreated: true },
+      })
+      // The success is shown for a moment before the user is logged in and taken on.
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+      await this.logIn({ email, password })
+      this.sliderData.setSliderValuesCallback(null, {
+        sliderSettings: { buttonLoading: false },
+      })
+    },
+    // Logs the new account in and takes it on. The account exists whatever happens here, so a
+    // failure is not a failed signup (#11416): it says why, and offers to log in by hand — it was
+    // an unhandled rejection before, the button spinning for good.
+    async logIn({ email, password }) {
+      try {
+        await this.$store.dispatch('auth/login', { email, password })
+      } catch (err) {
+        this.sliderData.setSliderValuesCallback(null, { collectedInputData: { loginFailed: true } })
+        if (isNoCookieError(err)) {
+          this.$toast.error(this.$t('login.no-cookie'))
+        } else {
+          this.$toastBackendError(err)
+        }
+        return
+      }
+      this.$toast.success(this.$t('login.success'))
+      const { validateInviteCode } = this.sliderData.sliders[0].data.response
+      if (
+        validateInviteCode &&
+        validateInviteCode.invitedTo &&
+        validateInviteCode.invitedTo.visibility === 'public'
+      ) {
+        const { invitedTo } = validateInviteCode
+        this.$router.push(`/groups/${invitedTo.slug}`)
+      } else {
+        this.$router.push('/')
       }
     },
     onNextClick() {
@@ -428,12 +512,12 @@ export default {
   align-items: flex-start;
   margin-bottom: 16px;
   padding: 16px;
-  background-color: #f8f9fa; /*  Light gray background */
+  background-color: var(--background-color-soft);
   border-radius: 8px;
   transition: background-color 0.2s ease;
 
   &:hover {
-    background-color: #f0f2f5; /*  Slightly darker on hover */
+    background-color: var(--background-color-softer);
   }
 
   &:last-child {
@@ -454,7 +538,7 @@ export default {
   flex: 1;
   cursor: pointer;
   line-height: 1.5;
-  color: #374151; /*  Dark gray text */
+  color: var(--text-color-base);
 }
 
 .checkbox-text {
@@ -471,7 +555,7 @@ export default {
   font-size: 0.875rem; /*  Slightly smaller text for links */
 
   .separator {
-    color: #9ca3af; /*  Light gray separator */
+    color: var(--text-color-softer);
     font-size: 0.75rem;
   }
 }

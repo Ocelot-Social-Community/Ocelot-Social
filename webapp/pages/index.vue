@@ -104,7 +104,7 @@
           size="xl"
         >
           <template #icon>
-            <os-icon :icon="icons.plus" />
+            <os-icon :icon="icons.plus" size="lg" />
           </template>
         </os-button>
       </client-only>
@@ -120,7 +120,9 @@
       </div>
     </div>
     <!-- content grid -->
+    <!-- data-dock-anchor: the dock lines its content up with the first card of the grid -->
     <masonry-grid
+      data-dock-anchor=".os-card"
       :single-column="singleColumn"
       :class="[
         !showDonations ? 'grid-margin-top' : '',
@@ -169,15 +171,18 @@
 
     <!-- infinite loading -->
     <client-only>
-      <infinite-loading v-if="hasMore" @infinite="showMoreContributions">
-        <os-spinner slot="spinner" size="lg" class="ds-mt-large" />
-      </infinite-loading>
+      <post-list-more
+        :key="listGeneration"
+        v-if="hasMore"
+        spinner-class="ds-mt-large"
+        @infinite="showMoreContributions"
+      />
     </client-only>
   </div>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsButton, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import postListActions from '~/mixins/postListActions'
 import mobile from '~/mixins/mobile'
@@ -193,17 +198,24 @@ import LayoutToggle from '~/components/LayoutToggle/LayoutToggle'
 import { mapGetters, mapMutations } from 'vuex'
 import { DonationsQuery } from '~/graphql/Donations'
 import { filterPosts } from '~/graphql/PostQuery.js'
-import UpdateQuery from '~/components/utils/UpdateQuery'
+import {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+  refetchFirstPage,
+} from '~/components/utils/UpdateQuery'
+import PostListMore from '~/components/PostList/PostListMore'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 
 export default {
   components: {
     DonationInfo,
+    PostListMore,
     HashtagsFilter,
     OsButton,
     OsIcon,
-    OsSpinner,
     PostTeaser,
     PostTeaserSkeleton,
     HcEmpty,
@@ -228,6 +240,8 @@ export default {
       hasMore: true,
       // initialize your apollo data
       offset: 0,
+      // Counted up whenever the list starts anew: its loader and its pages belong to one list.
+      listGeneration: 0,
       pageSize: 12,
       hashtag,
       singleColumn: false,
@@ -343,27 +357,29 @@ export default {
     },
     showMoreContributions($state) {
       const { Post: PostQuery } = this.$apollo.queries
-      if (!PostQuery) return // seems this can be undefined on subpages
-
+      const retry = () => this.showMoreContributions($state)
+      if (deferUntilFirstPage(this, PostQuery, { retry, $state, pageKey: 'Post' })) return
       this.offset += this.pageSize
-      PostQuery.fetchMore({
+      fetchMorePage(this, PostQuery, {
         variables: {
           offset: this.offset,
           filter: this.finalFilters,
           first: this.pageSize,
           orderBy: ['pinned_asc', this.orderBy],
         },
-        updateQuery: UpdateQuery(this, { $state, pageKey: 'Post' }),
+        $state,
+        pageKey: 'Post',
       })
     },
     resetPostList() {
+      this.listGeneration += 1
       this.offset = 0
       this.posts = []
       this.hasMore = true
     },
     refetchPostList() {
       this.resetPostList()
-      this.$apollo.queries.Post.refetch()
+      refetchFirstPage(this, this.$apollo.queries.Post, 'Post')
     },
   },
   apollo: {
@@ -395,6 +411,13 @@ export default {
         // Keep `posts` an array even on a null/partial Apollo response — the
         // template reads `posts.length` unguarded (skeleton + grid class).
         this.posts = Post || []
+      },
+      result(result) {
+        noteFirstPage(this, result, 'Post')
+      },
+      // A failed first page: its loader, waiting for it, offers to try again.
+      error(error) {
+        noteFirstPageFailed(this, error)
       },
       fetchPolicy: 'cache-and-network',
     },
@@ -438,7 +461,6 @@ export default {
   width: 54px !important;
   min-height: 54px !important;
   min-width: 54px !important;
-  font-size: 26px !important;
   box-shadow: var(--box-shadow-x-large) !important;
   z-index: var(--z-index-sticky-float) !important;
   position: fixed !important;
@@ -476,8 +498,8 @@ export default {
 
 #my-filter {
   max-width: 1028px;
-  background-color: var(--color-neutral-100);
-  box-shadow: rgb(189 189 189) 1px 9px 15px 1px;
+  background-color: var(--background-color-base);
+  box-shadow: var(--shadow-color-raised) 1px 9px 15px 1px;
   max-height: 950px;
   overflow: auto;
   padding-bottom: 0px;

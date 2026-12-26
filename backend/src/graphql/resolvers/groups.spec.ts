@@ -9,11 +9,14 @@
 import { setImmediate as scheduleMacrotask } from 'node:timers/promises'
 
 import { PubSub } from 'graphql-subscriptions'
-import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect } from 'vitest'
+import { beforeAll, afterAll, describe, beforeEach, afterEach, it, expect, vi } from 'vitest'
 
 import {
+  GROUP_MEMBERS_CHANGED,
   GROUP_MEMBERSHIP_VISIBILITY_CHANGED,
+  GROUP_PERMISSIONS_CHANGED,
   GROUP_SHOW_MEMBERS_CHANGED,
+  GROUP_UPDATED,
 } from '@constants/subscriptions'
 import Factory, { cleanDatabase } from '@db/factories'
 import ChangeGroupMemberRole from '@graphql/queries/groups/ChangeGroupMemberRole.gql'
@@ -32,6 +35,7 @@ import UserGroups from '@graphql/queries/groups/UserGroups.gql'
 import CreatePost from '@graphql/queries/posts/CreatePost.gql'
 import Post from '@graphql/queries/posts/Post.gql'
 import { createApolloTestSetup } from '@root/test/helpers'
+import { getBranding, setBranding } from '@src/branding'
 import { createInMemoryPolicyService } from '@src/policy'
 
 import groupsResolver from './groups'
@@ -49,7 +53,10 @@ let ownerMemberUser
 let secondOwnerMemberUser
 
 let authenticatedUser: Context['user']
-const context = () => ({ authenticatedUser, policy })
+// Its own, so that what the mutations announce can be looked at.
+const pubsub = new PubSub()
+const published = vi.spyOn(pubsub, 'publish')
+const context = () => ({ authenticatedUser, policy, pubsub })
 let mutate: ApolloTestSetup['mutate']
 let query: ApolloTestSetup['query']
 let database: ApolloTestSetup['database']
@@ -274,7 +281,6 @@ describe('in mode', () => {
       await seedBasicsAndClearAuthentication()
     })
 
-    // TODO: avoid database clean after each test in the future if possible for performance and flakyness reasons by filling the database step by step, see issue https://github.com/Ocelot-Social-Community/Ocelot-Social/issues/4543
     afterEach(async () => {
       await cleanDatabase()
     })
@@ -355,6 +361,24 @@ describe('in mode', () => {
           })
         })
 
+        it('stores the goal without surrounding whitespace', async () => {
+          await expect(
+            mutate({ mutation: CreateGroup, variables: { ...variables, about: '  Yoga \n' } }),
+          ).resolves.toMatchObject({
+            data: { CreateGroup: { about: 'Yoga' } },
+            errors: undefined,
+          })
+        })
+
+        it('stores a goal of whitespace only as empty', async () => {
+          await expect(
+            mutate({ mutation: CreateGroup, variables: { ...variables, about: '   ' } }),
+          ).resolves.toMatchObject({
+            data: { CreateGroup: { about: '' } },
+            errors: undefined,
+          })
+        })
+
         it('assigns the authenticated user as owner', async () => {
           await expect(mutate({ mutation: CreateGroup, variables })).resolves.toMatchObject({
             data: {
@@ -391,6 +415,71 @@ describe('in mode', () => {
                   'message',
                   'Description too short (at least 3 characters).',
                 )
+              })
+            })
+          })
+        })
+
+        describe('name', () => {
+          const createGroup = async (name: string) =>
+            mutate({ mutation: CreateGroup, variables: { ...variables, name } })
+
+          it('refuses a name shorter than the minimum, counted without surrounding spaces', async () => {
+            await expect(createGroup('  ab  ')).resolves.toMatchObject({
+              data: { CreateGroup: null },
+              errors: [{ message: 'The group name must be at least 3 characters long.' }],
+            })
+          })
+
+          it('refuses a name longer than the maximum', async () => {
+            await expect(createGroup('a'.repeat(51))).resolves.toMatchObject({
+              data: { CreateGroup: null },
+              errors: [{ message: 'The group name must be at most 50 characters long.' }],
+            })
+          })
+
+          it('accepts a name exactly as long as the maximum', async () => {
+            await expect(createGroup('a'.repeat(50))).resolves.toMatchObject({
+              data: { CreateGroup: { name: 'a'.repeat(50) } },
+              errors: undefined,
+            })
+          })
+
+          // Checked trimmed and stored untrimmed, this name would pass with 50 characters and be
+          // saved with 52, over the brand's maximum.
+          it('stores the name without the surrounding spaces it was checked without', async () => {
+            await expect(createGroup(` ${'a'.repeat(50)} `)).resolves.toMatchObject({
+              data: { CreateGroup: { name: 'a'.repeat(50) } },
+              errors: undefined,
+            })
+          })
+
+          describe('with the name bounds of a brand', () => {
+            let original: ReturnType<typeof getBranding>
+
+            beforeEach(() => {
+              original = getBranding()
+              setBranding({
+                ...original,
+                group: { ...original.group, nameLengthMin: 2, nameLengthMax: 10 },
+              })
+            })
+
+            afterEach(() => {
+              setBranding(original)
+            })
+
+            it('accepts a name the default minimum would refuse', async () => {
+              await expect(createGroup('Go')).resolves.toMatchObject({
+                data: { CreateGroup: { name: 'Go' } },
+                errors: undefined,
+              })
+            })
+
+            it('refuses a name the default maximum would accept', async () => {
+              await expect(createGroup('The Best Group')).resolves.toMatchObject({
+                data: { CreateGroup: null },
+                errors: [{ message: 'The group name must be at most 10 characters long.' }],
               })
             })
           })
@@ -454,6 +543,20 @@ describe('in mode', () => {
               })
 
               expect(errors?.[0]).toHaveProperty('message', 'Too many categories (at most 3).')
+            })
+          })
+
+          describe('an unknown one', () => {
+            it('throws error: "At least one of the categories does not exist."', async () => {
+              const { errors } = await mutate({
+                mutation: CreateGroup,
+                variables: { ...variables, categoryIds: ['cat9', 'no-such-category'] },
+              })
+
+              expect(errors?.[0]).toHaveProperty(
+                'message',
+                'At least one of the categories does not exist.',
+              )
             })
           })
 
@@ -543,9 +646,10 @@ describe('in mode', () => {
             )
           })
 
-          // Against the real geocoder, like the cases around it. The name is the German one the
-          // form shows to a German user; Mapbox's multi-language answer calls the district
-          // "Havelland District", so matching by name refused the group (LOCATION_NAME_NO_EXACT_MATCH).
+          // Against the Mapbox stub, like the cases around it (test/mapbox-stub/places.json holds
+          // Friesack the way Mapbox has it). The name is the German one the form shows to a German
+          // user; Mapbox's multi-language answer calls the district "Havelland District", so
+          // matching by name refused the group (LOCATION_NAME_NO_EXACT_MATCH).
           describe('picked by its Mapbox id', () => {
             const friesack = {
               locationName: 'Friesack, Kreis Havelland, Brandenburg, Deutschland',
@@ -1111,8 +1215,9 @@ describe('in mode', () => {
 
         describe('public group', () => {
           describe('joined by "owner-of-closed-group"', () => {
-            it('has "usual" as membership role', async () => {
+            it('has "usual" as membership role, and tells the group the rights changed', async () => {
               authenticatedUser = await ownerOfClosedGroupUser.toJson()
+              published.mockClear()
 
               await expect(
                 mutate({
@@ -1135,11 +1240,33 @@ describe('in mode', () => {
                 },
                 errors: undefined,
               })
+              expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                groupPermissionsChanged: { groupId: 'public-group' },
+              })
+              expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+                groupMembersChanged: { groupId: 'public-group' },
+              })
             })
           })
 
           describe('joined by its owner', () => {
             describe('does not create additional "MEMBER_OF" relation and therefore', () => {
+              it('tells nobody of changed rights, as nothing changed', async () => {
+                authenticatedUser = await user.toJson()
+                published.mockClear()
+
+                await mutate({
+                  mutation: JoinGroup,
+                  variables: { groupId: 'public-group', userId: 'current-user' },
+                })
+
+                expect(published).not.toHaveBeenCalledWith(
+                  GROUP_PERMISSIONS_CHANGED,
+                  expect.anything(),
+                )
+                expect(published).not.toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, expect.anything())
+              })
+
               it('has still "owner" as membership role', async () => {
                 authenticatedUser = await user.toJson()
 
@@ -2329,6 +2456,19 @@ describe('in mode', () => {
                     })
                   })
 
+                  it("tells whoever has the group open that the member's rights changed", async () => {
+                    published.mockClear()
+
+                    await mutate({ mutation: ChangeGroupMemberRole, variables })
+
+                    expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                      groupPermissionsChanged: { groupId: 'closed-group' },
+                    })
+                    expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+                      groupMembersChanged: { groupId: 'closed-group' },
+                    })
+                  })
+
                   it('has "updatedAt" newer than or equal to "createdAt"', async () => {
                     const result = await mutate({
                       mutation: ChangeGroupMemberRole,
@@ -3276,6 +3416,7 @@ describe('in mode', () => {
                 expect(await memberInGroup('usual-member-user', 'closed-group')).toBe(true)
 
                 authenticatedUser = await usualMemberUser.toJson()
+                published.mockClear()
 
                 await expect(
                   mutate({
@@ -3295,6 +3436,13 @@ describe('in mode', () => {
                     },
                   },
                   errors: undefined,
+                })
+                // The list changed, and so did what the leaver may do in the group (#10483).
+                expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+                  groupMembersChanged: { groupId: 'closed-group' },
+                })
+                expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+                  groupPermissionsChanged: { groupId: 'closed-group' },
                 })
 
                 authenticatedUser = await ownerMemberUser.toJson()
@@ -3796,6 +3944,69 @@ describe('in mode', () => {
               })
             })
 
+            describe('name', () => {
+              const updateGroup = async (name: string) =>
+                mutate({ mutation: UpdateGroup, variables: { id: 'my-group', name } })
+
+              it('refuses a name shorter than the minimum, counted without surrounding spaces', async () => {
+                await expect(updateGroup('  ab  ')).resolves.toMatchObject({
+                  data: { UpdateGroup: null },
+                  errors: [{ message: 'The group name must be at least 3 characters long.' }],
+                })
+              })
+
+              it('refuses a name longer than the maximum', async () => {
+                await expect(updateGroup('a'.repeat(51))).resolves.toMatchObject({
+                  data: { UpdateGroup: null },
+                  errors: [{ message: 'The group name must be at most 50 characters long.' }],
+                })
+              })
+
+              it('stores the name without surrounding spaces', async () => {
+                await expect(updateGroup('  The Best Group  ')).resolves.toMatchObject({
+                  data: { UpdateGroup: { name: 'The Best Group' } },
+                  errors: undefined,
+                })
+              })
+
+              describe('with the name bounds of a brand', () => {
+                let original: ReturnType<typeof getBranding>
+
+                beforeEach(() => {
+                  original = getBranding()
+                  setBranding({
+                    ...original,
+                    group: { ...original.group, nameLengthMin: 2, nameLengthMax: 10 },
+                  })
+                })
+
+                afterEach(() => {
+                  setBranding(original)
+                })
+
+                it('refuses a name the default maximum would accept', async () => {
+                  await expect(updateGroup('The Best Group')).resolves.toMatchObject({
+                    data: { UpdateGroup: null },
+                    errors: [{ message: 'The group name must be at most 10 characters long.' }],
+                  })
+                })
+
+                // The stored name is longer than this brand's maximum. A save without a name leaves
+                // it alone, so other settings can still be changed.
+                it('does not hold up a save without a name', async () => {
+                  await expect(
+                    mutate({
+                      mutation: UpdateGroup,
+                      variables: { id: 'my-group', about: 'We will change the world!' },
+                    }),
+                  ).resolves.toMatchObject({
+                    data: { UpdateGroup: { about: 'We will change the world!' } },
+                    errors: undefined,
+                  })
+                })
+              })
+            })
+
             describe('categories', () => {
               describe('with matching amount of categories', () => {
                 it('has new categories', async () => {
@@ -3854,6 +4065,67 @@ describe('in mode', () => {
 
                   expect(errors?.[0]).toHaveProperty('message', 'Too many categories (at most 3).')
                 })
+              })
+
+              describe('an unknown one', () => {
+                it('throws error: "At least one of the categories does not exist."', async () => {
+                  const { errors } = await mutate({
+                    mutation: UpdateGroup,
+                    variables: { id: 'my-group', categoryIds: ['no-such-category'] },
+                  })
+
+                  expect(errors?.[0]).toHaveProperty(
+                    'message',
+                    'At least one of the categories does not exist.',
+                  )
+                })
+              })
+
+              // As for CreateGroup: on an empty category DB there is nothing to choose, and a
+              // group must still be savable — the frontend sends an empty multi-select as [].
+              describe('but no categories exist in the database (empty category DB)', () => {
+                beforeEach(async () => {
+                  const session = database.driver.session()
+                  try {
+                    await session.run('MATCH (category:Category) DETACH DELETE category')
+                  } finally {
+                    await session.close()
+                  }
+                })
+
+                it('updates the group with "categoryIds: []" instead of throwing "Too few categories."', async () => {
+                  await expect(
+                    mutate({
+                      mutation: UpdateGroup,
+                      variables: { id: 'my-group', name: 'The New Group Name', categoryIds: [] },
+                    }),
+                  ).resolves.toMatchObject({
+                    data: {
+                      UpdateGroup: {
+                        id: 'my-group',
+                        name: 'The New Group Name',
+                        categories: [],
+                        myRole: 'owner',
+                      },
+                    },
+                    errors: undefined,
+                  })
+                })
+              })
+            })
+
+            // #10681: a new picture, name or description reaches whoever has the group open.
+            it('tells whoever has the group open that it changed', async () => {
+              published.mockClear()
+
+              const { errors } = await mutate({
+                mutation: UpdateGroup,
+                variables: { id: 'my-group', name: 'Renamed for the others' },
+              })
+
+              expect(errors).toBeUndefined()
+              expect(published).toHaveBeenCalledWith(GROUP_UPDATED, {
+                groupUpdated: { groupId: 'my-group' },
               })
             })
 
@@ -4058,8 +4330,9 @@ describe('in mode', () => {
 
     describe('authenticated', () => {
       describe('as usual member', () => {
-        it('throws an error', async () => {
+        it('throws an error, and announces nothing', async () => {
           authenticatedUser = await usualMemberUser.toJson()
+          published.mockClear()
 
           await expect(
             mutate({
@@ -4076,6 +4349,7 @@ describe('in mode', () => {
               }),
             ]),
           })
+          expect(published).not.toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, expect.anything())
         })
       })
 
@@ -4084,7 +4358,9 @@ describe('in mode', () => {
           authenticatedUser = await ownerMemberUser.toJson()
         })
 
-        it('removes the user from the group', async () => {
+        it('removes the user from the group, and tells whoever has it open', async () => {
+          published.mockClear()
+
           await expect(
             mutate({
               mutation: RemoveUserFromGroup,
@@ -4103,6 +4379,13 @@ describe('in mode', () => {
               }),
             },
             errors: undefined,
+          })
+          // The list changed, and so did what the removed member may do in the group (#10483).
+          expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+            groupMembersChanged: { groupId: 'hidden-group' },
+          })
+          expect(published).toHaveBeenCalledWith(GROUP_PERMISSIONS_CHANGED, {
+            groupPermissionsChanged: { groupId: 'hidden-group' },
           })
         })
 
@@ -4507,6 +4790,7 @@ describe('in mode', () => {
         await mutate({
           mutation: CreatePost,
           variables: {
+            categoryIds: ['cat9'],
             id: 'post-in-group-1',
             title: 'First Post',
             content: 'Content of first post',
@@ -4517,6 +4801,7 @@ describe('in mode', () => {
         await mutate({
           mutation: CreatePost,
           variables: {
+            categoryIds: ['cat9'],
             id: 'post-in-group-2',
             title: 'Second Post',
             content: 'Content of second post',
@@ -4588,8 +4873,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0 },
         })
-        const groups: Array<{ id: string; myRole: string | null }> =
-          result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string; myRole: string | null }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(2)
         // shared group must come first
@@ -4605,8 +4889,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user' },
         })
-        const groups: Array<{ id: string; myRole: string | null }> =
-          result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string; myRole: string | null }[] = result.data?.User?.[0]?.groups ?? []
         const notShared = groups.find((g) => g.id === 'group-not-shared')
 
         expect(notShared?.myRole).toBeNull()
@@ -4642,7 +4925,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: '' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4652,7 +4935,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'alp' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(1)
         expect(groups[0].id).toBe('group-alpha')
@@ -4663,7 +4946,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'Group' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4673,7 +4956,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'XYZ' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(0)
       })
@@ -4689,7 +4972,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: '' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(3)
       })
@@ -4705,7 +4988,7 @@ describe('in mode', () => {
           query: UserGroups,
           variables: { id: 'current-user', first: 10, offset: 0, nameFilter: 'bet' },
         })
-        const groups: Array<{ id: string }> = result.data?.User?.[0]?.groups ?? []
+        const groups: { id: string }[] = result.data?.User?.[0]?.groups ?? []
 
         expect(groups).toHaveLength(1)
         expect(groups[0].id).toBe('group-beta')
@@ -4803,11 +5086,11 @@ describe('in mode', () => {
         const firstPage = await query({ query: GroupPage, variables: { first: 2, offset: 0 } })
         const secondPage = await query({ query: GroupPage, variables: { first: 2, offset: 2 } })
 
-        expect((firstPage.data.Group as Array<{ id: string }>).map((group) => group.id)).toEqual([
+        expect((firstPage.data.Group as { id: string }[]).map((group) => group.id)).toEqual([
           'page-group-1',
           'page-group-2',
         ])
-        expect((secondPage.data.Group as Array<{ id: string }>).map((group) => group.id)).toEqual([
+        expect((secondPage.data.Group as { id: string }[]).map((group) => group.id)).toEqual([
           'page-group-3',
         ])
       })
@@ -4857,7 +5140,7 @@ describe('in mode', () => {
           policy: createInMemoryPolicyService({ categoriesActive: false }),
         }) as unknown as Context
 
-      const anonymousCalls: Array<[string, (context: Context) => Promise<void>]> = [
+      const anonymousCalls: [string, (context: Context) => Promise<void>][] = [
         [
           'Query.Group',
           async (context) => {
@@ -4968,7 +5251,7 @@ describe('in mode', () => {
           { id: 'anon-members-group' },
           context,
           null,
-        )) as Array<{ user: { id: string } }>
+        )) as { user: { id: string } }[]
 
         expect(members.map((member) => member.user.id)).toEqual(['current-user'])
       })
@@ -5048,7 +5331,8 @@ describe('in mode', () => {
       // time the mutation runs, deleting nothing must surface as an error instead of
       // reporting a successful leave for a membership that never existed.
       it('reports that the user is not a member', async () => {
-        const context = { driver: database.driver } as unknown as Context
+        const publish = vi.fn()
+        const context = { driver: database.driver, pubsub: { publish } } as unknown as Context
 
         await expect(
           groupsResolver.Mutation.LeaveGroup(
@@ -5058,11 +5342,13 @@ describe('in mode', () => {
             null,
           ),
         ).rejects.toThrow('User is not a member of this group.')
+        // Nothing changed, so nobody is told anything did.
+        expect(publish).not.toHaveBeenCalled()
       })
     })
 
     describe('Group field resolvers without a parent id', () => {
-      const fieldResolverCalls: Array<[string, (context: Context) => Promise<void>]> = [
+      const fieldResolverCalls: [string, (context: Context) => Promise<void>][] = [
         [
           'myRole',
           async (context) => {
@@ -5207,6 +5493,143 @@ describe('Subscription.groupShowMembersChanged filter', () => {
     await pubsub.publish(GROUP_SHOW_MEMBERS_CHANGED, {
       groupShowMembersChanged: { groupId: 'g1' },
     })
+
+    expect(await deliveredWithin(next)).toBe('pending')
+
+    await iterator.return?.()
+  })
+})
+
+// #10483: whoever has a group's member list open hears that it changed, and only they do.
+describe('Subscription.groupMembersChanged filter', () => {
+  const subscribe = ({
+    user = { id: 'u1' },
+    groupsEnabled = true,
+    rights = ['group.read', 'group.members.read'],
+    authorization = { has: (key: string) => rights.includes(key) },
+  }: {
+    user?: { id: string } | null
+    groupsEnabled?: boolean
+    rights?: string[]
+    authorization?: unknown
+  } = {}) => {
+    const pubsub = new PubSub()
+    const forGroup = vi.fn().mockResolvedValue(authorization)
+    const context = {
+      pubsub,
+      policy: createInMemoryPolicyService({ groupsEnabled }),
+      user,
+      groupAuthorization: { forGroup },
+    } as unknown as Context
+    const iterator = groupsResolver.Subscription.groupMembersChanged.subscribe(
+      null,
+      { groupId: 'g1' },
+      context,
+      null,
+    )
+    const next = iterator.next()
+    const publish = async (groupId: string) =>
+      pubsub.publish(GROUP_MEMBERS_CHANGED, { groupMembersChanged: { groupId } })
+    return { iterator, next, publish, forGroup }
+  }
+
+  it('passes the event to a viewer who may read the member list', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g1')
+
+    expect((await next).value).toEqual({ groupMembersChanged: { groupId: 'g1' } })
+    expect(forGroup).toHaveBeenCalledWith('g1')
+
+    await iterator.return?.()
+  })
+
+  it('drops events of another group, without asking for any rights', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g2')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+    expect(forGroup).not.toHaveBeenCalled()
+
+    await iterator.return?.()
+  })
+
+  it.each([
+    ['without group.members.read', { rights: ['group.read'] }],
+    ['without group.read', { rights: ['group.members.read'] }],
+    ['without any standing in the group', { authorization: null }],
+    ['while groupsEnabled is off', { groupsEnabled: false }],
+    ['for an unauthenticated subscriber', { user: null }],
+  ])('drops the event %s', async (_case, options) => {
+    const { iterator, next, publish } = subscribe(options)
+    await publish('g1')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+
+    await iterator.return?.()
+  })
+})
+
+// #10681: whoever has a group open hears that it was edited, and only who may see it.
+describe('Subscription.groupUpdated filter', () => {
+  const subscribe = ({
+    user = { id: 'u1' },
+    groupsEnabled = true,
+    rights = ['group.read'],
+    authorization = { has: (key: string) => rights.includes(key) },
+  }: {
+    user?: { id: string } | null
+    groupsEnabled?: boolean
+    rights?: string[]
+    authorization?: unknown
+  } = {}) => {
+    const pubsub = new PubSub()
+    const forGroup = vi.fn().mockResolvedValue(authorization)
+    const context = {
+      pubsub,
+      policy: createInMemoryPolicyService({ groupsEnabled }),
+      user,
+      groupAuthorization: { forGroup },
+    } as unknown as Context
+    const iterator = groupsResolver.Subscription.groupUpdated.subscribe(
+      null,
+      { groupId: 'g1' },
+      context,
+      null,
+    )
+    const next = iterator.next()
+    const publish = async (groupId: string) =>
+      pubsub.publish(GROUP_UPDATED, { groupUpdated: { groupId } })
+    return { iterator, next, publish, forGroup }
+  }
+
+  it('passes the event to a viewer who may see the group', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g1')
+
+    expect((await next).value).toEqual({ groupUpdated: { groupId: 'g1' } })
+    expect(forGroup).toHaveBeenCalledWith('g1')
+
+    await iterator.return?.()
+  })
+
+  it('drops events of another group, without asking for any rights', async () => {
+    const { iterator, next, publish, forGroup } = subscribe()
+    await publish('g2')
+
+    expect(await deliveredWithin(next)).toBe('pending')
+    expect(forGroup).not.toHaveBeenCalled()
+
+    await iterator.return?.()
+  })
+
+  it.each([
+    ['without group.read', { rights: [] }],
+    ['without any standing in the group', { authorization: null }],
+    ['while groupsEnabled is off', { groupsEnabled: false }],
+    ['for an unauthenticated subscriber', { user: null }],
+  ])('drops the event %s', async (_case, options) => {
+    const { iterator, next, publish } = subscribe(options)
+    await publish('g1')
 
     expect(await deliveredWithin(next)).toBe('pending')
 

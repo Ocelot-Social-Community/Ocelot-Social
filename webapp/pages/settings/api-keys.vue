@@ -239,6 +239,11 @@
       :modalData="revokeModalData"
       @close="showRevokeModal = false"
     />
+    <confirm-modal
+      v-if="showLeaveConfirmModal"
+      :modalData="leaveConfirmModalData"
+      @close="showLeaveConfirmModal = false"
+    />
   </div>
 </template>
 
@@ -253,13 +258,15 @@ import {
   createApiKeyMutation,
   revokeApiKeyMutation,
 } from '~/graphql/settings/ApiKeys'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
+import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
 import scrollToContent from './scroll-to-content.js'
 
 export default {
   // A bookmark outlives the policy: without the guard, opening this page while API keys are off
   // asks the server for myApiKeys, which it refuses.
   middleware: ['apiKeysEnabled'],
-  mixins: [scrollToContent],
+  mixins: [scrollToContent, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
     OsButton,
     OsCard,
@@ -279,6 +286,7 @@ export default {
       expiresInDays: null,
       creating: false,
       newSecret: null,
+      secretCopied: false,
       canCopy: false,
       revokingKeyId: null,
       showRevokeModal: false,
@@ -306,11 +314,38 @@ export default {
     revokedKeys() {
       return (this.myApiKeys || []).filter((k) => k.disabled)
     },
+    // A new key's secret is shown only once: leaving or reloading before it was copied loses it.
+    secretAtRisk() {
+      return !!this.newSecret && !this.secretCopied
+    },
+    // Overrides confirmLeaveIfUnsavedChanges' question while the secret is at stake: a key that
+    // can never be seen again outweighs a name typed in, which is quickly typed again.
+    leaveConfirmModalData() {
+      const leaveData = confirmLeaveIfUnsavedChanges.computed.leaveConfirmModalData.call(this)
+      if (!this.secretAtRisk) return leaveData
+      return {
+        ...leaveData,
+        titleIdent: 'settings.api-keys.secret.leave.title',
+        messageIdent: 'settings.api-keys.secret.leave.message',
+        buttons: {
+          ...leaveData.buttons,
+          confirm: {
+            ...leaveData.buttons.confirm,
+            textIdent: 'settings.api-keys.secret.leave.confirm',
+          },
+        },
+      }
+    },
   },
   apollo: {
     myApiKeys: { query: myApiKeysQuery(), fetchPolicy: 'cache-and-network' },
   },
   methods: {
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: a name typed in for a new
+    // key, or a new key's secret not yet copied.
+    hasUnsavedChanges() {
+      return !!this.name.trim() || this.secretAtRisk
+    },
     async createKey() {
       // Defence-in-depth: the create form is hidden without apiKey.create, but guard the
       // handler too so a stray call can't silently fail against the backend gate.
@@ -330,6 +365,7 @@ export default {
           variables,
         })
         this.newSecret = result.data.createApiKey.secret
+        this.secretCopied = false
         this.name = ''
         this.expiresInDays = null
         this.$apollo.queries.myApiKeys.refetch()
@@ -342,7 +378,10 @@ export default {
     },
     async copySecret() {
       try {
-        await navigator.clipboard.writeText(this.newSecret)
+        const secret = this.newSecret
+        await navigator.clipboard.writeText(secret)
+        // Only if it is still the secret shown: a key created meanwhile is not the one copied.
+        if (this.newSecret === secret) this.secretCopied = true
         this.$toast.success(this.$t('settings.api-keys.secret.copied'))
       } catch {
         this.$toast.error(this.$t('settings.api-keys.secret.copy-failed'))
@@ -409,7 +448,7 @@ export default {
   flex: 1;
   padding: var(--space-x-small);
   background: var(--background-color-base);
-  border: 1px solid var(--color-neutral-80);
+  border: 1px solid var(--border-color-softer);
   border-radius: var(--border-radius-base);
   word-break: break-all;
   font-size: var(--font-size-small);
@@ -423,7 +462,7 @@ export default {
 .key-counter {
   font-weight: normal;
   font-size: var(--font-size-base);
-  color: var(--color-neutral-50);
+  color: var(--text-color-muted);
 }
 
 .limit-warning {
@@ -486,7 +525,7 @@ tr > td:last-child {
   width: 100%;
   padding: var(--space-x-small);
   font-size: var(--font-size-base);
-  border: 1px solid var(--color-neutral-80);
+  border: 1px solid var(--border-color-softer);
   border-radius: var(--border-radius-base);
   background-color: var(--background-color-base);
 }

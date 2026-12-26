@@ -9,14 +9,21 @@ import { v4 as uuid } from 'uuid'
 
 import { Errors } from '@graphql/errorRegistry'
 import { AppError, UserInputError } from '@graphql/errors'
+import { branding } from '@src/branding'
 
 import { runBatch } from './helpers/batch'
+import { categoriesExist, unknownCategoryIds } from './helpers/categoriesExist'
 import cypherFields, { unwrap } from './helpers/cypherField'
 import { validateEventParams } from './helpers/events'
 import { filterForMutedUsers } from './helpers/filterForMutedUsers'
 import { filterInvisiblePosts } from './helpers/filterInvisiblePosts'
 import { filterPostsOfMyGroups } from './helpers/filterPostsOfMyGroups'
-import { nonMemberReadsContent } from './helpers/groupAccessCypher'
+import {
+  nonMemberReadsContent,
+  optionalWithholdingGroupMatch,
+  postReadableBy,
+  readsWithholdingGroupContent,
+} from './helpers/groupAccessCypher'
 import { orderClause } from './helpers/ordering'
 import { pagingClause } from './helpers/paging'
 import { postFilterToCypher, postOrderClause } from './helpers/postFilter'
@@ -24,7 +31,7 @@ import Resolver from './helpers/Resolver'
 import { shoutsVisibleTo } from './helpers/shoutVisibility'
 import { viewerScope } from './helpers/viewerGroups'
 import { images } from './images/images'
-import { createOrUpdateLocations } from './users/location'
+import { attachEventLocation, resolveEventLocation } from './users/location'
 
 import type { Context } from '@src/context'
 
@@ -60,13 +67,6 @@ const NOTIFIED_FOR_RESOURCE_CYPHER = `
   MATCH (resource)-[notification:NOTIFIED {read: FALSE}]->(user:User {id: $userId})
   WHERE resource.id IN $resourceIds
     AND NOT coalesce(resource.deleted, false)
-    AND NOT coalesce(resource.disabled, false)
-  ${NOTIFICATION_PROJECTION_SUFFIX}
-`
-
-const NOTIFIED_COMMENTS_FOR_POST_CYPHER = `
-  MATCH (:Post {id: $postId})<-[:COMMENTS]-(resource:Comment)-[notification:NOTIFIED {read: FALSE}]->(user:User {id: $userId})
-  WHERE NOT coalesce(resource.deleted, false)
     AND NOT coalesce(resource.disabled, false)
   ${NOTIFICATION_PROJECTION_SUFFIX}
 `
@@ -159,6 +159,54 @@ const filterEventDates = (params) => {
   }
   return params
 }
+
+/**
+ * The groups whose comments the viewer reads, for `optionalWithholdingGroupMatch`.
+ *
+ * A post can be visible while what was written under it is not: its author keeps the post after
+ * leaving the group, but the members' comments stay the group's (#10629). Every elevation counts
+ * here: the post was already let through by the visibility rule, which decides what a request
+ * may name.
+ */
+const commentScope = async (
+  context: Context,
+): Promise<{ contentGroupIds: string[]; elevatedGroupIds: string[] }> => {
+  const { contentGroupIds, elevatedGroupIds } = await viewerScope(context)
+  return { contentGroupIds, elevatedGroupIds }
+}
+
+/**
+ * Binds `readsGroup` once per post: whether the viewer reads the group the post sits in (or the
+ * post sits in none). The comments below it are then filtered on that value, not on a group
+ * lookup of their own — which named only the post, and ran once per comment of every post in a
+ * feed.
+ */
+const bindReadsGroup = (post: string, ...carried: string[]): string => `
+  ${optionalWithholdingGroupMatch(post, 'contentGroupIds', 'elevatedGroupIds')}
+  WITH ${[...carried, post].join(', ')}, ${readsWithholdingGroupContent} AS readsGroup`
+
+/**
+ * A comment under a visible post that the viewer may read: they read the group — the case of
+ * nearly every post anyone sees, which leaves the author lookup unasked — or they wrote it: what
+ * one writes stays one's own, as the post does.
+ */
+const commentReadable = (comment: string): string => `(
+  readsGroup
+  OR EXISTS { MATCH (${comment})<-[:WROTE]-(:User { id: $cypherParams.currentUserId }) }
+)`
+
+// Only for comments the reader may read (commentReadable, above). A notification carries its
+// comment, so one written while the reader was in the group must not outlive their access to it:
+// a post stays visible to its author after they leave, its members' comments do not.
+const NOTIFIED_COMMENTS_FOR_POST_CYPHER = `
+  MATCH (post:Post {id: $postId})
+  ${bindReadsGroup('post')}
+  MATCH (post)<-[:COMMENTS]-(resource:Comment)-[notification:NOTIFIED {read: FALSE}]->(user:User {id: $userId})
+  WHERE NOT coalesce(resource.deleted, false)
+    AND NOT coalesce(resource.disabled, false)
+    AND ${commentReadable('resource')}
+  ${NOTIFICATION_PROJECTION_SUFFIX}
+`
 
 // ORDER BY from `_CommentOrdering`. Oldest first by default — how a thread reads, and what
 // the webapp asks for.
@@ -317,6 +365,32 @@ export default {
       const { image: imageInput } = params
 
       const { locationName, coordinates } = validateEventParams(params)
+      // As for groups: the minimum only while there is a category to choose from.
+      if (
+        policy.get('categoriesActive') &&
+        (!categoryIds || categoryIds.length < branding.category.min) &&
+        (await categoriesExist(context))
+      ) {
+        throw new AppError(Errors.POST_SAVE_TOO_FEW_CATEGORIES, { min: branding.category.min })
+      }
+      if (
+        policy.get('categoriesActive') &&
+        categoryIds &&
+        categoryIds.length > branding.category.max
+      ) {
+        throw new AppError(Errors.POST_SAVE_TOO_MANY_CATEGORIES, { max: branding.category.max })
+      }
+      if (
+        policy.get('categoriesActive') &&
+        categoryIds?.length &&
+        (await unknownCategoryIds(context, categoryIds)).length
+      ) {
+        throw new AppError(Errors.POST_SAVE_CATEGORY_UNKNOWN)
+      }
+
+      // Looked up before anything is written: a place that cannot be checked leaves no post
+      // behind, published without it, that a second try would duplicate.
+      const eventLocation = await resolveEventLocation(locationName || null, coordinates, context)
 
       delete params.categoryIds
       delete params.image
@@ -359,8 +433,8 @@ export default {
             SET obs.active = true
             SET obs.createdAt = toString(datetime())
             SET obs.updatedAt = toString(datetime())
-            ${categoriesCypher}
             ${groupCypher}
+            ${categoriesCypher}
             RETURN post {.*, postType: [l IN labels(post) WHERE NOT l = 'Post'] }
           `,
           { userId: user.id, categoryIds, groupId, params, apiKeyId: user.apiKeyId || null },
@@ -374,14 +448,7 @@ export default {
       try {
         const post = await writeTxResultPromise
         if (locationName) {
-          await createOrUpdateLocations(
-            'Post',
-            post.id,
-            locationName,
-            session,
-            context,
-            coordinates,
-          )
+          await attachEventLocation(session, 'Post', post.id, eventLocation)
         }
         return post
       } catch (e) {
@@ -398,7 +465,29 @@ export default {
       const { categoryIds } = params
       const { image: imageInput } = params
 
+      // No place sent at all leaves the place as it is (validateEventParams), so a save that did
+      // not touch it does not need Mapbox (#11468).
       const { locationName, coordinates } = validateEventParams(params)
+      // Only when categories are sent: an update without them leaves them as they are.
+      if (policy.get('categoriesActive') && categoryIds) {
+        if (categoryIds.length < branding.category.min && (await categoriesExist(context))) {
+          throw new AppError(Errors.POST_SAVE_TOO_FEW_CATEGORIES, { min: branding.category.min })
+        }
+        if (categoryIds.length > branding.category.max) {
+          throw new AppError(Errors.POST_SAVE_TOO_MANY_CATEGORIES, { max: branding.category.max })
+        }
+        // Checked before the old categories are removed: they would go, and nothing come.
+        if (categoryIds.length && (await unknownCategoryIds(context, categoryIds)).length) {
+          throw new AppError(Errors.POST_SAVE_CATEGORY_UNKNOWN)
+        }
+      }
+
+      // Looked up before anything is written: a place that cannot be checked leaves the post as it
+      // was, not changed in all but its place.
+      const eventLocation =
+        locationName === undefined
+          ? undefined
+          : await resolveEventLocation(locationName, coordinates, context)
 
       delete params.categoryIds
       delete params.image
@@ -451,15 +540,8 @@ export default {
         })
         const post = await writeTxResultPromise
         await images(context.config).mergeImage(post, 'HERO_IMAGE', imageInput)
-        if (locationName !== undefined) {
-          await createOrUpdateLocations(
-            'Post',
-            post.id,
-            locationName,
-            session,
-            context,
-            coordinates,
-          )
+        if (eventLocation !== undefined) {
+          await attachEventLocation(session, 'Post', post.id, eventLocation)
         }
         return post
       } catch (e) {
@@ -489,6 +571,14 @@ export default {
         )
         const [post] = deletePostTransactionResponse.records.map((record) => record.get('post'))
         await images(context.config).deleteImage(post, 'HERO_IMAGE', { transaction })
+        // The content is gone, so the post must not be found by its hashtags anymore.
+        await transaction.run(
+          `
+            MATCH (:Post {id: $postId})-[tagged:TAGGED]->(:Tag)
+            DELETE tagged
+          `,
+          { postId: args.id },
+        )
         return post
       })
       try {
@@ -833,8 +923,6 @@ export default {
         eventLocation: '-[:IS_IN]->(related:Location)',
       },
       count: {
-        commentsCount:
-          '<-[:COMMENTS]-(related:Comment) WHERE NOT related.deleted = true AND NOT related.disabled = true',
         shoutedCount:
           '<-[:SHOUTED]-(related:User) WHERE NOT related.deleted = true AND NOT related.disabled = true',
         emotionsCount: '<-[related:EMOTED]-(:User)',
@@ -888,15 +976,44 @@ export default {
               cypher: `
                 UNWIND $ids AS __id
                 MATCH (post:Post { id: __id })
+                ${bindReadsGroup('post', '__id')}
                 OPTIONAL MATCH (post)<-[:COMMENTS]-(comment:Comment)
+                  WHERE ${commentReadable('comment')}
                 WITH __id, comment ORDER BY ${order}
                 RETURN __id AS __id, collect(comment { .* }) AS __value
               `,
+              params: await commentScope(context),
             })
             return ids.map((id) => unwrap(byId.get(id) ?? []))
           })
           .load(parent.id as string)
       )
+    },
+    // Counted like the list above: in a group the viewer does not read, nothing. Always counted
+    // here, never taken from the parent: a count projected elsewhere would bypass this filter.
+    commentsCount: async (parent, _params, context: Context) => {
+      if (!parent?.id) {
+        return 0
+      }
+      return context.loaders
+        .forField('Post.commentsCount', async (ids) => {
+          const { byId } = await runBatch({
+            context,
+            ids,
+            cypher: `
+              UNWIND $ids AS __id
+              MATCH (post:Post { id: __id })
+              ${bindReadsGroup('post', '__id')}
+              OPTIONAL MATCH (post)<-[:COMMENTS]-(comment:Comment)
+                WHERE NOT coalesce(comment.deleted, false) AND NOT coalesce(comment.disabled, false)
+                AND ${commentReadable('comment')}
+              RETURN __id AS __id, count(comment) AS __value
+            `,
+            params: await commentScope(context),
+          })
+          return ids.map((id) => unwrap(byId.get(id) ?? 0))
+        })
+        .load(parent.id as string)
     },
     ...cypherFields('Post', {
       postType: {
@@ -945,12 +1062,15 @@ export default {
       if (!currentUserId || !parent?.id) {
         return []
       }
+      const scope = await commentScope(context)
       const session = context.driver.session()
       try {
         const result = await session.readTransaction((transaction) =>
           transaction.run(NOTIFIED_COMMENTS_FOR_POST_CYPHER, {
             userId: currentUserId,
             postId: parent.id,
+            cypherParams: { currentUserId },
+            ...scope,
           }),
         )
         return result.records.map((record) => record.get('notification'))
@@ -966,14 +1086,17 @@ export default {
       const session = context.driver.session()
 
       const writeTxResultPromise = session.writeTransaction(async (transaction) => {
+        // Only what the viewer reads: a tag or a category is shared across groups, so a public
+        // post would otherwise recommend the posts of a closed or hidden group to anyone.
         const relatedContributionsTransactionResponse = await transaction.run(
           `
             MATCH (p:Post {id: $id})-[:TAGGED|CATEGORIZED]->(categoryOrTag)<-[:TAGGED|CATEGORIZED]-(post:Post)
             WHERE NOT post.deleted AND NOT post.disabled
+              AND ${postReadableBy('post', '$currentUserId')}
             RETURN DISTINCT post
             LIMIT 10
           `,
-          { id },
+          { id, currentUserId: context.user?.id ?? null },
         )
         return relatedContributionsTransactionResponse.records.map(
           (record) => record.get('post').properties,

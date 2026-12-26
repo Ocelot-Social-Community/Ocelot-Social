@@ -119,9 +119,9 @@ export default defineConfig({
       // index.mjs`) with no `exports` map to arbitrate, so Vite-processed code would take the ESM
       // one while externalised code takes CJS — two live instances, and graphql's `instanceOf`
       // then rejects a type built by "the other" ("Cannot use GraphQLObjectType … from another
-      // module or realm"). CJS is the side that must win: permissionsMiddleware reaches
-      // graphql-shield through createRequire (its ESM build is broken), which is CommonJS and
-      // cannot be talked out of it.
+      // module or realm"). CJS is the side that must win: externalised packages (graphql-guard,
+      // graphql-middleware, @graphql-tools) are loaded by Node, which ignores `module` and so
+      // always gets the CommonJS build.
       graphql: fileURLToPath(new URL('./node_modules/graphql/index.js', import.meta.url)),
     },
   },
@@ -136,8 +136,12 @@ export default defineConfig({
     // `http://localhost:3000`, failed all of them over nothing but the host. Pinned here, the
     // suite renders the same mails wherever it runs. It takes precedence over `.env` because
     // dotenv leaves a variable alone that is already set.
+    //
+    // The same goes for the room prefix: a developer who shares a LiveKit server sets one in
+    // `.env`, and every room name the video call specs expect would then carry it.
     env: {
       CLIENT_URI: 'http://webapp:3000',
+      LIVEKIT_ROOM_PREFIX: '',
     },
     // These have to run through Vite rather than being externalised, for two separate reasons.
     //
@@ -158,6 +162,8 @@ export default defineConfig({
       },
     },
     include: ['src/**/*.{spec,test}.ts'],
+    // Geocoding goes to a local stand-in for Mapbox — see the file.
+    globalSetup: ['test/mapboxStubSetup.ts'],
     reporters,
     // Inherited from `jest.setTimeout(10000)` in test/setup.ts (whose only content that was, so
     // the file is gone). The value has been raised because 10000 was not a limit any more, it was

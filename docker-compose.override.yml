@@ -1,11 +1,28 @@
 services:
 
+  # Builds packages/branding and packages/ui into the host folders if their dist/ is missing, then
+  # exits. The services that mount those folders wait for it. It does not rebuild an existing dist/:
+  # after changing the sources of a package, delete its dist/ (or build it on the host) and restart
+  # the stack.
+  packages:
+    # the Node image of the Dockerfiles
+    image: node:26.15.1-alpine
+    volumes:
+      - ./packages:/packages
+      - packages_npm_cache:/root/.npm
+    command: /bin/sh /packages/build-if-missing.sh
+
   webapp:
     image: ghcr.io/ocelot-social-community/ocelot-social/webapp:local-development
     build:
       target: development
+    # the command of the Dockerfile's development stage, after packages/refresh-copies.sh
+    command: /bin/sh -c "/bin/sh /packages/refresh-copies.sh && npm install --include=dev && npm run dev"
+    depends_on:
+      packages:
+        condition: service_completed_successfully
     environment:
-      - NODE_ENV="development"
+      - NODE_ENV=development
       # - DEBUG=true
       - NUXT_BUILD=/tmp/nuxt # avoid file permission issues when `rm -rf .nuxt/`
     volumes:
@@ -13,6 +30,7 @@ services:
       - ./packages/ui:/packages/ui
       - /packages/ui/node_modules
       - ./packages/branding:/packages/branding
+      - ./packages/refresh-copies.sh:/packages/refresh-copies.sh:ro
       # The brand archives, at the path the code looks in by default (no env needed — see
       # @ocelot-social/branding discover.DEFAULT_ROOTS). Build them with
       # `npm --prefix packages/branding run build:dev-brandings`, then pick one in the admin
@@ -28,13 +46,22 @@ services:
     # the host-run backend test suite. Publishing it here too collides
     # ("Bind for 0.0.0.0:9000 failed: port is already allocated").
     depends_on:
-      - minio
-      - minio-mc
-      - imagor
+      minio:
+        condition: service_started
+      minio-mc:
+        condition: service_started
+      imagor:
+        condition: service_started
+      packages:
+        condition: service_completed_successfully
     build:
       target: development
+    # the command of the Dockerfile's development stage, after packages/refresh-copies.sh
+    command: /bin/sh -c "/bin/sh /packages/refresh-copies.sh && npm install --include=dev && npm run dev"
     environment:
-      - NODE_ENV="development"
+      - NODE_ENV=development
+      # db:reset and db:seed may wipe the development database (backend/src/db/assertWipeAllowed.ts).
+      - DB_WIPE_ALLOWED=true
       - SMTP_PORT=1025
       - SMTP_HOST=mailserver
       - AWS_ACCESS_KEY_ID=minio
@@ -48,6 +75,7 @@ services:
     volumes:
       - ./backend:/app
       - ./packages/branding:/packages/branding
+      - ./packages/refresh-copies.sh:/packages/refresh-copies.sh:ro
       # Same archives, same default path (see the webapp service). The backend reads them only — it is
       # where every other service acquires them from, over GET /branding/…. Pin one for the backend
       # (its group limits / e-mail identity don't live-switch) with $OCELOT_ACTIVE_BRANDING.
@@ -59,7 +87,7 @@ services:
       - 7474:7474
 
   mailserver:
-    image: maildev/maildev
+    image: maildev/maildev:3.0.0
     container_name: mailserver
     ports:
       - 1080:1080
@@ -132,20 +160,20 @@ services:
       "
 
   imagor:
-    image: shumc/imagor:latest
+    # The version production runs (deployment/helm/charts/ocelot-social/values.yaml) — keep the two
+    # in step, so development renders images the way production does.
+    image: shumc/imagor:1.9.12
     ports:
       - 8000:8000
     environment:
       PORT: 8000
       IMAGOR_SECRET: mysecret # secret key for URL signature
       # IMAGOR_UNSAFE: 1 # unsafe URL for testing
-      AWS_ACCESS_KEY_ID: minio
-      AWS_SECRET_ACCESS_KEY: 12341234
-      AWS_ENDPOINT: http://minio:9000
       S3_FORCE_PATH_STYLE: 1
-      S3_LOADER_BUCKET: ocelot # enable S3 loader by specifying bucket
-      S3_STORAGE_BUCKET: ocelot # enable S3 storage by specifying bucket
-      S3_RESULT_STORAGE_BUCKET: ocelot # enable S3 result storage by specifying bucket
+      # Images come over HTTP from minio, as production loads them (helm chart: no S3_*_BUCKET).
+      # No S3 loader, storage or result storage: a bucket here switches them on, and imagor takes
+      # its endpoint from S3_ENDPOINT, not AWS_ENDPOINT — so they ran against no endpoint and
+      # failed a save on every image request (#10640).
       HTTP_LOADER_BASE_URL: http://minio:9000
       IMAGOR_CACHE_HEADER_TTL: 168h # 7 days
 
@@ -153,6 +181,9 @@ services:
     image: ghcr.io/ocelot-social-community/ocelot-social/maintenance:local-development
     build:
       target: development
+    depends_on:
+      packages:
+        condition: service_completed_successfully
     ports:
       - "3001:3000"
     environment:
@@ -184,7 +215,10 @@ services:
       context: .
       dockerfile: ./webapp/Dockerfile
       target: development
-    command: /bin/sh -c "npm install && node scripts/fix-storybook-webpack.js && npm run storybook"
+    command: /bin/sh -c "/bin/sh /packages/refresh-copies.sh && npm install && node scripts/fix-storybook-webpack.js && npm run storybook"
+    depends_on:
+      packages:
+        condition: service_completed_successfully
     ports:
       - 3002:3002
     environment:
@@ -195,6 +229,7 @@ services:
       - ./packages/ui:/packages/ui
       - /packages/ui/node_modules
       - ./packages/branding:/packages/branding
+      - ./packages/refresh-copies.sh:/packages/refresh-copies.sh:ro
 
   ui:
     image: ghcr.io/ocelot-social-community/ocelot-social/ui:local-development
@@ -224,4 +259,5 @@ services:
 
 volumes:
   minio_data:
+  packages_npm_cache:
   webapp_storybook_node_modules:

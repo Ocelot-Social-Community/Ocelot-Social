@@ -8,6 +8,7 @@ import {
   USUAL_GROUP_ROLE,
 } from '~/constants/groups'
 import groupRights from '~/mixins/groupRights'
+import unsavedRoleDrafts from '~/mixins/unsavedRoleDrafts'
 import { orderRolesByPrivilege } from '~/utils/groupRights'
 import { applyRightChange, rightsTouchedBy } from '~/utils/groupRoleRights'
 import { diffBetween, isRoleDirty, permissionSetOf } from '~/utils/permissionDiff'
@@ -36,7 +37,7 @@ import { GROUP_PERMISSIONS, permissionLabel } from '~/utils/permissionLabel'
  * Everything below follows from those.
  */
 export default {
-  mixins: [groupRights],
+  mixins: [groupRights, unsavedRoleDrafts],
   data() {
     return {
       /** The group permission catalog — every right that can be granted at all. */
@@ -97,6 +98,16 @@ export default {
         ? this.catalog.map((permission) => permission.key)
         : this.draft
     },
+    // What unsavedRoleDrafts marks and names: the roles of the draft, the rights of the one shown.
+    draftedRoleNames() {
+      return this.changes.map((change) => change.name)
+    },
+    storedRightsOnScreen() {
+      return this.activeRole?.permissions ?? []
+    },
+    draftRightsOnScreen() {
+      return this.draft
+    },
     /** The name the role on screen goes by in the draft. */
     draftLabel: {
       get() {
@@ -105,6 +116,11 @@ export default {
       set(label) {
         this.setDraft(this.activeRoleName, { label })
       },
+    },
+    /** Whether the draft renamed the role on screen: what marks its name field. */
+    labelDrafted() {
+      if (!this.activeRole) return false
+      return (this.activeRole.label ?? '') !== this.draftLabel
     },
     /** The roles the draft would change, as they would be written. */
     changes() {
@@ -262,6 +278,13 @@ export default {
       this.drafts = {}
     },
     /**
+     * Throw away what the draft did to ONE role, the others keep theirs — as the network roles
+     * page discards per role. The draft is keyed by role, so the role is simply stored again.
+     */
+    discardRole(name) {
+      this.$delete(this.drafts, name)
+    },
+    /**
      * Ask before something replaces the roles on screen while the draft holds an edit of them.
      * Nothing to ask when there is nothing to lose.
      */
@@ -299,9 +322,12 @@ export default {
     highlightsRole(role) {
       return !!this.highlight && role.name in this.highlight
     },
-    /** Whether this role has an unsaved edit — so the tab says so after one has moved on. */
-    isRoleDrafted(role) {
-      return this.changes.some((change) => change.name === role.name)
+    /** What the leave dialog calls a role of the draft: by its label as edited. */
+    draftedRoleLabel(name) {
+      return this.roleLabel(this.changes.find((change) => change.name === name))
+    },
+    openRole(name) {
+      this.activeRoleName = name
     },
     /**
      * Why a role tab cannot be opened — today only the applicant role, when nothing lets

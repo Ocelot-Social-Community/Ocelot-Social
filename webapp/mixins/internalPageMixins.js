@@ -3,7 +3,9 @@ import links from '~/constants/links.js'
 
 export function internalPageMixins() {
   return {
-    layout: 'basic',
+    // Logged in, the page shows in the default layout like every other page: a running video
+    // call lives there and would end with it (#11258). The basic layout is for visitors.
+    layout: ({ store }) => (store.getters['auth/isLoggedIn'] ? 'default' : 'basic'),
     components: {
       InternalPage,
     },

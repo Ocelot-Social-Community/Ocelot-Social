@@ -27,16 +27,13 @@
     />
 
     <form @submit.prevent="save" novalidate>
-      <fieldset
+      <os-fieldset
         v-for="group in groups"
         :key="group.id"
         class="policy-group"
         :data-test="`policy-group-${group.id}`"
+        :legend="$t(`admin.config.category.${group.id}`)"
       >
-        <legend class="policy-group__title">
-          {{ $t(`admin.config.category.${group.id}`) }}
-        </legend>
-
         <div
           v-for="key in group.keys"
           :key="key"
@@ -112,7 +109,7 @@
             </span>
           </label>
         </div>
-      </fieldset>
+      </os-fieldset>
 
       <div class="actions">
         <os-button
@@ -145,13 +142,13 @@
 </template>
 
 <script>
-import { OsButton, OsCard } from '@ocelot-social/ui'
+import { OsButton, OsCard, OsFieldset } from '@ocelot-social/ui'
 import { mapActions, mapGetters } from 'vuex'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import ConflictBanner from '~/components/ConflictBanner.vue'
 import deepLinkHighlight from '~/mixins/deepLinkHighlight'
 import confirmLeaveIfUnsavedChanges from '~/mixins/confirmLeaveIfUnsavedChanges'
-import warnBeforeUnload from '~/mixins/warnBeforeUnload'
+import blockReloadWhileUnsaved from '~/mixins/blockReloadWhileUnsaved'
 import { policyConfigQuery } from '~/graphql/admin/PolicyConfig'
 
 export default {
@@ -160,11 +157,12 @@ export default {
     ConflictBanner,
     OsButton,
     OsCard,
+    OsFieldset,
   },
   // Deep-link highlight (highlightedKey, applyHashHighlight, hash watcher, fade timer) is
   // shared with the config tab. Rows are derived from policyConfig (async), so the highlight
   // is re-applied from the policyConfig watcher below once the rows exist.
-  mixins: [deepLinkHighlight, confirmLeaveIfUnsavedChanges, warnBeforeUnload],
+  mixins: [deepLinkHighlight, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   middleware: ['isAdmin'],
   apollo: {
     // Per-key config layers + env availability. Drives the env-dependency UI: a key
@@ -273,7 +271,7 @@ export default {
     },
   },
   methods: {
-    // Asked by confirmLeaveIfUnsavedChanges and warnBeforeUnload: a setting was changed and
+    // Asked by confirmLeaveIfUnsavedChanges and blockReloadWhileUnsaved: a setting was changed and
     // not saved.
     hasUnsavedChanges() {
       return this.isDirty
@@ -496,23 +494,9 @@ form {
   margin-top: var(--space-base);
 }
 .policy-group {
-  border: none;
-  padding: 0;
   margin: 0 0 var(--space-small) 0;
-
-  /*  Set the heading off with an underline only as wide as the text itself. */
 }
 
-.policy-group__title {
-  padding: 0 0 var(--space-xxx-small) 0;
-  margin-bottom: var(--space-xx-small);
-  border-bottom: 1px solid var(--border-color-softer);
-  color: var(--text-color-soft);
-  font-weight: bold;
-  font-size: 0.9em;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
 /*  Outer spacing for the shared conflict banner (its appearance lives in ConflictBanner.vue). */
 .policy-conflict {
   margin-top: var(--space-small);

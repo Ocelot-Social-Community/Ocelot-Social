@@ -149,8 +149,14 @@ export default {
         this.updateEmbedSettings(this.checkedAlwaysAllowEmbeds)
       }
     },
+    // In the editor (it listens for `remove`) the embed is taken out of the text and turned into a
+    // link there; a reader of the content can only hide the preview.
     removeEmbed() {
-      this.showLinkOnly = true
+      if (this.$listeners.remove) {
+        this.$emit('remove')
+      } else {
+        this.showLinkOnly = true
+      }
     },
     async updateEmbedSettings(allowEmbedIframes) {
       try {
@@ -185,8 +191,8 @@ export default {
   margin: var(--space-small) auto;
   overflow: hidden;
   border-radius: var(--border-radius-base);
-  border: 1px solid var(--color-neutral-70);
-  background-color: var(--color-neutral-90);
+  border: 1px solid var(--border-color-soft);
+  background-color: var(--background-color-softer);
 
   > .content {
     width: 100%;
@@ -243,7 +249,7 @@ export default {
     right: 0;
 
     padding: var(--space-large);
-    background-color: var(--color-neutral-100);
+    background-color: var(--background-color-base);
 
     > .buttons {
       button {

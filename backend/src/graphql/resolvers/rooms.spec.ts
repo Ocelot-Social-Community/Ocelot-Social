@@ -558,7 +558,9 @@ describe('Room', () => {
       )
 
       expect(dates.length).toBeGreaterThan(0)
-      expect(dates.every((date: string) => date < cursor)).toBe(true)
+      // As instants, not as strings: Neo4j drops trailing zeros of the fraction ("…04.12Z" for
+      // 120 ms), and since "Z" sorts after any digit that one reads as later than "…04.123Z".
+      expect(dates.every((date: string) => Date.parse(date) < Date.parse(cursor))).toBe(true)
     })
 
     // Neo4j's toString(datetime()) drops trailing zeros of the fraction, so 890 ms is stored as
@@ -832,6 +834,43 @@ describe('Room', () => {
         expect(result.errors?.[0].message).toMatch(/Not Authorized!|Could not create group room/)
 
         rolesOverride = undefined
+        authenticatedUser = await chattingUser.toJson()
+      })
+
+      it('opens the first room for an applicant whose role was given the read right', async () => {
+        // The shield lets the applicant through (group.chat.read on `pending`); building the
+        // room must not refuse them for being no full member yet.
+        await Factory.build(
+          'group',
+          { id: 'applicant-group', name: 'Applicant Group' },
+          { owner: chattingUser },
+        )
+        const session = database.driver.session()
+        try {
+          await session.writeTransaction((txc) =>
+            txc.run(
+              `MATCH (u:User {id: 'not-chatting-user'}), (g:Group {id: 'applicant-group'})
+               MERGE (u)-[m:MEMBER_OF]->(g) SET m.role = 'pending', m.createdAt = toString(datetime())
+               WITH g
+               MATCH (g)-[:HAS_GROUP_ROLE]->(role:GroupRole {name: 'pending'})
+               SET role.permissions = '["group.read","group.chat.read"]'`,
+            ),
+          )
+        } finally {
+          await session.close()
+        }
+        authenticatedUser = await notChattingUser.toJson()
+
+        const result = await mutate({
+          mutation: CreateGroupRoom,
+          variables: { groupId: 'applicant-group' },
+        })
+
+        expect(result.errors).toBeUndefined()
+        expect(result.data.CreateGroupRoom.users).toEqual(
+          expect.arrayContaining([expect.objectContaining({ id: 'not-chatting-user' })]),
+        )
+
         authenticatedUser = await chattingUser.toJson()
       })
     })

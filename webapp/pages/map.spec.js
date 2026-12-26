@@ -1,4 +1,5 @@
 import mapboxgl from 'mapbox-gl'
+import { defineBranding, setBranding } from '@ocelot-social/branding'
 import { mount } from '@vue/test-utils'
 import flushPromises from 'flush-promises'
 import VueMeta from 'vue-meta'
@@ -55,6 +56,7 @@ jest.mock('mapbox-gl', () => {
     })),
     NavigationControl: jest.fn(),
     Popup: jest.fn(() => popupInstance),
+    supported: jest.fn(() => true),
     __popupInstance: popupInstance,
   }
 })
@@ -74,6 +76,7 @@ const mapSetFilterMock = jest.fn()
 const mapSetDataMock = jest.fn()
 const mapGetSourceMock = jest.fn(() => ({ setData: mapSetDataMock }))
 const mapAddImageMock = jest.fn()
+const mapHasImageMock = jest.fn(() => false)
 const mapSetStyleMock = jest.fn()
 const mapSetLayoutPropertyMock = jest.fn()
 const mapFlyToMock = jest.fn()
@@ -104,6 +107,7 @@ const mapMock = {
   setFilter: mapSetFilterMock,
   getSource: mapGetSourceMock,
   addImage: mapAddImageMock,
+  hasImage: mapHasImageMock,
   loadImage: mapLoadImageMock,
   setStyle: mapSetStyleMock,
   setLayoutProperty: mapSetLayoutPropertyMock,
@@ -122,6 +126,7 @@ const stubs = {
     template: '<div><slot /></div>',
   },
   'mgl-map': {
+    name: 'MglMapStub',
     template: '<div class="mgl-map-stub"><slot /></div>',
   },
   MglFullscreenControl: true,
@@ -247,9 +252,79 @@ describe('map', () => {
     })
   })
 
+  // A browser without WebGL: mapbox-gl's "Failed to initialize WebGL" ended the rendering of
+  // the page (an unhandled rejection from the map's mount).
+  describe('in a browser that cannot draw the map', () => {
+    beforeEach(() => {
+      mapboxgl.supported.mockReturnValueOnce(false)
+      wrapper = createWrapper()
+    })
+
+    it('says so instead of the map', () => {
+      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
+    })
+  })
+
+  // `supported()` asks a test canvas of its own; the map's canvas can still fail. v-mapbox builds
+  // the map in a promise without a catch, so the page has to hear of it from the Map itself.
+  describe('in a browser whose map canvas fails after all', () => {
+    // What the page hands v-mapbox as mapbox-gl.
+    const handedMapboxgl = () =>
+      wrapper.findComponent({ name: 'MglMapStub' }).vm.$attrs['mapbox-gl']
+
+    const buildingFailsWith = (error) => {
+      mapboxgl.Map.mockImplementationOnce(() => {
+        throw error
+      })
+      wrapper = createWrapper()
+      const handed = handedMapboxgl()
+      return () => new handed.Map({})
+    }
+
+    it('says so instead of the map, and throws nothing on', async () => {
+      const build = buildingFailsWith(new Error('Failed to initialize WebGL.'))
+
+      expect(build).not.toThrow()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
+    })
+
+    it.each([
+      ['an error not about WebGL', new Error('Container not found.')],
+      ['something that only looks like a WebGL error', { message: 'Failed to initialize WebGL.' }],
+    ])('still throws %s', (_case, thrown) => {
+      const build = buildingFailsWith(thrown)
+
+      expect(build).toThrow()
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(true)
+    })
+
+    it('builds the map as mapbox-gl does while the canvas works', () => {
+      wrapper = createWrapper()
+
+      const map = new (handedMapboxgl().Map)({ container: 'map' })
+
+      expect(mapboxgl.Map).toHaveBeenCalledWith({ container: 'map' })
+      expect(map.addControl).toBeDefined()
+    })
+
+    it('hands every other part of mapbox-gl through', () => {
+      wrapper = createWrapper()
+
+      expect(handedMapboxgl().NavigationControl).toBe(mapboxgl.NavigationControl)
+    })
+  })
+
   describe('with MAPBOX_TOKEN', () => {
     beforeEach(() => {
       wrapper = createWrapper()
+    })
+
+    it('draws the map in a browser that can, and no word against it', () => {
+      expect(wrapper.find('.mgl-map-stub').exists()).toBe(true)
+      expect(wrapper.find('empty-stub').exists()).toBe(false)
     })
 
     it('renders map page', () => {
@@ -318,9 +393,15 @@ describe('map', () => {
         expect(wrapper.vm.mapZoom).toBe(10)
       })
 
-      it('availableStyles has 4 styles with titles', () => {
+      it('availableStyles has 5 styles with titles', () => {
         const styles = wrapper.vm.availableStyles
-        expect(Object.keys(styles)).toEqual(['outdoors', 'streets', 'satellite', 'dark'])
+        expect(Object.keys(styles)).toEqual([
+          'outdoors',
+          'navigation-night',
+          'streets',
+          'satellite',
+          'dark',
+        ])
         expect(styles.outdoors.title).toBe('map.styles.outdoors')
       })
 
@@ -391,6 +472,24 @@ describe('map', () => {
 
       it('registers style.load event', () => {
         expect(mapOnMock).toHaveBeenCalledWith('style.load', expect.any(Function))
+      })
+
+      describe('the style changed while the map was loading', () => {
+        beforeEach(() => {
+          mapSetStyleMock.mockClear()
+        })
+
+        it('keeps the style when nothing changed', () => {
+          wrapper.vm.onMapLoad({ map: mapMock })
+          expect(mapSetStyleMock).not.toHaveBeenCalled()
+        })
+
+        it('brings the map to the style wanted by then', async () => {
+          await wrapper.setData({ activeStyle: 'mapbox://styles/mapbox/dark-v10' })
+          mapSetStyleMock.mockClear()
+          wrapper.vm.onMapLoad({ map: mapMock })
+          expect(mapSetStyleMock).toHaveBeenCalledWith('mapbox://styles/mapbox/dark-v10')
+        })
       })
 
       it('registers mouseenter event on markers layer', () => {
@@ -692,9 +791,9 @@ describe('map', () => {
           expect(toggle.querySelector('svg')).toBeTruthy()
         })
 
-        it('has a popover with 4 style buttons', () => {
+        it('has a popover with 5 style buttons', () => {
           const buttons = container.querySelectorAll('.map-style-popover-btn')
-          expect(buttons.length).toBe(4)
+          expect(buttons.length).toBe(5)
         })
 
         it('marks active style', () => {
@@ -724,16 +823,48 @@ describe('map', () => {
           expect(popover.classList.contains('map-style-popover--open')).toBe(false)
         })
 
+        it('keeps the tiles when the theme switches and the brand has one style for both', async () => {
+          wrapper.vm.dark = true
+          await wrapper.vm.$nextTick()
+          // Vanilla: outdoors in the light and in the dark theme.
+          expect(wrapper.vm.mapOptions.style).toBe(wrapper.vm.availableStyles.outdoors.url)
+        })
+
+        it("moves the active mark along when the theme switches to the brand's other tiles", async () => {
+          setBranding(
+            defineBranding({
+              map: { defaultStyle: { light: 'outdoors', dark: 'navigation-night' } },
+            }),
+          )
+          try {
+            const buttons = container.querySelectorAll('.map-style-popover-btn')
+            wrapper.vm.dark = true
+            await wrapper.vm.$nextTick()
+            // v-mapbox's watcher on mapOptions.style does the map.setStyle — no call of our own.
+            expect(wrapper.vm.mapOptions.style).toBe(
+              wrapper.vm.availableStyles['navigation-night'].url,
+            )
+            expect(mapSetStyleMock).not.toHaveBeenCalled()
+            expect(buttons[1].classList.contains('map-style-popover-btn--active')).toBe(true)
+            expect(buttons[1].getAttribute('aria-selected')).toBe('true')
+            expect(buttons[0].classList.contains('map-style-popover-btn--active')).toBe(false)
+            expect(buttons[0].getAttribute('aria-selected')).toBe('false')
+          } finally {
+            setBranding(undefined)
+          }
+        })
+
         it('clicking style button sets correct style and closes popover', () => {
           const buttons = container.querySelectorAll('.map-style-popover-btn')
           const popover = container.querySelector('.map-style-popover')
           popover.classList.add('map-style-popover--open')
-          // Click "streets" button (index 1)
-          buttons[1].click()
-          expect(mapSetStyleMock).toHaveBeenCalledWith(wrapper.vm.availableStyles.streets.url)
+          // Click "streets" button (index 2)
+          buttons[2].click()
+          expect(mapSetStyleMock).not.toHaveBeenCalled()
+          expect(wrapper.vm.mapOptions.style).toBe(wrapper.vm.availableStyles.streets.url)
           expect(wrapper.vm.activeStyle).toBe(wrapper.vm.availableStyles.streets.url)
           expect(popover.classList.contains('map-style-popover--open')).toBe(false)
-          expect(buttons[1].classList.contains('map-style-popover-btn--active')).toBe(true)
+          expect(buttons[2].classList.contains('map-style-popover-btn--active')).toBe(true)
           // Previous active button should no longer be active
           expect(buttons[0].classList.contains('map-style-popover-btn--active')).toBe(false)
         })
@@ -1298,6 +1429,14 @@ describe('map', () => {
           expect(mapAddImageMock).toHaveBeenCalledWith('marker-green', 'image-data')
         })
 
+        it('does not add an image twice when two runs overlap', () => {
+          mapAddImageMock.mockClear()
+          mapHasImageMock.mockReturnValue(true)
+          wrapper.vm.loadMarkersIconsAndAddMarkers()
+          mapHasImageMock.mockReturnValue(false)
+          expect(mapAddImageMock).not.toHaveBeenCalled()
+        })
+
         it('sets isImagesLoaded to true', () => {
           expect(wrapper.vm.markers.isImagesLoaded).toBe(true)
         })
@@ -1319,9 +1458,10 @@ describe('map', () => {
       })
 
       describe('setStyle', () => {
-        it('sets map style and activeStyle', () => {
+        it('sets activeStyle, which the map follows through mapOptions.style', () => {
           wrapper.vm.setStyle('mapbox://styles/mapbox/dark-v10')
-          expect(mapSetStyleMock).toHaveBeenCalledWith('mapbox://styles/mapbox/dark-v10')
+          expect(mapSetStyleMock).not.toHaveBeenCalled()
+          expect(wrapper.vm.mapOptions.style).toBe('mapbox://styles/mapbox/dark-v10')
           expect(wrapper.vm.activeStyle).toBe('mapbox://styles/mapbox/dark-v10')
         })
       })
@@ -1961,6 +2101,91 @@ describe('map', () => {
         updateFn({ User: otherUsers, Group: groups, Post: posts })
         expect(spy).toHaveBeenCalled()
         expect(addSpy).not.toHaveBeenCalled()
+      })
+
+      it('detaches the resize handler of the removed map when the Mapbox notice replaces it', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        const registered = wrapper.vm.geocoderCollapseHandler
+        const removeSpy = jest.spyOn(window, 'removeEventListener')
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(registered).toEqual(expect.any(Function))
+        expect(removeSpy).toHaveBeenCalledWith('resize', registered)
+        expect(wrapper.vm.geocoderCollapseHandler).toBeNull()
+        removeSpy.mockRestore()
+      })
+
+      it('lets the style switcher come off the map that Mapbox hands in after the Mapbox notice replaced it', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        const styleSwitcher = mapAddControlMock.mock.calls
+          .map((call) => call[0])
+          .find(
+            (control) => control.onAdd && control.onAdd().className.includes('map-style-switcher'),
+          )
+        styleSwitcher.onAdd()
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(wrapper.vm.map).toBeNull()
+
+        const removeEventListener = jest.fn()
+        const removedMap = { getContainer: () => ({ removeEventListener }) }
+        expect(() => styleSwitcher.onRemove(removedMap)).not.toThrow()
+        expect(removeEventListener).toHaveBeenCalledWith('click', expect.any(Function))
+      })
+
+      it('still navigates when the Mapbox notice replaces the map during the location lookup', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        let resolveQuery
+        mocks.$apollo.query.mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveQuery = resolve
+          }),
+        )
+        const pending = wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
+
+        await wrapper.setData({ mapboxBlocked: true })
+        expect(wrapper.vm.map).toBeNull()
+
+        resolveQuery({ data: { queryLocations: [] } })
+        await expect(pending).resolves.toBeUndefined()
+        expect(mocks.$router.push).toHaveBeenCalledWith(
+          expect.objectContaining({ path: '/post/create/event' }),
+        )
+      })
+
+      it('says the pin could not be looked up, not that a place was not saved, and still opens the form', async () => {
+        wrapper.vm.onMapLoad({ map: mapMock })
+        mocks.$apollo.query.mockRejectedValueOnce({
+          graphQLErrors: [{ extensions: { errorCode: 'LOCATION_SERVICE_UNREACHABLE' } }],
+        })
+        await wrapper.vm.placeEventAtCoordinates({ lat: 1, lng: 2 })
+
+        expect(mocks.$toast.error).toHaveBeenCalledWith('location.lookupUnreachable')
+        expect(mocks.$router.push).toHaveBeenCalledWith(
+          expect.objectContaining({ path: '/post/create/event' }),
+        )
+      })
+
+      describe('when the Mapbox check fails after the map is up', () => {
+        beforeEach(async () => {
+          wrapper.vm.onMapLoad({ map: mapMock })
+          wrapper.vm.markers.isSourceAndLayerAdded = true
+          await wrapper.setData({ mapboxBlocked: true })
+        })
+
+        it('lets go of the removed map and its marker state', () => {
+          expect(wrapper.vm.map).toBeNull()
+          expect(wrapper.vm.markers.isSourceAndLayerAdded).toBe(false)
+          expect(wrapper.vm.markers.isGeoJSON).toBe(false)
+        })
+
+        it('keeps a late apollo result from touching the map, but still takes the data', () => {
+          const refreshSpy = jest.spyOn(wrapper.vm, 'refreshMarkersData')
+          const addSpy = jest.spyOn(wrapper.vm, 'addMarkersOnCheckPrepared')
+          const updateFn = wrapper.vm.$options.apollo.mapData.update.bind(wrapper.vm)
+          expect(() => updateFn({ User: otherUsers, Group: groups, Post: posts })).not.toThrow()
+          expect(refreshSpy).not.toHaveBeenCalled()
+          expect(addSpy).not.toHaveBeenCalled()
+          expect(wrapper.vm.users).toBe(otherUsers)
+        })
       })
 
       it('rebuilds the source/layer instead of crashing when refreshMarkersData runs mid-style-switch', async () => {

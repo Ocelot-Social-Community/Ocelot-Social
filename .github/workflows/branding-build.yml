@@ -3,8 +3,11 @@ name: Branding Build
 on:
   push:
     branches: [master]
+  # Every base branch, not only master: a pull request stacked on another one is retargeted to
+  # master when that one merges, and the retargeting fires no event these runs start on. Its
+  # required checks have to exist on the head commit by then, or it waits for them forever. What
+  # reaches master is checked again against master itself, in the merge queue (merge_group).
   pull_request:
-    branches: [master]
   # The merge queue runs the required checks on its temporary gh-readonly-queue/master/* branch.
   merge_group:
 
@@ -79,7 +82,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'packages/branding/.tool-versions'
           cache: 'npm'

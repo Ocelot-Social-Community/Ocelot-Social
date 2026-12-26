@@ -48,6 +48,14 @@ describe('AvatarImage', () => {
           wrapper = Wrapper()
           expect(wrapper.findComponent(OsIcon).exists()).toBe(true)
         })
+
+        // Only a user stands for an anonymous author; a group may simply be called that.
+        it('renders the initials of a group of that name', () => {
+          propsData = { profile: { __typename: 'Group', name: 'Anonymous' } }
+          wrapper = Wrapper()
+          expect(wrapper.findComponent(OsIcon).exists()).toBe(false)
+          expect(wrapper.find('.initials').text()).toEqual('A')
+        })
       })
 
       it('displays profile initials', () => {
@@ -58,6 +66,26 @@ describe('AvatarImage', () => {
         propsData = { profile: { name: 'Ana Paula Nunes Marques' } }
         wrapper = Wrapper()
         expect(wrapper.find('.initials').text()).toEqual('APN')
+      })
+
+      // A name only has to be long enough, so `---` can be saved; it has no initials to show.
+      it('renders no initials for a name without word characters', () => {
+        propsData = { profile: { name: '---' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('')
+      })
+
+      it('takes the initials of names in any script', () => {
+        propsData = { profile: { name: 'Éric team' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('ÉT')
+        propsData = { profile: { name: '東京東京' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('東')
+        // The vowel signs are combining marks: they belong to the word, they do not split it.
+        propsData = { profile: { name: 'राम कुमार' } }
+        wrapper = Wrapper()
+        expect(wrapper.find('.initials').text()).toEqual('रक')
       })
     })
 
@@ -99,6 +127,44 @@ describe('AvatarImage', () => {
         propsData = { ...propsData, loading: 'eager' }
         wrapper = Wrapper()
         expect(wrapper.find('.image').attributes('loading')).toBe('eager')
+      })
+
+      describe('while the image loads', () => {
+        it('keeps the initials legible, since an image that hangs reports no error for minutes', () => {
+          expect(wrapper.classes()).toContain('--no-image')
+        })
+
+        it('shows the image on its own once it has loaded', async () => {
+          await wrapper.find('.image').trigger('load')
+          expect(wrapper.classes()).not.toContain('--no-image')
+        })
+
+        it('waits again for the image of a different profile', async () => {
+          await wrapper.find('.image').trigger('load')
+          await wrapper.setProps({
+            profile: {
+              ...propsData.profile,
+              avatar: { ...propsData.profile.avatar, url: 'x.jpg' },
+            },
+          })
+          expect(wrapper.classes()).toContain('--no-image')
+        })
+
+        it('does not show the image of the previous profile while the new one loads', async () => {
+          // A browser keeps showing an <img>'s old picture until the new src has loaded — for a
+          // host that never answers, the previous person's face over the new profile.
+          await wrapper.find('.image').trigger('load')
+          expect(wrapper.find('.image').classes()).toContain('responsive-image--loaded')
+
+          await wrapper.setProps({
+            profile: {
+              ...propsData.profile,
+              avatar: { ...propsData.profile.avatar, url: 'x.jpg' },
+            },
+          })
+
+          expect(wrapper.find('.image').classes()).not.toContain('responsive-image--loaded')
+        })
       })
 
       describe('when the image cannot be loaded', () => {

@@ -39,7 +39,7 @@ const makeContext = ({
   valueFor?: (id: string) => unknown
   missing?: string[]
 } = {}) => {
-  const statements: Array<{ cypher: string; params: Record<string, unknown> }> = []
+  const statements: { cypher: string; params: Record<string, unknown> }[] = []
 
   const session = {
     readTransaction: async (work: (transaction: unknown) => Promise<unknown>) =>

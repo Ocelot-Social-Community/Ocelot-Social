@@ -1,5 +1,18 @@
 import { Extension, Plugin } from 'tiptap'
-// import { Slice, Fragment } from 'prosemirror-model'
+import { Slice } from 'prosemirror-model'
+
+// How many levels a slice may be open at one end: through blocks only. A hashtag is no block, but
+// it has content, so ProseMirror's "as open as possible" for pasted HTML without its own marker
+// reached into the first hashtag at the start; the hashtag then dissolved into its text.
+const blockDepth = (fragment, side) => {
+  let depth = 0
+  let node = fragment[side]
+  while (node && !node.isLeaf && !node.isInline) {
+    depth += 1
+    node = node.content[side]
+  }
+  return depth
+}
 
 export default class EventHandler extends Extension {
   get name() {
@@ -22,6 +35,23 @@ export default class EventHandler extends Extension {
           },
           transformPastedHTML(html) {
             html = html
+              // A mention that is pasted is no mention: the node is not read from HTML (see
+              // Mention.js), and a link that only looks like one would tell nobody. It becomes
+              // its text, "@name", which the editor frames as unfinished until the user picks
+              // the person from the list. Only then the person is notified, once per post.
+              // What the post view puts on the clipboard has lost its data-mention-id (the view
+              // reads the HTML with the editor's schema and a mention is a plain link there), so
+              // a link to a profile whose text starts with "@" is one as well.
+              .replace(/<a\b([^>]*)>(\s*@[^<]*)<\/a>/gim, (match, attributes, text) =>
+                /data-mention-id|href=(["'])[^"']*\/profile\//i.test(attributes) ? text : match,
+              )
+              // Safari leaves out the space between two hashtags at some places of the HTML it
+              // puts on the clipboard (the plain text has it), so two hashtag links that touch
+              // get their space back
+              .replace(
+                /(<a\b[^>]*data-hashtag-id[^>]*>[^<]*<\/a>)(?=<a\b[^>]*data-hashtag-id)/gim,
+                '$1 ',
+              )
               // remove all tags with "space only"
               .replace(/<[a-z-]+>[\s]+<\/[a-z-]+>/gim, '')
               // remove all iframes
@@ -41,6 +71,12 @@ export default class EventHandler extends Extension {
               // remove additional linebreaks when last child inside p tags
               .replace(/(\s*<br ?\/?>\s*)+<\/p>/gim, '</p>')
             return html
+          },
+          transformPasted(slice) {
+            const openStart = Math.min(slice.openStart, blockDepth(slice.content, 'firstChild'))
+            const openEnd = Math.min(slice.openEnd, blockDepth(slice.content, 'lastChild'))
+            if (openStart === slice.openStart && openEnd === slice.openEnd) return slice
+            return new Slice(slice.content, openStart, openEnd)
           },
           // transformPasted(slice) {
           //   // console.log('#### transformPasted', slice.content)

@@ -77,12 +77,12 @@ export function allPermissionGates(): PermissionGate[] {
 // The full catalog as a flat list — the shape the admin UI / GraphQL resolver
 // projects (key + group + gatedBy + description). `gatedBy` is normalised to a list.
 // Returns fresh objects so callers can't mutate the singleton.
-export function permissionCatalog(): Array<{
+export function permissionCatalog(): {
   key: PermissionKey
   group: PermissionGroup
   gatedBy: PermissionGate[]
   description: string
-}> {
+}[] {
   return allPermissionKeys().map((key) => ({
     key,
     group: groupFor(key),

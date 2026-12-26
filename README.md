@@ -84,8 +84,8 @@ The pictures are taken from our demo data by the CI on every change to `master`,
 
 ## User Guide and FAQ
 
-- [User Guide](https://github.com/Ocelot-Social-Community/Ocelot-Social/wiki/en:User-Guide)
-- [Frequently Asked Questions](https://github.com/Ocelot-Social-Community/Ocelot-Social/wiki/en:FAQ)
+- [User Guide](https://ocelot.social/en/wiki/user-guide/)
+- [Frequently Asked Questions](https://ocelot.social/en/wiki/faq/)
 
 ## Demo
 

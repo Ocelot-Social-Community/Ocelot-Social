@@ -18,8 +18,7 @@
             <p class="text">{{ t("maintenance.explanation") }}</p>
             <p class="text">
               {{ t("maintenance.questions") }}
-              <a :href="'mailto:' + supportEmail">{{ supportEmail }}</a
-              >.
+              <a :href="'mailto:' + supportEmail">{{ supportEmail }}</a>.
             </p>
           </div>
         </div>
@@ -58,7 +57,17 @@ useHead({
   title: pageTitle,
   meta: [
     { name: "description", content: metadata.APPLICATION_DESCRIPTION },
-    { name: "theme-color", content: metadata.THEME_COLOR },
+    // The page has no theme switch: the browser's own setting decides which of the two applies.
+    {
+      name: "theme-color",
+      media: "(prefers-color-scheme: light)",
+      content: metadata.THEME_COLOR,
+    },
+    {
+      name: "theme-color",
+      media: "(prefers-color-scheme: dark)",
+      content: metadata.THEME_COLOR_DARK,
+    },
     { property: "og:title", content: pageTitle },
     { property: "og:description", content: metadata.APPLICATION_DESCRIPTION },
     // og:image* and og:type are static, in nuxt.config.ts — they have to be in the prerendered
@@ -129,13 +138,13 @@ useHead({
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.1;
-  color: var(--color-text-base);
+  color: var(--text-color-base);
   margin: 0 0 1em;
 }
 
 .text {
   font-family: LatoWeb, sans-serif;
-  color: var(--color-text-base);
+  color: var(--text-color-base);
   line-height: 1.3;
   margin: 0 0 1em;
 }

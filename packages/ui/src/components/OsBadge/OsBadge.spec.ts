@@ -65,7 +65,7 @@ describe('osBadge', () => {
         props: { variant: 'primary' },
       })
 
-      expect(wrapper.classes()).toContain('bg-[var(--color-primary)]')
+      expect(wrapper.classes()).toContain('bg-[var(--color-primary-fill,var(--color-primary))]')
       expect(wrapper.classes()).toContain('text-[var(--color-primary-contrast)]')
     })
 
@@ -74,7 +74,7 @@ describe('osBadge', () => {
         props: { variant: 'danger' },
       })
 
-      expect(wrapper.classes()).toContain('bg-[var(--color-danger)]')
+      expect(wrapper.classes()).toContain('bg-[var(--color-danger-fill,var(--color-danger))]')
       expect(wrapper.classes()).toContain('text-[var(--color-danger-contrast)]')
     })
   })
@@ -83,7 +83,7 @@ describe('osBadge', () => {
     it('applies sm size classes by default', () => {
       const wrapper = mount(OsBadge)
 
-      expect(wrapper.classes()).toContain('text-[0.75rem]')
+      expect(wrapper.classes()).toContain('text-xs/tight')
       expect(wrapper.classes()).toContain('px-[0.8em]')
     })
 
@@ -92,7 +92,7 @@ describe('osBadge', () => {
         props: { size: 'md' },
       })
 
-      expect(wrapper.classes()).toContain('text-[0.875rem]')
+      expect(wrapper.classes()).toContain('text-sm/tight')
       expect(wrapper.classes()).toContain('px-[1em]')
     })
 
@@ -101,7 +101,7 @@ describe('osBadge', () => {
         props: { size: 'lg' },
       })
 
-      expect(wrapper.classes()).toContain('text-[1rem]')
+      expect(wrapper.classes()).toContain('text-base/tight')
       expect(wrapper.classes()).toContain('px-[1.2em]')
     })
   })
@@ -119,6 +119,47 @@ describe('osBadge', () => {
       })
 
       expect(wrapper.classes()).toContain('rounded-[0.25em]')
+    })
+  })
+
+  describe('count prop', () => {
+    it('shows the number instead of the slot', () => {
+      const wrapper = mount(OsBadge, {
+        props: { count: 7 },
+        slots: { default: 'Badge text' },
+      })
+
+      expect(wrapper.text()).toBe('7')
+    })
+
+    it('shows 0 as well — whether to show the badge at all is up to its user', () => {
+      const wrapper = mount(OsBadge, { props: { count: 0 } })
+
+      expect(wrapper.text()).toBe('0')
+    })
+
+    it('caps at 99+', () => {
+      expect(mount(OsBadge, { props: { count: 99 } }).text()).toBe('99')
+      expect(mount(OsBadge, { props: { count: 100 } }).text()).toBe('99+')
+    })
+
+    it('is round around one digit, its padding and height winning over the size', () => {
+      const wrapper = mount(OsBadge, { props: { count: 3, size: 'md' } })
+
+      expect(wrapper.classes()).toStrictEqual(
+        expect.arrayContaining(['min-w-[1.7em]', 'h-[1.7em]', 'px-[0.45em]', 'py-0']),
+      )
+      expect(wrapper.classes()).toContain('shrink-0')
+      expect(wrapper.classes()).not.toContain('px-[1em]')
+      expect(wrapper.classes()).not.toContain('py-[0.15em]')
+    })
+
+    it('is a pill for words without it', () => {
+      const wrapper = mount(OsBadge, { slots: { default: 'Badge text' } })
+
+      expect(wrapper.classes()).not.toContain('min-w-[1.7em]')
+      expect(wrapper.classes()).not.toContain('shrink-0')
+      expect(wrapper.classes()).toContain('px-[0.8em]')
     })
   })
 

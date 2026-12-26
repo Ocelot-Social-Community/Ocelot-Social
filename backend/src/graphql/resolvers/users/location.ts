@@ -18,6 +18,34 @@ const locales = ['en', 'de', 'fr', 'nl', 'it', 'es', 'pt', 'pl', 'ru', 'sq']
 
 const REQUEST_TIMEOUT = 3000
 
+// Mapbox will not serve us: a bad or missing token, the rate limit, or an outage on its side.
+const mapboxRefuses = (status: number | undefined) =>
+  status === 401 || status === 403 || status === 429 || (status ?? 0) >= 500
+
+/**
+ * Every lookup at Mapbox goes through here. Not reaching it — no connection, a timeout, or one of
+ * the answers above — says nothing about the place asked for, so it is no "place not found": it is
+ * LOCATION_SERVICE_UNREACHABLE, which tells the user that saving without a new place still works.
+ */
+const fetchMapbox = async (url: string): Promise<any> => {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT) })
+    if (mapboxRefuses(response.status)) {
+      throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+    }
+    // Awaited in here: the timeout also runs out while the answer is still being read, when
+    // Mapbox sent its headers and then stalled.
+    return await response.json()
+  } catch (error) {
+    // Also an answer that is no JSON — an error page of a proxy in between, say: what was asked
+    // for did not come back, which is Mapbox out of reach as far as the user can tell.
+    if (error instanceof AppError) {
+      throw error
+    }
+    throw new AppError(Errors.LOCATION_SERVICE_UNREACHABLE)
+  }
+}
+
 const createLocation = async (session, mapboxData) => {
   const data = {
     id: mapboxData.id + (mapboxData.address ? `-${mapboxData.address}` : ''),
@@ -70,7 +98,7 @@ const createLocation = async (session, mapboxData) => {
 }
 
 // Coordinates take priority over forward-geocoding locationName's text (see
-// createOrUpdateLocations below) — reverse-geocoded here with the same
+// resolveEventLocation below) — reverse-geocoded here with the same
 // types the map-pin/search UI itself reverse-geocodes with (LocationPickerMap.vue's
 // "types" prop), so the saved location is a concrete nearby address/POI/place
 // (or, for a group's coarser pin, a place/region/country), same as what the
@@ -135,14 +163,10 @@ const reverseGeocodeCoordinates = async (
   types: string[],
 ): Promise<any> => {
   for (const type of types) {
-    const response: any = await fetch(
-      `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json` +
+    const res = await fetchMapbox(
+      `${context.config.MAPBOX_API_URL}/geocoding/v5/mapbox.places/${lng},${lat}.json` +
         `?access_token=${context.config.MAPBOX_TOKEN}&types=${type}&limit=1&language=${locales.join(',')}`,
-      {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-      },
     )
-    const res = await response.json()
     if (res?.features?.[0]) {
       return res.features[0]
     }
@@ -207,36 +231,29 @@ const attachLocation = async (session, nodeLabel, nodeId, locationId: string) =>
 }
 
 /**
- * The feature Mapbox finds for a place's text — the name path, on its own, so that it can run
- * before anything is written (resolveLocationInput) as well as after (createOrUpdateLocations).
+ * The feature Mapbox names exactly as the place was picked — the name path of
+ * resolveLocationInput, where no Mapbox id came with the name.
  *
- * `exact`: the text IS the user's picked choice, so only a feature named exactly that will do,
- * and none is an error. Without it the text is free input with no claim to an exact match, and
- * Mapbox's top-ranked result is taken — which, for a name shown in one language and searched in
- * several, can be a different place altogether (#7018, #7239).
+ * Only a feature named exactly so will do, and none is an error. Mapbox's top-ranked result used
+ * to be taken instead, which, for a name shown in one language and searched in several, was a
+ * different place altogether (#7018, #7239).
  */
 const geocodeLocationName = async (
   locationName: string,
   coordinates: { lat: number; lng: number } | null | undefined,
   context: Context,
   types: string[],
-  exact: boolean,
 ) => {
   // Coordinates are only a `proximity` bias here, disambiguating same-named places.
   const proximity = coordinates ? `${coordinates.lng},${coordinates.lat}` : null
-  const response: any = await fetch(
-    `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
+  const res = await fetchMapbox(
+    `${context.config.MAPBOX_API_URL}/geocoding/v5/mapbox.places/${encodeURIComponent(
       locationName,
     )}.json?access_token=${
       context.config.MAPBOX_TOKEN
     }&types=${types.join(',')}&language=${locales.join(',')}` +
       (proximity ? `&proximity=${encodeURIComponent(proximity)}` : ''),
-    {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-    },
   )
-
-  const res = await response.json()
 
   if (!res?.features?.[0]) {
     throw new AppError(Errors.LOCATION_NAME_NOT_FOUND)
@@ -254,10 +271,7 @@ const geocodeLocationName = async (
     }
   })
   if (!data) {
-    if (exact) {
-      throw new AppError(Errors.LOCATION_NAME_NO_EXACT_MATCH)
-    }
-    data = res.features[0]
+    throw new AppError(Errors.LOCATION_NAME_NO_EXACT_MATCH)
   }
 
   if (!data?.place_type?.length) {
@@ -267,55 +281,51 @@ const geocodeLocationName = async (
 }
 
 /**
- * A post's location — an event's place — attached after the post is written.
+ * An event's place, looked up BEFORE the post is written, so that a place Mapbox cannot confirm
+ * — or a Mapbox that cannot be reached — leaves the post as it was instead of half saved (#11468).
+ * attachEventLocation links the result once the post is written.
  *
- * Users, groups and new accounts go through resolveLocationInput instead, which resolves the place
- * before writing and only ever by what the user picked. An event drops a pin that need not
- * correspond 1:1 to any piece of text, so its coordinates are authoritative and reverse-geocoded
- * with the precise, address-level types (EVENT_REVERSE_GEOCODE_TYPES). Without coordinates — a
- * place typed but not picked — the text is searched and Mapbox's top-ranked result taken.
+ * Users, groups and new accounts go through resolveLocationInput instead. An event's place is
+ * always picked — a search result or a dropped pin, never typed text (validateEventParams refuses
+ * that) — and the pin need not correspond 1:1 to any piece of text, so its coordinates are
+ * authoritative, reverse-geocoded with the precise, address-level types
+ * (EVENT_REVERSE_GEOCODE_TYPES). `null` — no place, or none with a pin — removes the place.
  */
-export const createOrUpdateLocations = async (
-  nodeLabel,
-  nodeId,
-  locationName,
-  session,
+export const resolveEventLocation = async (
+  locationName: string | null,
+  coordinates: { lat: number; lng: number } | null | undefined,
   context: Context,
-  coordinates?: { lat: number; lng: number } | null,
 ) => {
-  // Both callers (CreatePost, UpdatePost) call only when the input carries a location, or its
-  // removal (null).
-  let locationId
-
-  if (locationName !== null) {
-    let data
-
-    if (coordinates) {
-      data = await reverseGeocodeCoordinates(
-        coordinates.lat,
-        coordinates.lng,
-        context,
-        EVENT_REVERSE_GEOCODE_TYPES,
-      )
-      if (!data?.place_type?.length) {
-        throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
-      }
-    } else {
-      data = await geocodeLocationName(
-        locationName,
-        null,
-        context,
-        ['region', 'place', 'country', 'address'],
-        false,
-      )
-    }
-
-    locationId = await storeLocation(session, data)
-  } else {
-    locationId = 'non-existent-id'
+  if (locationName === null || !coordinates) {
+    return null
   }
+  const data = await reverseGeocodeCoordinates(
+    coordinates.lat,
+    coordinates.lng,
+    context,
+    EVENT_REVERSE_GEOCODE_TYPES,
+  )
+  if (!data?.place_type?.length) {
+    throw new AppError(Errors.LOCATION_COORDINATES_NOT_RESOLVABLE)
+  }
+  return data
+}
 
-  await attachLocation(session, nodeLabel, nodeId, locationId)
+/**
+ * Makes what resolveEventLocation found the node's only place; `null` removes its place.
+ */
+export const attachEventLocation = async (
+  session,
+  nodeLabel: string,
+  nodeId: string,
+  feature: Awaited<ReturnType<typeof resolveEventLocation>>,
+) => {
+  await attachLocation(
+    session,
+    nodeLabel,
+    nodeId,
+    feature ? await storeLocation(session, feature) : 'non-existent-id',
+  )
 }
 
 // A Mapbox feature id: its type, a dot, an identifier — a number today (`place.23259194`), but
@@ -432,16 +442,16 @@ const REVERSE_GEOCODE_TYPE_PRIORITY = [
 const COORDINATE_PATTERN = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/
 
 const buildMapboxUrl = (
+  { MAPBOX_API_URL, MAPBOX_TOKEN }: Context['config'],
   place: string,
   lang: string,
   types: string,
   limit: number,
   proximity: string | undefined,
-  accessToken: string,
 ) => {
   let url =
-    `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(place)}.json` +
-    `?access_token=${accessToken}&types=${types}&language=${encodeURIComponent(lang)}&limit=${limit}`
+    `${MAPBOX_API_URL}/geocoding/v5/mapbox.places/${encodeURIComponent(place)}.json` +
+    `?access_token=${MAPBOX_TOKEN}&types=${types}&language=${encodeURIComponent(lang)}&limit=${limit}`
   if (proximity) {
     url += `&proximity=${encodeURIComponent(proximity)}`
   }
@@ -449,10 +459,7 @@ const buildMapboxUrl = (
 }
 
 const fetchMapboxFeatures = async (url: string) => {
-  const res: any = await fetch(url, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-  })
-  const response = await res.json()
+  const response = await fetchMapbox(url)
   return (
     response?.features?.map((item: any) => ({
       place_name: item.place_name,
@@ -470,7 +477,6 @@ export const queryLocations = async ({ place, lang, types, proximity }, context:
       .map((t) => t.trim())
       .filter((t) => ALLOWED_LOCATION_TYPES.includes(t)) ?? []
   const locationTypes = requestedTypes.join(',') || DEFAULT_LOCATION_TYPES
-  const accessToken = context.config.MAPBOX_TOKEN
 
   // Mapbox's reverse-geocoding (a "lng,lat" search string) only accepts a
   // single `types` value combined with `limit=1` — passing multiple types
@@ -494,7 +500,7 @@ export const queryLocations = async ({ place, lang, types, proximity }, context:
     )
     for (const type of reverseTypes) {
       const features = await fetchMapboxFeatures(
-        buildMapboxUrl(trimmedPlace, lang, type, 1, proximity, accessToken),
+        buildMapboxUrl(context.config, trimmedPlace, lang, type, 1, proximity),
       )
       if (features.length) {
         return features
@@ -503,7 +509,9 @@ export const queryLocations = async ({ place, lang, types, proximity }, context:
     return []
   }
 
-  return fetchMapboxFeatures(buildMapboxUrl(place, lang, locationTypes, 10, proximity, accessToken))
+  return fetchMapboxFeatures(
+    buildMapboxUrl(context.config, place, lang, locationTypes, 10, proximity),
+  )
 }
 
 /**
@@ -536,7 +544,7 @@ export const resolveLocationInput = async (
   const data =
     feature ??
     (locationName
-      ? await geocodeLocationName(locationName, coordinates, context, allowedTypes, true)
+      ? await geocodeLocationName(locationName, coordinates, context, allowedTypes)
       : null)
 
   return {

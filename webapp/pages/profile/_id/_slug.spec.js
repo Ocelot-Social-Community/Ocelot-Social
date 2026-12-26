@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/vue'
+import { render, fireEvent, waitFor } from '@testing-library/vue'
 import { mount } from '@vue/test-utils'
 import ProfileSlug from './_slug.vue'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
@@ -168,6 +168,27 @@ describe('ProfileSlug', () => {
         })
       })
 
+      // Blocking ends following both ways and the backend refuses it again while the block
+      // stands — so no follow button across a block, whoever blocked whom.
+      describe('the follow button', () => {
+        const followButton = (profileUser) =>
+          Wrapper(true, { User: [{ ...user.User[0], ...profileUser }] }).container.querySelector(
+            '[data-test="follow-btn"]',
+          )
+
+        it('is offered without a block', () => {
+          expect(followButton({ isBlocked: false, blocked: false })).not.toBeNull()
+        })
+
+        it('is not offered when I blocked them', () => {
+          expect(followButton({ isBlocked: true, blocked: true })).toBeNull()
+        })
+
+        it('is not offered when they blocked me', () => {
+          expect(followButton({ isBlocked: false, blocked: true })).toBeNull()
+        })
+      })
+
       it('states the comments deleting the account deletes, not the posts commented on', () => {
         // #8557: commentedCount (8) is a number of posts; the dialog needs the comments.
         const profileUser = { ...user.User[0], createdAt: '2020-01-01', commentsCount: 23 }
@@ -179,6 +200,74 @@ describe('ProfileSlug', () => {
         })
         const cell = wrapper.getByText('common.comment').parentElement
         expect(cell.textContent.replace(/\s+/g, ' ').trim()).toBe('common.comment 23')
+      })
+
+      describe('the dialog for deleting the account', () => {
+        const dialog = (mutate) => {
+          const profileUser = { ...user.User[0], createdAt: '2020-01-01', commentsCount: 23 }
+          const replace = jest.fn()
+          const toastBackendError = jest.fn()
+          const rendered = render(ProfileSlug, {
+            localVue,
+            stubs: { ...stubs, DateTime: true },
+            data: () => ({ ...user, deleteUserData: profileUser, showDeleteModal: true }),
+            mocks: {
+              ...mocks,
+              $router: { replace },
+              $toastBackendError: toastBackendError,
+              $apollo: { ...mocks.$apollo, mutate },
+              $policy: { get: () => true },
+            },
+          })
+          const button = (name) =>
+            rendered.container.querySelector(`[data-testid="os-confirm-dialog-${name}"]`)
+          const isOpen = () => rendered.container.querySelector('[role="dialog"]') !== null
+          return { ...rendered, replace, toastBackendError, button, isOpen }
+        }
+
+        it('deletes the user with posts and comments, then leaves the profile', async () => {
+          const mutate = jest.fn().mockResolvedValue()
+          const { button, isOpen, replace } = dialog(mutate)
+          await fireEvent.click(button('confirm'))
+          await waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+          expect(mutate).toHaveBeenCalledWith(
+            expect.objectContaining({ variables: { id: 'u3', resource: ['Post', 'Comment'] } }),
+          )
+          expect(mocks.$toast.success).toHaveBeenCalledWith('settings.deleteUserAccount.success')
+          expect(isOpen()).toBe(false)
+        })
+
+        it('keeps the dialog open and the confirm button busy while the mutation runs', async () => {
+          let resolveMutation
+          const mutate = jest.fn(() => new Promise((resolve) => (resolveMutation = resolve)))
+          const { button, isOpen, replace } = dialog(mutate)
+          await fireEvent.click(button('confirm'))
+          expect(button('confirm').disabled).toBe(true)
+          expect(isOpen()).toBe(true)
+          resolveMutation()
+          await waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+          expect(isOpen()).toBe(false)
+        })
+
+        it('reports a failed mutation and stays open for another try', async () => {
+          const error = new Error('boom')
+          const mutate = jest.fn().mockRejectedValue(error)
+          const { button, isOpen, replace, toastBackendError } = dialog(mutate)
+          await fireEvent.click(button('confirm'))
+          await waitFor(() => expect(toastBackendError).toHaveBeenCalledWith(error))
+          expect(mutate).toHaveBeenCalled()
+          await waitFor(() => expect(button('confirm').disabled).toBe(false))
+          expect(isOpen()).toBe(true)
+          expect(replace).not.toHaveBeenCalled()
+        })
+
+        it('closes on cancel without deleting anything', async () => {
+          const mutate = jest.fn().mockResolvedValue()
+          const { button, isOpen } = dialog(mutate)
+          await fireEvent.click(button('cancel'))
+          await waitFor(() => expect(isOpen()).toBe(false))
+          expect(mutate).not.toHaveBeenCalled()
+        })
       })
 
       it("uses the green pin on someone else's profile", () => {
@@ -375,6 +464,54 @@ describe('ProfileSlug', () => {
           wrapper = Wrapper(true, { ...user, posts: [] })
           expect(empty()).not.toBeNull()
           expect(spinner()).toBeNull()
+        })
+      })
+
+      // #11420: without posts, the profile opened on the disabled posts tab, which could not be
+      // chosen again once left.
+      describe('the tab it opens on', () => {
+        const activeTab = () => wrapper.container.querySelector('.Tabs__tab.--active')
+
+        it('is the first one with content when there are no posts', () => {
+          wrapper = Wrapper(true, {
+            User: [{ ...user.User[0], contributionsCount: 0, commentedCount: 0, shoutedCount: 1 }],
+          })
+          expect(activeTab().dataset.test).toBe('shout-tab')
+          expect(activeTab().classList).not.toContain('--disabled')
+        })
+
+        it('is the posts when there are any', () => {
+          wrapper = Wrapper(true, user)
+          expect(activeTab().dataset.test).toBe('post-tab')
+        })
+
+        // The page starts out with `User: []`; reading the tabs then threw, and the watcher that
+        // failed on it never ran again once the user had loaded.
+        it('follows the user once loaded, after starting without one', async () => {
+          const errorHandler = jest.fn()
+          localVue.config.errorHandler = errorHandler
+          try {
+            const mounted = mount(ProfileSlug, {
+              localVue,
+              stubs: { ...stubs, 'infinite-loading': true },
+              data: () => ({ User: [] }),
+              mocks: { ...mocks, $policy: { get: () => true } },
+            })
+            const resetPostList = jest.spyOn(mounted.vm, 'resetPostList')
+            expect(mounted.vm.tabActive).toBe('post')
+
+            await mounted.setData({
+              User: [
+                { ...user.User[0], contributionsCount: 0, commentedCount: 2, shoutedCount: 1 },
+              ],
+            })
+
+            expect(mounted.vm.tabActive).toBe('comment')
+            expect(resetPostList).toHaveBeenCalled()
+            expect(errorHandler).not.toHaveBeenCalled()
+          } finally {
+            localVue.config.errorHandler = undefined
+          }
         })
       })
 

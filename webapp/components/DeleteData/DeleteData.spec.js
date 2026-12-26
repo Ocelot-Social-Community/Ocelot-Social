@@ -174,10 +174,18 @@ describe('DeleteData.vue', () => {
         expect(mocks.$toast.success).toHaveBeenCalledTimes(1)
       })
 
-      it('redirect the user to the homepage', async () => {
+      // Logged out by the logout page, as from the menu: logging out here, with this page and
+      // its header still shown, read all their queries again as a guest — a "not allowed" toast
+      // each.
+      // Without the questions before logging out: the account is gone, nothing is left to keep.
+      it('leaves for the logout page instead of logging out on this one', async () => {
         await deleteAccountBtn.trigger('click')
         await flushPromises()
-        expect(mocks.$router.push).toHaveBeenCalledWith('/')
+        expect(mocks.$router.push).toHaveBeenCalledWith({
+          name: 'logout',
+          params: { leaveConfirmed: true },
+        })
+        expect(actions['auth/logout']).not.toHaveBeenCalled()
       })
     })
 

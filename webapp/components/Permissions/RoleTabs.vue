@@ -27,11 +27,9 @@
           class="role-tab__badge"
         />
         <!-- An unsaved edit on this role: the draft keeps it across tabs, the tab says so. -->
-        <span
+        <drafted-mark
           v-if="draftedFor(rolesByName[option.value])"
           class="role-tab__drafted"
-          role="img"
-          :aria-label="draftedTitle"
           :title="draftedTitle"
           :data-test="`role-tab-drafted-${option.value}`"
         />
@@ -46,10 +44,11 @@
 <script>
 import { OsIcon, OsToggleGroup } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
+import DraftedMark from './DraftedMark.vue'
 
 export default {
   name: 'RoleTabs',
-  components: { OsIcon, OsToggleGroup },
+  components: { DraftedMark, OsIcon, OsToggleGroup },
   props: {
     roles: { type: Array, required: true },
     activeName: { type: String, default: null },
@@ -88,6 +87,7 @@ export default {
     highlightFor: { type: Function, default: () => false },
     /** Which roles hold an unsaved edit. */
     draftedFor: { type: Function, default: () => false },
+    /** What the unsaved mark is called; "Unsaved changes" unless the page says otherwise. */
     draftedTitle: { type: String, default: null },
     /** What the row as a whole chooses, for assistive tech. */
     label: { type: String, default: null },
@@ -126,12 +126,5 @@ export default {
 
 .role-tab__badge {
   font-size: 0.9em;
-}
-
-.role-tab__drafted {
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  background: var(--color-warning);
 }
 </style>

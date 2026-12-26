@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { defineComponent, getCurrentInstance, h, isVue2 } from 'vue-demi'
+  import { defineComponent, getCurrentInstance, h, isVue2, warn } from 'vue-demi'
 
   import { cn } from '#src/utils'
 
@@ -42,15 +42,21 @@
    * Animated loading spinner with configurable size.
    * Inherits color from parent via `currentColor`.
    *
-   * Semantic by default (`role="status"`, `aria-label="Loading"`).
-   * Pass `aria-hidden="true"` to make it decorative (suppresses role/aria-label).
-   *
-   * @prop size - Spinner size (xs/sm/md/lg/xl/2xl)
+   * Semantic by default (`role="status"`), named by `aria-label`, which the app translates:
+   * `<OsSpinner :aria-label="$t('loading')" />`. Without it a development warning names the
+   * omission. Pass `aria-hidden="true"` to make it decorative (no role, no label).
    */
+  // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsSpinner',
     inheritAttrs: false,
     props: {
+      /** Accessible name of a semantic spinner, e.g. "Loading"; not used when decorative */
+      ariaLabel: {
+        type: String,
+        default: undefined,
+      },
+      /** Spinner size (xs/sm/md/lg/xl/2xl) */
       size: {
         type: String as PropType<Size>,
         default: 'md',
@@ -60,6 +66,16 @@
       /* v8 ignore start -- Vue 2 only */
       const instance = isVue2 ? getCurrentInstance() : null
       /* v8 ignore stop */
+
+      let warned = false
+      function warnWithoutLabel(isDecorative: boolean) {
+        if (!isDecorative && !props.ariaLabel && !warned) {
+          warned = true
+          warn(
+            'OsSpinner: a semantic spinner needs `aria-label`; pass `aria-hidden="true"` if it is decorative',
+          )
+        }
+      }
 
       return () => {
         const sizeClass = SPINNER_SIZES[props.size]
@@ -77,10 +93,8 @@
             String(parentAttrs['aria-hidden']) === 'true' || String(attrs['aria-hidden']) === 'true'
           const a11yAttrs = isDecorative
             ? { 'aria-hidden': 'true' }
-            : {
-                role: 'status',
-                'aria-label': parentAttrs['aria-label'] || attrs['aria-label'] || 'Loading',
-              }
+            : { role: 'status', 'aria-label': props.ariaLabel }
+          warnWithoutLabel(isDecorative)
 
           return h(
             'span',
@@ -95,7 +109,6 @@
 
         const {
           class: attrClass,
-          'aria-label': ariaLabel,
           'aria-hidden': ariaHidden,
           ...restAttrs
         } = attrs as Record<string, unknown>
@@ -103,7 +116,8 @@
         const isDecorative = String(ariaHidden) === 'true'
         const a11yAttrs = isDecorative
           ? { 'aria-hidden': 'true' as const }
-          : { role: 'status' as const, 'aria-label': (ariaLabel as string) || 'Loading' }
+          : { role: 'status' as const, 'aria-label': props.ariaLabel }
+        warnWithoutLabel(isDecorative)
 
         return h(
           'span',

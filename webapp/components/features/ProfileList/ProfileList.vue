@@ -52,7 +52,7 @@
       />
 
       <div v-if="hasMore && loading" class="loading-more">
-        <os-spinner size="xs" />
+        <os-spinner size="xs" :aria-label="$t('client-only.loading')" />
       </div>
     </template>
     <p v-else-if="titleNobody" class="nobody-message">{{ titleNobody }}</p>

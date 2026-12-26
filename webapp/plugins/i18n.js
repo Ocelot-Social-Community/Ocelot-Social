@@ -4,6 +4,7 @@ import { isEmpty, find, merge } from 'lodash'
 import { branding } from '@ocelot-social/branding'
 import locales from '~/locales'
 import htmlTranslations from '~/locales/html/'
+import { DEFAULT_EXPIRE_DAYS } from '~/utils/authCookie'
 
 let fallbackLocale
 
@@ -17,13 +18,22 @@ export const addTranslation = ({ i18n, locale, translation }) => {
   i18n.add(locale, brandLocale ? merge({}, translation, brandLocale) : translation)
 }
 
+// The locale cookie lives as long as the auth cookie: COOKIE_EXPIRE_TIME days from now.
+export const localeCookieExpires = (env, now = new Date()) => {
+  const days = Number(env && env.COOKIE_EXPIRE_TIME)
+  const expires = new Date(now)
+  expires.setDate(
+    expires.getDate() + (Number.isFinite(days) && days > 0 ? days : DEFAULT_EXPIRE_DAYS),
+  )
+  return expires
+}
+
 const registerTranslation = ({ Vue, locale }) => {
   addTranslation({ i18n: Vue.i18n, locale, translation: require(`~/locales/${locale}.json`) })
 }
 
 /**
  * TODO: Refactor and simplify browser detection
- * and implement the user preference logic
  */
 export default ({ app, req, cookie, store }) => {
   fallbackLocale = app.$env.LANGUAGE_FALLBACK
@@ -47,11 +57,8 @@ export default ({ app, req, cookie, store }) => {
       return
     }
 
-    const expires = new Date()
-    expires.setDate(expires.getDate() + app.$env && app.$env.COOKIE_EXPIRE_TIME)
     app.$cookies.set(key, localeInStore, {
-      expires,
-      // maxAge: app.$env.COOKIE_EXPIRE_TIME * 60 * 60 * 24, // days to seconds
+      expires: localeCookieExpires(app.$env),
       sameSite: 'lax', // for the meaning see https://www.thinktecture.com/de/identity/samesite/samesite-in-a-nutshell/
     })
     if (!app.$i18n.localeExists(localeInStore)) {
@@ -59,18 +66,6 @@ export default ({ app, req, cookie, store }) => {
         addTranslation({ i18n: app.$i18n, locale: localeInStore, translation: res.default })
       })
     }
-
-    /*
-    const user = store.getters['auth/user']
-    const token = store.getters['auth/token']
-    // persist language if it differs from last value
-    if (user && user._id && token) {
-      // TODO: SAVE LOCALE
-      // store.dispatch('usersettings/patch', {
-      //   uiLanguage: localeInStore
-      // }, { root: true })
-    }
-    */
   }
 
   Vue.use(vuexI18n.plugin, store, {

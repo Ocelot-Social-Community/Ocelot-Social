@@ -1,5 +1,6 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+
+import { STORY_ROOT, checkA11y } from '#src/test/visual'
 
 import type { Page } from '@playwright/test'
 
@@ -12,7 +13,6 @@ import type { Page } from '@playwright/test'
  */
 
 const STORY_URL = '/iframe.html?id=components-osbutton'
-const STORY_ROOT = '#storybook-root'
 
 /**
  * Wait for all fonts to be loaded before taking screenshots
@@ -24,12 +24,6 @@ async function waitForFonts(page: Page) {
 /**
  * Helper to run accessibility check on the current page
  */
-async function checkA11y(page: Page) {
-  const results = await new AxeBuilder({ page }).include(STORY_ROOT).analyze()
-
-  expect(results.violations).toEqual([])
-}
-
 test.describe('OsButton keyboard accessibility', () => {
   test('all variants show visible focus indicator', async ({ page }) => {
     await page.goto(`${STORY_URL}--all-appearances&viewMode=story`)
@@ -49,6 +43,25 @@ test.describe('OsButton keyboard accessibility', () => {
 
       expect(outline, `Button "${label}" must have visible focus outline`).not.toBe('none')
     }
+  })
+
+  test('a mouse click focuses without a focus ring, the keyboard brings it back', async ({
+    page,
+  }) => {
+    await page.goto(`${STORY_URL}--all-appearances&viewMode=story`)
+    const root = page.locator(STORY_ROOT)
+    await root.waitFor()
+    const button = root.locator('button:not([disabled])').first()
+    const outlineStyle = async () => button.evaluate((el) => getComputedStyle(el).outlineStyle)
+
+    await button.click()
+    await expect(button).toBeFocused()
+    expect(await outlineStyle()).toBe('none')
+
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    expect(await outlineStyle()).not.toBe('none')
   })
 })
 

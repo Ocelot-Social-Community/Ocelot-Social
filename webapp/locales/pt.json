@@ -13,6 +13,8 @@
     "unsavedChanges": {
       "discard": "Descartar",
       "message": "Você fez alterações que ainda não foram salvas. Se continuar agora, elas serão perdidas.",
+      "messageIn": "Fizeste alterações que ainda não foram guardadas, em: <b>{places}</b>. Se continuares agora, serão perdidas.",
+      "reloadPending": "A plataforma tem um novo design. Ele será aplicado assim que você não tiver mais alterações não salvas.",
       "stay": "Ficar",
       "title": "Alterações não salvas"
     }
@@ -278,6 +280,7 @@
         "showContentFilterMasonryGrid": "Mostra o filtro de conteúdo na grade masonry (notícias).",
         "showGroupButtonInHeader": "Mostra o botão de grupos no cabeçalho.",
         "socialMediaEnabled": "Ativa a funcionalidade de links de redes sociais: os links são exibidos nos perfis e gerenciados nas configurações do usuário.",
+        "videoCallDtx": "Padrão para chamadas de vídeo: enquanto alguém está em silêncio, o seu microfone quase não envia dados. Poupa largura de banda, mas pode tornar participantes individuais inaudíveis para ouvintes individuais. Cada utilizador pode alterá-lo para o seu próprio microfone nas configurações dos dispositivos de uma chamada.",
         "videoConference": "Ativa a videoconferência (LiveKit). O interruptor de tempo de execução para as permissões de chamada de vídeo. Requer as variáveis de ambiente do LiveKit; sem elas permanece desativada e esmaecida."
       },
       "envLink": "Ver ambiente",
@@ -301,6 +304,7 @@
         "showContentFilterMasonryGrid": "Filtro de conteúdo na grade",
         "showGroupButtonInHeader": "Botão de grupos no cabeçalho",
         "socialMediaEnabled": "Redes sociais",
+        "videoCallDtx": "Supressão de silêncio nas chamadas",
         "videoConference": "Videoconferência"
       },
       "lastUpdated": "Última alteração: {timestamp} por {actor}",
@@ -327,10 +331,15 @@
       "deleteError": "Não foi possível excluir a função: {message}",
       "deleteSuccess": "Função excluída.",
       "description": "Quem pode fazer o quê em toda a rede. Crie funções e atribua permissões — as alterações são aplicadas de imediato.",
+      "discard": "Descartar",
+      "grantRoleManage": {
+        "confirm": "Conceder mesmo assim",
+        "message": "<strong>{role}</strong> recebe “gerenciar funções”: quem tem a função pode moldar livremente qualquer função, exceto owner, tirar direitos também de funções superiores e depois trocar a função, bloquear ou excluir quem as tem. Contas e conteúdos excluídos não podem ser restaurados, nem por um owner. Atribua a função apenas a pessoas a quem você confiaria poderes de administração.",
+        "title": "Conceder “gerenciar funções”?"
+      },
       "members": "{count} membros",
       "name": "Funções e permissões",
       "nameLabel": "Nome",
-      "notEditableHint": "Só podes alterar o teu próprio papel e papéis com menos autoridade do que o teu.",
       "perm": {
         "apiKey_administer": "Administrar as chaves de API de outros usuários.",
         "apiKey_create": "Criar chaves API pessoais.",
@@ -364,7 +373,6 @@
         "videoCall_create_open": "Iniciar uma videochamada num grupo em que qualquer pessoa pode entrar — localizável e acessível sem aprovação.",
         "videoCall_create_restricted": "Iniciar uma videochamada num grupo em que não se pode simplesmente entrar: entrar exige aprovação ou convite, ou o grupo está oculto."
       },
-      "permNotHeld": "Não tens este direito, por isso não o podes atribuir.",
       "permUnavailable": "Recurso não configurado — conceder esta permissão não tem efeito.",
       "permUnavailableLink": "Ver configuração",
       "protected": "protegida",
@@ -431,9 +439,14 @@
     "API_KEY_DOES_NOT_EXIST": "A API Key não foi encontrada.",
     "API_KEYS_FEATURE_DISABLED": "As API Keys não estão ativadas nesta rede.",
     "BADGE_SELECTION_BADGE_NOT_REWARDED": "Você só pode selecionar medalhas que foram concedidas a você.",
+    "CHAT_CALL_ROOM_CLOSED": "Esta videochamada terminou. O chat ainda pode ser lido, mas não é mais possível escrever nele.",
+    "CHAT_DIRECT_ROOM_BLOCKED": "Um bloqueio entre você e esta pessoa encerra o chat direto. O que foi escrito continua legível.",
     "CHAT_GROUP_ROOM_NOT_CREATED": "Não foi possível criar o chat do grupo.",
     "CHAT_MESSAGE_CONTENT_MISSING": "A mensagem precisa de um texto ou de um arquivo.",
+    "CHAT_MESSAGE_DRAFT_FILE_NOT_FOUND": "Um arquivo do rascunho que deveria ser enviado não existe mais. Anexe-o novamente, por favor.",
     "CHAT_ROOM_PARTNER_IS_SELF": "Você não pode iniciar um chat consigo mesmo.",
+    "CHAT_ROOM_TARGET_MISSING": "Indique um chat ou a pessoa com quem você quer conversar.",
+    "COMMENT_SAVE_BLOCKED": "Um bloqueio entre você e o autor desta publicação impede comentá-la.",
     "COMMENT_SAVE_CONTENT_TOO_SHORT": "O comentário deve ter pelo menos {min} caracteres.",
     "EMAIL_CHANGE_ADDRESS_ALREADY_IN_USE": "Já existe uma conta de usuário com este endereço de e-mail.",
     "EMAIL_CHANGE_ADDRESS_INVALID": "Por favor, insira um endereço de e-mail válido.",
@@ -464,8 +477,11 @@
     "GROUP_ROLE_REASSIGN_TARGET_INVALID": "Mova os membros para outra função.",
     "GROUP_ROLE_SYSTEM_NOT_DELETABLE": "Uma função do sistema não pode ser eliminada.",
     "GROUP_ROLE_SYSTEM_NOT_RENAMEABLE": "Uma função do sistema mantém sua chave; altere o nome visível em vez disso.",
+    "GROUP_SAVE_CATEGORY_UNKNOWN": "Pelo menos um dos tópicos não existe.",
     "GROUP_SAVE_DESCRIPTION_TOO_SHORT": "A descrição deve ter pelo menos {min} caracteres.",
     "GROUP_SAVE_MEMBER_LIST_UNAVAILABLE": "Um grupo que pessoas de fora não conseguem encontrar também não pode mostrar seus membros a elas.",
+    "GROUP_SAVE_NAME_TOO_LONG": "O nome do grupo deve ter no máximo {max} caracteres.",
+    "GROUP_SAVE_NAME_TOO_SHORT": "O nome do grupo deve ter pelo menos {min} caracteres.",
     "GROUP_SAVE_SLUG_ALREADY_TAKEN": "Este nome único de grupo já está em uso.",
     "GROUP_SAVE_TOO_FEW_CATEGORIES": "Poucos tópicos selecionados (pelo menos {min}).",
     "GROUP_SAVE_TOO_MANY_CATEGORIES": "Tópicos demais selecionados (no máximo {max}).",
@@ -487,6 +503,7 @@
     "LOCATION_LONGITUDE_OUT_OF_RANGE": "A longitude da localização é inválida.",
     "LOCATION_NAME_NO_EXACT_MATCH": "Não foi possível identificar exatamente o local selecionado. Escolha-o novamente entre as sugestões.",
     "LOCATION_NAME_NOT_FOUND": "Este local não foi encontrado.",
+    "LOCATION_SERVICE_UNREACHABLE": "Não foi possível verificar o local porque o serviço de mapas não está acessível. O (novo) local não foi salvo e, se havia um, o anterior foi restaurado. Pode salvar sem indicar nem alterar o local, ou tentar novamente mais tarde.",
     "LOGIN_ACCOUNT_DISABLED": "Sua conta foi desativada.",
     "LOGIN_CREDENTIALS_INCORRECT": "Endereço de e-mail ou senha incorretos.",
     "PASSWORD_CHANGE_NEW_PASSWORD_EQUALS_OLD": "A nova senha deve ser diferente da antiga.",
@@ -499,13 +516,18 @@
     "POST_EVENT_LOCATION_COORDINATES_INCOMPLETE": "Falta uma coordenada para o local do evento.",
     "POST_EVENT_LOCATION_LATITUDE_OUT_OF_RANGE": "A latitude do local do evento é inválida.",
     "POST_EVENT_LOCATION_LONGITUDE_OUT_OF_RANGE": "A longitude do local do evento é inválida.",
+    "POST_EVENT_LOCATION_NOT_PICKED": "Escolha o local nos resultados da pesquisa ou marque-o no mapa.",
     "POST_EVENT_START_DATE_INVALID": "A data de início não é uma data válida.",
     "POST_EVENT_START_DATE_NOT_ISO_FORMAT": "A data de início deve estar no formato ISO.",
     "POST_EVENT_VENUE_LENGTH_INVALID": "A descrição do local deve ter entre {min} e {max} caracteres.",
     "POST_EVENT_VENUE_REQUIRED": "Adicione uma descrição do local.",
     "POST_PIN_FEATURE_DISABLED": "A fixação de publicações não está ativada.",
     "POST_PIN_LIMIT_REACHED": "O número máximo de publicações fixadas foi atingido. Desfixe outra publicação primeiro.",
+    "POST_SAVE_CATEGORY_UNKNOWN": "Pelo menos um dos tópicos não existe.",
     "POST_SAVE_SLUG_ALREADY_TAKEN": "Já existe uma publicação com este slug.",
+    "POST_SAVE_TITLE_LENGTH_INVALID": "O título da publicação deve ter entre {min} e {max} caracteres.",
+    "POST_SAVE_TOO_FEW_CATEGORIES": "Poucos tópicos selecionados (pelo menos {min}).",
+    "POST_SAVE_TOO_MANY_CATEGORIES": "Tópicos demais selecionados (no máximo {max}).",
     "REGISTRATION_CONFIRMATION_CODE_INVALID": "O código de confirmação é inválido.",
     "REGISTRATION_USER_SLUG_ALREADY_TAKEN": "Este nome de usuário já está em uso.",
     "REPORT_TARGET_IS_OWN": "Você não pode denunciar a si mesmo nem seu próprio conteúdo.",
@@ -516,7 +538,6 @@
     "ROLE_ASSIGNMENT_NOT_COVERED": "Não podes atribuir um papel com direitos que tu próprio não tens.",
     "ROLE_ASSIGNMENT_OWNER_ROLE_REQUIRES_OWNER": "Somente um proprietário pode atribuir ou alterar a função de proprietário.",
     "ROLE_ASSIGNMENT_TARGET_NOT_OUTRANKED": "Só podes alterar o papel de utilizadores cujo papel tem menos autoridade do que o teu.",
-    "ROLE_CHANGE_NOT_OUTRANKED": "Só podes alterar o teu próprio papel ou papéis com menos autoridade do que o teu.",
     "ROLE_DELETE_ROLE_HAS_MEMBERS": "A função “{name}” ainda está atribuída a {count} usuários e não pode ser excluída.",
     "ROLE_DELETE_SYSTEM_ROLE": "A função “{name}” é uma função do sistema e não pode ser excluída.",
     "ROLE_DOES_NOT_EXIST": "A função “{name}” não existe.",
@@ -524,23 +545,43 @@
     "ROLE_RENAME_SYSTEM_ROLE": "A função “{name}” é uma função do sistema e não pode ser renomeada.",
     "ROLE_SAVE_NAME_ALREADY_TAKEN": "A função “{name}” já existe.",
     "ROLE_SAVE_NAME_INVALID": "O nome da função deve ter de 2 a 50 caracteres e só pode conter letras, dígitos, “_” e “-”; o primeiro caractere deve ser uma letra ou um dígito.",
-    "ROLE_SAVE_NOT_COVERED": "Um papel só pode conter direitos que tu próprio tens.",
     "ROLE_SAVE_PROTECTED_FLAG_NOT_ALLOWED": "Uma função não pode ser criada ou marcada como protegida.",
-    "ROLE_SAVE_WOULD_OUTRANK": "O teu próprio papel não pode ser elevado acima de um papel que hoje não supera.",
     "USER_ACTION_TARGET_NOT_OUTRANKED": "Você só pode fazer isso com usuários cuja função concede menos poderes do que a sua.",
     "USER_ADMIN_SEARCH_NOT_PERMITTED": "Você não pode pesquisar na administração de usuários.",
     "USER_DOES_NOT_EXIST": "O usuário não foi encontrado.",
+    "USER_PROFILE_NAME_TOO_LONG": "O nome deve ter no máximo {max} caracteres.",
     "USER_PROFILE_NAME_TOO_SHORT": "O nome deve ter pelo menos {min} caracteres.",
+    "USER_PROFILE_SLUG_INVALID_CHARACTERS": "Caracteres permitidos são apenas letras minúsculas (a–z), números (0–9), sublinhados e hífens.",
+    "USER_PROFILE_SLUG_TOO_LONG": "O nome de usuário deve ter no máximo {max} caracteres.",
+    "USER_PROFILE_SLUG_TOO_SHORT": "O nome de usuário deve ter pelo menos {min} caracteres.",
     "USER_UNBLOCK_USER_NOT_BLOCKED": "Este usuário não está bloqueado.",
+    "VIDEO_CALL_CHAT_NOT_IN_CALL": "O chat de uma videochamada está aberto apenas a quem participa dela. Entre primeiro na chamada.",
     "VIDEO_CALL_GROUP_MEMBERSHIP_NOT_FOUND": "Nenhuma participação ativa neste grupo foi encontrada para a videochamada.",
-    "VIDEO_CALL_START_NOT_PERMITTED": "Você não pode iniciar uma videochamada neste grupo."
+    "VIDEO_CALL_MODERATION_NOT_IN_CALL": "Só quem participa da videochamada pode moderá-la.",
+    "VIDEO_CALL_MODERATION_NOT_MODERATOR": "Só a moderação da videochamada pode fazer isso.",
+    "VIDEO_CALL_MODERATION_OUTRANKED": "Sua função no grupo não é alta o suficiente para isso.",
+    "VIDEO_CALL_MODERATION_OWNER": "O proprietário do grupo não pode ser removido da videochamada.",
+    "VIDEO_CALL_MODERATION_PARTICIPANT_NOT_IN_CALL": "Esta pessoa não está na videochamada.",
+    "VIDEO_CALL_REMOVED_FROM_CALL": "Você foi removido desta videochamada. Poderá participar da próxima.",
+    "VIDEO_CALL_START_NOT_PERMITTED": "Você não pode iniciar uma videochamada neste grupo.",
+    "VIDEO_CALL_UNAVAILABLE": "As videochamadas não estão disponíveis no momento. Tente novamente mais tarde."
   },
   "chat": {
     "addRoomHeadline": "Buscar usuário para novo chat",
+    "callRoomEmpty": "Ainda não há mensagens. Este chat é visível apenas para os participantes desta videochamada.",
+    "callRoomName": "Chamada · {name}",
     "cancelSelectMessage": "Cancelar",
     "closeChat": "Fechar chat",
     "conversationStarted": "Conversa iniciada em:",
+    "draft": "Rascunho:",
     "expandChat": "Expandir chat",
+    "export": {
+      "attachment": "Anexo",
+      "callStarted": "Início da chamada: {date}",
+      "savedAt": "Salvo: {date}",
+      "title": "Chat da videochamada em “{name}”"
+    },
+    "exportChat": "Baixar o chat como arquivo de texto",
     "groupChatButton": {
       "label": "Chat de grupo",
       "tooltip": "Chat com o grupo “{name}”"
@@ -551,6 +592,11 @@
     "messageDeleted": "Esta mensagem foi excluída",
     "messagesEmpty": "Sem mensagens",
     "newMessages": "Novas mensagens",
+    "notSent": "A mensagem não foi enviada. Pelo ponto de exclamação ao lado dela você pode enviá-la de novo.",
+    "readOnly": {
+      "callOver": "A videochamada terminou – não é mais possível escrever neste chat.",
+      "noWriteRight": "Você não tem permissão para escrever neste chat."
+    },
     "roomEmpty": "Nenhuma sala selecionada",
     "roomsEmpty": "Sem salas",
     "search": "Filtrar salas de chat",
@@ -558,6 +604,7 @@
     "searchBadgeUser": "Usuário",
     "searchPlaceholder": "Buscar usuário ou grupo…",
     "typeMessage": "Escreva uma mensagem",
+    "unreadAbove": "Mensagens não lidas mais acima: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Conversar com “{name}”"
@@ -588,15 +635,17 @@
     "previousLocation": "Localização anterior: {location}",
     "scrollToLocationMap": "Rolar até o mapa",
     "validations": {
-      "categories": "Por favor, selecione entre um e três tópicos.",
+      "categories": "Por favor, selecione entre {min} e {max} tópicos.",
       "contentNotEmpty": "Por favor, insira algum conteúdo.",
       "email": "Por favor, insira um endereço de e-mail válido.",
       "eventLocationNameLength": "O endereço deve ter entre {min} e {max} caracteres.",
       "eventLocationNameNotEmpty": "Por favor, insira um endereço.",
+      "eventLocationNotPicked": "Escolha o local nos resultados da pesquisa ou marque-o no mapa.",
       "eventVenueLength": "A descrição do local deve ter entre {min} e {max} caracteres.",
       "eventVenueNotEmpty": "Por favor, insira uma descrição do local.",
       "followableUrl": "deve ser um endereço web ou de e-mail válido",
       "formHasErrors": "Por favor, preencha todos os campos obrigatórios.",
+      "locationNotPicked": "Escolha o local nas sugestões.",
       "nameLength": "O nome deve ter entre {min} e {max} caracteres.",
       "titleLength": "O título deve ter entre {min} e {max} caracteres.",
       "titleNotEmpty": "Por favor, insira um título."
@@ -606,10 +655,6 @@
     "step": "Passo {current} de {total}"
   },
   "components": {
-    "dateTimeRange": {
-      "hourMinute": "HH:mm",
-      "yearMonthDay": "dd/MM/yyyy"
-    },
     "password-reset": {
       "change-password": {
         "error": "A alteração da sua senha falhou. Talvez o código de segurança não estivesse correto?",
@@ -629,6 +674,7 @@
         "buttonTitle": "Criar",
         "error": "Não foi possível criar a conta de usuário!",
         "help": " Talvez a confirmação tenha sido inválida? Em caso de problemas, envie um e-mail para:",
+        "login-failed": "Não foi possível entrar automaticamente. Entre com seu endereço de e-mail e sua senha.",
         "receiveCommunicationAsEmailsEtcConfirmed": "Também concordo em receber e-mails e outras formas de comunicação (ex.: notificações push).",
         "success": "Sua conta foi criada!",
         "termsAndCondsEtcConfirmed": "Li, entendi e concordo com o seguinte:",
@@ -775,7 +821,8 @@
     "postInPersonalProfile": "Perfil pessoal",
     "success": "Salvo!",
     "teaserImage": {
-      "cropImage": "Cortar imagem",
+      "actions": "Imagem",
+      "cropImage": "Cortar",
       "cropperConfirm": "Confirmar",
       "errors": {
         "aspect-ratio-too-small": "Esta imagem é muito alta.",
@@ -817,6 +864,20 @@
       "title": "Desativar usuário"
     }
   },
+  "dock": {
+    "activeVideoCalls": {
+      "blocked": "{name} (bloqueado por você)",
+      "count": "{count} conectados",
+      "flag": "Videochamadas em curso: {count}",
+      "join": "Entrar",
+      "joined": "Você está nesta chamada",
+      "participants": "Participantes",
+      "title": "Videochamadas em curso"
+    },
+    "close": "Fechar barra lateral",
+    "label": "Barra lateral",
+    "open": "Abrir barra lateral – {content}"
+  },
   "donations": {
     "amount-of-total": "{amount} de {total} € coletados",
     "donate-now": "Doe agora"
@@ -836,11 +897,21 @@
         "usedByMe": "Usadas por mim"
       }
     },
+    "invalidLink": "Isto não é um link válido. Introduza um endereço web, um endereço de e-mail ou outro link.",
     "legend": {
       "bold": "Negrito",
+      "editHashtagOrMention": "Editar hashtag ou menção",
       "heading3": "Título 3",
       "heading4": "Título 4",
       "italic": "Itálico",
+      "keepTypedText": "Manter o texto digitado como texto",
+      "keys": {
+        "backspace": "Backspace",
+        "cmd": "Cmd",
+        "ctrl": "Ctrl",
+        "escape": "Esc",
+        "space": "Espaço"
+      },
       "legendTitle": "Atalhos de teclado e código markdown",
       "link": "Link",
       "orderedList": "Lista ordenada",
@@ -860,7 +931,14 @@
         "participant": "Participam da publicação"
       }
     },
-    "placeholder": " Escreva algo inspirador…"
+    "placeholder": " Escreva algo inspirador…",
+    "suggestions": {
+      "keepAsText": "Manter como texto (Esc)"
+    },
+    "unfinished": {
+      "hashtag": "Nenhuma hashtag foi escolhida: assim a hashtag não é vinculada. Escolha-a na lista.",
+      "mention": "Nenhum usuário foi escolhido: assim ninguém é notificado. Escolha o nome na lista."
+    }
   },
   "error-pages": {
     "403-default": "Não autorizado a acessar esta página!",
@@ -937,7 +1015,7 @@
     },
     "actionRadius": "Raio de ação do grupo",
     "addMember": "Adicionar membro",
-    "addMemberToGroupSuccess": "“{name}” foi adicionado ao grupo com o papel “{role}”!",
+    "addMemberToGroupSuccess": "“<b>{name}</b>” (<b>@{slug}</b>) foi adicionado ao grupo com o papel “<b>{role}</b>”!",
     "addUser": "Adicionar usuário",
     "addUserNoOptions": "Nenhum usuário encontrado!",
     "addUserPlaceholder": "Nome de usuário",
@@ -982,15 +1060,15 @@
       "title": "Editar meu grupo"
     },
     "elevation": {
-      "actingAsMember": "Aqui ages como {role}.",
-      "actingAsNonMember": "Não és membro deste grupo.",
       "activeTitle": "O acesso de administrador está ativo.",
       "activeUntil": "Termina às {time}, ou quando o encerrares.",
       "end": "Encerrar o acesso de administrador",
-      "offerBody": "Além disso tens direitos de rede sobre ele. Ler o seu conteúdo ou alterar algo pede esta confirmação, que fica registada junto do grupo.",
-      "offerBodyOwner": "Os teus direitos de rede também te permitem despromover ou remover os outros proprietários deste grupo. Isso pede esta confirmação, que fica registada junto do grupo.",
-      "reasonPlaceholder": "Do que se trata?",
-      "start": "Usar acesso de administrador"
+      "offerBody": "O teu papel atual neste grupo: «{role}». Indica o motivo pelo qual queres gerir este grupo (fica registado).",
+      "offerBodyNoneMember": "Não és membro do grupo. Indica o motivo pelo qual queres gerir este grupo (fica registado).",
+      "offerBodyOwner": "O teu papel atual neste grupo: «{role}». Os teus direitos de rede também te permitem despromover ou remover os outros proprietários deste grupo. Indica o motivo pelo qual queres gerir este grupo (fica registado).",
+      "reasonPlaceholder": "Motivo da tua ação",
+      "start": "Gerir grupo",
+      "title": "Tens o direito de gerir este grupo como um superproprietário."
     },
     "errors": {
       "userAlreadyMember": "O usuário “{name}” já é membro!"
@@ -998,6 +1076,7 @@
     "foundation": "Fundação",
     "general": "Geral",
     "goal": "Objetivo do grupo",
+    "goalPlaceholder": "p. ex. Criar uma horta aberta a todo o bairro",
     "group": "Grupo",
     "groupCreated": "O grupo foi criado!",
     "in": "em",
@@ -1019,7 +1098,7 @@
       "title": "Você realmente quer sair do grupo?"
     },
     "memberOutranked": "Não podes alterar a função desta pessoa: tem pelo menos tanto quanto tu.",
-    "memberRemoved": "O usuário “{name}” foi removido do grupo!",
+    "memberRemoved": "O usuário “<b>{name}</b>” (<b>@{slug}</b>) foi removido do grupo!",
     "members": "Membros",
     "membersAdministrationList": {
       "avatar": "Avatar",
@@ -1041,6 +1120,7 @@
     "muted": "Grupo silenciado",
     "myGroups": "Meus grupos",
     "name": "Nome do grupo",
+    "namePlaceholder": "Horta Comunitária Alfama",
     "removeMember": "Remover membro",
     "removeMemberButton": "Remover",
     "removeMemberConfirmText": "Remover o usuário “{name}” do grupo?",
@@ -1055,12 +1135,14 @@
       "confirmDelete": "Eliminar a função “{role}”? Os seus membros passarão a “{target}”.",
       "deleteRole": "Eliminar função",
       "description": "Decidam quem pode fazer o quê neste grupo — de quem está fora até aos administradores.",
+      "discardAll": "Descartar todas as alterações",
       "discardDraft": "As alterações não guardadas serão perdidas. Continuar mesmo assim?",
-      "drafted": "Alterações não guardadas",
+      "discardRole": "Descartar as alterações desta função",
       "hideAdvanced": "Ocultar a vista detalhada",
       "labelField": "Nome visível",
       "mandatory": "Sempre concedido: uma adesão que não se pode terminar não é uma opção.",
       "members": "{count} membros",
+      "mootChat": "O chat do grupo é só para membros: quem não é membro não tem acesso a ele.",
       "mootJoin": "Quem já tem adesão não entra outra vez.",
       "mootLeave": "Quem não é membro não tem nenhuma adesão para terminar.",
       "noRight": "Não podes conceder uma permissão que tu mesmo não tens.",
@@ -1068,7 +1150,8 @@
       "pendingBlocked": "Ninguém tem esta função neste momento: ninguém pode pedir para entrar.",
       "pendingUnreachable": "Ninguém pode pedir para entrar neste momento, por isso ninguém tem esta função. É a admissão que decide.",
       "perm": {
-        "group_chat_participate": "Ler e escrever no chat do grupo.",
+        "group_chat_read": "Ler o chat do grupo.",
+        "group_chat_write": "Escrever no chat do grupo; inclui lê-lo.",
         "group_comment_create": "Comentar publicações no grupo.",
         "group_content_read": "Ler as publicações e os comentários do grupo.",
         "group_invite": "Criar links de convite para pessoas que já têm uma conta.",
@@ -1086,14 +1169,23 @@
         "group_role_manage": "Editar as funções do grupo e os seus direitos.",
         "group_settings_manage": "Alterar as configurações do grupo: nome, descrição, imagem, local e categorias.",
         "group_videoCall_create": "Iniciar uma videochamada no grupo.",
-        "group_videoCall_join": "Participar de uma videochamada em andamento no grupo."
+        "group_videoCall_join": "Participar de uma videochamada em andamento no grupo.",
+        "group_videoCall_moderate": "Assumir a moderação de uma videochamada do grupo."
       },
       "resultingType": "Com estas permissões o grupo é:",
+      "roleManageWarning": {
+        "both": "<strong>{roles}</strong> poderá então editar as funções do grupo: quem tem esta função pode moldar qualquer função, exceto a do proprietário, tirar direitos de outras funções e mudar o que não membros veem. Dê a função apenas a membros a quem você confiaria a gestão do grupo. <strong>{own}</strong>, a sua própria função, não poderá mais editar as funções do grupo. Só um proprietário pode desfazer isso.",
+        "confirm": "Salvar mesmo assim",
+        "grant": "<strong>{roles}</strong> poderá então editar as funções do grupo: quem tem esta função pode moldar qualquer função, exceto a do proprietário, tirar direitos de outras funções e mudar o que não membros veem. Dê a função apenas a membros a quem você confiaria a gestão do grupo.",
+        "lockout": "<strong>{own}</strong>, a sua própria função, não poderá mais editar as funções do grupo. Só um proprietário pode desfazer isso.",
+        "title": "Mudar quem gerencia as funções?"
+      },
       "saved": "Permissões guardadas",
       "saveFirst": "Guarde ou descarte primeiro: há alterações não guardadas.",
       "simple": {
         "applicants-read": "Os candidatos pendentes podem ler as publicações",
         "members-chat": "Os membros podem escrever no chat do grupo",
+        "members-chat-read": "Os membros podem ler o chat do grupo",
         "members-comment": "Os membros podem comentar",
         "members-invite": "Os membros podem convidar outras pessoas",
         "members-post": "Os membros podem escrever publicações",
@@ -1120,6 +1212,7 @@
       "usual": "Membro"
     },
     "save": "Criar novo grupo",
+    "slugPlaceholder": "horta-comunitaria-alfama",
     "teaser": {
       "notReadable": "Ainda não podes abrir este grupo — o teu pedido está pendente",
       "openGroup": "Abrir grupo",
@@ -1132,6 +1225,7 @@
       "hidden": "O grupo (incluindo o nome) é completamente invisível",
       "public": "O grupo e todas as publicações são visíveis para todos os usuários registrados"
     },
+    "templateRefused": "Indisponível",
     "type": "Visibilidade do grupo",
     "typeDescriptions": {
       "closed": "Todas as publicações visíveis apenas para os membros do grupo",
@@ -1237,7 +1331,8 @@
     "tooltip": "Escolher idioma"
   },
   "location": {
-    "distance": "a {distance} km de mim"
+    "distance": "a {distance} km de mim",
+    "lookupUnreachable": "O serviço de mapas não está acessível neste momento. Não é possível procurar o local."
   },
   "login": {
     "email": "Seu email",
@@ -1256,6 +1351,7 @@
   },
   "map": {
     "alertMessage": "O mapa não pode ser acessado: O token do Mapbox não está configurado no servidor!",
+    "blockedMessage": "Não foi possível carregar o mapa. O seu navegador ou um bloqueador de scripts (por exemplo, o NoScript) provavelmente está a bloquear {domain}. Permita-o e recarregue a página. Verifique também a sua ligação à internet.",
     "createEvent": {
       "pickLocation": "Criar um novo evento aqui",
       "resolvingLocation": "Buscando o endereço…"
@@ -1277,11 +1373,13 @@
     "pageTitle": "Mapa",
     "styles": {
       "dark": "Escuro",
+      "navigation-night": "Noite",
       "outdoors": "Ao ar livre",
       "satellite": "Satélite",
       "streets": "Ruas",
       "title": "Estilo do mapa"
-    }
+    },
+    "unavailable": "O mapa não pode ser apresentado neste navegador."
   },
   "modals": {
     "deleteUser": {
@@ -1356,6 +1454,13 @@
     "users": {
       "name": "Usuários"
     }
+  },
+  "networkRoles": {
+    "owner": "Proprietário",
+    "user": "Usuário"
+  },
+  "noscript": {
+    "message": "O JavaScript está desativado. Ative-o no seu navegador; caso contrário, este site não funciona corretamente, por exemplo, o início de sessão ou o mapa."
   },
   "notifications": {
     "comment": "Comentário",
@@ -1481,6 +1586,10 @@
         "title": "No grupo "
       }
     }
+  },
+  "postList": {
+    "loadMoreFailed": "Não foi possível carregar mais contribuições.",
+    "retry": "Tentar novamente"
   },
   "profile": {
     "avatar": {
@@ -1643,6 +1752,11 @@
         "copied": "API Key copiada para a área de transferência",
         "copy": "Copiar",
         "copy-failed": "Falha ao copiar para a área de transferência",
+        "leave": {
+          "confirm": "Sair mesmo assim",
+          "message": "Sua nova API Key é mostrada apenas esta única vez. Se você sair desta página, não poderá vê-la novamente.",
+          "title": "Você guardou sua API Key?"
+        },
         "title": "Sua nova API Key (visível apenas uma vez!)",
         "warning": "Guarde esta key agora. Você não poderá vê-la novamente depois de fechar esta página."
       }
@@ -1684,6 +1798,7 @@
       "unblocked": "{name} foi desbloqueado"
     },
     "data": {
+      "cityPlaceholder": "p. ex. Lisboa",
       "givenName": "Seu nome",
       "givenNamePlaceholder": "Femanon",
       "labelBio": "Sobre você",
@@ -1852,7 +1967,8 @@
       "nameNotEmpty": "Por favor, insira seu nome.",
       "slug": {
         "alreadyTaken": "Este nome de usuário já está em uso.",
-        "regex": "Caracteres permitidos são apenas letras minúsculas, números, sublinhados e hífens."
+        "length": "O nome de usuário deve ter entre {min} e {max} caracteres.",
+        "regex": "Caracteres permitidos são apenas letras minúsculas (a–z), números (0–9), sublinhados e hífens."
       }
     }
   },
@@ -1878,6 +1994,11 @@
     "termsAndConditionsNewConfirm": "Li e concordo com os novos termos e condições.",
     "termsAndConditionsNewConfirmText": "Por favor, leia os novos termos de uso agora!"
   },
+  "themeSwitch": {
+    "dark": "Tema: escuro",
+    "light": "Tema: claro",
+    "system": "Tema: como o sistema"
+  },
   "user-avatar": {
     "popover": {
       "open-profile": "Abrir perfil",
@@ -1888,54 +2009,217 @@
     "activeSpeakers": "Falantes ativos",
     "audioBlocked": "Seu navegador está bloqueando o som desta chamada.",
     "audioOnly": "Conexão fraca — os vídeos estão pausados para você continuar ouvindo todos.",
+    "chatTabs": {
+      "call": "Chamada",
+      "callHint": "Visível apenas para os participantes desta videochamada (sem notificações)",
+      "callTitle": "Chat da chamada",
+      "group": "Grupo",
+      "groupHint": "Visível para todos os membros do grupo (com notificações)",
+      "groupNoRight": "Você não tem permissão para ler o chat deste grupo.",
+      "groupTitle": "Chat do grupo",
+      "label": "Escolher chat",
+      "participants": "Participantes",
+      "participantsHint": "Quem está na chamada e o que se pode fazer"
+    },
     "closeChat": "Fechar chat",
     "connecting": "Conectando…",
     "connectionLost": "Conexão perdida: {name}",
     "connectionPoor": "Conexão fraca: {name}",
+    "controls": {
+      "camera": "Câmera",
+      "chat": "Chat",
+      "leave": "Desligar",
+      "microphone": "Microfone",
+      "participants": "Participantes",
+      "screen": "Tela",
+      "startSharing": "Compartilhar a tela, uma janela ou uma aba",
+      "stopSharing": "{surface}: parar de compartilhar",
+      "surface": {
+        "browser": "Aba",
+        "monitor": "Tela",
+        "window": "Janela"
+      },
+      "turnOff": "{device}: desligar",
+      "turnOn": "{device}: ligar"
+    },
+    "cpuRelief": "Seu dispositivo está sobrecarregado — as câmeras funcionam com qualidade reduzida para o som continuar claro.",
+    "cpuStrained": "Seu dispositivo não está dando conta dos vídeos. Uma qualidade mais baixa mantém o som claro.",
+    "deviceIssue": {
+      "busy": {
+        "hint": "Outro aplicativo está usando o dispositivo.",
+        "label": "Em uso"
+      },
+      "denied": {
+        "hint": "O navegador bloqueia o acesso.",
+        "label": "Bloqueado"
+      },
+      "generic": {
+        "hint": "O dispositivo não inicia.",
+        "label": "Não inicia"
+      },
+      "noDevice": {
+        "hint": "Nenhum dispositivo encontrado — conecte um.",
+        "label": "Ausente"
+      }
+    },
     "deviceSettings": {
       "button": "Dispositivos",
+      "dtx": "Não transmitir as pausas na fala",
+      "dtxFailed": "Não foi possível mudar a definição das pausas na fala – o teu microfone continua como antes.",
+      "dtxHint": "Poupa dados enquanto estás em silêncio. Se às vezes os outros não te ouvem, desativa-o.",
+      "quality": {
+        "audio": "Sem câmeras (o compartilhamento de tela continua)",
+        "auto": "Automática",
+        "high": "Alta",
+        "low": "Baixa",
+        "medium": "Média"
+      },
+      "receiveQuality": "Qualidade dos vídeos recebidos",
+      "sendQuality": "Qualidade do meu vídeo",
       "speakerError": "Não foi possível trocar o alto-falante.",
       "title": "Configurações dos dispositivos"
     },
     "dialogLabel": "Videochamada de grupo",
-    "disableCamera": "Desligar a câmera",
+    "dismissNotice": "Ocultar",
+    "dock": {
+      "back": "Voltar",
+      "notices": "A videochamada precisa da sua atenção",
+      "restore": "Voltar à videochamada em {name}",
+      "restoreNotices": "Voltar à videochamada em {name}, ela precisa da sua atenção"
+    },
     "enableAudio": "Ativar som",
-    "enableCamera": "Ligar a câmera",
+    "enterFullscreen": "Tela cheia",
     "errorBackToPrejoin": "Alterar configurações",
     "errorRetry": "Tentar novamente",
     "errors": {
       "camera": {
-        "busy": "A câmera está sendo usada por outro aplicativo.",
-        "denied": "Acesso à câmera negado. Ative a permissão nas configurações do navegador (ícone de cadeado na barra de endereço).",
-        "generic": "Não foi possível ligar a câmera.",
-        "noDevice": "Nenhuma câmera encontrada."
+        "unavailable": "Câmera indisponível."
       },
       "mic": {
-        "busy": "O microfone está sendo usado por outro aplicativo.",
-        "denied": "Acesso ao microfone negado. Ative a permissão nas configurações do navegador (ícone de cadeado na barra de endereço).",
-        "generic": "Não foi possível ligar o microfone.",
-        "noDevice": "Nenhum microfone encontrado."
+        "unavailable": "Microfone indisponível."
+      },
+      "reason": {
+        "busy": "Outro aplicativo está usando o dispositivo — feche-o e tente novamente.",
+        "denied": "Permita o acesso no navegador (ícone de cadeado na barra de endereço) e tente novamente.",
+        "generic": "Tente novamente.",
+        "noDevice": "Nenhum dispositivo encontrado — conecte um e tente novamente."
       },
       "screen": {
-        "busy": "O compartilhamento de tela não está disponível agora.",
-        "denied": "O compartilhamento de tela foi recusado.",
-        "generic": "Não foi possível compartilhar a tela.",
-        "noDevice": "Nenhuma tela disponível para compartilhar."
+        "unavailable": "Compartilhamento de tela indisponível."
       }
     },
+    "exitFullscreen": "Sair da tela cheia",
     "gotoGroup": "Ir para o grupo “{name}”",
     "groupVideoCallButton": {
       "label": "Vídeo de grupo",
+      "removed": "Removido desta chamada",
       "tooltip": "Videochamada no grupo “{name}”"
     },
+    "handover": {
+      "confirm": "Passar e sair",
+      "skip": "Sair sem escolher",
+      "suggestedName": "{name} (sugestão)",
+      "text": "Você é o último a moderar esta chamada. Passe a moderação antes de sair.",
+      "title": "Quem modera a partir de agora?"
+    },
+    "hideBars": "Ocultar as barras",
+    "hideNotices": "Ocultar avisos",
     "leave": "Sair da chamada",
+    "logout": {
+      "confirm": "Sair da chamada e da conta",
+      "message": "Você está em uma chamada. Se sair da conta, você sai dela.",
+      "stay": "Ficar na chamada",
+      "title": "Sair da chamada?"
+    },
+    "lowerQuality": "Baixar qualidade",
     "maximize": "Maximizar",
     "micMuted": "Microfone desligado",
     "micNoSignal": "Seu microfone não está transmitindo som — os outros não ouvem você.",
     "micUnmuted": "Microfone ligado",
     "minimize": "Minimizar",
-    "muteMic": "Silenciar microfone",
+    "moderation": {
+      "cameraOff": "{name} desligou sua câmera.",
+      "everyone": "{name} deixa todos moderarem a chamada.",
+      "everyoneOff": "{name} encerrou a moderação por todos.",
+      "floor": "{name} deu a palavra a você.",
+      "floorMicOff": "{name} deu a palavra a você. Ligue seu microfone para que possam ouvir você.",
+      "microphoneMuted": "{name} silenciou seu microfone.",
+      "moderatorAppointed": "{name} tornou você moderador desta chamada.",
+      "moderatorAutomatic": "Agora você modera esta chamada.",
+      "moderatorHandedOver": "{name} passou a moderação desta chamada para você.",
+      "removed": "{name} removeu você da chamada.",
+      "removedPlain": "Você foi removido da chamada.",
+      "revoked": "{name} retirou sua moderação.",
+      "screenShareStopped": "{name} encerrou seu compartilhamento de tela.",
+      "switchMicOn": "Ligar microfone",
+      "takenOver": "{name} assumiu a moderação."
+    },
     "openChat": "Abrir chat",
+    "participants": {
+      "actionsFor": "Ações para {name}",
+      "cameraOff": "câmera desligada",
+      "cameraOffAction": "Desligar câmera",
+      "cameraOn": "câmera ligada",
+      "cameraOnAction": "Ligar câmera",
+      "close": "Ocultar os participantes",
+      "coModerator": "Comoderador",
+      "countWithDevices": "Participantes: {people} · Dispositivos: {devices}",
+      "devices": "{count} dispositivos",
+      "everyoneModerates": "Todos moderam",
+      "filter": "Filtrar participantes",
+      "filterBy": "Filtrar por",
+      "filterChip": {
+        "cameraOn": "Câmera ligada",
+        "floor": "Tem a palavra",
+        "micOn": "Microfone ligado",
+        "moderator": "Moderação",
+        "mutedForMe": "Silenciado para mim",
+        "sharing": "Compartilha a tela",
+        "speaking": "Falando agora"
+      },
+      "filterChipRemove": "Remover “{name}”",
+      "filterCount": "{shown} de {total}",
+      "filterName": "Filtrar por nome",
+      "filterNameClear": "Limpar nome",
+      "filterNamePlaceholder": "Filtrar nomes",
+      "filterNone": "Ninguém corresponde ao filtro.",
+      "filterReset": "Redefinir filtro",
+      "giveFloor": "Dar a palavra",
+      "hasFloor": "Tem a palavra",
+      "label": "Participantes da chamada",
+      "makeModerator": "Tornar moderador",
+      "micOff": "microfone desligado",
+      "micOn": "microfone ligado",
+      "micOnAction": "Ligar microfone",
+      "moderator": "Moderador",
+      "muteAll": "Silenciar…",
+      "muteCancel": "Cancelar a seleção",
+      "muteCount": "Silenciar {count}",
+      "muteForMe": "Silenciar para mim",
+      "muteMicrophone": "Silenciar microfone",
+      "muteName": "Silenciar {name}",
+      "muteSkip": {
+        "floor": "Quem tem a palavra não é silenciado",
+        "micOff": "Microfone já desligado",
+        "moderator": "Moderadores não são silenciados",
+        "self": "Isto não silencia você"
+      },
+      "muteWhom": "Quem silenciar?",
+      "open": "Mostrar os participantes",
+      "openProfile": "Abrir perfil",
+      "remove": "Remover",
+      "removeExplanation": "Não será possível voltar enquanto esta chamada durar. Na próxima, sim.",
+      "removeQuestion": "Remover {name} da chamada?",
+      "resign": "Deixar a moderação",
+      "revokeModerator": "Retirar a moderação",
+      "sharing": "compartilha a tela",
+      "showLarge": "Mostrar em tamanho grande",
+      "speaking": "está falando",
+      "stopSharing": "Encerrar compartilhamento de tela",
+      "takeFloor": "Retirar a palavra",
+      "takeOver": "Assumir a moderação",
+      "unmuteForMe": "Ouvir novamente"
+    },
     "prejoin": {
       "camera": "Câmera",
       "cameraDisabled": "A câmera está desativada.",
@@ -1944,10 +2228,6 @@
       "cameraStarting": "Iniciando a câmera…",
       "cancel": "Cancelar",
       "description": "Você está prestes a entrar na chamada de vídeo deste grupo. Verifique a câmera, o microfone e o alto-falante e depois entre na chamada.",
-      "errorBusy": "O dispositivo está sendo usado por outro aplicativo.",
-      "errorDenied": "Acesso negado. Permita o acesso à câmera e ao microfone nas configurações do navegador.",
-      "errorNoDevice": "Nenhum dispositivo correspondente encontrado.",
-      "errorUnknown": "Não foi possível acessar seus dispositivos.",
       "headerTitle": "{name} – Entrar na chamada de vídeo",
       "hintBoth": "Você está entrando sem câmera nem microfone — só vai ver e ouvir os outros.",
       "hintCamera": "Você está entrando sem câmera — os outros ouvem você, mas não veem você.",
@@ -1977,17 +2257,37 @@
       "unnamedSpeaker": "Alto-falante",
       "unsupportedBrowser": "Seu navegador não suporta áudio/vídeo."
     },
+    "qualityLimit": {
+      "cameraHidden": "Câmera oculta",
+      "ownBandwidth": "Seu vídeo é enviado com qualidade reduzida: sua conexão não permite mais.",
+      "ownChoice": "Seu vídeo é enviado com qualidade reduzida, como escolhido nas configurações de dispositivos.",
+      "ownCpu": "Seu vídeo é enviado com qualidade reduzida: seu dispositivo está sobrecarregado.",
+      "remoteChoice": "O vídeo de {name} chega com qualidade reduzida, como escolhido nas configurações de dispositivos.",
+      "remoteCpu": "O vídeo de {name} chega com qualidade reduzida: seu dispositivo está sobrecarregado.",
+      "remoteHiddenBandwidth": "A câmera de {name} está oculta: sua conexão está fraca demais.",
+      "remoteHiddenChoice": "A câmera de {name} está oculta, como você escolheu nas configurações dos dispositivos."
+    },
     "reconnecting": "Conexão perdida — reconectando…",
     "reloadPending": "A plataforma tem um novo design. Ele será aplicado assim que você sair da chamada.",
+    "resizeSidebar": "Redimensionar a barra lateral",
     "restartMic": "Reiniciar microfone",
+    "restoreQuality": "Restaurar qualidade",
     "screenShare": "Tela",
     "screenShareEnded": "Compartilhamento de tela encerrado",
+    "showBars": "Mostrar as barras",
+    "showNotices": "Mostrar avisos",
     "showVideos": "Mostrar vídeos",
     "spotlightExit": "Sair do destaque",
-    "startScreenShare": "Compartilhar tela",
-    "stopScreenShare": "Parar compartilhamento",
+    "tile": {
+      "enlarge": "Mostrar maior",
+      "hideVideo": "Ocultar vídeo",
+      "mirror": "Espelhar",
+      "showVideo": "Mostrar vídeo",
+      "shrink": "Mostrar menor",
+      "unmirror": "Deixar de espelhar",
+      "videoHidden": "Vídeo de {name} oculto"
+    },
     "title": "Videochamada de grupo",
-    "unmuteMic": "Reativar microfone",
     "you": "você",
     "youAreSharingScreen": "Você está compartilhando sua tela"
   }

@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { warnIfBlocked } from '~/utils/reloadGuard'
 import flushPromises from 'flush-promises'
 
 import groupRoles from './group-roles.vue'
@@ -89,6 +90,8 @@ describe('admin/group-roles.vue', () => {
     mocks = {
       $t: jest.fn((key, params) => (params ? `${key}:${JSON.stringify(params)}` : key)),
       $toast: { success: jest.fn(), error: jest.fn() },
+      // A store of its own for the reload blocker (mixins/blockReloadWhileUnsaved.js).
+      $store: {},
       $apollo: {
         mutate: jest.fn().mockResolvedValue({
           data: {
@@ -177,6 +180,73 @@ describe('admin/group-roles.vue', () => {
     await at(wrapper, 'to-advanced').trigger('click')
     return wrapper
   }
+
+  // #11140: the matrix says which rights of the role on screen the draft changed.
+  describe('unsaved rights', () => {
+    it('knows of no stored rights or name while no role is on screen yet', async () => {
+      const wrapper = await Wrapper()
+      wrapper.setData({ activeRoleName: 'no-such-role' })
+
+      expect(wrapper.vm.storedRightsOnScreen).toEqual([])
+      expect(wrapper.vm.draftedRights).toEqual([])
+      expect(wrapper.vm.labelDrafted).toBe(false)
+    })
+
+    it('marks the rights a tick changed, the prerequisite it ticked along included', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+
+      expect(at(wrapper, 'perm-drafted-group.members.read').attributes('aria-label')).toBe(
+        'actions.unsavedChanges.title',
+      )
+      // Seeing the members needs seeing the group: the tick set both, so both are unsaved.
+      expect(at(wrapper, 'perm-drafted-group.read').exists()).toBe(true)
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(2)
+    })
+
+    it('drops the marks once the rights are back as stored', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+      await at(wrapper, 'perm-group.members.read').setChecked(false)
+      await at(wrapper, 'perm-group.read').setChecked(false)
+
+      expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+    })
+  })
+
+  // The name is part of the draft as well: a renamed role is marked at its name field, as a
+  // changed right is in the matrix.
+  describe('an unsaved name', () => {
+    const nameMark = (wrapper) => at(wrapper, 'role-label-drafted')
+
+    it('is marked at the name field of its role only, and no more once it is back as stored', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'role-label').find('input').setValue('Mitglied')
+
+      expect(nameMark(wrapper).attributes('aria-label')).toBe('actions.unsavedChanges.title')
+      // The mark sits in the label, and the label names the field: a screen reader says both.
+      const field = at(wrapper, 'role-label')
+      expect(field.find('label').attributes('for')).toBe(field.find('input').attributes('id'))
+      expect(field.find('input').attributes('id')).toBeTruthy()
+
+      await at(wrapper, 'role-tab-none').trigger('click')
+      expect(nameMark(wrapper).exists()).toBe(false)
+
+      await at(wrapper, 'role-tab-usual').trigger('click')
+      expect(nameMark(wrapper).exists()).toBe(true)
+
+      await at(wrapper, 'role-label').find('input').setValue('')
+      expect(nameMark(wrapper).exists()).toBe(false)
+    })
+
+    it('is not what a changed right is marked as', async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+
+      expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+      expect(nameMark(wrapper).exists()).toBe(false)
+    })
+  })
 
   describe('hover diff', () => {
     // Same affordance as the network roles page: hovering a role tab marks what that role
@@ -471,6 +541,43 @@ describe('admin/group-roles.vue', () => {
     expect(wrapper.vm.draft).toEqual(['group.post.create'])
   })
 
+  describe('discarding one role', () => {
+    // Two template roles drafted: `usual` gets to see the members, `none` no longer does.
+    const twoDrafted = async () => {
+      const wrapper = await advanced()
+      await at(wrapper, 'perm-group.members.read').setChecked(true)
+      await at(wrapper, 'role-tab-none').trigger('click')
+      await at(wrapper, 'perm-group.members.read').setChecked(false)
+      return wrapper
+    }
+
+    it('throws away the edit of the role on screen and keeps the other', async () => {
+      const wrapper = await twoDrafted()
+
+      await at(wrapper, 'role-discard').trigger('click')
+
+      expect(at(wrapper, 'perm-group.members.read').element.checked).toBe(true)
+      expect(wrapper.vm.isRoleDrafted({ name: 'none' })).toBe(false)
+      expect(wrapper.vm.isRoleDrafted({ name: 'usual' })).toBe(true)
+
+      await at(wrapper, 'save').trigger('click')
+
+      expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+      expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: expect.objectContaining({ name: 'usual' }) }),
+      )
+    })
+
+    it('is offered only while the role on screen has an edit', async () => {
+      const wrapper = await twoDrafted()
+      expect(at(wrapper, 'role-discard').element.disabled).toBe(false)
+
+      await at(wrapper, 'role-discard').trigger('click')
+
+      expect(at(wrapper, 'role-discard').element.disabled).toBe(true)
+    })
+  })
+
   it('toasts a save error', async () => {
     mocks.$apollo.mutate = jest.fn().mockRejectedValue({ message: 'nope' })
     const wrapper = await advanced()
@@ -632,12 +739,11 @@ describe('admin/group-roles.vue', () => {
       return next
     }
 
-    // This page's own handler, not a window event: other tests in this file leave pages with
-    // changes mounted, and their listeners would answer too. mixins/warnBeforeUnload.spec.js
-    // covers the listener itself.
+    // What the browser goes by when the tab is closed or reloaded: the blocker list, which this
+    // page is on while it has unsaved changes (mixins/blockReloadWhileUnsaved.js).
     const unload = (wrapper) => {
       const event = new Event('beforeunload', { cancelable: true })
-      wrapper.vm.warnBeforeUnload(event)
+      warnIfBlocked(wrapper.vm.$store, event)
       return event
     }
 
@@ -660,6 +766,25 @@ describe('admin/group-roles.vue', () => {
       expect(next).not.toHaveBeenCalled()
       expect(wrapper.vm.showLeaveConfirmModal).toBe(true)
       expect(unload(wrapper).defaultPrevented).toBe(true)
+      wrapper.destroy()
+    })
+
+    // #11140: the change can sit on a role another tab has moved away from.
+    it('names the role with the change, and shows it again on staying', async () => {
+      const wrapper = await Wrapper()
+      await at(wrapper, 'switch-members-post').setChecked(false)
+      await at(wrapper, 'to-advanced').trigger('click')
+      await at(wrapper, 'role-tab-none').trigger('click')
+      expect(wrapper.vm.activeRoleName).toBe('none')
+
+      leave(wrapper)
+
+      expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+        messageIdent: 'actions.unsavedChanges.messageIn',
+        messageParams: { places: wrapper.vm.roleLabel({ name: 'usual' }) },
+      })
+      wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+      expect(wrapper.vm.activeRoleName).toBe('usual')
       wrapper.destroy()
     })
   })

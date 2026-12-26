@@ -10,8 +10,10 @@
 //
 // Plus the field-resolver fallbacks for a parent without a code, and the defensive row check in
 // redeemInviteCode.
-import { beforeAll, afterAll, beforeEach, describe, it, expect } from 'vitest'
+import { PubSub } from 'graphql-subscriptions'
+import { beforeAll, afterAll, beforeEach, describe, it, expect, vi } from 'vitest'
 
+import { GROUP_MEMBERS_CHANGED } from '@constants/subscriptions'
 import databaseContext from '@context/database'
 import Factory, { cleanDatabase } from '@db/factories'
 import { closeDriver } from '@db/neo4j'
@@ -22,6 +24,9 @@ import inviteCodesResolvers, { redeemInviteCode } from './inviteCodes'
 import type { Context } from '@src/context'
 
 let database: ReturnType<typeof databaseContext>
+// As on the server: a redemption that changes a membership tells who has the group open.
+const pubsub = new PubSub()
+const published = vi.spyOn(pubsub, 'publish')
 
 // The real authorization scope, not a stub: where an invited membership lands follows the
 // group's own rights (`group.join` on its non-member role), so a stub would be deciding the
@@ -31,6 +36,7 @@ const contextFor = (id: string | null) =>
   ({
     user: id ? { id } : null,
     database,
+    pubsub,
     groupAuthorization: createGroupAuthorizationScope({
       database,
       userId: id,
@@ -140,7 +146,14 @@ describe(redeemInviteCode, () => {
                 MERGE (code)-[:INVITES_TO]->(group)`,
       })
 
+      published.mockClear()
+
       await expect(redeemInviteCode(contextFor('invited-user'), 'GRP001', true)).resolves.toBe(true)
+
+      // Signing up through a group's link is joining it: open member lists follow.
+      expect(published).toHaveBeenCalledWith(GROUP_MEMBERS_CHANGED, {
+        groupMembersChanged: { groupId: 'invite-group' },
+      })
 
       const records = await codesOf(`
         MATCH (host:User { id: 'invite-host' }), (user:User { id: 'invited-user' })

@@ -1,22 +1,29 @@
 import Vue from 'vue'
-import format from 'date-fns/format'
 import accounting from 'accounting'
 import trunc from 'trunc-html'
-import { getDateFnsLocale } from '~/locales'
+import { getLocaleIso } from '~/locales'
+import { format } from '~/utils/dateFormat'
+
+// Intl.Segmenter splits into user-perceived characters (emoji sequences, flags, combining marks);
+// Array.from at least keeps surrogate pairs together where Segmenter is missing.
+const splitGraphemes = (value) =>
+  typeof Intl !== 'undefined' && Intl.Segmenter
+    ? Array.from(
+        new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value),
+        (s) => s.segment,
+      )
+    : Array.from(value)
 
 export default ({ app = {} }) => {
   app.$filters = Object.assign(app.$filters || {}, {
-    date: (value, fmt = 'dd. MMM yyyy') => {
+    // `preset`: a name from utils/dateFormat's PRESETS
+    date: (value, preset = 'date') => {
       if (!value) return ''
-      return format(new Date(value), fmt, {
-        locale: getDateFnsLocale(app),
-      })
+      return format(value, preset, getLocaleIso(app))
     },
-    dateTime: (value, fmt = 'dd. MMM yyyy HH:mm') => {
+    dateTime: (value, preset = 'dateTime') => {
       if (!value) return ''
-      return format(new Date(value), fmt, {
-        locale: getDateFnsLocale(app),
-      })
+      return format(value, preset, getLocaleIso(app))
     },
     number: (value, precision = 2, thousands = '.', decimals = ',', fallback = null) => {
       if (isNaN(value) && fallback) {
@@ -34,7 +41,8 @@ export default ({ app = {} }) => {
       }
       return trunc(value, length).html
     },
-    // truncates in the middle of words
+    // truncates in the middle of words, but never inside a character: `length` counts what a
+    // reader sees as one character (grapheme), so an emoji is kept whole or dropped whole
     truncateStr: (value = '', length = -1) => {
       if (!value || typeof value !== 'string' || value.length <= 0) {
         return ''
@@ -42,8 +50,9 @@ export default ({ app = {} }) => {
       if (length <= 0) {
         return value
       }
-      if (length < value.length) {
-        return value.substring(0, length) + '…'
+      const graphemes = splitGraphemes(value)
+      if (length < graphemes.length) {
+        return graphemes.slice(0, length).join('') + '…'
       }
       return value
     },

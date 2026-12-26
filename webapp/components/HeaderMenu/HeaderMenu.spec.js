@@ -1,6 +1,8 @@
 import Vuex from 'vuex'
 import { shallowMount } from '@vue/test-utils'
+import { lockBodyScroll } from '@ocelot-social/ui'
 import HeaderMenu from './HeaderMenu.vue'
+import { defineBranding, setBranding } from '@ocelot-social/branding'
 
 const localVue = global.localVue
 
@@ -103,6 +105,17 @@ describe('HeaderMenu', () => {
       expect(wrapper.vm.inviteRegistration).toBe(true)
       expect(wrapper.vm.SHOW_GROUP_BUTTON_IN_HEADER).toBe(true)
       expect(wrapper.vm.SHOW_CONTENT_FILTER_HEADER_MENU).toBe(true)
+    })
+
+    it('hasThemeChoice: the switch only where the brand has both colour schemes', () => {
+      expect(Wrapper().vm.hasThemeChoice).toBe(true) // vanilla
+      setBranding(defineBranding({ theme: { colorScheme: 'light' } }))
+      expect(Wrapper().vm.hasThemeChoice).toBe(false)
+      setBranding(defineBranding({ theme: { colorScheme: 'dark' } }))
+      expect(Wrapper().vm.hasThemeChoice).toBe(false)
+      setBranding(defineBranding({ theme: { colorScheme: 'light dark' } }))
+      expect(Wrapper().vm.hasThemeChoice).toBe(true)
+      setBranding(undefined)
     })
 
     it('showFilterMenuDropdown is true only on the index route', () => {
@@ -225,13 +238,97 @@ describe('HeaderMenu', () => {
     })
   })
 
+  // #11076: the height changes after the first measurement (late logo and fonts, the phone
+  // layout), and the offset of whatever sits below the header has to follow it.
+  describe('when the header changes its size', () => {
+    let observer
+    beforeEach(() => {
+      window.ResizeObserver = jest.fn(function (callback) {
+        observer = { callback, observe: jest.fn(), disconnect: jest.fn() }
+        return observer
+      })
+    })
+    afterEach(() => {
+      delete window.ResizeObserver
+    })
+
+    it('measures again', async () => {
+      const wrapper = Wrapper()
+      let height = 65
+      Object.defineProperty(wrapper.vm.$el, 'offsetHeight', { get: () => height })
+      await wrapper.vm.$nextTick()
+      expect(observer.observe).toHaveBeenCalledWith(wrapper.vm.$el)
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('65px')
+
+      height = 55
+      observer.callback()
+
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('55px')
+    })
+
+    it('stays at zero while the header is hidden', async () => {
+      const wrapper = Wrapper()
+      Object.defineProperty(wrapper.vm.$el, 'offsetHeight', { value: 55 })
+      wrapper.vm.hideNavbar = true
+
+      observer.callback()
+
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('0px')
+    })
+
+    it('stops watching when it is destroyed', () => {
+      const wrapper = Wrapper()
+      wrapper.destroy()
+      expect(observer.disconnect).toHaveBeenCalled()
+    })
+  })
+
+  it('does without a ResizeObserver', () => {
+    expect(window.ResizeObserver).toBeUndefined()
+    const wrapper = Wrapper()
+    expect(() => wrapper.destroy()).not.toThrow()
+  })
+
   describe('mouse move reveal/hide', () => {
+    const flush = async (wrapper) => {
+      await wrapper.vm.$nextTick()
+      await wrapper.vm.$nextTick()
+    }
+
     it('reveals a hidden navbar near the top edge', () => {
       const wrapper = Wrapper()
       wrapper.vm.hideNavbar = true
       wrapper.vm.handleMouseMove({ clientY: 10 })
       expect(wrapper.vm.hideNavbar).toBe(false)
       expect(wrapper.vm.navbarRevealedByHover).toBe(true)
+    })
+
+    it('tells what sticks below the header, when the navbar is revealed by hovering', async () => {
+      const wrapper = Wrapper()
+      // jsdom has no layout: give the header a height.
+      Object.defineProperty(wrapper.vm.$el, 'offsetHeight', { value: 66 })
+      // The update queued by mounted() runs first, or it could be what writes the height below.
+      await flush(wrapper)
+      wrapper.vm.hideNavbar = true
+      wrapper.vm.updateHeaderOffset()
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('0px')
+      wrapper.vm.handleMouseMove({ clientY: 10 })
+      await flush(wrapper)
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('66px')
+    })
+
+    it('tells it again when the hover-revealed navbar hides', async () => {
+      const wrapper = Wrapper()
+      Object.defineProperty(wrapper.vm.$el, 'offsetHeight', { value: 66 })
+      await flush(wrapper)
+      wrapper.vm.hideNavbar = false
+      wrapper.vm.navbarRevealedByHover = true
+      wrapper.vm.updateHeaderOffset()
+      // Starts at the header's height, so a zero afterwards is the hide callback's doing.
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('66px')
+      wrapper.vm.handleMouseMove({ clientY: 500 })
+      await flush(wrapper)
+      expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('0px')
     })
 
     it('re-hides a hover-revealed navbar when the cursor leaves it', () => {
@@ -263,6 +360,19 @@ describe('HeaderMenu', () => {
       expect(wrapper.vm.toggleMobileMenu).toBe(false)
       expect(document.body.style.overflow).toBe('')
       expect(wrapper.vm.mobileAvatarMenuToggled).toBeNull()
+    })
+
+    // A dialog over the menu (logging out from it asks first) holds the page still on its own:
+    // closing the menu does not let the page scroll behind the dialog.
+    it('leaves the page still while a dialog holds it too', () => {
+      const wrapper = Wrapper()
+      wrapper.vm.toggleMobileMenuView()
+      const releaseDialog = lockBodyScroll()
+      wrapper.vm.toggleMobileMenuView()
+      expect(document.body.style.overflow).toBe('hidden')
+
+      releaseDialog()
+      expect(document.body.style.overflow).toBe('')
     })
 
     it('handleClickOutside closes the menu when clicking outside it', () => {
@@ -313,6 +423,8 @@ describe('HeaderMenu', () => {
   describe('lifecycle', () => {
     it('removes listeners and restores body scroll on destroy', () => {
       const wrapper = Wrapper()
+      wrapper.vm.toggleMobileMenuView()
+      expect(document.body.style.overflow).toBe('hidden')
       const removeWin = jest.spyOn(window, 'removeEventListener')
       wrapper.destroy()
       expect(document.body.style.overflow).toBe('')

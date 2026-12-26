@@ -13,11 +13,10 @@ const EVENT_VENUE_MAX_LENGTH = 100
 
 export const validateEventParams = (params) => {
   let locationName: string | null | undefined
-  // Only set alongside a truthy locationName, and only when the client sent
-  // both as numbers (e.g. from a dropped map pin) — createOrUpdateLocations()
-  // reverse-geocodes these instead of forward-geocoding locationName's text
-  // when present, so the saved location matches the exact point picked
-  // rather than a text-search approximation of it.
+  // Set alongside every locationName: the coordinates the place was picked with (a search result
+  // or a dropped map pin), which resolveEventLocation() reverse-geocodes, so the saved location
+  // is the point picked. A name without them was typed but never picked, and is refused — searched
+  // as text it became whatever Mapbox ranked first (#7239).
   let coordinates: { lat: number; lng: number } | null = null
   if (params.postType && params.postType === 'Event') {
     const { eventInput } = params
@@ -42,30 +41,36 @@ export const validateEventParams = (params) => {
       })
     }
     params.eventVenue = venue
-    params.eventLocationName = eventInput.eventLocationName?.trim()
-    if (params.eventLocationName) {
-      locationName = params.eventLocationName
-      const hasLat = typeof eventInput.lat === 'number'
-      const hasLng = typeof eventInput.lng === 'number'
-      if (hasLat !== hasLng) {
-        throw new AppError(Errors.POST_EVENT_LOCATION_COORDINATES_INCOMPLETE)
-      }
-      if (hasLat && hasLng) {
+    // Sent not at all, the place and its pin stay as they are: a save that did not touch them
+    // needs no lookup, and none can fail while the map service cannot be reached (#11468). Only
+    // `null` or an empty name removes them.
+    if (eventInput.eventLocationName !== undefined) {
+      params.eventLocationName = eventInput.eventLocationName?.trim()
+      if (params.eventLocationName) {
+        locationName = params.eventLocationName
+        const hasLat = typeof eventInput.lat === 'number'
+        const hasLng = typeof eventInput.lng === 'number'
+        if (hasLat !== hasLng) {
+          throw new AppError(Errors.POST_EVENT_LOCATION_COORDINATES_INCOMPLETE)
+        }
+        if (!hasLat) {
+          throw new AppError(Errors.POST_EVENT_LOCATION_NOT_PICKED)
+        }
         validateEventCoordinates(eventInput.lat, eventInput.lng)
         coordinates = { lat: eventInput.lat, lng: eventInput.lng }
+      } else {
+        params.eventLocationName = null
+        locationName = null
       }
-    } else {
-      params.eventLocationName = null
-      locationName = null
+      // Stored directly on the post itself (SET post += $params below), not on
+      // the Location node coordinates carries — that node is MERGEd and shared
+      // with every other post/user/group at the same address, so it can't hold
+      // any one event's exact pick without corrupting it for everyone else
+      // pointing at it. Cleared to null alongside locationName so a removed
+      // location doesn't leave a stale pin behind.
+      params.lat = coordinates?.lat ?? null
+      params.lng = coordinates?.lng ?? null
     }
-    // Stored directly on the post itself (SET post += $params below), not on
-    // the Location node coordinates carries — that node is MERGEd and shared
-    // with every other post/user/group at the same address, so it can't hold
-    // any one event's exact pick without corrupting it for everyone else
-    // pointing at it. Cleared to null alongside locationName so a removed
-    // location doesn't leave a stale pin behind.
-    params.lat = coordinates?.lat ?? null
-    params.lng = coordinates?.lng ?? null
     params.eventIsOnline = !!eventInput.eventIsOnline
   }
   delete params.eventInput

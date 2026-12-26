@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { warnIfBlocked } from '~/utils/reloadGuard'
 import flushPromises from 'flush-promises'
 
 import rights from './rights.vue'
@@ -137,6 +138,8 @@ describe('rights.vue', () => {
         }),
       },
       $toast: { success: jest.fn(), error: jest.fn() },
+      // A store of its own for the reload blocker (mixins/blockReloadWhileUnsaved.js).
+      $store: {},
       localVue,
     }
   })
@@ -551,6 +554,150 @@ describe('rights.vue', () => {
       expect(at(wrapper, 'perm-group.comment.create').element.checked).toBe(true)
     })
 
+    // #11140: leaving names the roles with a change, and staying goes back to one of them.
+    describe('leaving with an edit on a role no longer shown', () => {
+      const leaveWithEditElsewhere = async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+        await at(wrapper, 'role-tab-none').trigger('click')
+        const next = jest.fn()
+        ;[]
+          .concat(wrapper.vm.$options.beforeRouteLeave)
+          .forEach((hook) => hook.call(wrapper.vm, {}, {}, next))
+        return { wrapper, next }
+      }
+
+      it('names the role in the dialog', async () => {
+        const { wrapper, next } = await leaveWithEditElsewhere()
+
+        expect(next).not.toHaveBeenCalled()
+        expect(wrapper.vm.leaveConfirmModalData).toMatchObject({
+          messageIdent: 'actions.unsavedChanges.messageIn',
+          messageParams: { places: wrapper.vm.roleLabel({ name: 'usual' }) },
+        })
+      })
+
+      it('shows that role again when the user stays', async () => {
+        const { wrapper, next } = await leaveWithEditElsewhere()
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(next).toHaveBeenCalledWith(false)
+        expect(wrapper.vm.activeRoleName).toBe('usual')
+      })
+
+      it('keeps the role shown when it holds a change itself', async () => {
+        const { wrapper } = await leaveWithEditElsewhere()
+        await at(wrapper, 'perm-group.read').setChecked(true)
+        expect(wrapper.vm.isRoleDrafted({ name: 'none' })).toBe(true)
+
+        wrapper.vm.leaveConfirmModalData.buttons.cancel.callback()
+
+        expect(wrapper.vm.activeRoleName).toBe('none')
+      })
+    })
+
+    describe('the unsaved rights of the role on screen', () => {
+      const marks = (wrapper) => wrapper.findAll('.perm-row__drafted')
+
+      it('marks them on that role only, again when it is opened again, and not after discarding', async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+        expect(marks(wrapper)).toHaveLength(1)
+
+        await at(wrapper, 'role-tab-none').trigger('click')
+
+        expect(marks(wrapper)).toHaveLength(0)
+
+        await at(wrapper, 'role-tab-usual').trigger('click')
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+        expect(marks(wrapper)).toHaveLength(1)
+
+        await at(wrapper, 'revert').trigger('click')
+
+        expect(marks(wrapper)).toHaveLength(0)
+      })
+
+      it('marks a stored right the draft takes away', async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.post.create').setChecked(false)
+
+        expect(at(wrapper, 'perm-drafted-group.post.create').exists()).toBe(true)
+      })
+
+      it('marks nothing once the change is saved', async () => {
+        mocks.$apollo.mutate = jest.fn(({ variables }) =>
+          Promise.resolve({
+            data: {
+              updateGroupRole: {
+                ...ROLES.find((role) => role.name === variables.name),
+                permissions: variables.permissions,
+              },
+            },
+          }),
+        )
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+        await at(wrapper, 'save').trigger('click')
+        await flushPromises()
+
+        expect(at(wrapper, 'perm-group.comment.create').element.checked).toBe(true)
+        expect(marks(wrapper)).toHaveLength(0)
+      })
+    })
+
+    describe('discarding one role', () => {
+      // Two roles drafted: `usual` gets to comment, `none` gets to see the group.
+      const twoDrafted = async () => {
+        const wrapper = await Wrapper()
+        await at(wrapper, 'to-advanced').trigger('click')
+        await at(wrapper, 'perm-group.comment.create').setChecked(true)
+        await at(wrapper, 'role-tab-none').trigger('click')
+        await at(wrapper, 'perm-group.read').setChecked(true)
+        return wrapper
+      }
+
+      it('throws away the edit of the role on screen and keeps the other', async () => {
+        const wrapper = await twoDrafted()
+
+        await at(wrapper, 'role-discard').trigger('click')
+
+        expect(at(wrapper, 'perm-group.read').element.checked).toBe(false)
+        expect(at(wrapper, 'role-tab-drafted-none').exists()).toBe(false)
+        expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+        expect(wrapper.findAll('.perm-row__drafted')).toHaveLength(0)
+        expect(wrapper.vm.dirty).toBe(true)
+
+        await at(wrapper, 'role-tab-usual').trigger('click')
+
+        expect(at(wrapper, 'perm-drafted-group.comment.create').exists()).toBe(true)
+
+        await at(wrapper, 'save').trigger('click')
+
+        expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+        expect(mocks.$apollo.mutate).toHaveBeenCalledWith(
+          expect.objectContaining({ variables: expect.objectContaining({ name: 'usual' }) }),
+        )
+      })
+
+      it('is offered only while the role on screen has an edit', async () => {
+        const wrapper = await twoDrafted()
+        expect(at(wrapper, 'role-discard').element.disabled).toBe(false)
+
+        await at(wrapper, 'role-tab-owner').trigger('click')
+
+        expect(at(wrapper, 'role-discard').element.disabled).toBe(true)
+      })
+    })
+
     it('drops a role from the draft once its edit is undone by hand', async () => {
       const wrapper = await Wrapper()
       await at(wrapper, 'switch-members-comment').setChecked(true)
@@ -708,6 +855,63 @@ describe('rights.vue', () => {
 
     expect(leave.attributes('disabled')).toBeDefined()
     expect(leave.element.checked).toBe(false)
+  })
+
+  // The name is part of the draft as well: a renamed role is marked at its name field, as a
+  // changed right is in the matrix.
+  it('marks the name field of a renamed role only, and no more once the name is back', async () => {
+    const wrapper = await Wrapper()
+    await at(wrapper, 'to-advanced').trigger('click')
+    await at(wrapper, 'role-label').find('input').setValue('Regulars')
+
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(true)
+    // The mark sits in the label, and the label names the field: a screen reader says both.
+    const field = at(wrapper, 'role-label')
+    expect(field.find('label').attributes('for')).toBe(field.find('input').attributes('id'))
+    expect(field.find('input').attributes('id')).toBeTruthy()
+
+    await at(wrapper, 'role-tab-none').trigger('click')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+
+    await at(wrapper, 'role-tab-usual').trigger('click')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(true)
+
+    await at(wrapper, 'role-label').find('input').setValue('')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+  })
+
+  it('marks the name field against the name as saved', async () => {
+    mocks.$apollo.mutate = jest.fn(({ variables }) =>
+      Promise.resolve({
+        data: {
+          updateGroupRole: {
+            ...ROLES.find((role) => role.name === variables.name),
+            permissions: variables.permissions,
+            label: variables.label,
+          },
+        },
+      }),
+    )
+    const wrapper = await Wrapper()
+    await at(wrapper, 'to-advanced').trigger('click')
+    await at(wrapper, 'role-label').find('input').setValue('Regulars')
+    await at(wrapper, 'save').trigger('click')
+    await flushPromises()
+
+    expect(at(wrapper, 'role-label').find('input').element.value).toBe('Regulars')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
+
+    await at(wrapper, 'role-label').find('input').setValue('')
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(true)
+  })
+
+  it('does not mark the name field for a changed right', async () => {
+    const wrapper = await Wrapper()
+    await at(wrapper, 'to-advanced').trigger('click')
+    await at(wrapper, 'perm-group.comment.create').setChecked(true)
+
+    expect(at(wrapper, 'role-tab-drafted-usual').exists()).toBe(true)
+    expect(at(wrapper, 'role-label-drafted').exists()).toBe(false)
   })
 
   it('lets the owner role be renamed although its rights are fixed', async () => {
@@ -1005,6 +1209,122 @@ describe('rights.vue', () => {
     })
   })
 
+  // Whoever holds group.role.manage shapes every role but the owner's. A save that gives it to a
+  // role, or takes it from the viewer's own, says so before it is written.
+  describe('a save that changes who may edit the roles', () => {
+    const MANAGE = 'group.role.manage'
+    const usual = ROLES.find((role) => role.name === 'usual')
+
+    const Editor = async ({ ownRole = 'owner', usualHoldsManage = false } = {}) => {
+      const wrapper = mount(rights, {
+        localVue,
+        mocks,
+        propsData: {
+          group: {
+            id: 'group-1',
+            name: 'Group One',
+            template: 'public',
+            myGroupRole: { name: ownRole, label: null },
+          },
+        },
+        stubs: {
+          'os-card': { template: '<div><slot /></div>' },
+          'os-button': {
+            template: '<button :disabled="disabled" v-on="$listeners"><slot /></button>',
+            props: ['disabled'],
+          },
+          ConfirmModal: true,
+        },
+      })
+      wrapper.setData({
+        catalog: CATALOG,
+        templates: TEMPLATES,
+        roles: ROLES.map((role) =>
+          role.name === 'usual' && usualHoldsManage
+            ? { ...role, permissions: [...role.permissions, MANAGE] }
+            : role,
+        ),
+        myGroupPermissions: held,
+      })
+      await wrapper.vm.$nextTick()
+      return wrapper
+    }
+
+    it('asks before giving a role the right, and names the role', async () => {
+      const wrapper = await Editor()
+      wrapper.vm.setDraft('usual', { permissions: [...usual.permissions, MANAGE] })
+      await wrapper.vm.$nextTick()
+      await at(wrapper, 'save').trigger('click')
+
+      expect(wrapper.vm.showRoleManageWarning).toBe(true)
+      expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+
+      const modal = wrapper.vm.roleManageWarningModalData
+
+      expect(modal.messageIdent).toBe('group.rights.roleManageWarning.grant')
+      expect(modal.messageParams.roles).toBe('group.roles.usual')
+
+      await modal.buttons.confirm.callback()
+
+      expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks before the viewer`s own role loses the right', async () => {
+      const wrapper = await Editor({ ownRole: 'usual', usualHoldsManage: true })
+      wrapper.vm.setDraft('usual', { permissions: [...usual.permissions] })
+      await wrapper.vm.$nextTick()
+      await at(wrapper, 'save').trigger('click')
+
+      const modal = wrapper.vm.roleManageWarningModalData
+
+      expect(wrapper.vm.showRoleManageWarning).toBe(true)
+      expect(modal.messageIdent).toBe('group.rights.roleManageWarning.lockout')
+      expect(modal.messageParams.own).toBe('group.roles.usual')
+      expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+    })
+
+    it('says both in one dialog when one save does both', async () => {
+      const wrapper = await Editor({ ownRole: 'usual', usualHoldsManage: true })
+      wrapper.vm.setDraft('usual', { permissions: [...usual.permissions] })
+      wrapper.vm.setDraft('none', { permissions: [MANAGE] })
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.vm.roleManageWarningModalData.messageIdent).toBe(
+        'group.rights.roleManageWarning.both',
+      )
+    })
+
+    it('does not ask when another role loses the right', async () => {
+      const wrapper = await Editor({ ownRole: 'owner', usualHoldsManage: true })
+      wrapper.vm.setDraft('usual', { permissions: [...usual.permissions] })
+      await wrapper.vm.$nextTick()
+      await at(wrapper, 'save').trigger('click')
+
+      expect(wrapper.vm.showRoleManageWarning).toBe(false)
+      expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not ask for a save that leaves the right where it was', async () => {
+      const wrapper = await Editor()
+      wrapper.vm.setDraft('usual', { permissions: ['group.post.create'] })
+      await wrapper.vm.$nextTick()
+      await at(wrapper, 'save').trigger('click')
+
+      expect(wrapper.vm.showRoleManageWarning).toBe(false)
+      expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
+    })
+
+    it('cancels without saving', async () => {
+      const wrapper = await Editor()
+      wrapper.vm.setDraft('usual', { permissions: [...usual.permissions, MANAGE] })
+      await wrapper.vm.$nextTick()
+      await at(wrapper, 'save').trigger('click')
+      wrapper.vm.roleManageWarningModalData.buttons.cancel.callback()
+
+      expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
+    })
+  })
+
   // Leaving with an unsaved change asks first — in the app (the router guard) and when the tab is
   // closed or reloaded (the browser's own dialog).
   describe('leaving with unsaved changes', () => {
@@ -1016,12 +1336,11 @@ describe('rights.vue', () => {
       return next
     }
 
-    // This page's own handler, not a window event: other tests in this file leave pages with
-    // changes mounted, and their listeners would answer too. mixins/warnBeforeUnload.spec.js
-    // covers the listener itself.
+    // What the browser goes by when the tab is closed or reloaded: the blocker list, which this
+    // page is on while it has unsaved changes (mixins/blockReloadWhileUnsaved.js).
     const unload = (wrapper) => {
       const event = new Event('beforeunload', { cancelable: true })
-      wrapper.vm.warnBeforeUnload(event)
+      warnIfBlocked(wrapper.vm.$store, event)
       return event
     }
 

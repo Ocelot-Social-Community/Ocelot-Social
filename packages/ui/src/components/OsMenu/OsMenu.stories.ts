@@ -120,7 +120,7 @@ export const DropdownMenu: StoryObj = {
       return { routes, handleClick }
     },
     template: `
-      <div style="width: 200px; background: white; border: 1px solid #ddd; border-radius: 4px; padding: 4px 0;">
+      <div style="width: 200px; background: var(--background-color-base, white); border: 1px solid light-dark(#ddd, #3a3740); border-radius: 4px; padding: 4px 0;">
         <OsMenu dropdown :routes="routes">
           <template #menuitem="{ route, parents }">
             <OsMenuItem :route="route" :parents="parents" @click="handleClick">

@@ -12,10 +12,12 @@ import { GROUP_MEMBERSHIP_VISIBILITY_CHANGED } from '@constants/subscriptions'
 import { Errors } from '@graphql/errorRegistry'
 import { AppError, ForbiddenError, UserInputError } from '@graphql/errors'
 import { branding } from '@src/branding'
+import { publishPrincipalChanged } from '@src/context/principalEpoch'
 
+import { deleteStoredFiles } from './attachments/attachments'
 import { defaultTrophyBadge, defaultVerificationBadge } from './badges'
 import cypherFields, { underscoreIdResolver, unwrap } from './helpers/cypherField'
-import { memberHoldsInGroup, nonMemberReadsContent } from './helpers/groupAccessCypher'
+import { commentReadableBy, postReadableBy } from './helpers/groupAccessCypher'
 import normalizeEmail from './helpers/normalizeEmail'
 import { orderClause } from './helpers/ordering'
 import { pagingClause } from './helpers/paging'
@@ -36,14 +38,7 @@ import type { Context } from '@src/context'
 // over a few dozen, and it would cost this module a per-request query it does not otherwise
 // need.
 const visiblePostFilter = `WHERE NOT related.disabled = true AND NOT related.deleted = true
-  AND (
-    NOT EXISTS {
-      MATCH (related)-[:IN]->(g:Group)
-      WHERE NOT (${nonMemberReadsContent('g')})
-        AND NOT ${memberHoldsInGroup('g', 'group.content.read', '$cypherParams.currentUserId')}
-    }
-    OR EXISTS { MATCH (related)<-[:WROTE]-(:User {id: $cypherParams.currentUserId}) }
-  )`
+  AND ${postReadableBy('related', '$cypherParams.currentUserId')}`
 
 export const getMutedUsers = async (context: Context) => {
   if (!context.user) {
@@ -316,8 +311,12 @@ export default {
             `
               MATCH (blockedUser:User {id: $args.id})
               MATCH (currentUser:User {id: $currentUser.id})
-              OPTIONAL MATCH (currentUser)-[r:FOLLOWS]->(blockedUser)
-              DELETE r
+              // Following ends both ways: the blocked user is not to hear of the blocker's
+              // posts any more either, and may not follow again while the block stands
+              // (followUser). Undirected, so up to two rows — DISTINCT folds them back to one.
+              OPTIONAL MATCH (currentUser)-[follows:FOLLOWS]-(blockedUser)
+              DELETE follows
+              WITH DISTINCT currentUser, blockedUser
               MERGE (currentUser)-[:BLOCKED]->(blockedUser)
               RETURN blockedUser {.*}
             `,
@@ -431,8 +430,10 @@ export default {
       const { resource, id: userId } = params
       const allowedLabels = ['Post', 'Comment']
       const session = context.driver.session()
+      // The files of the user's chat drafts, removed from the storage once they are gone.
+      let droppedDraftFiles: string[] = []
       try {
-        return await session.writeTransaction(async (transaction) => {
+        const deleted = await session.writeTransaction(async (transaction) => {
           if (resource?.length) {
             await Promise.all(
               resource.map(async (node) => {
@@ -455,6 +456,16 @@ export default {
                     userId,
                   },
                 )
+                if (node === 'Post') {
+                  // The content is gone, so the posts must not be found by their hashtags anymore.
+                  await transaction.run(
+                    `
+                    MATCH (:User {id: $userId})-[:WROTE]->(:Post)-[tagged:TAGGED]->(:Tag)
+                    DELETE tagged
+                  `,
+                    { userId },
+                  )
+                }
                 return Promise.all(
                   txResult.records
                     .map((record) => record.get('resource'))
@@ -492,8 +503,31 @@ export default {
           )
           const [user] = deleteUserTransactionResponse.records.map((record) => record.get('user'))
           await images(context.config).deleteImage(user, 'AVATAR_IMAGE', { transaction })
+          // What the user had begun to write in chats and not sent goes with them, files and all.
+          await transaction.run(
+            `
+              MATCH (:User { id: $userId })-[chatsIn:CHATS_IN]->(:Room)
+              WHERE chatsIn.draftUpdatedAt IS NOT NULL
+              REMOVE chatsIn.draft, chatsIn.draftUpdatedAt
+            `,
+            { userId },
+          )
+          const draftFiles = await transaction.run(
+            `
+              MATCH (:User { id: $userId })-[:DRAFT_FILE]->(file:File)
+              WITH file, file.url AS url
+              DETACH DELETE file
+              RETURN url
+            `,
+            { userId },
+          )
+          droppedDraftFiles = draftFiles.records.map((record) => record.get('url') as string)
           return user
         })
+        await deleteStoredFiles(context.config, droppedDraftFiles)
+        // After the commit, so the deleted user's open subscriptions read them as gone.
+        publishPrincipalChanged(context.pubsub, userId)
+        return deleted
       } finally {
         await session.close()
       }
@@ -807,7 +841,7 @@ export default {
     },
     ...underscoreIdResolver,
     // Verbatim from User.gql. Who may READ this field is enforced separately by the
-    // graphql-shield rule on User.email; this resolver only fetches it.
+    // graphql-guard rule on User.email; this resolver only fetches it.
     ...cypherFields('User', {
       // A user without a primary email is a supported state — see the
       // `userWithoutEmailAddress` factory. The field is non-null, so the fallback keeps such
@@ -859,9 +893,12 @@ export default {
       },
       hasMany: {
         friends: '-[:FRIENDS]-(related:User)',
-        contributions: '-[:WROTE]->(related:Post)',
-        comments: '-[:WROTE]->(related:Comment)',
-        shouted: `-[:SHOUTED]->(related:Post) WHERE ${shoutsVisibleTo('parent', '$cypherParams.currentUserId')}`,
+        // What the user wrote and shouted, as far as the viewer reads it: a post in a closed or
+        // hidden group, or a comment under one, stays inside the group (#10629).
+        contributions: `-[:WROTE]->(related:Post) WHERE ${postReadableBy('related', '$cypherParams.currentUserId')}`,
+        comments: `-[:WROTE]->(related:Comment) WHERE ${commentReadableBy('related', '$cypherParams.currentUserId')}`,
+        shouted: `-[:SHOUTED]->(related:Post) WHERE ${shoutsVisibleTo('parent', '$cypherParams.currentUserId')}
+          AND ${postReadableBy('related', '$cypherParams.currentUserId')}`,
         categories: '-[:CATEGORIZED]->(related:Category)',
         badgeTrophies: '<-[:REWARDED]-(related:Badge)',
         // Counterpart of the invitedBy hasOne above.

@@ -1,6 +1,7 @@
 <template>
   <div class="create-invitation">
     <div>{{ $t('invite-codes.generate-code-explanation') }}</div>
+    <!-- eslint-disable-next-line ocelot/unsaved-changes-guards -- only a short comment for a new invite code -->
     <form @submit.prevent="generateInviteCode" class="generate-invite-code-form">
       <ocelot-input
         name="comment"
