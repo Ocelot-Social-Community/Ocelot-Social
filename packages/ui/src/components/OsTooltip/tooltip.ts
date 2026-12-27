@@ -166,9 +166,10 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     describedChild = null
   }
 
+  // The focused child stays known: a dismissed tooltip that the pointer shows again describes it
+  // again. Only the focus leaving forgets it (`onBlur`).
   function hide() {
     clearTimers()
-    focusedChild = null
     if (!visible) {
       return
     }

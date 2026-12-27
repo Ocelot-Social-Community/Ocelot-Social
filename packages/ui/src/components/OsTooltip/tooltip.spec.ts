@@ -357,6 +357,23 @@ describe(createTooltip, () => {
       expect(child.hasAttribute('aria-describedby')).toBe(false)
     })
 
+    it('describes the focused child again when the pointer shows a dismissed tooltip', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      reference.append(child)
+      attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+      child.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+      reference.dispatchEvent(new Event('mouseenter'))
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+      expect(child.getAttribute('aria-describedby')).toBe(tooltipElement()?.id)
+    })
+
     it('moves the description to the child the focus goes on to', () => {
       const first = document.createElement('a')
       const second = document.createElement('a')
