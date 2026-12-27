@@ -285,6 +285,60 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(false)
     })
 
+    it('stays while the focus is on the element, when the pointer comes and goes', () => {
+      attach('Delete')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      fire(reference, 'mouseenter')
+      fire(reference, 'mouseleave')
+      fire(tooltipElement() as HTMLElement, 'mouseenter')
+      fire(tooltipElement() as HTMLElement, 'mouseleave')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+
+      fire(reference, 'focusout')
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('stays while the pointer is on the element, when the focus goes', () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      fire(reference, 'focusout')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+
+      fire(reference, 'mouseleave')
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('goes on Esc and on a click, though the focus and the pointer stay', () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      fire(reference, 'click')
+
+      expect(isShown()).toBe(false)
+
+      fire(reference, 'mouseleave')
+      fire(reference, 'mouseenter')
+      vi.advanceTimersByTime(750)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+      expect(isShown()).toBe(false)
+    })
+
     // On a wrapper, the keyboard's focus is on a child: `focusin` bubbles up to the wrapper,
     // and the child is the one that matches `:focus-visible`.
     it('shows on keyboard focus on a child of the element', () => {

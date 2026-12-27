@@ -279,17 +279,30 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     hideTimer = setTimeout(hide, delays(options).hide)
   }
 
+  // What keeps a shown tooltip up: the pointer on the element or on the tooltip, and the
+  // keyboard's focus on the element. It goes once neither is left (WCAG 1.4.13): the pointer
+  // leaving does not take away what the focus brought up, nor the focus leaving what the
+  // pointer is on. A click and Esc dismiss it all the same.
+  let pointerOn = false
+  let keyboardOn = false
+
+  function release() {
+    if (!isManual() && !pointerOn && !keyboardOn) {
+      scheduleHide()
+    }
+  }
+
   // --- The element's own events ---
   function onEnter() {
+    pointerOn = true
     if (!isManual()) {
       scheduleShow()
     }
   }
 
   function onLeave() {
-    if (!isManual()) {
-      scheduleHide()
-    }
+    pointerOn = false
+    release()
   }
 
   // The focus left: the child it was on is no longer the one to describe, even when the
@@ -298,7 +311,8 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
   function onBlur() {
     focusedChild = null
     undescribeChild()
-    onLeave()
+    keyboardOn = false
+    release()
   }
 
   // `focusin` bubbles: on a wrapper, the focus is on a child, which `:focus-visible` matches,
@@ -306,6 +320,7 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
   function onFocus(event: Event) {
     const focused = event.target as Element
     if (!isManual() && isFocusVisible(focused)) {
+      keyboardOn = true
       focusedChild = focused === reference ? null : focused
       // Already shown (by the pointer, or for the child before): the description moves along.
       if (visible) {
@@ -324,13 +339,13 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
 
   // --- The tooltip's own: the pointer may move onto it without it going (WCAG 1.4.13) ---
   function onTooltipEnter() {
+    pointerOn = true
     clearTimeout(hideTimer)
   }
 
   function onTooltipLeave() {
-    if (!isManual()) {
-      scheduleHide()
-    }
+    pointerOn = false
+    release()
   }
 
   function createElement() {
