@@ -185,6 +185,16 @@ describe('osTooltip', () => {
       warn.mockRestore()
     })
 
+    it('describes an svg in its slot, which is no HTML element', () => {
+      wrapper = mountHost(
+        () => ({ content: 'Hint' }),
+        () => h('svg', { viewBox: '0 0 10 10' }),
+      )
+
+      expect(tooltipElement()?.textContent).toBe('Hint')
+      expect(wrapper.find('svg').attributes('aria-describedby')).toBe(tooltipElement()?.id)
+    })
+
     it('says nothing for a slot left empty on purpose', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       wrapper = mount(OsTooltip, {

@@ -89,7 +89,7 @@
     setup(props, { slots }) {
       const instance = getCurrentInstance()
       let tooltip: Tooltip | null = null
-      let reference: HTMLElement | null = null
+      let reference: Element | null = null
       let warnedAbout: unknown = null
       // The slot held more than one element at the last render.
       let several = false
@@ -107,7 +107,8 @@
       // The slot's element, which a re-render may replace (e.g. a `v-if` in the slot).
       function sync() {
         const el = (instance?.proxy as ComponentProxy | undefined)?.$el
-        const next = !several && el instanceof HTMLElement ? el : null
+        // Any element, an `<svg>` too; not text, not a comment.
+        const next = !several && el instanceof Element ? el : null
         // Text or several elements: there is no one element to describe, and so no tooltip. Said
         // in development, once for each such content, to save the search for it. Not for nothing
         // at all (a comment, from a `v-if`): that is meant.

@@ -80,7 +80,7 @@ function removeToken(list: string | null, token: string): string {
  *
  * Framework-free: `v-os-tooltip` and `OsTooltip` are thin layers on top, for Vue 2 and Vue 3.
  */
-export function createTooltip(reference: HTMLElement, value: TooltipValue): Tooltip {
+export function createTooltip(reference: Element, value: TooltipValue): Tooltip {
   // A copy: a caller that changes its own object and passes it again must not have changed what
   // was applied before (whether it was manual, say).
   let options = { ...normalizeTooltipValue(value) }
