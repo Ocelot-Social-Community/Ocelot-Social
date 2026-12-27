@@ -392,6 +392,27 @@ describe(createTooltip, () => {
       expect(child.getAttribute('aria-describedby')).toBe('own-hint')
     })
 
+    // Manual: the focus is not followed, so the child it goes on to is not described either.
+    it('describes neither child when the focus moves on, after the tooltip turned manual', () => {
+      const first = document.createElement('a')
+      const second = document.createElement('a')
+      reference.append(first, second)
+      const instance = attach('Delete')
+      vi.spyOn(first, 'matches').mockReturnValue(true)
+      vi.spyOn(second, 'matches').mockReturnValue(true)
+      first.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+      instance.update({ content: 'Delete', trigger: 'manual', show: true })
+
+      first.dispatchEvent(new Event('focusout', { bubbles: true }))
+      second.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+      expect(first.hasAttribute('aria-describedby')).toBe(false)
+      expect(second.hasAttribute('aria-describedby')).toBe(false)
+    })
+
     it('moves the description to the child the focus goes on to', () => {
       const first = document.createElement('a')
       const second = document.createElement('a')
