@@ -11,6 +11,14 @@
 @import "tailwindcss/utilities";
 @import "./animations.css";
 
+/*
+ * One step below `text-xs`, for counts on icons. In px, not rem: at a root font size of 15px it would
+ * be 9.375px, where browsers round the width of a digit and centre it up to 0.6px too far right.
+ */
+@theme {
+  --text-2xs: 10px;
+}
+
 /* Scan component files for utility classes */
 @source "../components/**/*.vue";
 @source "../ocelot/**/*.vue";

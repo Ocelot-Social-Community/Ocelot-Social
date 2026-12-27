@@ -7,7 +7,20 @@ import type { Page } from '@playwright/test'
 const STORY_URL = '/iframe.html?id=ocelot-countericon'
 
 async function waitForFonts(page: Page) {
-  await page.evaluate(async () => document.fonts.ready)
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    // The count is a layer of its own (`will-change`). One drawn before the font arrived keeps its
+    // subpixel offset, and the edges of a wide count differ from run to run: draw it anew
+    const root = document.querySelector<HTMLElement>('#storybook-root')
+    if (!root) {
+      return
+    }
+    root.style.display = 'none'
+    root.getBoundingClientRect()
+    // eslint-disable-next-line promise/avoid-new -- requestAnimationFrame has no promise of its own
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    root.style.display = ''
+  })
 }
 
 test.describe('OsCounterIcon keyboard accessibility', () => {
