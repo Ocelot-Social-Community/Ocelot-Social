@@ -267,15 +267,15 @@ export default {
   }
 
   > .close-button {
-    position: absolute !important;
-    top: var(--space-x-small) !important;
-    right: var(--space-x-small) !important;
+    position: absolute;
+    top: var(--space-x-small);
+    right: var(--space-x-small);
   }
 }
 
 .ProseMirror[contenteditable='false'] {
   .close-button {
-    display: none !important;
+    display: none;
   }
 }
 </style>

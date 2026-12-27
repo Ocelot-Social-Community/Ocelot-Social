@@ -94,8 +94,8 @@ export default {
 
 <style>
 nav.locale-menu-popover {
-  margin-left: calc(-1 * var(--space-small)) !important;
-  margin-right: calc(-1 * var(--space-small)) !important;
+  margin-left: calc(-1 * var(--space-small));
+  margin-right: calc(-1 * var(--space-small));
 
   a {
     padding: var(--space-x-small) var(--space-small);

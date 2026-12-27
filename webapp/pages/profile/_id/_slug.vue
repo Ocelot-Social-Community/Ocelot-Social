@@ -862,7 +862,7 @@ export default {
   margin: var(--space-small) 0;
 }
 ::v-deep .profile-post-add-button {
-  box-shadow: var(--box-shadow-x-large) !important;
+  box-shadow: var(--box-shadow-x-large);
 }
 .action-buttons {
   display: flex;

@@ -389,10 +389,10 @@ export default {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
-    padding-bottom: 0 !important;
+    padding-bottom: 0;
   }
 
-  padding-bottom: var(--space-x-small) !important;
+  padding-bottom: var(--space-x-small);
 
   .content {
     flex-grow: 1;
@@ -500,7 +500,7 @@ export default {
 
       > .pushed-icon {
         margin-right: var(--space-xx-small);
-        vertical-align: middle !important; /*  Override OsIcon's Tailwind align-bottom */
+        vertical-align: middle; /*  Override OsIcon's Tailwind align-bottom */
       }
 
       > .ds-text {
@@ -535,7 +535,7 @@ export default {
     > .os-card__content {
       flex: 1;
       min-width: 0;
-      padding-bottom: var(--space-x-small) !important;
+      padding-bottom: var(--space-x-small);
     }
 
     .post-ribbon-w-img {

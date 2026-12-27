@@ -262,9 +262,9 @@ export default {
 .device-settings__retry {
   /*  OsButton's root carries no data-v attribute of this component, so scoped rules */
   /*  only reach it with !important. */
-  align-self: flex-start !important;
+  align-self: flex-start;
   /*  The panel is a column of fixed height that scrolls: without this it squeezes the button. */
-  flex-shrink: 0 !important;
+  flex-shrink: 0;
 }
 
 .device-settings__header {

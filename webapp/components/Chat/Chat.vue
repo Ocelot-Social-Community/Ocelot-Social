@@ -2611,7 +2611,7 @@ export default {
 }
 
 .room-group-icon {
-  vertical-align: middle !important;
+  vertical-align: middle;
   margin-right: 0;
 }
 

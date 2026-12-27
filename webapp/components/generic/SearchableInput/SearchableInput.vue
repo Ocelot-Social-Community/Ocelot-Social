@@ -220,8 +220,8 @@ export default {
   }
 
   > button {
-    position: absolute !important;
-    right: var(--space-xx-small) !important;
+    position: absolute;
+    right: var(--space-xx-small);
   }
 }
 </style>

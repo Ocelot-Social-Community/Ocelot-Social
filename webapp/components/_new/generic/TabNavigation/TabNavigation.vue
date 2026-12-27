@@ -100,7 +100,7 @@ export default {
   }
 }
 .ds-tab-nav.os-card {
-  padding: 0 !important;
+  padding: 0;
 
   .ds-tab-nav-item {
     &.ds-tab-nav-item-active {
@@ -120,7 +120,7 @@ export default {
     container-name: tab-nav;
   }
   .ds-tab-nav.os-card {
-    border-radius: var(--border-radius-x-large) var(--border-radius-x-large) 0 0 !important;
+    border-radius: var(--border-radius-x-large) var(--border-radius-x-large) 0 0;
     transition: border-radius 0.15s ease;
 
     @media (prefers-reduced-motion: reduce) {
@@ -129,7 +129,7 @@ export default {
   }
   @container tab-nav scroll-state(stuck: top) {
     .ds-tab-nav.os-card {
-      border-radius: 0 !important;
+      border-radius: 0;
     }
   }
 }

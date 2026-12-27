@@ -1409,8 +1409,8 @@ export default {
     to danger under the pointer, the override needs !important. */
 .call-participants__filter-chosen:hover .call-participants__filter-chosen-badge,
 .call-participants__filter-chosen:focus-visible .call-participants__filter-chosen-badge {
-  color: var(--color-danger-contrast) !important;
-  background: var(--color-danger-fill, var(--color-danger)) !important;
+  color: var(--color-danger-contrast);
+  background: var(--color-danger-fill, var(--color-danger));
 }
 .call-participants__filter-chosen-cross {
   font-size: 0.8em;

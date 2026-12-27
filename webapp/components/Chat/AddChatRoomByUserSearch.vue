@@ -210,8 +210,8 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.chat-search-group-icon {
-  vertical-align: middle !important;
+.chat-search-group-icon.os-icon {
+  vertical-align: middle;
   margin-right: 0;
 }
 .chat-search-result-detail {

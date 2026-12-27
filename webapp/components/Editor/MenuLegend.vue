@@ -124,14 +124,11 @@ export default {
 
 <style scoped>
 .legend-question-button {
-  color: var(--text-color-soft) !important;
+  color: var(--text-color-soft);
 }
 .legend-question-button:hover {
-  background: none !important;
-  color: var(--text-color-soft) !important;
-}
-.legend-question-button:focus {
-  outline: none !important;
+  background: none;
+  color: var(--text-color-soft);
 }
 .legend {
   padding: 0rem;
