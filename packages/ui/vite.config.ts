@@ -1,5 +1,5 @@
 import { exec } from 'node:child_process'
-import { copyFile } from 'node:fs/promises'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -9,6 +9,7 @@ import dts from 'vite-plugin-dts'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
 
+import { flattenPropertiesLayer } from './scripts/flatten-layers'
 import svgIcon from './src/plugins/vite-svg-icon'
 
 const execAsync = promisify(exec)
@@ -39,6 +40,10 @@ export default defineConfig({
       name: 'build-css',
       closeBundle: async () => {
         await execAsync('npx @tailwindcss/cli -i src/styles/index.css -o dist/style.css --minify')
+        await writeFile(
+          'dist/style.css',
+          flattenPropertiesLayer(await readFile('dist/style.css', 'utf8')),
+        )
       },
     },
   ],
@@ -85,6 +90,7 @@ export default defineConfig({
     include: [
       'src/**/*.{test,spec}.{js,ts}',
       'scripts/custom-css.spec.ts',
+      'scripts/flatten-layers.spec.ts',
       'scripts/literal-colours.spec.ts',
       'scripts/no-library-text.spec.ts',
     ],
@@ -95,6 +101,7 @@ export default defineConfig({
       include: [
         'src/**/*.{ts,vue}',
         'scripts/custom-css.ts',
+        'scripts/flatten-layers.ts',
         'scripts/literal-colours.ts',
         'scripts/no-library-text.ts',
       ],

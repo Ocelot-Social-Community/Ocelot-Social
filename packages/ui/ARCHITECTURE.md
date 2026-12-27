@@ -70,6 +70,11 @@ ESM and CJS builds with their own type declarations; `publint` and `arethetypesw
 exports in CI. The build also writes `dist/ui.css`, the `<style>` blocks of components such as
 `OsActionButton`; it is not in `exports`, the webapp includes it by path. `vue` (`^2.7 || ^3`) is a peer dependency, `tailwindcss` an optional one.
 
+The stylesheet has no cascade layers: the build takes Tailwind's only one, `@layer properties`, out
+(`scripts/flatten-layers.ts`). postcss-preset-env, which the webapp's build runs, answers a layer by
+raising every other class of the file to the specificity of an id, and no override of an app would
+win against the library.
+
 ### With or without Tailwind
 
 Both ways share the branding through CSS custom properties.

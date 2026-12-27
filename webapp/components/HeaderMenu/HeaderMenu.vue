@@ -987,15 +987,8 @@ export default {
 
       button {
         overflow: visible;
-        .os-icon {
-          height: 1.8em;
-        }
       }
     }
-  }
-
-  .hamburger-button .os-icon {
-    height: 1.5em;
   }
 
   .mobile-collapse-toggle {
@@ -1006,11 +999,15 @@ export default {
 
   /*  Consistent icon column width across all menu items */
   .mobile-icon-col {
-    min-width: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+
+    /*  A button is as wide as the column by itself */
+    &:not(.os-button) {
+      min-width: 36px;
+    }
   }
 
   .mobile-nav-items {
@@ -1056,44 +1053,16 @@ export default {
       }
     }
 
-    /*  Flatten embedded component buttons to plain icons */
+    /*  The embedded buttons only show their icon, in their own size: it is the column's width */
     .chat-notification-menu,
     .notifications-menu,
     .mobile-nav-icon-button {
       margin: 0;
       display: inline-flex;
-      padding: 0;
-      border: none;
-      background: none;
-      box-shadow: none;
-      min-width: auto;
-      min-height: auto;
-      width: auto;
-      height: auto;
       pointer-events: none; /*  Let parent nuxt-link handle navigation */
 
-      &:hover,
-      &:focus {
-        background: none;
-        box-shadow: none;
-      }
-
       .os-button {
-        padding: 0;
-        border: none;
-        background: none;
-        box-shadow: none;
-        min-width: auto;
-        min-height: auto;
-        width: auto;
-        height: auto;
         pointer-events: none;
-
-        &:hover,
-        &:focus {
-          background: none;
-          box-shadow: none;
-        }
       }
     }
   }
