@@ -111,7 +111,8 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
       placement: options.placement ?? 'top',
       middleware: [
         offset(ARROW_SIZE + (options.offset ?? DEFAULT_OFFSET)),
-        flip(),
+        // Neither side fits (a side placement on a narrow screen): above, or else below.
+        flip({ fallbackAxisSideDirection: 'start' }),
         shift({ padding: EDGE_PADDING }),
         arrow({ element: placedArrow, padding: ARROW_SIZE }),
       ],

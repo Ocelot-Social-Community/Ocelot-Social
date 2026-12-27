@@ -615,6 +615,28 @@ describe(createTooltip, () => {
       expect(arrowElement.style.top).toMatch(/px$/)
     })
 
+    // 320px wide: a 240px tooltip fits neither left nor right of a button in the middle.
+    it('goes above when a side placement fits on neither side', async () => {
+      const html = document.documentElement
+      Object.defineProperty(html, 'clientWidth', { configurable: true, value: 320 })
+      Object.defineProperty(html, 'clientHeight', { configurable: true, value: 640 })
+      vi.spyOn(reference, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 140, y: 300, width: 40, height: 20 }),
+      )
+      attach({ content: 'Delete', placement: 'right' })
+      const placed = tooltipElement() as HTMLElement
+      Object.defineProperty(placed, 'offsetWidth', { configurable: true, value: 240 })
+      Object.defineProperty(placed, 'offsetHeight', { configurable: true, value: 30 })
+
+      fire(reference, 'mouseenter')
+      await vi.advanceTimersByTimeAsync(750)
+
+      Reflect.deleteProperty(html, 'clientWidth')
+      Reflect.deleteProperty(html, 'clientHeight')
+
+      expect(placed.getAttribute('data-placement')).toBe('top')
+    })
+
     it('does nothing when the tooltip went while it was being measured', async () => {
       const instance = attach({ content: 'Delete', trigger: 'manual', show: true })
 
