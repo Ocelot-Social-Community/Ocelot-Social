@@ -82,7 +82,7 @@
             type="submit"
             :loading="loadingData"
             :class="{ 'permission-denied': submitVisuallyDenied }"
-            v-tooltip="{
+            v-os-tooltip="{
               content: submitDeniedHint,
             }"
           >

@@ -10,7 +10,7 @@
       :disabled="disabled"
       :loading="localLoading"
       :full-width="fullWidth"
-      v-tooltip="tooltip"
+      v-os-tooltip="tooltip"
       @mouseenter="onHover"
       @mouseleave="hovered = false"
       @click.prevent="toggle"

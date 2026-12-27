@@ -39,7 +39,8 @@
 
 <script>
 import { Editor, EditorContent } from 'tiptap'
-import { createTooltip, destroyTooltip } from 'v-tooltip'
+import { setElementTooltip, removeElementTooltip } from '~/utils/elementTooltip'
+import { TOOLTIP_DELAY } from '@ocelot-social/ui'
 import { History } from 'tiptap-extensions'
 import linkify from 'linkify-it'
 import { replace, build } from 'xregexp/xregexp-all.js'
@@ -66,8 +67,8 @@ import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 
 // How long typing has to pause before the suggestions are asked for.
 const SUGGESTION_DEBOUNCE_MS = 150
-// As long as the app's other tooltips wait before they show (plugins/v-tooltip.js).
-const UNFINISHED_TOOLTIP_DELAY_MS = 750
+// As long as the app's other tooltips wait before they show.
+const UNFINISHED_TOOLTIP_DELAY_MS = TOOLTIP_DELAY.show
 
 export default {
   components: {
@@ -774,9 +775,10 @@ export default {
       }
     },
     // The tooltip on a framed, unfinished mention or hashtag: what is missing and what to do. It is
-    // the app's tooltip (v-tooltip) like every other, with the delay the others have.
+    // the app's tooltip (OsTooltip) like every other, with the delay the others have.
     //
-    // It is not put on the frame itself: v-tooltip writes a class onto its target, ProseMirror
+    // It is not put on the frame itself: a tooltip writes onto its target (OsTooltip its
+    // `aria-describedby`, v-tooltip before it a class), ProseMirror
     // notices the change in its DOM, draws the frame anew and the target is gone: the tooltip
     // stood in the corner of the page and opened again and again. It is put on an anchor next to
     // the editor instead, which is laid over the frame while the pointer is on it.
@@ -806,7 +808,7 @@ export default {
         frame.getAttribute(UNFINISHED_TYPE_ATTRIBUTE) === HASHTAG
           ? this.$t('editor.unfinished.hashtag')
           : this.$t('editor.unfinished.mention')
-      createTooltip(anchor, { content, placement: 'bottom', trigger: 'manual' }).show()
+      setElementTooltip(anchor, { content, placement: 'bottom', trigger: 'manual', show: true })
     },
     hideUnfinishedTooltip(event) {
       // Moving on within the same frame is not leaving it.
@@ -817,7 +819,7 @@ export default {
       this._unfinishedTooltipTimer = null
       this._unfinishedFrame = null
       const anchor = this.$refs.unfinishedAnchor
-      if (anchor && anchor._tooltip) destroyTooltip(anchor)
+      if (anchor) removeElementTooltip(anchor)
     },
     isUnfinishedFrame(element) {
       return this.editor.view.dom.contains(element) && element.classList.contains(UNFINISHED_CLASS)

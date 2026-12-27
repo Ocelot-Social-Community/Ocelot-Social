@@ -34,7 +34,7 @@
         appearance="filled"
         type="submit"
         :class="{ 'permission-denied': !hasUnsavedChanges() }"
-        v-tooltip="{ content: hasUnsavedChanges() ? '' : $t('common.noChangesHint') }"
+        v-os-tooltip="{ content: hasUnsavedChanges() ? '' : $t('common.noChangesHint') }"
       >
         {{ $t('actions.save') }}
       </os-button>

@@ -2,7 +2,7 @@
 
 exports[`JoinLeaveButton.vue shallowMount renders 1`] = `
 <div>
-  <os-button-stub as="button" variant="primary" appearance="outline" size="md" fullwidth="true" type="button" data-original-title="null" class=" has-tooltip">
+  <os-button-stub as="button" variant="primary" appearance="outline" size="md" fullwidth="true" type="button" aria-describedby="os-tooltip-1">
     group.joinLeaveButton.join
   </os-button-stub>
   <!---->

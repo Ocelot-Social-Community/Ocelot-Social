@@ -38,12 +38,12 @@
                 <os-icon
                   v-if="notification.from.post"
                   :icon="icons.comment"
-                  v-tooltip="{ content: $t('notifications.comment'), placement: 'right' }"
+                  v-os-tooltip="{ content: $t('notifications.comment'), placement: 'right' }"
                 />
                 <os-icon
                   v-else
                   :icon="icons.bookmark"
-                  v-tooltip="{ content: $t('notifications.post'), placement: 'right' }"
+                  v-os-tooltip="{ content: $t('notifications.post'), placement: 'right' }"
                 />
               </div>
 

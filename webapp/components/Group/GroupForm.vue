@@ -290,7 +290,7 @@
             :disabled="loading"
             :class="{ 'permission-denied': submitVisuallyDenied }"
             :aria-disabled="canCreateSelectedGroup ? undefined : true"
-            v-tooltip="{
+            v-os-tooltip="{
               content: submitDeniedHint,
             }"
           >

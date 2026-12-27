@@ -121,7 +121,7 @@
               variant="primary"
               appearance="outline"
               full-width
-              v-tooltip="{
+              v-os-tooltip="{
                 content: $t('chat.userProfileButton.tooltip', { name: userName }),
                 placement: 'bottom-start',
               }"
@@ -199,7 +199,7 @@
             :to="{ name: 'post-create-type' }"
             :class="{ 'permission-denied': !$can('post.create') }"
             :aria-disabled="!$can('post.create')"
-            v-tooltip="{
+            v-os-tooltip="{
               content: $can('post.create')
                 ? $t('contribution.newPost')
                 : $t('permissions.deniedHint'),

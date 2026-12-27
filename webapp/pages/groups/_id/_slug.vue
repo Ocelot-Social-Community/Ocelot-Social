@@ -96,7 +96,7 @@
               variant="primary"
               appearance="outline"
               full-width
-              v-tooltip="{
+              v-os-tooltip="{
                 content: $t('chat.groupChatButton.tooltip', { name: groupName }),
                 placement: 'bottom-start',
               }"
@@ -116,7 +116,7 @@
               full-width
               :class="{ 'permission-denied': videoCallOpenDenied || videoCallRemoved }"
               :aria-disabled="videoCallOpenDenied || videoCallRemoved"
-              v-tooltip="{
+              v-os-tooltip="{
                 content: videoCallRemoved
                   ? $t('backendErrors.VIDEO_CALL_REMOVED_FROM_CALL')
                   : videoCallOpenDenied
@@ -199,7 +199,7 @@
                   <category
                     :icon="category.icon"
                     :name="$t(`contribution.category.name.${category.slug}`)"
-                    v-tooltip="{
+                    v-os-tooltip="{
                       content: $t(`contribution.category.description.${category.slug}`),
                       placement: 'bottom-start',
                     }"
@@ -273,7 +273,7 @@
             appearance="filled"
             circle
             :aria-label="$t('contribution.newPost')"
-            v-tooltip="{
+            v-os-tooltip="{
               content: canPostInGroup ? $t('contribution.newPost') : $t('permissions.deniedHint'),
               placement: 'left',
             }"

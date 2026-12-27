@@ -397,9 +397,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-99"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -435,9 +435,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
             </div>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              aria-describedby="os-tooltip-100"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
-              data-original-title="null"
               data-test="chat-btn"
               data-variant="primary"
               type="button"
@@ -576,8 +576,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-101"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -593,8 +593,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-102"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -788,10 +788,10 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
           class="ds-mt-small ds-mb-small ds-space-centered"
         >
           <nuxt-link-stub
+            aria-describedby="os-tooltip-103"
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
             data-appearance="filled"
-            data-original-title="null"
             data-variant="primary"
             to="[object Object]"
           >
@@ -1112,9 +1112,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-132"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="outline"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -1232,8 +1232,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-133"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -1249,8 +1249,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-134"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -1732,9 +1732,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-129"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -1871,8 +1871,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-130"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -1888,8 +1888,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-131"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -2519,9 +2519,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-114"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -2557,9 +2557,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
             </div>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              aria-describedby="os-tooltip-115"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
-              data-original-title="null"
               data-test="chat-btn"
               data-variant="primary"
               type="button"
@@ -2698,8 +2698,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-116"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -2715,8 +2715,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-117"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -2910,10 +2910,10 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
           class="ds-mt-small ds-mb-small ds-space-centered"
         >
           <nuxt-link-stub
+            aria-describedby="os-tooltip-118"
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
             data-appearance="filled"
-            data-original-title="null"
             data-variant="primary"
             to="[object Object]"
           >
@@ -3419,9 +3419,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-1"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -3457,9 +3457,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
             </div>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              aria-describedby="os-tooltip-2"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
-              data-original-title="null"
               data-test="chat-btn"
               data-variant="primary"
               type="button"
@@ -3598,8 +3598,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-3"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -3615,8 +3615,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-4"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -3632,8 +3632,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-5"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -3743,10 +3743,10 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
           class="ds-mt-small ds-mb-small ds-space-centered"
         >
           <nuxt-link-stub
+            aria-describedby="os-tooltip-6"
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
             data-appearance="filled"
-            data-original-title="null"
             data-variant="primary"
             to="[object Object]"
           >
@@ -4025,9 +4025,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-95"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="outline"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -4145,8 +4145,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-96"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -4162,8 +4162,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-97"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -4179,8 +4179,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-98"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -4537,9 +4537,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-91"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -4676,8 +4676,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-92"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -4693,8 +4693,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-93"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -4710,8 +4710,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-94"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -5189,9 +5189,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-85"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -5227,9 +5227,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
             </div>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              aria-describedby="os-tooltip-86"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
-              data-original-title="null"
               data-test="chat-btn"
               data-variant="primary"
               type="button"
@@ -5368,8 +5368,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-87"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -5385,8 +5385,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-88"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -5402,8 +5402,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-89"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -5513,10 +5513,10 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
           class="ds-mt-small ds-mb-small ds-space-centered"
         >
           <nuxt-link-stub
+            aria-describedby="os-tooltip-90"
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
             data-appearance="filled"
-            data-original-title="null"
             data-variant="primary"
             to="[object Object]"
           >
@@ -6060,9 +6060,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-135"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -6098,9 +6098,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
             </div>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              aria-describedby="os-tooltip-136"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
-              data-original-title="null"
               data-test="chat-btn"
               data-variant="primary"
               type="button"
@@ -6239,8 +6239,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-137"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -6256,8 +6256,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-138"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <span
                     aria-hidden="true"
@@ -6286,8 +6286,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-139"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -6487,10 +6487,10 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
           class="ds-mt-small ds-mb-small ds-space-centered"
         >
           <nuxt-link-stub
+            aria-describedby="os-tooltip-140"
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
             data-appearance="filled"
-            data-original-title="null"
             data-variant="primary"
             to="[object Object]"
           >
@@ -6940,9 +6940,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
              
             <div>
               <button
-                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+                aria-describedby="os-tooltip-141"
+                class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
-                data-original-title="null"
                 data-test="join-leave-btn"
                 data-variant="primary"
                 type="button"
@@ -6978,9 +6978,9 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
             </div>
              
             <button
-              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] has-tooltip"
+              aria-describedby="os-tooltip-142"
+              class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
               data-appearance="outline"
-              data-original-title="null"
               data-test="chat-btn"
               data-variant="primary"
               type="button"
@@ -7119,8 +7119,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-143"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -7136,8 +7136,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-144"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <span
                     aria-hidden="true"
@@ -7166,8 +7166,8 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 align="center"
               >
                 <span
-                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag has-tooltip"
-                  data-original-title="null"
+                  aria-describedby="os-tooltip-145"
+                  class="category-tag os-badge inline-flex w-fit items-center gap-[0.25em] font-semibold text-[var(--color-default-contrast)] bg-[var(--color-default)] text-xs/tight py-[0.2em] px-[0.8em] rounded-[0.25em] category-tag"
                 >
                   <!---->
                   
@@ -7367,10 +7367,10 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
           class="ds-mt-small ds-mb-small ds-space-centered"
         >
           <nuxt-link-stub
+            aria-describedby="os-tooltip-146"
             aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button has-tooltip"
+            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
             data-appearance="filled"
-            data-original-title="null"
             data-variant="primary"
             to="[object Object]"
           >

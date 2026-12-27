@@ -27,7 +27,7 @@
         variant="primary"
         appearance="filled"
         :class="{ 'permission-denied': !hasUnsavedChanges() }"
-        v-tooltip="{ content: hasUnsavedChanges() ? '' : $t('common.noChangesHint') }"
+        v-os-tooltip="{ content: hasUnsavedChanges() ? '' : $t('common.noChangesHint') }"
       >
         <template #icon><os-icon :icon="icons.check" /></template>
         {{ $t('actions.save') }}
