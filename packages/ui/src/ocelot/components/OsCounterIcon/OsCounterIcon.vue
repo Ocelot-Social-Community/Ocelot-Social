@@ -9,10 +9,10 @@
   // `will-change-transform` gives the count its own layer: otherwise the browser rounds pill and
   // number to whole pixels separately, and the number is off-centre depending on the position
   const COUNT_CLASS =
-    'os-counter-icon__count absolute -top-1 right-0 translate-x-1/2 will-change-transform inline-flex items-center justify-center h-3.5 min-w-3.5 px-0.5 box-border rounded-full'
-  // Centred by the height of the digits, not by the font's ascent and descent. A fixed size, not
-  // `em` of the text around it: in small text (the search results) it would become unreadable
-  const COUNT_TEXT_CLASS = 'text-2xs/none [text-box:trim-both_cap_alphabetic]'
+    'os-counter-icon__count absolute -top-1 right-0 translate-x-1/2 will-change-transform inline-flex items-center justify-center h-3.5 min-w-3.5 box-border rounded-full'
+  // Centred by the height of the digits, not by the font's ascent and descent. The space beside the
+  // number is `em` of its whole-pixel text size, so it is whole pixels too, at any root font size
+  const COUNT_TEXT_CLASS = 'mx-[0.2em] text-2xs/none [text-box:trim-both_cap_alphabetic]'
 
   const COUNT_COLORS = {
     primary:
