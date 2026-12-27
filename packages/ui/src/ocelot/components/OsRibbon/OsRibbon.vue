@@ -6,7 +6,7 @@
   // anchors the fold below to the ribbon.
   const RIBBON_CLASS = [
     'os-ribbon [:where(&)]:relative',
-    'p-[var(--os-ribbon-padding,0.375rem)] rounded-l-[var(--os-ribbon-radius,0.125rem)]',
+    'p-[var(--os-ribbon-padding,6px)] rounded-l-[var(--os-ribbon-radius,2px)]',
     'text-[color:var(--os-ribbon-color,rgb(255,255,255))]',
     'text-[length:var(--os-ribbon-font-size,0.7rem)] font-[number:var(--os-ribbon-font-weight,600)]',
   ].join(' ')
