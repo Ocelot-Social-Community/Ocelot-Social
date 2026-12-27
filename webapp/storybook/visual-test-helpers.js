@@ -98,14 +98,22 @@ async function blockOutboundWebSockets(page, blocked) {
  * waits for it to actually render. Combined with the init script above and the fixed faker seed /
  * fixed dates in the stories themselves, this is what makes a screenshot the same on every run.
  *
+ * `globals` are Storybook's (see globalTypes in preview.js), e.g. `{ locale: 'de' }`.
+ *
  * Throws if the story reached out to the network — see blockOutboundRequests/blockOutboundWebSockets.
  */
-async function gotoStory(page, storyId) {
+async function gotoStory(page, storyId, { globals = {} } = {}) {
+  const globalsParam = Object.entries(globals)
+    .map(([key, value]) => `${key}:${value}`)
+    .join(';')
   const blocked = new Set()
   await blockOutboundRequests(page, blocked)
   await blockOutboundWebSockets(page, blocked)
   await page.addInitScript(FREEZE_ANIMATIONS_SCRIPT)
-  await page.goto(`/iframe.html?id=${storyId}&viewMode=story`, { waitUntil: 'domcontentloaded' })
+  await page.goto(
+    `/iframe.html?id=${storyId}&viewMode=story${globalsParam && `&globals=${globalsParam}`}`,
+    { waitUntil: 'domcontentloaded' },
+  )
   const root = page.locator(STORY_ROOT)
   await root.waitFor()
   // `document.fonts.ready` only waits for fonts the browser has *already* decided it needs — the

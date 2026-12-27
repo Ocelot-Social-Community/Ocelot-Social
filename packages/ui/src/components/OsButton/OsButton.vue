@@ -25,11 +25,12 @@
    * @slot suffix - Optional trailing content (rendered right of text). Icons, badges, chevrons etc.
    */
 
-  const CIRCLE_WIDTHS: Record<ButtonSize, string> = {
-    sm: 'w-6.5',
-    md: 'w-9',
-    lg: 'w-12',
-    xl: 'w-14',
+  // Fixed in both directions: a round button never grows with its content
+  const CIRCLE_SIZES: Record<ButtonSize, string> = {
+    sm: 'h-6.5 w-6.5',
+    md: 'h-9 min-h-0 w-9',
+    lg: 'h-12 min-h-0 w-12',
+    xl: 'h-14 min-h-0 w-14',
   }
 
   // An icon alone in a round button follows the button, about half its height; next to text or a
@@ -86,7 +87,7 @@
         type: String as PropType<ButtonVariants['appearance']>,
         default: 'filled',
       },
-      /** Height, padding and font size: `sm`, `md`, `lg`, `xl`. */
+      /** Minimum height, padding and font size: `sm`, `md`, `lg`, `xl`; `sm` keeps its label on one line. */
       size: {
         type: String as PropType<ButtonVariants['size']>,
         default: 'md',
@@ -217,7 +218,7 @@
           'os-button',
           variantClasses.value,
           props.circle && 'rounded-full p-0',
-          props.circle && CIRCLE_WIDTHS[size], // eslint-disable-line security/detect-object-injection
+          props.circle && CIRCLE_SIZES[size], // eslint-disable-line security/detect-object-injection
         )
 
         const tag = props.as

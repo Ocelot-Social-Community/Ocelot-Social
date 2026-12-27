@@ -73,8 +73,8 @@ describe('osButton', () => {
     it('applies md size by default', () => {
       const wrapper = mount(OsButton)
 
-      expect(wrapper.classes()).toContain('h-9')
-      expect(wrapper.classes()).toContain('text-base')
+      expect(wrapper.classes()).toContain('min-h-9')
+      expect(wrapper.classes()).toContain('text-base/tight')
     })
 
     it('applies sm size classes', () => {
@@ -91,7 +91,7 @@ describe('osButton', () => {
         props: { size: 'lg' },
       })
 
-      expect(wrapper.classes()).toContain('h-12')
+      expect(wrapper.classes()).toContain('min-h-12')
     })
 
     it('has min-width matching height for each size', () => {
@@ -499,6 +499,8 @@ describe('osButton', () => {
       })
 
       expect(wrapper.classes()).toContain('w-9')
+      expect(wrapper.classes()).toContain('h-9')
+      expect(wrapper.classes()).not.toContain('min-h-9')
     })
 
     it('applies w-6.5 width for sm size', () => {
@@ -519,6 +521,8 @@ describe('osButton', () => {
       })
 
       expect(wrapper.classes()).toContain('w-12')
+      expect(wrapper.classes()).toContain('h-12')
+      expect(wrapper.classes()).not.toContain('min-h-12')
     })
 
     it('applies w-14 width for xl size', () => {
@@ -529,6 +533,8 @@ describe('osButton', () => {
       })
 
       expect(wrapper.classes()).toContain('w-14')
+      expect(wrapper.classes()).toContain('h-14')
+      expect(wrapper.classes()).not.toContain('min-h-14')
     })
 
     it('is combinable with primary variant', () => {

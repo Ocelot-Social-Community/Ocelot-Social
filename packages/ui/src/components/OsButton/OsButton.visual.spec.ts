@@ -65,6 +65,39 @@ test.describe('OsButton keyboard accessibility', () => {
   })
 })
 
+test.describe('OsButton with a label that wraps', () => {
+  test('grows with the label, a neighbour on one line keeps its height', async ({ page }) => {
+    await page.goto(`${STORY_URL}--multiline&viewMode=story`)
+    const root = page.locator(STORY_ROOT)
+    await root.waitFor()
+    await waitForFonts(page)
+
+    const heights = await root.locator('button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const range = document.createRange()
+        range.selectNodeContents(button)
+        const label = range.getBoundingClientRect()
+        const box = button.getBoundingClientRect()
+        return {
+          button: box.height,
+          fits: label.top >= box.top && label.bottom <= box.bottom,
+        }
+      }),
+    )
+
+    // [wrapped, one line] for md, lg and xl
+    expect(heights.map(({ fits }) => fits)).toStrictEqual(Array.from({ length: 6 }, () => true))
+    expect(heights.filter((_, i) => i % 2 === 1).map(({ button }) => button)).toStrictEqual([
+      36, 48, 56,
+    ])
+    expect(heights[0].button).toBeGreaterThan(36)
+    expect(heights[2].button).toBeGreaterThan(48)
+    expect(heights[4].button).toBeGreaterThan(56)
+
+    await checkA11y(page)
+  })
+})
+
 test.describe('OsButton visual regression', () => {
   test('all variants', async ({ page }) => {
     await page.goto(`${STORY_URL}--all-variants&viewMode=story`)

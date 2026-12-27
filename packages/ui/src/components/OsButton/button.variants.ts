@@ -68,11 +68,13 @@ export const buttonVariants = cva(
           'disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)]',
         ],
       },
+      // The height is a minimum, so a label that wraps grows the button instead of running out of it.
+      // `h-fit`, not `auto`: a flex row would stretch the button to its tallest neighbour.
       size: {
         sm: 'h-6.5 min-w-6.5 px-2 py-0 text-xs overflow-hidden whitespace-nowrap align-middle',
-        md: 'h-9 min-w-9 px-4 py-0 text-base align-middle',
-        lg: 'h-12 min-w-12 px-6 py-3 text-lg',
-        xl: 'h-14 min-w-14 px-8 py-4 text-xl',
+        md: 'h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle',
+        lg: 'h-fit min-h-12 min-w-12 px-6 py-1.5 text-lg/tight text-center',
+        xl: 'h-fit min-h-14 min-w-14 px-8 py-2 text-xl/tight text-center',
       },
       fullWidth: {
         true: 'w-full',
