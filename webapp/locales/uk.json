@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Кімнату не вибрано",
     "roomsEmpty": "Немає кімнат",
+    "scrollToNewest": "До найновішого повідомлення",
     "search": "Фільтрувати чат-кімнати",
     "searchBadgeGroup": "Група",
     "searchBadgeUser": "Користувач",
     "searchPlaceholder": "Шукати користувача або групу…",
     "typeMessage": "Написати повідомлення",
     "unreadAbove": "Непрочитані повідомлення вище: {count}",
+    "unreadBelow": "Непрочитані повідомлення нижче: {count}",
     "userProfileButton": {
       "label": "Чат",
       "tooltip": "Чат з «{name}»"

@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Asnjë dhomë e zgjedhur",
     "roomsEmpty": "Nuk ka dhoma",
+    "scrollToNewest": "Te mesazhi më i ri",
     "search": "Filtro dhomat e bisedës",
     "searchBadgeGroup": "Grup",
     "searchBadgeUser": "Përdorues",
     "searchPlaceholder": "Kërko përdorues ose grup…",
     "typeMessage": "Shkruaj mesazh",
     "unreadAbove": "Mesazhe të palexuara më lart: {count}",
+    "unreadBelow": "Mesazhe të palexuara më poshtë: {count}",
     "userProfileButton": {
       "label": "Biseda",
       "tooltip": "Bisedo me „{name}“"

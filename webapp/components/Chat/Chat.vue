@@ -457,6 +457,8 @@ export default {
     if (this._unreadAboveFrame) cancelAnimationFrame(this._unreadAboveFrame)
     this._scrollContainer?.removeEventListener?.('scroll', this.scheduleUnreadAbove)
     this.removeUnreadAbove()
+    this._scrollIconObserver?.disconnect()
+    this.releaseScrollIcon()
     // The read-only notice's tooltip lives outside the chat and would outlast it.
     this.releaseReadOnlyNotice()
     this._subscriptions?.forEach((s) => s.unsubscribe())
@@ -884,6 +886,44 @@ export default {
       button.remove()
     },
 
+    // The library's own button to the newest message, at the bottom: a `<div>` it shows and takes
+    // away by itself, with a click to scroll down. It is given what our button above has: a name
+    // and a tooltip that say what it does, with the unread messages below while there are any,
+    // and a place in the keyboard's order, Enter and Space doing what a click does.
+    renderUnreadBelow() {
+      const icon = this.$el?.shadowRoot?.querySelector?.('.vac-icon-scroll:not(.chat-unread-above)')
+      if (!(icon instanceof Element)) {
+        this.releaseScrollIcon()
+        return
+      }
+      if (icon !== this._scrollIcon) {
+        this.releaseScrollIcon()
+        this._scrollIcon = icon
+        icon.setAttribute('role', 'button')
+        icon.setAttribute('tabindex', '0')
+        icon.dataset.test = 'chat-unread-below'
+        icon.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          icon.click()
+        })
+      }
+      // What the library's counter shows, which it also raises itself for messages that come in.
+      const count = parseInt(icon.querySelector('.vac-messages-count')?.textContent, 10) || 0
+      const label = count ? this.$t('chat.unreadBelow', { count }) : this.$t('chat.scrollToNewest')
+      if (icon.getAttribute('aria-label') !== label) {
+        icon.setAttribute('aria-label', label)
+        setElementTooltip(icon, { content: label, placement: 'left' })
+      }
+    },
+
+    // The button went with the library's re-render, or the chat goes: its tooltip lives outside.
+    releaseScrollIcon() {
+      if (!this._scrollIcon) return
+      removeElementTooltip(this._scrollIcon)
+      this._scrollIcon = null
+    },
+
     // To the oldest unread message: the older pages are loaded until it is, then it is
     // scrolled to the top of the room, with what was said before it above.
     async jumpToOldestUnread() {
@@ -1097,7 +1137,7 @@ export default {
         .vac-icon-scroll.chat-unread-above { top: 68px; bottom: auto; height: auto; border: 0; font: inherit; }
         .vac-icon-scroll.chat-unread-above svg { fill: var(--chat-icon-color-dropdown-scroll); }
         .vac-icon-scroll.chat-unread-above .vac-messages-count { top: auto; bottom: -8px; }
-        .vac-icon-scroll.chat-unread-above:focus-visible { outline: 2px solid var(--chat-icon-color-dropdown-scroll); outline-offset: 2px; }
+        .vac-icon-scroll:focus-visible { outline: 2px solid var(--chat-icon-color-dropdown-scroll); outline-offset: 2px; }
         .vac-icon-scroll.chat-unread-above--busy { cursor: progress; opacity: 0.6; }
         ${
           this.singleRoom
@@ -1171,6 +1211,19 @@ export default {
         this.observeNewUnseenElements()
       })
       this._mutationObserver.observe(scrollContainer, { childList: true, subtree: true })
+
+      // The library shows and hides its button to the newest message, and changes its counter,
+      // by itself: each time, the button's name and tooltip follow (renderUnreadBelow).
+      const column = scrollContainer.parentElement
+      if (column) {
+        this._scrollIconObserver = new MutationObserver(() => this.renderUnreadBelow())
+        this._scrollIconObserver.observe(column, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        })
+        this.renderUnreadBelow()
+      }
     },
 
     observeNewUnseenElements() {

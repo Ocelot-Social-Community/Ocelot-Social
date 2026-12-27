@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Nessuna stanza selezionata",
     "roomsEmpty": "Nessuna stanza",
+    "scrollToNewest": "Al messaggio più recente",
     "search": "Filtra stanze chat",
     "searchBadgeGroup": "Gruppo",
     "searchBadgeUser": "Utente",
     "searchPlaceholder": "Cerca utente o gruppo…",
     "typeMessage": "Scrivi un messaggio",
     "unreadAbove": "Messaggi non letti più in alto: {count}",
+    "unreadBelow": "Messaggi non letti più in basso: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Chatta con «{name}»"
