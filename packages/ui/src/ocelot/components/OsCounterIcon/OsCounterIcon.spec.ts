@@ -50,7 +50,7 @@ describe('osCounterIcon', () => {
   it('keeps its own text size, whatever text it stands in', () => {
     const wrapper = mount(OsCounterIcon, { props: defaultProps })
 
-    expect(wrapper.find('.os-counter-icon__count').classes()).toContain('text-xs/none')
+    expect(wrapper.find('.os-counter-icon__count').classes()).toContain('text-[10px]/none')
   })
 
   describe('variants', () => {

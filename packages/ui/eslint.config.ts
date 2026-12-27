@@ -28,12 +28,23 @@ const ARBITRARY_VALUES = [
   String.raw`${BRACKET_CONTENT}var\(${BRACKET_CONTENT}`,
   String.raw`-?[\d.]+em`,
 ]
+// OsCounterIcon's count: smaller than the scale's smallest text, and in pixels, because the scale is
+// `rem` and shrinks with the root font size of the app (15px in the webapp)
+const PIXEL_CLASSES = [
+  String.raw`top-\[-4px\]`,
+  String.raw`h-\[16px\]`,
+  String.raw`min-w-\[16px\]`,
+  String.raw`p-\[3px\]`,
+  String.raw`rounded-\[50%\]`,
+  String.raw`text-\[10px\]/none`,
+]
 // arbitrary values without a scale equivalent, each with its reason
 const ARBITRARY_CLASSES = [
   // the overlays size to the viewport: OsModal's width and content height, OsDrawer's cap
   String.raw`w-\[90vw\]`,
   String.raw`max-h-\[50vh\]`,
   String.raw`max-w-\[85vw\]`,
+  ...PIXEL_CLASSES,
 ]
 
 const NO_APP = {
@@ -163,7 +174,10 @@ export default [
     rules: {
       // `h-[36px]` → `h-9`: an arbitrary value that the scale has is written as the scale
       // `bg-[var(--x)]` stays as written: docs and the literal-colour check read `var(`
-      'better-tailwindcss/enforce-canonical-classes': ['error', { ignore: ['\\[var\\('] }],
+      'better-tailwindcss/enforce-canonical-classes': [
+        'error',
+        { ignore: ['\\[var\\(', `^(?:${PIXEL_CLASSES.join('|')})$`] },
+      ],
       'better-tailwindcss/no-conflicting-classes': 'error',
       'better-tailwindcss/no-duplicate-classes': 'error',
       'better-tailwindcss/no-deprecated-classes': 'error',

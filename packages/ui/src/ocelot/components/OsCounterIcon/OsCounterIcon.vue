@@ -6,10 +6,10 @@
 
   import type { Component, PropType } from 'vue-demi'
 
-  // A fixed size, not `em` of the text around it: in small text (the search results) the number
-  // would shrink below what can be read
+  // Fixed pixels, neither `em` nor the `rem` scale: the count looks the same in any text and at any
+  // root font size
   const COUNT_CLASS =
-    'os-counter-icon__count absolute -top-1 right-0 translate-x-1/2 inline-flex items-center justify-center h-4.5 min-w-4.5 px-0.75 box-border rounded-full text-xs/none text-center'
+    'os-counter-icon__count absolute top-[-4px] right-0 translate-x-1/2 inline-flex items-center justify-center h-[16px] min-w-[16px] p-[3px] rounded-[50%] text-[10px]/none text-center'
 
   const COUNT_COLORS = {
     primary:
