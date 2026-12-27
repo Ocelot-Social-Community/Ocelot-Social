@@ -32,7 +32,7 @@ export function tooltipsFromTitles(
     if (existing) {
       existing.update(value)
     } else {
-      tooltips.set(element, createTooltip(element as HTMLElement, value))
+      tooltips.set(element, createTooltip(element, value))
     }
   }
 
