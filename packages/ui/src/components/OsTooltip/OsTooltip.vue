@@ -3,7 +3,9 @@
     defineComponent,
     getCurrentInstance,
     isVue2,
+    onActivated,
     onBeforeUnmount,
+    onDeactivated,
     onMounted,
     onUpdated,
     watch,
@@ -140,6 +142,14 @@
         tooltip?.destroy()
         tooltip = null
       })
+      // In a cached view (`KeepAlive`): left, the tooltip goes with it; back, it comes anew, from
+      // the props as they are, `show` included.
+      onDeactivated(() => {
+        tooltip?.destroy()
+        tooltip = null
+        reference = null
+      })
+      onActivated(sync)
 
       return () => {
         const nodes = (slots.default?.() ?? []) as SlotNode[]

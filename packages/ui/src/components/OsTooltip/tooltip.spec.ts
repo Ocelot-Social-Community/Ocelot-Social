@@ -648,6 +648,80 @@ describe(createTooltip, () => {
     })
   })
 
+  // Floating UI measures again when the element's size changes, which includes being taken out of
+  // the document and put back. jsdom has no ResizeObserver: a stand-in, which the test calls.
+  describe('an element taken out of the document while shown', () => {
+    let remeasure: () => void
+
+    beforeEach(() => {
+      const observers: ((entries: unknown[]) => void)[] = []
+      remeasure = () => {
+        observers.forEach((observer) => {
+          observer([])
+        })
+      }
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(observer: (entries: unknown[]) => void) {
+            observers.push(observer)
+          }
+
+          observe() {
+            return undefined
+          }
+
+          unobserve() {
+            return undefined
+          }
+
+          disconnect() {
+            return undefined
+          }
+        },
+      )
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('hides a tooltip that hover showed, for good', async () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      await vi.advanceTimersByTimeAsync(750)
+
+      reference.remove()
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(false)
+
+      document.body.append(reference)
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('hides a manual tooltip until its element is back', async () => {
+      attach({ content: 'Delete', trigger: 'manual', show: true })
+      await vi.advanceTimersByTimeAsync(0)
+
+      reference.remove()
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(false)
+
+      document.body.append(reference)
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(true)
+    })
+  })
+
   describe('destroy', () => {
     it('removes the tooltip and stops listening', () => {
       const instance = attach('Delete')

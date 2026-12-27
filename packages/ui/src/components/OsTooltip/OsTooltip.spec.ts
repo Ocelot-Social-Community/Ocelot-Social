@@ -1,6 +1,15 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCommentVNode, defineComponent, h, nextTick, reactive, ref } from 'vue'
+import {
+  KeepAlive,
+  createCommentVNode,
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  ref,
+  shallowRef,
+} from 'vue'
 
 import { OsButton } from '#src/components/OsButton'
 
@@ -8,6 +17,7 @@ import OsTooltip from './OsTooltip.vue'
 import { vOsTooltip } from './vOsTooltip'
 
 import type { TooltipValue } from './types'
+import type { Component } from 'vue'
 
 const tooltipElement = () => document.body.querySelector<HTMLElement>('[role="tooltip"]')
 const isShown = () => tooltipElement()?.classList.contains('os-tooltip--visible') ?? false
@@ -187,6 +197,32 @@ describe('osTooltip', () => {
       expect(warn).not.toHaveBeenCalled()
 
       warn.mockRestore()
+    })
+
+    // A cached view left and come back to: the tooltip goes with it, and comes back as it was.
+    it('goes with a cached view that is left, and comes back with it', async () => {
+      // Plain render objects, not `defineComponent`: the two views of a cached `<component>`.
+      const Cached: Component = {
+        render: () => h(OsTooltip, { content: 'Hint', show: true }, () => h('button', 'A')),
+      }
+      const Other: Component = { render: () => h('p', 'Other') }
+      const current = shallowRef(Cached)
+      wrapper = mount(
+        { render: () => h(KeepAlive, null, [h(current.value)]) },
+        { attachTo: document.body },
+      )
+
+      expect(isShown()).toBe(true)
+
+      current.value = Other
+      await nextTick()
+
+      expect(tooltipElement()).toBeNull()
+
+      current.value = Cached
+      await nextTick()
+
+      expect(isShown()).toBe(true)
     })
 
     it('removes the tooltip when unmounted', () => {

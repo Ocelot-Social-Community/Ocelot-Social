@@ -103,32 +103,6 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     clearTimeout(hideTimer)
   }
 
-  const px = (pixels: number) => `${String(pixels)}px`
-
-  async function position(placed: HTMLElement, placedArrow: HTMLElement) {
-    const { x, y, placement, middlewareData } = await computePosition(reference, placed, {
-      strategy: 'fixed',
-      placement: options.placement ?? 'top',
-      middleware: [
-        offset(ARROW_SIZE + (options.offset ?? DEFAULT_OFFSET)),
-        // Neither side fits (a side placement on a narrow screen): above, or else below.
-        flip({ fallbackAxisSideDirection: 'start' }),
-        shift({ padding: EDGE_PADDING }),
-        arrow({ element: placedArrow, padding: ARROW_SIZE }),
-      ],
-    })
-    // Removed while Floating UI measured: nothing left to place.
-    if (placed !== floating) {
-      return
-    }
-    placed.style.left = px(x)
-    placed.style.top = px(y)
-    placed.setAttribute('data-placement', placement)
-    const arrowData = middlewareData.arrow
-    placedArrow.style.left = arrowData?.x === undefined ? '' : px(arrowData.x)
-    placedArrow.style.top = arrowData?.y === undefined ? '' : px(arrowData.y)
-  }
-
   // Esc is listened for only while shown; aborting removes the listener.
   let escape: AbortController | undefined
   // On a wrapper: the child the keyboard focused, which the tooltip then describes as well, and
@@ -181,6 +155,44 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     stopAutoUpdate = undefined
     escape?.abort()
     escape = undefined
+  }
+
+  const px = (pixels: number) => `${String(pixels)}px`
+
+  async function position(placed: HTMLElement, placedArrow: HTMLElement) {
+    const { x, y, placement, middlewareData } = await computePosition(reference, placed, {
+      strategy: 'fixed',
+      placement: options.placement ?? 'top',
+      middleware: [
+        offset(ARROW_SIZE + (options.offset ?? DEFAULT_OFFSET)),
+        // Neither side fits (a side placement on a narrow screen): above, or else below.
+        flip({ fallbackAxisSideDirection: 'start' }),
+        shift({ padding: EDGE_PADDING }),
+        arrow({ element: placedArrow, padding: ARROW_SIZE }),
+      ],
+    })
+    // Removed or hidden while Floating UI measured: nothing left to place.
+    if (placed !== floating || !visible) {
+      return
+    }
+    // Its element taken out of the document while shown, e.g. a cached view (`KeepAlive`) that
+    // was left: there is nothing to point at. Hover and focus are over then. A manual tooltip
+    // waits and shows again once its element is back, when Floating UI measures again.
+    if (!reference.isConnected) {
+      if (isManual()) {
+        placed.classList.remove('os-tooltip--visible')
+      } else {
+        hide()
+      }
+      return
+    }
+    placed.classList.add('os-tooltip--visible')
+    placed.style.left = px(x)
+    placed.style.top = px(y)
+    placed.setAttribute('data-placement', placement)
+    const arrowData = middlewareData.arrow
+    placedArrow.style.left = arrowData?.x === undefined ? '' : px(arrowData.x)
+    placedArrow.style.top = arrowData?.y === undefined ? '' : px(arrowData.y)
   }
 
   function show() {
