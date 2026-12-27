@@ -341,6 +341,22 @@ describe(createTooltip, () => {
       )
     })
 
+    it('does not describe a child the focus left before the tooltip showed', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      reference.append(child)
+      attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+
+      child.dispatchEvent(new Event('focusin', { bubbles: true }))
+      child.dispatchEvent(new Event('focusout', { bubbles: true }))
+      reference.dispatchEvent(new Event('mouseenter'))
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+      expect(child.hasAttribute('aria-describedby')).toBe(false)
+    })
+
     it('moves the description to the child the focus goes on to', () => {
       const first = document.createElement('a')
       const second = document.createElement('a')

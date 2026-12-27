@@ -245,6 +245,13 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     }
   }
 
+  // The focus left: the child it was on is no longer the one to describe, even when the
+  // tooltip had not shown yet and a pointer shows it later.
+  function onBlur() {
+    focusedChild = null
+    onLeave()
+  }
+
   // `focusin` bubbles: on a wrapper, the focus is on a child, which `:focus-visible` matches,
   // not the wrapper. So the element that took the focus is asked.
   function onFocus(event: Event) {
@@ -344,7 +351,7 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
   reference.addEventListener('mouseenter', onEnter)
   reference.addEventListener('mouseleave', onLeave)
   reference.addEventListener('focusin', onFocus)
-  reference.addEventListener('focusout', onLeave)
+  reference.addEventListener('focusout', onBlur)
   reference.addEventListener('click', onClick)
   render()
 
@@ -368,7 +375,7 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
       reference.removeEventListener('mouseenter', onEnter)
       reference.removeEventListener('mouseleave', onLeave)
       reference.removeEventListener('focusin', onFocus)
-      reference.removeEventListener('focusout', onLeave)
+      reference.removeEventListener('focusout', onBlur)
       reference.removeEventListener('click', onClick)
     },
   }

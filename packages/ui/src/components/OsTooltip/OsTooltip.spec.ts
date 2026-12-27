@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { createCommentVNode, defineComponent, h, nextTick, ref } from 'vue'
 
 import { OsButton } from '#src/components/OsButton'
 
@@ -145,6 +145,34 @@ describe('osTooltip', () => {
       await nextTick()
 
       expect(wrapper.find('button').attributes('aria-describedby')).toBe(`second-hint ${id}`)
+    })
+
+    it('renders several elements in its slot, warns, and shows no tooltip', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      wrapper = mountHost(
+        () => ({ content: 'Hint' }),
+        () => [h('button', 'A'), h('button', 'B')],
+      )
+
+      expect(wrapper.findAll('button')).toHaveLength(2)
+      expect(tooltipElement()).toBeNull()
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('exactly one element'))
+
+      warn.mockRestore()
+    })
+
+    // A `v-if` that is false, before the element: a comment, which is no element of its own.
+    it('describes the one element beside a comment', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      wrapper = mountHost(
+        () => ({ content: 'Hint' }),
+        () => [createCommentVNode('v-if', true), h('button', 'A')],
+      )
+
+      expect(wrapper.find('button').attributes('aria-describedby')).toBe(tooltipElement()?.id)
+      expect(warn).not.toHaveBeenCalled()
+
+      warn.mockRestore()
     })
 
     it('says nothing for a slot left empty on purpose', () => {

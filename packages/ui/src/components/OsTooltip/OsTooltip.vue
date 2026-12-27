@@ -2,6 +2,7 @@
   import {
     defineComponent,
     getCurrentInstance,
+    isVue2,
     onBeforeUnmount,
     onMounted,
     onUpdated,
@@ -22,6 +23,15 @@
     /** The rendered root: here, the slot's element. */
     $el?: unknown
   }
+
+  /** The bit of a slot's node read here: in Vue 3 its type, in Vue 2 the flag. */
+  interface SlotNode {
+    type?: unknown
+    isComment?: boolean
+  }
+
+  // A `v-if` that is false leaves a comment in the slot: no element.
+  const isComment = (node: SlotNode) => node.isComment === true || node.type === Symbol.for('v-cmt')
 
   /**
    * A tooltip on the one element in its slot, which it renders as is: no wrapper, so the
@@ -79,6 +89,8 @@
       let tooltip: Tooltip | null = null
       let reference: HTMLElement | null = null
       let warnedAbout: unknown = null
+      // The slot held more than one element at the last render.
+      let several = false
 
       const options = (): TooltipOptions => ({
         content: props.content,
@@ -93,12 +105,12 @@
       // The slot's element, which a re-render may replace (e.g. a `v-if` in the slot).
       function sync() {
         const el = (instance?.proxy as ComponentProxy | undefined)?.$el
-        const next = el instanceof HTMLElement ? el : null
-        // Text or several roots (a Vue 3 fragment, anchored by an empty text): there is no element
-        // to describe, and so no tooltip. Said in development, once for each such content, to save
-        // the search for it. Not for nothing at all (a comment, from a `v-if`): that is meant.
+        const next = !several && el instanceof HTMLElement ? el : null
+        // Text or several elements: there is no one element to describe, and so no tooltip. Said
+        // in development, once for each such content, to save the search for it. Not for nothing
+        // at all (a comment, from a `v-if`): that is meant.
         if (
-          el instanceof Text &&
+          (several || el instanceof Text) &&
           el !== warnedAbout &&
           typeof process !== 'undefined' &&
           // eslint-disable-next-line n/no-process-env -- left for the consumer's bundler to replace
@@ -129,7 +141,22 @@
         tooltip = null
       })
 
-      return () => slots.default?.()[0]
+      return () => {
+        const nodes = (slots.default?.() ?? []) as SlotNode[]
+        const elements = nodes.filter((node) => !isComment(node))
+        several = elements.length > 1
+        // Vue 3 renders them all, as a fragment. Vue 2 renders one root only: the first.
+        /* v8 ignore start -- Vue 2 branch */
+        if (several && isVue2) {
+          return elements[0]
+        }
+        /* v8 ignore stop */
+        if (several) {
+          return elements
+        }
+        // One element, or nothing but a comment (a `v-if`), which renders as is.
+        return elements[0] ?? nodes[0]
+      }
     },
   })
 </script>
