@@ -53,7 +53,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
       - [x] Decision: the count badge scales in `em` of the button's text (18/24/27/30px for sm to xl, was 18/25/32/38px)
     - [x] OsLabeledButton
     - [x] OsCounterIcon
-      - [x] Decision: the count keeps its look to the pixel (10px text, 16px high, an ellipse for `99+`). The scale has no such step, so the pixel values are listed in `ARBITRARY_CLASSES` (`eslint.config.ts`)
+      - [x] Decision: the count is `text-2xs` (new theme value, 0.625rem) in a pill 14px high (`h-3.5`), was 10px in 16px. Fixed, not `em` like OsActionButton: in the small text of the search results it would become unreadable
     - [ ] OsRibbon
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single

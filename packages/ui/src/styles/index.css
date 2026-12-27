@@ -11,6 +11,11 @@
 @import "tailwindcss/utilities";
 @import "./animations.css";
 
+/* One step below `text-xs`, for counts on icons */
+@theme {
+  --text-2xs: 0.625rem;
+}
+
 /* Scan component files for utility classes */
 @source "../components/**/*.vue";
 @source "../ocelot/**/*.vue";

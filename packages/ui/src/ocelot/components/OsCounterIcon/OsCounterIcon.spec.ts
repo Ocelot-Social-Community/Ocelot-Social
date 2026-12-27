@@ -50,7 +50,15 @@ describe('osCounterIcon', () => {
   it('keeps its own text size, whatever text it stands in', () => {
     const wrapper = mount(OsCounterIcon, { props: defaultProps })
 
-    expect(wrapper.find('.os-counter-icon__count').classes()).toContain('text-[10px]/none')
+    expect(wrapper.find('.os-counter-icon__count > span').classes()).toContain('text-2xs/none')
+  })
+
+  it('centres the number by the height of its digits', () => {
+    const wrapper = mount(OsCounterIcon, { props: defaultProps })
+
+    expect(wrapper.find('.os-counter-icon__count > span').classes()).toContain(
+      '[text-box:trim-both_cap_alphabetic]',
+    )
   })
 
   describe('variants', () => {
