@@ -6,8 +6,8 @@ const factory = (cookie, propsData = {}) => {
   const $cookies = { get: jest.fn(() => cookie), set: jest.fn() }
   const wrapper = mount(ThemeSwitch, {
     propsData,
+    localVue: global.localVue,
     mocks: { $t: (k) => k, $cookies },
-    directives: { tooltip: {} },
     stubs: {
       OsButton: {
         template:
@@ -25,6 +25,13 @@ describe('ThemeSwitch', () => {
         iconRegistry[{ system: 'themeSystem', light: 'themeLight', dark: 'themeDark' }[theme]],
       )
     }
+  })
+
+  it('is described by its tooltip, which names the theme', () => {
+    const button = factory('dark').wrapper.find('button.os')
+    const tooltip = document.getElementById(button.attributes('aria-describedby'))
+    expect(tooltip.getAttribute('role')).toBe('tooltip')
+    expect(tooltip.textContent).toBe(factory('dark').wrapper.vm.label)
   })
 
   it('starts from the cookie', () => {
@@ -84,8 +91,8 @@ describe('ThemeSwitch', () => {
         template: '<div><theme-switch ref="a" /><theme-switch ref="b" row /></div>',
       }
       const wrapper = mount(Parent, {
+        localVue: global.localVue,
         mocks: { $t: (k) => k, $cookies },
-        directives: { tooltip: {} },
         stubs: {
           OsButton: {
             template:

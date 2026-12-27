@@ -33,7 +33,7 @@
     appearance="ghost"
     circle
     :aria-label="label"
-    v-tooltip="{ content: label, placement: 'bottom-start' }"
+    v-os-tooltip="{ content: label, placement: 'bottom-start' }"
     @click.prevent="next"
   >
     <template #icon>

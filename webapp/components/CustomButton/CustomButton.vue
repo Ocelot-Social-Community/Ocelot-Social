@@ -8,7 +8,7 @@
       appearance="ghost"
       circle
       :aria-label="$t(settings.toolTipIdent)"
-      v-tooltip="{
+      v-os-tooltip="{
         content: $t(settings.toolTipIdent),
         placement: 'bottom-start',
       }"

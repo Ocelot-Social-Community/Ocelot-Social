@@ -205,6 +205,8 @@ export const FRAMEWORK_TOKENS: Record<string, string> = {
   'color-toast-orange': 'var(--color-warning-fill)',
   'color-toast-red': 'var(--color-danger-fill)',
   'color-toast-yellow': 'var(--color-yellow)',
+  'color-tooltip-background': 'var(--tooltip-background)',
+  'color-tooltip-text': 'var(--tooltip-color)',
   'color-warning': 'rgb(230, 121, 25)',
   'color-warning-active': 'color-mix(in srgb, var(--color-warning), black 15%)',
   'color-warning-contrast': 'var(--text-color-primary-inverse)',

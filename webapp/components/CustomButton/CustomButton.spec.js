@@ -6,14 +6,12 @@ const localVue = global.localVue
 describe('CustomButton.vue', () => {
   const mocks = { $t: (key) => key }
   const stubs = { NuxtLink: true }
-  const directives = { tooltip: () => {} }
 
   const mountButton = (settings) =>
     mount(CustomButton, {
       mocks,
       localVue,
       stubs,
-      directives,
       propsData: {
         settings: {
           toolTipIdent: 'actions.save',
@@ -25,6 +23,15 @@ describe('CustomButton.vue', () => {
     })
 
   const sources = (wrapper) => wrapper.findAll('img').wrappers.map((img) => img.attributes('src'))
+
+  it('is described by its tooltip, the text of its label', () => {
+    const wrapper = mountButton({ iconPath: '/icon.svg' })
+    const tooltip = document.getElementById(
+      wrapper.find('.custom-button').attributes('aria-describedby'),
+    )
+    expect(tooltip.getAttribute('role')).toBe('tooltip')
+    expect(tooltip.textContent).toBe('actions.save')
+  })
 
   it('shows one icon when the icon is the same for both themes', () => {
     const wrapper = mountButton({ iconPath: '/icon.svg' })
