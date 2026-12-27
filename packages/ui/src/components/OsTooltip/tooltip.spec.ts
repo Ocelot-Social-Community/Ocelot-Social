@@ -374,6 +374,24 @@ describe(createTooltip, () => {
       expect(child.getAttribute('aria-describedby')).toBe(tooltipElement()?.id)
     })
 
+    it('stops describing a child the focus left, after the tooltip turned manual', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      child.setAttribute('aria-describedby', 'own-hint')
+      reference.append(child)
+      const instance = attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+      child.dispatchEvent(new Event('focusin', { bubbles: true }))
+      vi.advanceTimersByTime(750)
+      instance.update({ content: 'Delete', trigger: 'manual', show: true })
+
+      child.dispatchEvent(new Event('focusout', { bubbles: true }))
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(true)
+      expect(child.getAttribute('aria-describedby')).toBe('own-hint')
+    })
+
     it('moves the description to the child the focus goes on to', () => {
       const first = document.createElement('a')
       const second = document.createElement('a')

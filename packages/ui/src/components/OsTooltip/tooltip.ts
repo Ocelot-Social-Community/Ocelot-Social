@@ -293,9 +293,11 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
   }
 
   // The focus left: the child it was on is no longer the one to describe, even when the
-  // tooltip had not shown yet and a pointer shows it later.
+  // tooltip had not shown yet and a pointer shows it later. Its description goes at once, not
+  // with the hiding: a tooltip turned manual while shown does not hide on a blur.
   function onBlur() {
     focusedChild = null
+    undescribeChild()
     onLeave()
   }
 
