@@ -2,6 +2,7 @@ import Vue from 'vue'
 import Vuex from 'vuex'
 import { action } from '@storybook/addon-actions'
 import { setBranding } from '@ocelot-social/branding'
+import locales from '~/locales/index.js'
 import '../assets/css/resets.css'
 
 Vue.use(Vuex)
@@ -63,6 +64,18 @@ export const globalTypes = {
       ],
     },
   },
+  // The language of the texts, for every story, and in the address for a test
+  // (`&globals=locale:de`): a longer translation can wrap where the English one does not.
+  locale: {
+    description: 'Language',
+    defaultValue: 'en',
+    toolbar: {
+      title: 'Language',
+      icon: 'globe',
+      dynamicTitle: true,
+      items: locales.map(({ code, name }) => ({ value: code, title: name })),
+    },
+  },
 }
 
 export const decorators = [
@@ -70,12 +83,14 @@ export const decorators = [
     // The brand is global. A story that sets one (the Logo stories) must not leave it to the next
     // story, so every story starts from the framework defaults.
     setBranding(undefined)
-    const { theme } = context.globals
+    const { theme, locale } = context.globals
     if (theme === 'light' || theme === 'dark') {
       document.documentElement.setAttribute('data-theme', theme)
     } else {
       document.documentElement.removeAttribute('data-theme')
     }
+    // Set by helpers.init(), which a story without translations does not call.
+    if (Vue.i18n) Vue.i18n.set(locale)
     return story()
   },
 ]

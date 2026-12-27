@@ -15,7 +15,8 @@ test.describe('PreJoin visual regression', () => {
       page,
     }) => {
       await page.setViewportSize({ width, height })
-      await gotoStory(page, 'prejoin--full-screen')
+      // In German: its labels are longer than the English ones, and wrap first.
+      await gotoStory(page, 'prejoin--full-screen', { globals: { locale: 'de' } })
       // The device list has arrived: the dialog is as long as it gets.
       await expect(page.locator('#prejoin-speaker')).toBeVisible()
 
