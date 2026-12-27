@@ -48,7 +48,7 @@
       </template>
       <avatar-image v-else :profile="tile.profile" :size="avatarSize" loading="eager" />
       <button
-        v-tooltip="{ content: $t('videoCall.tile.showVideo'), placement: 'top', html: false }"
+        v-os-tooltip="{ content: $t('videoCall.tile.showVideo'), placement: 'top' }"
         type="button"
         ref="showVideoEye"
         class="video-tile__show-video"
@@ -139,7 +139,7 @@
         class="video-tile__connection"
         :class="{ 'video-tile__connection--lost': tile.connectionQuality === 'lost' }"
         role="img"
-        v-tooltip="{ content: weakConnectionLabel, placement: 'top', html: false }"
+        v-os-tooltip="{ content: weakConnectionLabel, placement: 'top' }"
         :aria-label="weakConnectionLabel"
         data-test="video-tile-weak-connection"
       >
@@ -153,7 +153,7 @@
         v-if="(hasVideo || cameraHidden) && qualityLimitLabel"
         class="video-tile__quality"
         role="img"
-        v-tooltip="{ content: qualityLimitLabel, placement: 'top', html: false }"
+        v-os-tooltip="{ content: qualityLimitLabel, placement: 'top' }"
         :aria-label="
           qualityLimitSize ? `${qualityLimitSize}: ${qualityLimitLabel}` : qualityLimitLabel
         "
@@ -196,7 +196,7 @@
         <os-button
           v-for="action in actions"
           :key="action.key"
-          v-tooltip="{ content: action.label, placement: 'top', html: false }"
+          v-os-tooltip="{ content: action.label, placement: 'top' }"
           :data-test="'video-tile-' + action.name"
           class="video-tile__button"
           :class="'video-tile__button--' + action.key"

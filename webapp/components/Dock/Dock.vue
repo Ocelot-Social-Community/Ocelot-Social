@@ -15,7 +15,7 @@
       :aria-expanded="String(open)"
       :aria-controls="panelId"
       :aria-label="$t('dock.open', { content: flagLabel })"
-      v-tooltip="{ content: flagLabel, placement: side === 'right' ? 'left' : 'right' }"
+      v-os-tooltip="{ content: flagLabel, placement: side === 'right' ? 'left' : 'right' }"
       @click="toggle"
     >
       <os-icon

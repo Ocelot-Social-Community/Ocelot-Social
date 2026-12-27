@@ -1,11 +1,11 @@
 import { mount, createLocalVue } from '@vue/test-utils'
-import VTooltip from 'v-tooltip'
+import { vOsTooltip } from '@ocelot-social/ui'
 import VideoTile from './VideoTile.vue'
 import VideoCall from './VideoCall.vue'
 import { iconRegistry } from '~/utils/iconRegistry'
 
 const localVue = createLocalVue()
-localVue.use(VTooltip)
+localVue.directive('os-tooltip', vOsTooltip)
 
 const Stub = (name) => ({ name, template: `<div class="${name.toLowerCase()}" />` })
 const stubs = {
@@ -208,31 +208,30 @@ describe('VideoTile', () => {
       expect(el.classes()).not.toContain('video-tile__connection--lost')
     })
 
+    // The tooltip element of an element that has one, as v-os-tooltip links it.
+    const tooltipOf = (el) => document.getElementById(el.attributes('aria-describedby'))
+
     it('explains the warning in a tooltip, not a native title', () => {
       // A native title never shows here: the label lets the pointer through to the tile.
       const el = badge(tFactory({ connectionQuality: 'poor', name: 'Bob' }))
-      expect(el.element._tooltip.options.title).toBe('videoCall.connectionPoor:Bob')
+      expect(tooltipOf(el).getAttribute('role')).toBe('tooltip')
+      expect(tooltipOf(el).textContent).toBe('videoCall.connectionPoor:Bob')
       expect(el.attributes('title')).toBeUndefined()
     })
 
-    it('shows a name with markup as text, not as markup', async () => {
-      // The label carries the participant's name, which they choose themselves; v-tooltip
-      // would insert it as HTML by default.
+    it('shows a name with markup as text, not as markup', () => {
+      // The label carries the participant's name, which they choose themselves.
       const name = '<img src="x" data-test="injected">'
       const wrapper = tFactory({ connectionQuality: 'poor', name })
-      wrapper.vm.$el.ownerDocument.body.appendChild(wrapper.vm.$el)
-      badge(wrapper).element._tooltip.show()
-      await new Promise((resolve) => setTimeout(resolve))
-      expect(document.querySelector('.tooltip')).not.toBeNull()
+      expect(tooltipOf(badge(wrapper)).textContent).toBe(`videoCall.connectionPoor:${name}`)
       expect(document.querySelector('[data-test="injected"]')).toBeNull()
-      badge(wrapper).element._tooltip.dispose()
       wrapper.destroy()
     })
 
     it('updates the tooltip when the connection gets worse', async () => {
       const wrapper = tFactory({ connectionQuality: 'poor', name: 'Bob' })
       await wrapper.setProps({ tile: buildTile({ connectionQuality: 'lost', name: 'Bob' }) })
-      expect(badge(wrapper).element._tooltip.options.title).toBe('videoCall.connectionLost:Bob')
+      expect(tooltipOf(badge(wrapper)).textContent).toBe('videoCall.connectionLost:Bob')
     })
 
     it('marks a lost connection more urgently', () => {

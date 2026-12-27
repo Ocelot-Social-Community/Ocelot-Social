@@ -38,7 +38,7 @@
       </span>
       <button
         ref="tabs"
-        v-tooltip="{ content: tab.tooltip, placement: 'bottom', classes: 'tooltip--narrow' }"
+        v-os-tooltip="{ content: tab.tooltip, placement: 'bottom', narrow: true }"
         type="button"
         role="tab"
         class="call-chat-tabs__tab"
