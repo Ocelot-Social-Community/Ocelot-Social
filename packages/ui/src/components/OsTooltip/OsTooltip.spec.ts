@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCommentVNode, defineComponent, h, nextTick, ref } from 'vue'
+import { createCommentVNode, defineComponent, h, nextTick, reactive, ref } from 'vue'
 
 import { OsButton } from '#src/components/OsButton'
 
@@ -295,6 +295,24 @@ describe('vOsTooltip', () => {
     await nextTick()
 
     expect(tooltipElement()?.textContent).toBe('Remove the post')
+  })
+
+  // Only a property changes, and nothing else renders again: the directive follows it all the same.
+  it('follows a change inside a reactive options object', async () => {
+    const options = reactive({ content: 'Delete the post', trigger: 'manual', show: false })
+    wrapper = mount(
+      {
+        directives: { osTooltip: vOsTooltip },
+        setup: () => ({ options }),
+        template: '<button v-os-tooltip="options">Delete</button>',
+      },
+      { attachTo: document.body },
+    )
+
+    options.show = true
+    await nextTick()
+
+    expect(isShown()).toBe(true)
   })
 
   it('removes the tooltip with the element', () => {
