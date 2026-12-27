@@ -127,7 +127,7 @@ ul.os-menu-item-submenu {
   position: fixed;
   top: 0;
   left: 0;
-  /* Never wider than the screen, less the edge kept free (EDGE_PADDING in tooltip.ts): a long
+  /* Never wider than the screen, less the edge kept free (EDGE_PADDING in utils/floating.ts): a long
      unbroken text (a URL) wraps rather than run off it. */
   max-width: calc(100vw - 2 * 5px);
   z-index: var(--os-tooltip-z-index, 9997);
@@ -193,5 +193,71 @@ ul.os-menu-item-submenu {
 .os-tooltip[data-placement^='right'] .os-tooltip-arrow {
   left: calc(-1 * var(--os-tooltip-arrow-size));
   border-right-color: var(--os-tooltip-arrow-color);
+  border-left-width: 0;
+}
+
+/*
+ * OsPopover — its content moves under <body> while open, out of reach of the component's
+ * utility classes, so its look is plain CSS, like the tooltip's. Each value reads a per-use
+ * override (--os-popover-*), then the app's token, then a literal, so it works without branding.
+ */
+.os-popover__content {
+  --os-popover-arrow-size: 7px; /* half the arrow's base; ARROW_SIZE in OsPopover.vue */
+  --os-popover-arrow-color: var(--os-popover-background, var(--background-color-soft, #faf9fa));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--os-popover-z-index, 9997);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 60ms, visibility 60ms;
+}
+
+.os-popover__content--open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.os-popover__inner {
+  box-sizing: border-box;
+  padding: var(--space-x-small, 8px) var(--space-small, 16px);
+  border-radius: var(--os-popover-radius, var(--border-radius-base, 4px));
+  background: var(--os-popover-background, var(--background-color-soft, #faf9fa));
+  color: var(--os-popover-color, var(--text-color-base, #4b4554));
+  box-shadow: var(--os-popover-shadow, var(--box-shadow-x-large, 0 15px 30px 0 rgba(0, 0, 0, 0.11), 0 5px 15px 0 rgba(0, 0, 0, 0.08)));
+}
+
+/* A border triangle; Floating UI sets its offset along the edge, the side sets the rest. */
+.os-popover__arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: var(--os-popover-arrow-size) solid transparent;
+}
+
+.os-popover__content[data-placement^='top'] .os-popover__arrow {
+  bottom: calc(-1 * var(--os-popover-arrow-size));
+  border-top-color: var(--os-popover-arrow-color);
+  border-bottom-width: 0;
+}
+
+.os-popover__content[data-placement^='bottom'] .os-popover__arrow {
+  top: calc(-1 * var(--os-popover-arrow-size));
+  border-bottom-color: var(--os-popover-arrow-color);
+  border-top-width: 0;
+}
+
+.os-popover__content[data-placement^='left'] .os-popover__arrow {
+  right: calc(-1 * var(--os-popover-arrow-size));
+  border-left-color: var(--os-popover-arrow-color);
+  border-right-width: 0;
+}
+
+.os-popover__content[data-placement^='right'] .os-popover__arrow {
+  left: calc(-1 * var(--os-popover-arrow-size));
+  border-right-color: var(--os-popover-arrow-color);
   border-left-width: 0;
 }
