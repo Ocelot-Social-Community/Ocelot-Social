@@ -825,12 +825,11 @@ export default {
   border-top: 1px solid var(--border-color-softest);
 }
 
-/*  Side by side, the buttons share the height of the one whose label wraps. `!important`: the app's */
-/*  build (postcss-preset-env, cascade layers) gives OsButton's `h-fit` the specificity of an id.    */
+/*  Side by side, the buttons share the height of the one whose label wraps. */
 .prejoin__device-toggles,
 .prejoin__actions {
   .os-button {
-    height: auto !important;
+    height: auto;
   }
 }
 

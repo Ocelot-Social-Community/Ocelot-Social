@@ -63,9 +63,5 @@ export default {
     text-decoration: none !important;
     color: var(--text-color-base) !important;
   }
-
-  .os-button {
-    color: revert;
-  }
 }
 </style>

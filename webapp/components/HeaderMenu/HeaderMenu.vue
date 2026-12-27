@@ -987,15 +987,8 @@ export default {
 
       button {
         overflow: visible;
-        .os-icon {
-          height: 1.8em;
-        }
       }
     }
-  }
-
-  .hamburger-button .os-icon {
-    height: 1.5em;
   }
 
   .mobile-collapse-toggle {
