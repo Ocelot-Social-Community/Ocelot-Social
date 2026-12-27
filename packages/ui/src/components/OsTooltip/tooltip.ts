@@ -141,6 +141,32 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     describedChild = null
   }
 
+  // A manual tooltip whose element was taken out of the document waits for it to come back.
+  // Floating UI does not see that by itself: a ResizeObserver reports nothing for an inline
+  // element, and its layout-shift observer stops on an element without a size. So the document
+  // is watched until the element is back, then Floating UI follows it anew.
+  let awaitingReturn: MutationObserver | undefined
+  // Set by `show()`: Floating UI follows the shown tooltip's element anew.
+  let followAgain: (() => void) | undefined
+
+  function stopAwaitingReturn() {
+    awaitingReturn?.disconnect()
+    awaitingReturn = undefined
+  }
+
+  function awaitReturn() {
+    if (awaitingReturn) {
+      return
+    }
+    awaitingReturn = new MutationObserver(() => {
+      if (reference.isConnected) {
+        stopAwaitingReturn()
+        followAgain?.()
+      }
+    })
+    awaitingReturn.observe(document, { childList: true, subtree: true })
+  }
+
   // The focused child stays known: a dismissed tooltip that the pointer shows again describes it
   // again. Only the focus leaving forgets it (`onBlur`).
   function hide() {
@@ -153,6 +179,7 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     floating?.classList.remove('os-tooltip--visible')
     stopAutoUpdate?.()
     stopAutoUpdate = undefined
+    stopAwaitingReturn()
     escape?.abort()
     escape = undefined
   }
@@ -177,10 +204,11 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     }
     // Its element taken out of the document while shown, e.g. a cached view (`KeepAlive`) that
     // was left: there is nothing to point at. Hover and focus are over then. A manual tooltip
-    // waits and shows again once its element is back, when Floating UI measures again.
+    // waits and shows again once its element is back.
     if (!reference.isConnected) {
       if (isManual()) {
         placed.classList.remove('os-tooltip--visible')
+        awaitReturn()
       } else {
         hide()
       }
@@ -204,9 +232,14 @@ export function createTooltip(reference: HTMLElement, value: TooltipValue): Tool
     const placed = floating
     const placedArrow = arrowElement
     placed.classList.add('os-tooltip--visible')
-    stopAutoUpdate = autoUpdate(reference, placed, () => {
-      void position(placed, placedArrow)
-    })
+    // Floating UI follows the element while shown: scrolling, resizing, layout shifts.
+    followAgain = () => {
+      stopAutoUpdate?.()
+      stopAutoUpdate = autoUpdate(reference, placed, () => {
+        void position(placed, placedArrow)
+      })
+    }
+    followAgain()
     describeChild()
     // A manual tooltip follows `show` alone: Esc hiding it would leave it hidden while `show`
     // still says shown.

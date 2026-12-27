@@ -704,6 +704,8 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(false)
     })
 
+    // Putting the element back is enough: nothing measures again by itself (an inline element,
+    // which a ResizeObserver reports nothing for).
     it('hides a manual tooltip until its element is back', async () => {
       attach({ content: 'Delete', trigger: 'manual', show: true })
       await vi.advanceTimersByTimeAsync(0)
@@ -711,14 +713,41 @@ describe(createTooltip, () => {
       reference.remove()
       remeasure()
       await vi.advanceTimersByTimeAsync(0)
+      // Measured again while away, and something else changed in the document: still waiting.
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+      const other = document.createElement('p')
+      document.body.append(other)
+      await vi.advanceTimersByTimeAsync(0)
 
       expect(isShown()).toBe(false)
 
       document.body.append(reference)
+      await vi.advanceTimersByTimeAsync(0)
+      other.remove()
+
+      expect(isShown()).toBe(true)
+    })
+
+    it('stops waiting for the element when the manual tooltip goes', async () => {
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
+      const instance = attach({ content: 'Delete', trigger: 'manual', show: true })
+      await vi.advanceTimersByTimeAsync(0)
+      reference.remove()
       remeasure()
       await vi.advanceTimersByTimeAsync(0)
 
-      expect(isShown()).toBe(true)
+      instance.destroy()
+      tooltip = undefined
+
+      expect(disconnect).toHaveBeenCalledTimes(1)
+
+      document.body.append(reference)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(tooltipElement()).toBeNull()
+
+      disconnect.mockRestore()
     })
   })
 
