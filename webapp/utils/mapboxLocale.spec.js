@@ -56,7 +56,8 @@ describe('the mapbox-gl this app ships', () => {
       { ...MAPBOX_LOGO, ids: [MAPBOX_LOGO.id] },
     ]) {
       for (const className of selector.split(',').map((part) => part.trim().replace(/^\./, ''))) {
-        expect(bundle).toContain(className)
+        // The whole class name, not a part of a longer one it may have been renamed to.
+        expect(bundle).toMatch(new RegExp(`(?<![\\w-])${className}(?![\\w-])`))
       }
       for (const id of ids) {
         expect(bundle).toContain(`"${id}":`)
