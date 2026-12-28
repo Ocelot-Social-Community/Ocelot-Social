@@ -14,10 +14,10 @@
 export type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
 /**
- * Border radius scale
- * Maps to Tailwind's rounded-* utilities
+ * Corners: `pill` round, `square` slightly rounded. A name and no radius scale, so a component can
+ * bind its radius to its text and keep wrapping text on the background.
  */
-export type Rounded = 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full'
+export type Shape = 'pill' | 'square'
 
 /**
  * Box shadow scale

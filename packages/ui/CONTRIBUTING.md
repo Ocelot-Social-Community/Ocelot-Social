@@ -149,14 +149,14 @@ in every component:
 | Prop         | Values                                                                    |
 | ------------ | ------------------------------------------------------------------------- |
 | `size`       | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`                                       |
-| `rounded`    | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full`                      |
+| `shape`      | `pill`, `square`                                                          |
 | `shadow`     | `none`, `sm`, `md`, `lg`, `xl`, `2xl`                                     |
 | `variant`    | `default`, `primary`, `secondary`, `danger`, `warning`, `success`, `info` |
 | `appearance` | `filled`, `outline`, `ghost`                                              |
 
 `npm run verify` fails on
 
-- a value that is not in the vocabulary, and a scale under another name (`shape`, `color`)
+- a value that is not in the vocabulary, and a scale under another name (`rounded`, `color`)
 - a look as a boolean (`danger`, `filled`): it is a value of `variant` or `appearance`
 - a text prop called `text` or `caption`, or ending in `Text` or `Caption` (`helpText`): a visible
   text is `label`, an accessible one `*Label`
@@ -165,8 +165,8 @@ in every component:
 - a slot under a computed name (`slots[name]`, `<slot :name="name">`): which slot it is cannot be
   checked, so write the name out (`slots.icon`, `<slot name="icon">`)
 
-The components that do not follow yet are in `API_EXCEPTIONS` in `scripts/check-completeness.ts`.
-Aligning one removes its entries; new components get none.
+Every component follows: `API_EXCEPTIONS` in `scripts/check-completeness.ts` is empty, and new
+components get no entry.
 
 ### Styling
 
