@@ -837,15 +837,70 @@ describe('osButton', () => {
       expect(wrapper.text()).toBe('Groups')
     })
 
-    it('ignores disabled prop on non-button tags', () => {
-      const wrapper = mount(OsButton, {
-        props: { as: 'a', disabled: true },
-        attrs: { href: '/test' },
+    describe('as a disabled link', () => {
+      const mountLink = (props: Record<string, unknown>, onClick = vi.fn<() => void>()) =>
+        mount(OsButton, {
+          props: { as: 'a', ...props },
+          attrs: { href: '#test', onClick },
+          slots: { default: 'Link' },
+          attachTo: document.body,
+        })
+      const click = (wrapper: ReturnType<typeof mountLink>) => {
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+        // On what lies inside the link, as a pointer does
+        wrapper.find('span').element.dispatchEvent(event)
+        return event
+      }
+
+      it.each(['disabled', 'loading'])('says so with %s, and stays in the tab order', (prop) => {
+        const wrapper = mountLink({ [prop]: true })
+
+        expect(wrapper.attributes('aria-disabled')).toBe('true')
+        expect(wrapper.attributes('disabled')).toBeUndefined()
+        expect(wrapper.attributes('tabindex')).toBeUndefined()
+        expect(wrapper.attributes('href')).toBe('#test')
+
+        wrapper.unmount()
       })
 
-      expect(wrapper.attributes('disabled')).toBeUndefined()
-      expect(wrapper.attributes('aria-disabled')).toBeUndefined()
-      expect(wrapper.attributes('tabindex')).toBeUndefined()
+      it('does nothing on a click', () => {
+        const onClick = vi.fn<() => void>()
+        const wrapper = mountLink({ disabled: true }, onClick)
+
+        expect(click(wrapper).defaultPrevented).toBe(true)
+        expect(onClick).not.toHaveBeenCalled()
+
+        wrapper.unmount()
+      })
+
+      it('acts on a click again once enabled', async () => {
+        const onClick = vi.fn<() => void>()
+        const wrapper = mountLink({ disabled: true }, onClick)
+        await wrapper.setProps({ disabled: false })
+
+        expect(wrapper.attributes('aria-disabled')).toBeUndefined()
+        expect(click(wrapper).defaultPrevented).toBe(false)
+        expect(onClick).toHaveBeenCalledTimes(1)
+
+        wrapper.unmount()
+      })
+
+      it.each([
+        [
+          'filled',
+          'bg-[var(--color-disabled)]',
+          'bg-[var(--color-primary-fill,var(--color-primary))]',
+        ],
+        ['outline', 'border-[var(--color-disabled)]', 'border-[var(--color-primary)]'],
+        ['ghost', 'text-[var(--color-disabled)]', 'text-[var(--color-primary)]'],
+      ])('looks disabled, %s', (appearance, disabledClass, variantClass) => {
+        const wrapper = mountLink({ disabled: true, variant: 'primary', appearance })
+
+        expect(wrapper.classes()).toContain(disabledClass)
+        expect(wrapper.classes()).not.toContain(variantClass)
+
+        wrapper.unmount()
+      })
     })
 
     it('applies variant classes regardless of as', () => {

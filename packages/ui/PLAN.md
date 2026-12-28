@@ -85,7 +85,8 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
 - [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation
 - [x] OsModal creates its title id without `Math.random()` (no hydration mismatch)
-- [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
+- [x] A disabled link OsButton sets `aria-disabled`, looks disabled and does nothing on a click
+- [ ] OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
 - [ ] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
 - [ ] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
 - [ ] ARCHITECTURE decision 34 (`<script setup>`) matches the code

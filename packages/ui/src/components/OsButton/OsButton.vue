@@ -4,9 +4,9 @@
   import OsSpinner from '#src/components/OsSpinner/OsSpinner.vue'
   import { cn, shownNodes } from '#src/utils'
 
-  import { buttonVariants } from './button.variants'
+  import { buttonVariants, DISABLED_LINK_CLASSES } from './button.variants'
 
-  import type { ButtonSize, ButtonVariants } from './button.variants'
+  import type { ButtonAppearance, ButtonSize, ButtonVariants } from './button.variants'
   import type { Component, PropType } from 'vue-demi'
 
   /**
@@ -55,6 +55,13 @@
   // top-level `aria-hidden` never reached the spinner there, which then counted as semantic.
   const DECORATIVE = { 'aria-hidden': 'true' }
 
+  // For a disabled link: runs first, in the capture phase, so neither the browser, nor the router,
+  // nor the caller's own listener acts on the click. Enter on the link is a click, too.
+  function blockClick(event: Event) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+
   function createSpinner(px: number, center: string) {
     return h(OsSpinner, {
       class: `os-button__spinner absolute ${center}`,
@@ -70,8 +77,7 @@
     props: {
       /**
        * Element or component to render as (e.g. 'a', NuxtLink, RouterLink).
-       * Note: `disabled` and `type` apply only when as="button" (default).
-       * `loading` shows the spinner for any tag, but only disables native buttons.
+       * Note: `type` applies only when as="button" (default).
        */
       as: {
         type: [String, Object, Function] as PropType<string | Component>,
@@ -102,7 +108,10 @@
         type: String as PropType<'button' | 'submit' | 'reset'>,
         default: 'button',
       },
-      /** Disables a native button; on other elements it has no effect. */
+      /**
+       * Disables the button. A link has no `disabled`: it gets `aria-disabled` and the same look, and
+       * a click on it does nothing. It stays in the tab order, so it can still be found.
+       */
       disabled: {
         type: Boolean,
         default: false,
@@ -112,7 +121,7 @@
         type: Boolean,
         default: false,
       },
-      /** Shows a spinner over the content and disables a native button meanwhile. */
+      /** Shows a spinner over the content and disables the button meanwhile, as `disabled` does. */
       loading: {
         type: Boolean,
         default: false,
@@ -214,15 +223,17 @@
             ? [contentWrapper, createSpinner(spinnerPx, 'inset-0 m-auto')]
             : [contentWrapper]
 
+        const tag = props.as
+        const isNativeButton = tag === 'button'
+        const isDisabledLink = isDisabled && !isNativeButton
+
         const buttonClass = cn(
           'os-button',
           variantClasses.value,
           props.circle && 'rounded-full p-0',
           props.circle && CIRCLE_SIZES[size], // eslint-disable-line security/detect-object-injection
+          isDisabledLink && DISABLED_LINK_CLASSES[props.appearance as ButtonAppearance],
         )
-
-        const tag = props.as
-        const isNativeButton = tag === 'button'
 
         const buttonData: Record<string, unknown> = {
           'data-variant': props.variant,
@@ -233,6 +244,8 @@
         if (isNativeButton) {
           buttonData.type = props.type
           buttonData.disabled = isDisabled || undefined
+        } else if (isDisabled) {
+          buttonData['aria-disabled'] = 'true'
         }
 
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
@@ -242,6 +255,12 @@
           const listeners = proxy?.$listeners || {}
           const parentClass = proxy?.$vnode?.data?.staticClass || ''
           const parentDynClass = proxy?.$vnode?.data?.class
+          // A component (`nuxt-link`, `RouterLink`) hears native events only through `nativeOn`, and an
+          // element must not have that
+          const isElement = typeof tag === 'string' && /^[a-z]+$/.test(tag)
+          const blocked = isElement
+            ? { on: { ...listeners, '!click': blockClick } }
+            : { nativeOn: { '!click': blockClick } }
 
           return h(
             tag,
@@ -253,6 +272,7 @@
               class: cn(buttonClass, parentClass, parentDynClass),
               attrs: { ...buttonData, ...attrs },
               on: listeners,
+              ...(isDisabledLink && blocked),
             },
             children,
           )
@@ -264,6 +284,7 @@
           ...buttonData,
           class: cn(buttonClass, attrClass || ''),
           ...restAttrs,
+          ...(isDisabledLink ? { onClickCapture: blockClick } : {}),
         }
         // Components expect slot functions; HTML elements accept VNode arrays
         return typeof tag === 'string'
