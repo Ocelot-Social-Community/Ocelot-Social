@@ -72,7 +72,8 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [x] OsValidationHint: `variant` `error` renamed to `danger`, `text` to `label`
 - [x] OsCounterIcon: the booleans `danger` and `soft` replaced by `variant`
   - [x] Decision: `soft` is `variant="default"`, the neutral colour, not an `appearance`; without `variant` the count stays `primary`
-- [ ] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
+- [x] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
+  - [x] Decision: `pressed` is a prop of its own and sets the look, too (filled or outline); `appearance` overrides it, for a button that toggles nothing
 - [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
 - [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it

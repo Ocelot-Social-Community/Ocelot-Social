@@ -27,7 +27,6 @@ export const Playground: Story = {
   args: {
     icon: iconMap.plus,
     label: 'Add item',
-    filled: false,
   },
 }
 
@@ -35,7 +34,7 @@ export const Filled: Story = {
   args: {
     icon: iconMap.check,
     label: 'Selected',
-    filled: true,
+    pressed: true,
   },
 }
 
@@ -47,9 +46,9 @@ export const MultipleButtons: Story = {
     },
     template: `
       <div style="display: flex; gap: 24px;">
-        <OsLabeledButton :icon="icons.book" label="Articles" />
-        <OsLabeledButton :icon="icons.calendar" label="Events" :filled="true" />
-        <OsLabeledButton :icon="icons.users" label="Groups" />
+        <OsLabeledButton :icon="icons.book" label="Articles" :pressed="false" />
+        <OsLabeledButton :icon="icons.calendar" label="Events" :pressed="true" />
+        <OsLabeledButton :icon="icons.users" label="Groups" :pressed="false" />
       </div>
     `,
   }),
