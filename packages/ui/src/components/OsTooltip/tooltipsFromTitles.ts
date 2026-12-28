@@ -23,8 +23,11 @@ export function tooltipsFromTitles(
 ): TitleTooltips {
   // Each element's tooltip, and the title it was made from.
   const tooltips = new Map<Element, { tooltip: Tooltip; title: string }>()
-  // Elements whose name is their title: it follows a new title.
-  const named = new WeakSet<Element>()
+  // Elements whose name is their title, with the name given: it follows a new title, as long as
+  // nobody else gave the element another one.
+  const named = new WeakMap<Element, string>()
+  const ownName = (element: Element) =>
+    named.has(element) && element.getAttribute('aria-label') === named.get(element)
 
   function adopt(element: Element) {
     const title = element.getAttribute('title')
@@ -34,11 +37,13 @@ export function tooltipsFromTitles(
     }
     element.removeAttribute('title')
     if (
-      named.has(element) ||
+      ownName(element) ||
       !(element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby'))
     ) {
       element.setAttribute('aria-label', title)
-      named.add(element)
+      named.set(element, title)
+    } else {
+      named.delete(element)
     }
     const value = { ...options, content: title }
     const existing = tooltips.get(element)
@@ -50,14 +55,17 @@ export function tooltipsFromTitles(
     }
   }
 
-  // As it was before: its title back, and no name of ours.
+  // As it was before: its title back, and no name of ours. A title or a name someone gave it
+  // since, not seen yet, stays.
   function giveBack(element: Element, { tooltip, title }: { tooltip: Tooltip; title: string }) {
     tooltip.destroy()
-    element.setAttribute('title', title)
-    if (named.has(element)) {
-      element.removeAttribute('aria-label')
-      named.delete(element)
+    if (!element.hasAttribute('title')) {
+      element.setAttribute('title', title)
     }
+    if (ownName(element)) {
+      element.removeAttribute('aria-label')
+    }
+    named.delete(element)
   }
 
   function adoptAll(root: Element) {

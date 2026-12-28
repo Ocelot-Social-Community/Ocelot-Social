@@ -208,6 +208,45 @@ describe(tooltipsFromTitles, () => {
     expect(tooltipOf(zoom)).toBe(tooltip)
   })
 
+  it('keeps a title given just before it lets go, not yet seen', async () => {
+    const zoom = button('Zoom in')
+    const fullscreen = button('Enter fullscreen')
+    container.append(zoom, fullscreen)
+    titles = tooltipsFromTitles(container)
+
+    zoom.title = 'Zoom'
+    zoom.remove()
+    await flush()
+    fullscreen.title = 'Exit fullscreen'
+    titles.destroy()
+    titles = undefined
+
+    expect(zoom.title).toBe('Zoom')
+    expect(fullscreen.title).toBe('Exit fullscreen')
+  })
+
+  it('keeps a name someone else gave it since, and leaves it to them', async () => {
+    const zoom = button('Zoom in')
+    const locate = button('Find my location')
+    container.append(zoom, locate)
+    titles = tooltipsFromTitles(container)
+
+    zoom.setAttribute('aria-label', 'Zoom the map in')
+    zoom.title = 'Zoom'
+    locate.setAttribute('aria-label', 'Locate me')
+    await flush()
+
+    expect(zoom.getAttribute('aria-label')).toBe('Zoom the map in')
+
+    zoom.remove()
+    await flush()
+    titles.destroy()
+    titles = undefined
+
+    expect(naming(zoom)).toMatchObject({ title: 'Zoom', label: 'Zoom the map in' })
+    expect(naming(locate)).toMatchObject({ title: 'Find my location', label: 'Locate me' })
+  })
+
   it('removes every tooltip, gives the titles back and stops watching on destroy', async () => {
     const zoom = button('Zoom in')
     const locate = button('Find my location (L)')
