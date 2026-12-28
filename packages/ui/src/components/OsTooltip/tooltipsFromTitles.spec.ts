@@ -45,6 +45,29 @@ describe(tooltipsFromTitles, () => {
     expect(tooltipOf(zoom)?.textContent).toBe('Zoom in')
   })
 
+  it('keeps a title that was the only name as the name', () => {
+    const zoom = button('Zoom in')
+    container.append(zoom)
+
+    titles = tooltipsFromTitles(container)
+
+    expect(zoom.getAttribute('aria-label')).toBe('Zoom in')
+  })
+
+  it('leaves a name that is there alone', () => {
+    const zoom = button('Zoom in (+)')
+    zoom.setAttribute('aria-label', 'Zoom in')
+    const locate = button('Find my location')
+    locate.setAttribute('aria-labelledby', 'locate-label')
+    container.append(zoom, locate)
+
+    titles = tooltipsFromTitles(container)
+
+    expect(zoom.getAttribute('aria-label')).toBe('Zoom in')
+    expect(locate.hasAttribute('aria-label')).toBe(false)
+    expect(tooltipOf(zoom)?.textContent).toBe('Zoom in (+)')
+  })
+
   it('passes the options on', () => {
     const zoom = button('Zoom in')
     container.append(zoom)
@@ -98,6 +121,7 @@ describe(tooltipsFromTitles, () => {
     expect(fullscreen.hasAttribute('title')).toBe(false)
     expect(tooltipOf(fullscreen)).toBe(tooltip)
     expect(tooltip?.textContent).toBe('Exit fullscreen')
+    expect(fullscreen.getAttribute('aria-label')).toBe('Exit fullscreen')
   })
 
   it('takes up a title given to an element later', async () => {

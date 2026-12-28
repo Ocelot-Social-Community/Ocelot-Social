@@ -868,6 +868,15 @@ describe('osLocationMap', () => {
         ['mapbox://styles/b', 'Satellit'],
       ])
 
+      // A label cleared later keeps the last text: an empty button would have no name.
+      await wrapper.setProps({
+        styles: [{ id: 'satellite', url: 'mapbox://styles/b', label: '' }],
+      })
+
+      expect(
+        document.querySelector<HTMLElement>('[data-url="mapbox://styles/b"]')?.textContent,
+      ).toBe('Satellit')
+
       wrapper.unmount()
     })
 

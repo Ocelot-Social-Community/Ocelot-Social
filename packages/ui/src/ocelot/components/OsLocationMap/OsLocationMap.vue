@@ -774,10 +774,11 @@
         if (props.viewOnMapLabel) {
           markerTooltip?.update({ content: props.viewOnMapLabel, placement: 'top' })
         }
-        // By the style each entry picks, whatever order the styles come in; one gone keeps its label.
+        // By the style each entry picks, whatever order the styles come in; one gone, or one whose
+        // label was cleared, keeps its label.
         styleEntries.forEach((entry) => {
           const style = props.styles.find(({ url }) => url === entry.dataset.url)
-          if (style) {
+          if (style?.label) {
             entry.textContent = style.label
           }
         })

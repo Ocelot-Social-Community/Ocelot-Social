@@ -13,13 +13,16 @@ export interface TitleTooltips {
  * Turns every `title` attribute in `container` into a tooltip, now and later: for markup built by
  * someone else, such as mapbox-gl's map controls, which set (and change) `title` themselves. The
  * attribute is removed, so the browser's own tooltip does not show as well; a new value turns into
- * new content, and an element that leaves the container takes its tooltip with it.
+ * new content, and an element that leaves the container takes its tooltip with it. Where the
+ * title was the element's only name, it stays its name as `aria-label` (a tooltip only describes).
  */
 export function tooltipsFromTitles(
   container: HTMLElement,
   options: Omit<TooltipOptions, 'content'> = {},
 ): TitleTooltips {
   const tooltips = new Map<Element, Tooltip>()
+  // Elements whose name is their title: it follows a new title.
+  const named = new WeakSet<Element>()
 
   function adopt(element: Element) {
     const title = element.getAttribute('title')
@@ -28,6 +31,13 @@ export function tooltipsFromTitles(
       return
     }
     element.removeAttribute('title')
+    if (
+      named.has(element) ||
+      !(element.hasAttribute('aria-label') || element.hasAttribute('aria-labelledby'))
+    ) {
+      element.setAttribute('aria-label', title)
+      named.add(element)
+    }
     const value = { ...options, content: title }
     const existing = tooltips.get(element)
     if (existing) {
