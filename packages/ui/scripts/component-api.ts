@@ -34,11 +34,12 @@ export type Vocabulary = Map<string, Set<string>>
 /** Looks and colours that are no vocabulary value, but would be the same mistake as a boolean */
 const LOOKS = ['soft', 'muted', 'error']
 
-/** Other names for a prop of the vocabulary */
+/**
+ * Prop names `verify` rejects, and the one to use instead. Only a prop with a name of the vocabulary
+ * has its values checked: `color="red"` in place of `variant="danger"` would go unnoticed.
+ */
 const SYNONYMS = new Map([
   ['color', 'variant'],
-  ['colour', 'variant'],
-  ['elevation', 'shadow'],
   ['radius', 'rounded'],
   ['shape', 'rounded'],
 ])
