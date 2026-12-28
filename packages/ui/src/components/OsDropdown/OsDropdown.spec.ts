@@ -492,6 +492,27 @@ describe('osDropdown', () => {
       expect(isOpen()).toBe(false)
     })
 
+    it('stays open while the keyboard focus is in the content, as the pointer leaves the trigger', async () => {
+      mountDropdown({ trigger: 'hover' })
+      fire(trigger(), 'mouseenter')
+      await vi.advanceTimersByTimeAsync(500)
+      const link = content()?.querySelector('a') as HTMLElement
+      link.focus()
+      const keyboard = vi.spyOn(link, 'matches').mockReturnValue(true)
+
+      fire(trigger(), 'mouseleave')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(isOpen()).toBe(true)
+
+      // Focused by a click, not the keyboard: leaving closes it.
+      keyboard.mockReturnValue(false)
+      fire(trigger(), 'mouseleave')
+      await vi.advanceTimersByTimeAsync(300)
+
+      expect(isOpen()).toBe(false)
+    })
+
     it('follows a changed trigger', async () => {
       const wrapper = mountDropdown()
 

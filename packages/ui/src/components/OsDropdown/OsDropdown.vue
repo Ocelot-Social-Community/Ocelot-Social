@@ -214,6 +214,18 @@
       }
 
       // --- Hover and focus ---
+      // The keyboard's focus is on it, the trigger or the content: the pointer leaving must not
+      // close it and hide what has the focus. The focus leaving closes it then.
+      function keyboardHolds() {
+        const focused = document.activeElement
+        return (
+          props.trigger === 'hover' &&
+          !!focused &&
+          within(focused) &&
+          focused.matches(':focus-visible')
+        )
+      }
+
       function leaving(event: FocusEvent) {
         // The focus moved on within the trigger or onto the content: still with it.
         if (within(event.relatedTarget)) {
@@ -227,7 +239,9 @@
           openMenu(true)
         },
         mouseleave: () => {
-          closeMenu(true)
+          if (!keyboardHolds()) {
+            closeMenu(true)
+          }
         },
         // Only the keyboard's focus: a click on a link focuses it too, and opens nothing.
         focusin: (event) => {
@@ -244,18 +258,9 @@
       }
 
       function onContentLeave() {
-        // The keyboard's focus is still on it: closing would hide what has the focus. Its
-        // leaving closes it then.
-        const focused = document.activeElement
-        if (
-          props.trigger === 'hover' &&
-          !!focused &&
-          !!contentElement?.contains(focused) &&
-          focused.matches(':focus-visible')
-        ) {
-          return
+        if (!keyboardHolds()) {
+          closeMenu(true)
         }
-        closeMenu(true)
       }
 
       function onContentFocusout(event: FocusEvent) {
