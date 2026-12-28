@@ -842,6 +842,35 @@ describe('osLocationMap', () => {
       wrapper.unmount()
     })
 
+    it('relabels each style entry by the style it picks, in whatever order the styles come', async () => {
+      const wrapper = mount(OsLocationMap, {
+        props: {
+          mapboxGl: ctx.mapboxGl,
+          accessToken: 'test-token',
+          styleSwitcherLabel: 'Map style',
+          styles: [
+            { id: 'streets', url: 'mapbox://styles/a', label: 'Streets' },
+            { id: 'satellite', url: 'mapbox://styles/b', label: 'Satellite' },
+          ],
+        },
+      })
+
+      await wrapper.setProps({
+        styles: [{ id: 'satellite', url: 'mapbox://styles/b', label: 'Satellit' }],
+      })
+
+      expect(
+        [...document.querySelectorAll<HTMLElement>('.os-location-map-style-popover-btn')].map(
+          (entry) => [entry.dataset.url, entry.textContent],
+        ),
+      ).toStrictEqual([
+        ['mapbox://styles/a', 'Streets'],
+        ['mapbox://styles/b', 'Satellit'],
+      ])
+
+      wrapper.unmount()
+    })
+
     it("relabels the pick-location tool and mapbox-gl's own controls in another language", async () => {
       const zoomIn = document.createElement('button')
       zoomIn.className = 'mapboxgl-ctrl-zoom-in'

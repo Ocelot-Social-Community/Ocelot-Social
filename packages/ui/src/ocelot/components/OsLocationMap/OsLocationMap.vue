@@ -774,9 +774,12 @@
         if (props.viewOnMapLabel) {
           markerTooltip?.update({ content: props.viewOnMapLabel, placement: 'top' })
         }
-        props.styles.slice(0, styleEntries.length).forEach((style, index) => {
-          // eslint-disable-next-line security/detect-object-injection -- index of the same-length list
-          styleEntries[index].textContent = style.label
+        // By the style each entry picks, whatever order the styles come in; one gone keeps its label.
+        styleEntries.forEach((entry) => {
+          const style = props.styles.find(({ url }) => url === entry.dataset.url)
+          if (style) {
+            entry.textContent = style.label
+          }
         })
         // No map where the browser could not draw one (no WebGL).
         if (props.locale && map) {

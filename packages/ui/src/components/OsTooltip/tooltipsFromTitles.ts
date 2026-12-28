@@ -23,7 +23,8 @@ export function tooltipsFromTitles(
 
   function adopt(element: Element) {
     const title = element.getAttribute('title')
-    if (title === null) {
+    // A title given to an element that has just left: it is taken up should the element return.
+    if (title === null || !container.contains(element)) {
       return
     }
     element.removeAttribute('title')

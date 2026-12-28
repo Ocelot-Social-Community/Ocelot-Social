@@ -127,6 +127,27 @@ describe(tooltipsFromTitles, () => {
     expect(tooltipOf(other)?.textContent).toBe('Zoom out')
   })
 
+  // Browsers also report a title given to an element just gone; jsdom does not, but an element
+  // that comes and goes at once reaches the same check.
+  it('makes no tooltip for an element that has left already, and keeps its title', async () => {
+    titles = tooltipsFromTitles(container)
+    const fullscreen = button('Exit fullscreen')
+
+    container.append(fullscreen)
+    fullscreen.remove()
+    await flush()
+
+    expect(fullscreen.title).toBe('Exit fullscreen')
+    expect(fullscreen.hasAttribute('aria-describedby')).toBe(false)
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+
+    container.append(fullscreen)
+    await flush()
+
+    expect(fullscreen.hasAttribute('title')).toBe(false)
+    expect(tooltipOf(fullscreen)?.textContent).toBe('Exit fullscreen')
+  })
+
   it('keeps the tooltip of an element moved within the container', async () => {
     const zoom = button('Zoom in')
     const group = document.createElement('div')
