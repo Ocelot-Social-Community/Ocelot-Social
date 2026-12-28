@@ -23,3 +23,12 @@ Feature: The emoji picker of the chat
       | 1280  | 800    |
       | 820   | 800    |
       | 1000  | 600    |
+
+  # The library loads its emojis from cdn.jsdelivr.net unless it is told where else to look. The
+  # chat then failed whenever the CDN refused, and every visitor's browser asked a third party.
+  Scenario: The emojis come from our own server
+    Given cdn.jsdelivr.net refuses every request
+    When I open the chat with "bob" from his profile
+    And I open the emoji picker of the message field
+    Then the emoji picker shows emojis
+    And nothing was requested from cdn.jsdelivr.net

@@ -9,6 +9,7 @@ import { colorSchemeOf } from '@ocelot-social/branding'
 import { pinnedTheme, themeFromCookieHeader } from './utils/theme.js'
 import brandIcons from './server-middleware/brand-icons.js'
 import workbox from './server-middleware/workbox.js'
+import { EMOJI_DATA_PATH } from './utils/emojiData.js'
 
 const CONFIG = require('./config').default // we need to use require since this is only evaluated at compile time.
 
@@ -197,6 +198,8 @@ export default {
     { path: '/manifest.webmanifest', handler: '~/server-middleware/manifest.js' },
     // Workbox for the service worker, from our own origin instead of jsdelivr (see pwa.workbox).
     { path: '/workbox', handler: '~/server-middleware/workbox.js' },
+    // The emojis of the chat's picker, from our own origin instead of jsdelivr (see Chat.vue).
+    { path: EMOJI_DATA_PATH, handler: '~/server-middleware/emoji-data.js' },
   ],
 
   /*

@@ -3,6 +3,7 @@ import flushPromises from 'flush-promises'
 import Vue from 'vue'
 import Vuex from 'vuex'
 import Chat from './Chat.vue'
+import { EMOJI_DATA_URL } from '~/utils/emojiData'
 
 // Chat.vue reaches into the markup of vue-advanced-chat in several places, where the library
 // offers no way in: it adds styles to the library's shadow DOM, hangs the hint above the
@@ -169,6 +170,23 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
       const shadowRoot = await mountChat()
       expect(shadowRoot.querySelector(selector)).not.toBeNull()
     })
+  })
+
+  // Without it the library loads them from cdn.jsdelivr.net, also for the `:smile` search of the
+  // message field, which asks as soon as a room is open.
+  it('takes the emojis from our own origin, in every part that loads them', async () => {
+    await mountChat()
+    const sources = []
+    const collect = (vnode) => {
+      if (!vnode) return
+      const source = vnode.component && vnode.component.props.emojiDataSource
+      if (source !== undefined && source !== null) sources.push(source)
+      if (vnode.component) collect(vnode.component.subTree)
+      if (Array.isArray(vnode.children)) vnode.children.forEach(collect)
+    }
+    collect(wrapper.vm.$el._instance.subTree)
+    expect(sources.length).toBeGreaterThan(1)
+    expect(new Set(sources)).toEqual(new Set([EMOJI_DATA_URL]))
   })
 
   describe('hint above the messages', () => {

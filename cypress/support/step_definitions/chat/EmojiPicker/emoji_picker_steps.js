@@ -30,3 +30,20 @@ defineStep('the whole emoji picker lies inside the chat, above the message field
     expect(picker.bottom, 'bottom').to.be.at.most(field.top + 1)
   })
 })
+
+defineStep('cdn.jsdelivr.net refuses every request', () => {
+  cy.intercept({ hostname: 'cdn.jsdelivr.net' }, { statusCode: 403 }).as('jsdelivr')
+})
+
+defineStep('the emoji picker shows emojis', () => {
+  // The picker is a web component of its own, in the shadow DOM of the chat.
+  inChat()
+    .find('.vac-emoji-picker emoji-picker')
+    .shadow()
+    .find('.tabpanel button.emoji', { timeout: 10000 })
+    .should('have.length.greaterThan', 10)
+})
+
+defineStep('nothing was requested from cdn.jsdelivr.net', () => {
+  cy.get('@jsdelivr.all').should('have.length', 0)
+})
