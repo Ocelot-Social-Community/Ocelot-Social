@@ -77,7 +77,8 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
 - [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
-- [ ] OsBadge: `shape` replaced by `rounded` from the vocabulary, or `rounded` dropped from `types.d.ts`
+- [x] OsBadge: `shape` is part of the vocabulary, `rounded` is dropped from `types.d.ts`
+  - [x] Decision: `shape`, not `rounded`: the badge's radius follows its font size, so wrapping text stays on the background; no component used the scale
 - [ ] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed

@@ -63,8 +63,8 @@ const LOOKS = ['soft', 'muted', 'error']
  */
 const SYNONYMS = new Map([
   ['color', 'variant'],
-  ['radius', 'rounded'],
-  ['shape', 'rounded'],
+  ['radius', 'shape'],
+  ['rounded', 'shape'],
 ])
 
 /** The members of a union, also of one in parentheses: `('sm' | 'md')` */
