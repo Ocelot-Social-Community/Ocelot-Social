@@ -319,7 +319,8 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
 
   function release() {
     // The focused child was taken out of the page: browsers send no `focusout` for that.
-    if (keyboardOn && !reference.contains(document.activeElement)) {
+    // `:focus-within`, not `document.activeElement`: inside a shadow root, that is the host.
+    if (keyboardOn && !reference.matches(':focus-within')) {
       keyboardOn = false
     }
     if (!isManual() && !pointerOn && !keyboardOn) {

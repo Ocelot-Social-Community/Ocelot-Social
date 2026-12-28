@@ -407,6 +407,26 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(false)
     })
 
+    it('stays while the focus is on it inside a shadow root, when the pointer comes and goes', () => {
+      const host = document.createElement('div')
+      document.body.append(host)
+      const button = document.createElement('button')
+      host.attachShadow({ mode: 'open' }).append(button)
+      tooltip = createTooltip(button, 'Delete')
+      const matches = button.matches.bind(button)
+      vi.spyOn(button, 'matches').mockImplementation((selector) =>
+        selector === ':focus-visible' ? true : matches(selector),
+      )
+      button.focus()
+      vi.advanceTimersByTime(750)
+
+      fire(button, 'mouseenter')
+      fire(button, 'mouseleave')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+    })
+
     it('shows on keyboard focus on a child of the element', () => {
       const child = document.createElement('a')
       child.href = '#'
