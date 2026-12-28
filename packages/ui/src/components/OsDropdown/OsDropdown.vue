@@ -31,8 +31,6 @@
 
   const DELAY = { open: 500, close: 300 }
 
-  let lastId = 0
-
   /**
    * A dropdown: a menu, or a popover with details, that opens next to its trigger. Built on
    * `OsPopover`, whose closing on Esc and one-open-at-a-time it shares.
@@ -51,6 +49,7 @@
    *
    * @slot default - The trigger
    * @slot content - What the dropdown shows
+   * @event update:open - It opened or closed. Payload: whether it is open, for `v-model:open` (Vue 2: `:open.sync`)
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -105,7 +104,8 @@
     emits: ['update:open'],
     setup(props, { slots, emit }) {
       const instance = getCurrentInstance()
-      const contentId = `os-dropdown-${String(++lastId)}`
+      // A template ref, not an id: a counted id would differ between the server and the browser.
+      const contentRef = ref<HTMLElement | null>(null)
 
       const ownOpen = ref(false)
       const isOpen = computed(() => props.open ?? ownOpen.value)
@@ -277,7 +277,7 @@
 
       onMounted(() => {
         triggerElement = root().firstElementChild as HTMLElement
-        contentElement = root().querySelector(`#${contentId}`)
+        contentElement = contentRef.value
         contentElement?.addEventListener('mouseenter', onContentEnter)
         contentElement?.addEventListener('mouseleave', onContentLeave)
         contentElement?.addEventListener('focusout', onContentFocusout)
@@ -316,7 +316,7 @@
       const renderContent = () => [
         h(
           'div',
-          elementData({ class: 'os-dropdown__content', id: contentId }),
+          elementData({ class: 'os-dropdown__content', ref: contentRef }),
           slots.content?.(scope()),
         ),
       ]

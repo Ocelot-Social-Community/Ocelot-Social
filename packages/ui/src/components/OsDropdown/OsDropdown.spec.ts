@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { createSSRApp, h, nextTick } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
 import OsDropdown from './OsDropdown.vue'
 
@@ -265,6 +266,38 @@ describe('osDropdown', () => {
       await vi.advanceTimersByTimeAsync(300)
 
       expect(isOpen()).toBe(false)
+    })
+
+    it('keeps it open there after hydrating what the server rendered', async () => {
+      let hydratedScope: DropdownSlotProps | undefined
+      const app = () =>
+        createSSRApp({
+          render: () =>
+            h(OsDropdown, null, {
+              default: (slotProps: DropdownSlotProps) => {
+                hydratedScope = slotProps
+                return h('button', { type: 'button' }, 'Menu')
+              },
+              content: () => h('a', { href: '#entry' }, 'Entry'),
+            }),
+        })
+      // Rendered more than once on the server, as from request to request.
+      await renderToString(app())
+      const container = document.createElement('div')
+      container.innerHTML = await renderToString(app())
+      document.body.append(container)
+      const hydrated = app()
+      hydrated.mount(container)
+
+      hydratedScope?.openMenu()
+      await nextTick()
+      hydratedScope?.closeMenu(true)
+      fire(content() as HTMLElement, 'mouseenter')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(isOpen()).toBe(true)
+
+      hydrated.unmount()
     })
 
     it('does not close it on leaving while persistent', async () => {
