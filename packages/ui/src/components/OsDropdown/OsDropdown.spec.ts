@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, h, nextTick } from 'vue'
+import { KeepAlive, createSSRApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import OsDropdown from './OsDropdown.vue'
@@ -224,6 +224,17 @@ describe('osDropdown', () => {
       await wrapper.setProps({ open: false })
       scope.openMenu()
 
+      expect(changes(wrapper)).toStrictEqual([])
+    })
+
+    it('does not open when disabled during the open delay', async () => {
+      const wrapper = mountDropdown()
+      scope.openMenu(true)
+
+      await wrapper.setProps({ disabled: true })
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(isOpen()).toBe(false)
       expect(changes(wrapper)).toStrictEqual([])
     })
 
@@ -459,6 +470,45 @@ describe('osDropdown', () => {
       expect(isOpen()).toBe(true)
     })
 
+    it('stays open while the keyboard focus is in the content, as the pointer leaves it', async () => {
+      mountDropdown({ trigger: 'hover' })
+      scope.openMenu()
+      await nextTick()
+      const link = content()?.querySelector('a') as HTMLElement
+      link.focus()
+      const keyboard = vi.spyOn(link, 'matches').mockReturnValue(true)
+
+      fire(content() as HTMLElement, 'mouseenter')
+      fire(content() as HTMLElement, 'mouseleave')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(isOpen()).toBe(true)
+
+      // Focused by a click, not the keyboard: leaving closes it.
+      keyboard.mockReturnValue(false)
+      fire(content() as HTMLElement, 'mouseleave')
+      await vi.advanceTimersByTimeAsync(300)
+
+      expect(isOpen()).toBe(false)
+    })
+
+    it('follows a changed trigger', async () => {
+      const wrapper = mountDropdown()
+
+      await wrapper.setProps({ trigger: 'hover' })
+      fire(trigger(), 'mouseenter')
+      await vi.advanceTimersByTimeAsync(500)
+
+      expect(isOpen()).toBe(true)
+
+      scope.closeMenu()
+      await wrapper.setProps({ trigger: 'click' })
+      fire(trigger(), 'mouseenter')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(isOpen()).toBe(false)
+    })
+
     it('opens nothing by hover with trigger click', async () => {
       mountDropdown()
 
@@ -538,6 +588,43 @@ describe('osDropdown', () => {
       wrappers.splice(0)
 
       expect(changes(wrapper)).toStrictEqual([])
+    })
+  })
+
+  describe('in a cached view (KeepAlive)', () => {
+    it('catches no click outside while its view is left, and again once back', async () => {
+      const shown = ref(true)
+      const Host = {
+        render: () =>
+          h(KeepAlive, null, [
+            shown.value
+              ? h(
+                  OsDropdown,
+                  { key: 'dropdown', open: true },
+                  { default: () => h('button', 'Menu'), content: () => 'Entry' },
+                )
+              : h('p', { key: 'other' }, 'Other'),
+          ]),
+      }
+      const wrapper = mount(Host, { attachTo: document.body })
+      wrappers.push(wrapper)
+      await outsideClickReady()
+      const clickOutside = () => {
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+        document.body.dispatchEvent(click)
+        return click.defaultPrevented
+      }
+
+      shown.value = false
+      await nextTick()
+
+      expect(clickOutside()).toBe(false)
+
+      shown.value = true
+      await nextTick()
+      await outsideClickReady()
+
+      expect(clickOutside()).toBe(true)
     })
   })
 

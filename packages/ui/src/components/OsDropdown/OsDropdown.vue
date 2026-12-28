@@ -5,7 +5,9 @@
     getCurrentInstance,
     h,
     isVue2,
+    onActivated,
     onBeforeUnmount,
+    onDeactivated,
     onMounted,
     ref,
     watch,
@@ -143,6 +145,10 @@
       }
 
       function openNow() {
+        // Disabled while it waited for the open delay.
+        if (props.disabled) {
+          return
+        }
         const current = ++attempt
         const { beforeOpen } = props
         if (!beforeOpen) {
@@ -238,6 +244,17 @@
       }
 
       function onContentLeave() {
+        // The keyboard's focus is still on it: closing would hide what has the focus. Its
+        // leaving closes it then.
+        const focused = document.activeElement
+        if (
+          props.trigger === 'hover' &&
+          !!focused &&
+          !!contentElement?.contains(focused) &&
+          focused.matches(':focus-visible')
+        ) {
+          return
+        }
         closeMenu(true)
       }
 
@@ -275,17 +292,40 @@
 
       watch(isOpen, listen)
 
+      // With `trigger="hover"`, the trigger itself has the hover listeners.
+      function hoverOnTrigger(on: boolean) {
+        Object.entries(hoverListeners).forEach(([type, listener]) => {
+          triggerElement?.removeEventListener(type, listener as EventListener)
+          if (on) {
+            triggerElement?.addEventListener(type, listener as EventListener)
+          }
+        })
+      }
+
+      watch(
+        () => props.trigger,
+        (trigger) => {
+          hoverOnTrigger(trigger === 'hover')
+        },
+      )
+
       onMounted(() => {
         triggerElement = root().firstElementChild as HTMLElement
         contentElement = contentRef.value
         contentElement?.addEventListener('mouseenter', onContentEnter)
         contentElement?.addEventListener('mouseleave', onContentLeave)
         contentElement?.addEventListener('focusout', onContentFocusout)
-        if (props.trigger === 'hover') {
-          Object.entries(hoverListeners).forEach(([type, listener]) => {
-            triggerElement?.addEventListener(type, listener as EventListener)
-          })
-        }
+        hoverOnTrigger(props.trigger === 'hover')
+        listen(isOpen.value)
+      })
+
+      // In a cached view (`KeepAlive`): left, OsPopover hides it, and a click outside must not be
+      // caught for it any more; back, it listens again if it is still open.
+      onDeactivated(() => {
+        clearTimers()
+        listen(false)
+      })
+      onActivated(() => {
         listen(isOpen.value)
       })
 
@@ -295,9 +335,7 @@
         contentElement?.removeEventListener('mouseenter', onContentEnter)
         contentElement?.removeEventListener('mouseleave', onContentLeave)
         contentElement?.removeEventListener('focusout', onContentFocusout)
-        Object.entries(hoverListeners).forEach(([type, listener]) => {
-          triggerElement?.removeEventListener(type, listener as EventListener)
-        })
+        hoverOnTrigger(false)
         // Whoever held still while it was open must not wait for good.
         if (isOpen.value) {
           ownOpen.value = false
