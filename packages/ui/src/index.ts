@@ -21,4 +21,4 @@ export { cn } from './utils'
 export { lockBodyScroll } from './utils/dialog'
 
 // Export prop types
-export type { Size, Shape, Shadow, Variant } from './types'
+export type { Size, Shape, Shadow, Variant, Appearance } from './types'
