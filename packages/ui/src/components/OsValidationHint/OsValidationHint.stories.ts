@@ -9,9 +9,9 @@ const meta: Meta<typeof OsValidationHint> = {
   argTypes: {
     variant: {
       control: 'select',
-      options: [null, 'warning', 'error'],
+      options: [null, 'warning', 'danger'],
     },
-    text: { control: 'text' },
+    label: { control: 'text' },
     count: { control: 'number' },
     max: { control: 'number' },
   },
@@ -22,8 +22,8 @@ type Story = StoryObj<typeof OsValidationHint>
 
 export const Playground: Story = {
   args: {
-    variant: 'error',
-    text: 'This field is required.',
+    variant: 'danger',
+    label: 'This field is required.',
     count: undefined,
     max: undefined,
   },
@@ -33,7 +33,7 @@ export const ErrorWithText: Story = {
   render: () => ({
     components: { OsValidationHint },
     template: `
-      <OsValidationHint variant="error" text="This field is required." />
+      <OsValidationHint variant="danger" label="This field is required." />
     `,
   }),
 }
@@ -42,7 +42,7 @@ export const WarningWithText: Story = {
   render: () => ({
     components: { OsValidationHint },
     template: `
-      <OsValidationHint variant="warning" text="Event start date is in the past." />
+      <OsValidationHint variant="warning" label="Event start date is in the past." />
     `,
   }),
 }
@@ -54,7 +54,7 @@ export const CounterOnly: Story = {
       <div class="flex flex-col gap-3">
         <OsValidationHint :count="42" :max="100" />
         <OsValidationHint :count="95" :max="100" />
-        <OsValidationHint variant="error" :count="120" :max="100" text="Character limit exceeded." />
+        <OsValidationHint variant="danger" :count="120" :max="100" label="Character limit exceeded." />
       </div>
     `,
   }),
@@ -65,8 +65,8 @@ export const ErrorWithCountAndText: Story = {
     components: { OsValidationHint },
     template: `
       <OsValidationHint
-        variant="error"
-        text="Character limit exceeded."
+        variant="danger"
+        label="Character limit exceeded."
         :count="120"
         :max="100"
       />
@@ -80,7 +80,7 @@ export const WarningWithCount: Story = {
     template: `
       <OsValidationHint
         variant="warning"
-        text="Almost at the limit."
+        label="Almost at the limit."
         :count="95"
         :max="100"
       />
@@ -93,7 +93,7 @@ export const BadgeOnly: Story = {
     components: { OsValidationHint },
     template: `
       <div class="flex flex-col gap-3">
-        <OsValidationHint variant="error" />
+        <OsValidationHint variant="danger" />
         <OsValidationHint variant="warning" />
       </div>
     `,
@@ -111,15 +111,15 @@ export const AllVariants: Story = {
         </div>
         <div>
           <p class="text-xs text-gray-500 mb-1">Warning:</p>
-          <OsValidationHint variant="warning" text="Event start date is in the past." />
+          <OsValidationHint variant="warning" label="Event start date is in the past." />
         </div>
         <div>
           <p class="text-xs text-gray-500 mb-1">Error:</p>
-          <OsValidationHint variant="error" text="This field is required." />
+          <OsValidationHint variant="danger" label="This field is required." />
         </div>
         <div>
           <p class="text-xs text-gray-500 mb-1">Error with counter:</p>
-          <OsValidationHint variant="error" text="Character limit exceeded." :count="120" :max="100" />
+          <OsValidationHint variant="danger" label="Character limit exceeded." :count="120" :max="100" />
         </div>
       </div>
     `,

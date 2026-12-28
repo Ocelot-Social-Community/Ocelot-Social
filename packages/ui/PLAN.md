@@ -46,7 +46,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
 - [x] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
   - [x] Decision: a component offers the subset of a scale it needs, with values of the shared vocabulary only, meaning the same everywhere (ARCHITECTURE §2 and decision 64 corrected)
   - [x] Decision: `appearance` (`filled`, `outline`, `ghost`) is part of the vocabulary; events are documented with `@event` in the component's comment, like `@slot`
-  - [x] The 8 props that differ are listed in `API_EXCEPTIONS`; each change under [API alignment](#api-alignment) removes its entries
+  - [x] The props that differ are listed in `API_EXCEPTIONS`; each change under [API alignment](#api-alignment) removes its entries
   - [x] `default`, used by OsButton and OsBadge, is part of the variant vocabulary in `src/types.d.ts`
 - [x] Decision: no `<style>` blocks in the library, except for DOM that Tailwind cannot reach (the controls Mapbox creates in OsLocationMap)
   - #11549 `verify` fails on custom CSS outside the listed exceptions
@@ -68,7 +68,7 @@ at once.
 
 Breaking, each in a small PR per component that also moves the webapp.
 
-- [ ] OsValidationHint: `variant` `error` renamed to `danger`, `text` to `label`
+- [x] OsValidationHint: `variant` `error` renamed to `danger`, `text` to `label`
 - [ ] OsCounterIcon: the booleans `danger` and `soft` replaced by `variant` and `appearance`
 - [ ] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
 - [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too

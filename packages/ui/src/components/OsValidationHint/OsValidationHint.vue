@@ -15,14 +15,14 @@
   export default defineComponent({
     name: 'OsValidationHint',
     props: {
-      /** 'warning' | 'error' — drives icon, badge color and text color */
+      /** `warning` or `danger`: sets the icon and the colour of badge and text. */
       variant: {
-        type: String as PropType<'warning' | 'error' | null>,
+        type: String as PropType<'warning' | 'danger' | null>,
         default: null,
-        validator: (v: string) => v === null || v === 'warning' || v === 'error',
+        validator: (v: string) => v === null || v === 'warning' || v === 'danger',
       },
-      /** Human-readable feedback message */
-      text: {
+      /** The feedback message */
+      label: {
         type: String as PropType<string | null>,
         default: null,
       },
@@ -44,11 +44,11 @@
     },
     setup(props) {
       const hasCount = computed(() => props.count != null)
-      const hasContent = computed(() => !!(props.text || hasCount.value || props.variant))
+      const hasContent = computed(() => !!(props.label || hasCount.value || props.variant))
       const resolvedIcon = computed<Component>(() =>
         props.variant === 'warning' ? IconQuestionCircle : IconWarning,
       )
-      const badgeVariant = computed(() => (props.variant === 'error' ? 'danger' : undefined))
+      const badgeVariant = computed(() => (props.variant === 'danger' ? 'danger' : undefined))
 
       return () => {
         if (!hasContent.value) {
@@ -57,13 +57,13 @@
 
         const rootClasses = cn(
           'os-validation-hint mt-1',
-          props.text ? 'flex items-center justify-between w-full' : 'flex justify-end',
+          props.label ? 'flex items-center justify-between w-full' : 'flex justify-end',
         )
 
         const textClass = cn(
           'os-validation-hint__text text-xs/none m-0 flex-1 min-w-0',
           props.variant === 'warning' && 'text-[var(--color-warning)]',
-          props.variant === 'error' && 'text-[var(--color-danger)]',
+          props.variant === 'danger' && 'text-[var(--color-danger)]',
         )
 
         const badgeStyle =
@@ -98,8 +98,8 @@
 
         const children: ReturnType<typeof h>[] = []
 
-        if (props.text) {
-          children.push(h('p', { class: textClass }, props.text))
+        if (props.label) {
+          children.push(h('p', { class: textClass }, props.label))
         }
 
         if (hasCount.value || props.variant) {

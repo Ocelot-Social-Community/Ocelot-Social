@@ -391,8 +391,6 @@ const API_EXCEPTIONS: { component: string; key: string; reason: string }[] = [
   { component: 'OsCounterIcon', key: 'soft', reason: 'until: `appearance`' },
   { component: 'OsLabeledButton', key: 'filled', reason: 'until: `appearance`' },
   { component: 'OsRibbon', key: 'text', reason: 'until: `label`' },
-  { component: 'OsValidationHint', key: 'text', reason: 'until: `label`' },
-  { component: 'OsValidationHint', key: 'variant="error"', reason: 'until: `danger`' },
 ]
 
 /** The parts of a prop's type: the members of a union, else the type itself */
