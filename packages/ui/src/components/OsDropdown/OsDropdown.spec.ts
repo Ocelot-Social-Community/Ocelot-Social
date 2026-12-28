@@ -626,6 +626,51 @@ describe('osDropdown', () => {
 
       expect(clickOutside()).toBe(true)
     })
+
+    it('does not open, nor catch clicks, behind the view left while beforeOpen was waiting', async () => {
+      const shown = ref(true)
+      let agree: (value: boolean) => void = () => undefined
+      let held: DropdownSlotProps | undefined
+      const Host = {
+        render: () =>
+          h(KeepAlive, null, [
+            shown.value
+              ? h(
+                  OsDropdown,
+                  {
+                    key: 'dropdown',
+                    beforeOpen: async () =>
+                      // eslint-disable-next-line promise/avoid-new -- a hook that is still waiting
+                      new Promise<boolean>((resolve) => {
+                        agree = resolve
+                      }),
+                  },
+                  {
+                    default: (slotProps: DropdownSlotProps) => {
+                      held = slotProps
+                      return h('button', 'Menu')
+                    },
+                    content: () => 'Entry',
+                  },
+                )
+              : h('p', { key: 'other' }, 'Other'),
+          ]),
+      }
+      const wrapper = mount(Host, { attachTo: document.body })
+      wrappers.push(wrapper)
+      held?.openMenu()
+
+      shown.value = false
+      await nextTick()
+      agree(true)
+      // The hook's answer first, then the tick after which a listener would come.
+      await vi.advanceTimersByTimeAsync(0)
+      await outsideClickReady()
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      document.body.dispatchEvent(click)
+
+      expect(click.defaultPrevented).toBe(false)
+    })
   })
 
   describe('keyboard accessibility', () => {
