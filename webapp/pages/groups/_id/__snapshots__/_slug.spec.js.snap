@@ -397,7 +397,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                aria-describedby="os-tooltip-99"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
                 data-test="join-leave-btn"
@@ -1112,7 +1111,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                aria-describedby="os-tooltip-132"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="outline"
                 data-test="join-leave-btn"
@@ -2519,7 +2517,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
              
             <div>
               <button
-                aria-describedby="os-tooltip-114"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
                 data-test="join-leave-btn"
@@ -3419,7 +3416,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                aria-describedby="os-tooltip-1"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
                 data-test="join-leave-btn"
@@ -4025,7 +4021,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                aria-describedby="os-tooltip-95"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="outline"
                 data-test="join-leave-btn"
@@ -5189,7 +5184,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
              
             <div>
               <button
-                aria-describedby="os-tooltip-85"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
                 data-test="join-leave-btn"
@@ -6060,7 +6054,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
              
             <div>
               <button
-                aria-describedby="os-tooltip-135"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
                 data-test="join-leave-btn"
@@ -6940,7 +6933,6 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
              
             <div>
               <button
-                aria-describedby="os-tooltip-141"
                 class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle w-full bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
                 data-appearance="filled"
                 data-test="join-leave-btn"

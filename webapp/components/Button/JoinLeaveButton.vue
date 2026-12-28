@@ -151,10 +151,13 @@ export default {
         : this.$t('group.joinLeaveButton.requestJoin')
     },
     tooltip() {
+      // Only those still waiting have it: a tooltip with content describes the button even
+      // while hidden, so a screen reader would tell everybody they are waiting.
+      const pending = this.isMember && !this.isNonePendingMember
       return {
-        content: this.$t('group.joinLeaveButton.tooltip'),
+        content: pending ? this.$t('group.joinLeaveButton.tooltip') : '',
         placement: 'right',
-        show: this.isMember && !this.isNonePendingMember && this.hovered,
+        show: pending && this.hovered,
         trigger: 'manual',
       }
     },

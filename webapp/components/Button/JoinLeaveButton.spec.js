@@ -127,4 +127,32 @@ describe('JoinLeaveButton.vue', () => {
       expect(Wrapper().find('[data-test="join-leave-btn"]').exists()).toBe(true)
     })
   })
+
+  describe('the tooltip "waiting for the owner"', () => {
+    it('is there for somebody still waiting, shown on hover', () => {
+      propsData.group.myGroupPermissions = ['group.read']
+      propsData.isMember = true
+      propsData.isNonePendingMember = false
+      const wrapper = Wrapper()
+
+      expect(wrapper.vm.tooltip).toMatchObject({
+        content: 'group.joinLeaveButton.tooltip',
+        show: false,
+      })
+
+      wrapper.vm.onHover()
+
+      expect(wrapper.vm.tooltip.show).toBe(true)
+    })
+
+    it.each([
+      ['a stranger', false, false],
+      ['a member', true, true],
+    ])('has no content for %s, so nothing describes the button', (_, isMember, confirmed) => {
+      propsData.isMember = isMember
+      propsData.isNonePendingMember = confirmed
+
+      expect(Wrapper().vm.tooltip).toMatchObject({ content: '', show: false })
+    })
+  })
 })
