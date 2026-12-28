@@ -102,7 +102,7 @@
             <os-ribbon
               class="post-detail-ribbon"
               :class="post.image ? 'post-detail-ribbon-w-img' : ''"
-              :text="ribbonText"
+              :label="ribbonText"
               :type="post.postType && post.postType[0]"
             />
           </section>

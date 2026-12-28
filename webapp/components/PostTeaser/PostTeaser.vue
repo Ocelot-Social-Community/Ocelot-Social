@@ -32,7 +32,7 @@
           <user-avatar :user="post.author" :group="post.group" />
           <os-ribbon
             :class="post.image ? 'post-ribbon-w-img' : 'post-ribbon'"
-            :text="ribbonText"
+            :label="ribbonText"
             :type="post.postType[0]"
             :pinned="isPinned"
           />

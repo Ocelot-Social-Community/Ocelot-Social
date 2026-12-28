@@ -52,8 +52,8 @@
   export default defineComponent({
     name: 'OsRibbon',
     props: {
-      /** Text displayed inside the ribbon */
-      text: { type: String, default: '' },
+      /** The word on the ribbon */
+      label: { type: String, required: true },
       /** Post type driving the ribbon's background color (e.g. 'Event') */
       type: { type: String, default: '' },
       /** Pinned/announcement styling — takes precedence over `type` */
@@ -84,7 +84,7 @@
             h(
               'p',
               { class: 'os-ribbon__text m-0' },
-              /* v8 ignore next -- Vue 2 */ isVue2 ? [props.text] : props.text,
+              /* v8 ignore next -- Vue 2 */ isVue2 ? [props.label] : props.label,
             ),
           ],
         )

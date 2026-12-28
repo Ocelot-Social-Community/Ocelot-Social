@@ -19,21 +19,21 @@ type Story = StoryObj<typeof OsRibbon>
 
 export const Article: Story = {
   args: {
-    text: 'Article',
+    label: 'Article',
     type: 'Article',
   },
 }
 
 export const Event: Story = {
   args: {
-    text: 'Event',
+    label: 'Event',
     type: 'Event',
   },
 }
 
 export const Pinned: Story = {
   args: {
-    text: 'Article',
+    label: 'Article',
     type: 'Article',
     pinned: true,
   },

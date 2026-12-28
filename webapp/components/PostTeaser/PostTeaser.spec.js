@@ -37,7 +37,7 @@ describe('PostTeaser', () => {
       'client-only': true,
     }
     mocks = {
-      $t: jest.fn(),
+      $t: jest.fn((key) => key),
       $toast: {
         success: jest.fn(),
         error: jest.fn(),
