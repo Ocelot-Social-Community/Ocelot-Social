@@ -48,7 +48,7 @@
       full-width
       :class="{ 'permission-denied': call.removed }"
       :aria-disabled="!!call.removed"
-      v-tooltip="call.removed ? $t('backendErrors.VIDEO_CALL_REMOVED_FROM_CALL') : null"
+      v-os-tooltip="call.removed ? $t('backendErrors.VIDEO_CALL_REMOVED_FROM_CALL') : null"
       @click="join"
     >
       {{

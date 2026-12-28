@@ -7,7 +7,7 @@
   <div class="call-chat-toolbar" data-test="call-chat-toolbar">
     <!-- Where the participant list has its filter: a symbol, its name in the tooltip. -->
     <os-button
-      v-tooltip="$t('chat.exportChat')"
+      v-os-tooltip="$t('chat.exportChat')"
       data-test="call-chat-export"
       variant="primary"
       appearance="ghost"

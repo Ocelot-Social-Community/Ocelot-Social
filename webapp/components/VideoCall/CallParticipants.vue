@@ -41,7 +41,7 @@
             above it, which closes the whole sidebar.
           -->
           <os-button
-            v-tooltip="$t('videoCall.participants.muteCancel')"
+            v-os-tooltip="$t('videoCall.participants.muteCancel')"
             data-test="mute-all-cancel"
             variant="primary"
             appearance="ghost"
@@ -115,7 +115,7 @@
             <dropdown class="call-participants__filter-more" placement="bottom-start" offset="5">
               <template #default="{ toggleMenu, isOpen }">
                 <button
-                  v-tooltip="$t('videoCall.participants.filterBy')"
+                  v-os-tooltip="$t('videoCall.participants.filterBy')"
                   type="button"
                   class="call-participants__filter-more-toggle"
                   data-test="call-participants-filter-more"
@@ -162,7 +162,7 @@
             <button
               v-for="chip in chosenChips"
               :key="chip.key"
-              v-tooltip="$t('videoCall.participants.filterChipRemove', { name: chip.label })"
+              v-os-tooltip="$t('videoCall.participants.filterChipRemove', { name: chip.label })"
               type="button"
               class="call-participants__filter-chosen"
               :aria-label="$t('videoCall.participants.filterChipRemove', { name: chip.label })"
@@ -199,7 +199,7 @@
             </span>
             <button
               v-if="filterName"
-              v-tooltip="$t('videoCall.participants.filterNameClear')"
+              v-os-tooltip="$t('videoCall.participants.filterNameClear')"
               type="button"
               class="call-participants__filter-clear"
               data-test="call-participants-filter-clear"
@@ -210,7 +210,7 @@
             </button>
           </span>
           <os-button
-            v-tooltip="$t('videoCall.participants.filter')"
+            v-os-tooltip="$t('videoCall.participants.filter')"
             data-test="call-participants-filter-toggle"
             variant="primary"
             :appearance="filterOpen ? 'filled' : 'ghost'"
@@ -279,7 +279,7 @@
           <!-- Muted for oneself alone: a click lets one hear them again. -->
           <button
             v-if="locallyMuted[person.userId]"
-            v-tooltip="$t('videoCall.participants.unmuteForMe')"
+            v-os-tooltip="$t('videoCall.participants.unmuteForMe')"
             type="button"
             class="call-participants__switch call-participants__unmute"
             :aria-label="$t('videoCall.participants.unmuteForMe')"
@@ -296,7 +296,7 @@
               'call-participants__give-floor',
               { 'call-participants__give-floor--on': hasFloor(person.userId) },
             ]"
-            v-tooltip="floorLabel(person)"
+            v-os-tooltip="floorLabel(person)"
             :aria-label="floorLabel(person)"
             :aria-pressed="hasFloor(person.userId) ? 'true' : 'false'"
             :disabled="busy"
@@ -322,7 +322,7 @@
                 'call-participants__switch',
                 { 'call-participants__switch-on call-participants__off': !device.on },
               ]"
-              v-tooltip="device.label"
+              v-os-tooltip="device.label"
               :aria-label="device.label"
               :disabled="busy"
               :data-test="'call-participant-switch-' + device.kind + '-' + person.userId"
@@ -417,7 +417,7 @@
           />
           <span
             v-else
-            v-tooltip="$t('videoCall.participants.muteSkip.' + muteSkip(person))"
+            v-os-tooltip="$t('videoCall.participants.muteSkip.' + muteSkip(person))"
             class="call-participants__pick call-participants__pick-none"
             role="img"
             :aria-label="$t('videoCall.participants.muteSkip.' + muteSkip(person))"

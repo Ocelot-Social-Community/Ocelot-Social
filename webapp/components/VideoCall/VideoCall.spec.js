@@ -1,7 +1,7 @@
 import Vue from 'vue'
 import Vuex from 'vuex'
 import VueRouter from 'vue-router'
-import VTooltip from 'v-tooltip'
+import { vOsTooltip } from '@ocelot-social/ui'
 import { mount, createLocalVue } from '@vue/test-utils'
 import flushPromises from 'flush-promises'
 import VideoCall, { LEAVE_REQUEST_DEADLINE_MS } from './VideoCall.vue'
@@ -140,7 +140,7 @@ jest.mock('./audioPlayoutGuard', () => ({
 
 const localVue = createLocalVue()
 localVue.use(Vuex)
-localVue.use(VTooltip)
+localVue.directive('os-tooltip', vOsTooltip)
 
 const Stub = (name, opts = {}) => ({
   name,
@@ -827,10 +827,7 @@ describe('VideoCall', () => {
     it('tooltips every control with what a click does, as plain text', () => {
       const { wrapper } = factory({ show: true, minimized: false })
       wrapper.setData({ phase: 'in-call' })
-      expect(wrapper.vm.controlTooltip('<b>Headset</b>: turn off')).toEqual({
-        content: '<b>Headset</b>: turn off',
-        html: false,
-      })
+      expect(wrapper.vm.controlTooltip('<b>Headset</b>: turn off')).toBe('<b>Headset</b>: turn off')
     })
 
     it("tooltips only the device settings button's caption once it is gone", () => {
@@ -902,8 +899,7 @@ describe('VideoCall', () => {
       const { wrapper } = inCall()
       expect(wrapper.vm.deviceTooltip('Mute', ['Headset'])).toEqual({
         content: 'Headset',
-        html: false,
-        classes: 'tooltip--multiline',
+        multiline: true,
       })
     })
 

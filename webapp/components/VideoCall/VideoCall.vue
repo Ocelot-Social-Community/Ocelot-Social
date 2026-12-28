@@ -108,7 +108,7 @@
         <!-- A shortcut to the list of participants; the control bar has its own button. -->
         <button
           v-if="phase === 'in-call'"
-          v-tooltip="countTooltip"
+          v-os-tooltip="countTooltip"
           type="button"
           class="video-call__count"
           data-test="video-call-participants"
@@ -120,7 +120,7 @@
         <div class="video-call__header-actions">
           <os-button
             v-if="showFullscreenButton"
-            v-tooltip="fullscreenLabel"
+            v-os-tooltip="fullscreenLabel"
             data-test="video-call-fullscreen"
             variant="primary"
             appearance="outline"
@@ -135,7 +135,7 @@
           </os-button>
           <os-button
             v-if="barsManual"
-            v-tooltip="$t('videoCall.hideBars')"
+            v-os-tooltip="$t('videoCall.hideBars')"
             data-test="video-call-hide-bars"
             variant="primary"
             appearance="outline"
@@ -150,7 +150,7 @@
           </os-button>
           <os-button
             v-if="phase === 'in-call'"
-            v-tooltip="minimizeLabel"
+            v-os-tooltip="minimizeLabel"
             data-test="video-call-minimize"
             variant="primary"
             appearance="outline"
@@ -164,7 +164,7 @@
             </template>
           </os-button>
           <os-button
-            v-tooltip="closeLabel"
+            v-os-tooltip="closeLabel"
             variant="danger"
             appearance="outline"
             size="sm"
@@ -269,7 +269,7 @@
             -->
             <div v-if="barsManual && barsCollapsed" class="video-call__show-bars">
               <os-button
-                v-tooltip="$t('videoCall.showBars')"
+                v-os-tooltip="$t('videoCall.showBars')"
                 data-test="video-call-show-bars"
                 class="video-call__show-bars-button"
                 variant="primary"
@@ -555,7 +555,7 @@
       -->
       <div v-if="phase === 'in-call' && !error" class="video-call__controls">
         <os-button
-          v-tooltip="controlTooltip(micAction)"
+          v-os-tooltip="controlTooltip(micAction)"
           :variant="micEnabled ? 'default' : 'danger'"
           appearance="outline"
           :size="parked ? 'sm' : 'md'"
@@ -572,7 +572,7 @@
           </template>
         </os-button>
         <os-button
-          v-tooltip="controlTooltip(cameraAction)"
+          v-os-tooltip="controlTooltip(cameraAction)"
           :variant="cameraEnabled ? 'default' : 'danger'"
           appearance="outline"
           :size="parked ? 'sm' : 'md'"
@@ -590,7 +590,7 @@
         </os-button>
         <os-button
           v-if="screenShareSupported"
-          v-tooltip="controlTooltip(screenShareAction)"
+          v-os-tooltip="controlTooltip(screenShareAction)"
           :variant="screenShareEnabled ? 'primary' : 'default'"
           appearance="outline"
           :size="parked ? 'sm' : 'md'"
@@ -614,7 +614,7 @@
         <div ref="deviceSettingsEl" class="video-call__device-settings">
           <os-button
             ref="deviceSettingsToggle"
-            v-tooltip="deviceSettingsTooltip"
+            v-os-tooltip="deviceSettingsTooltip"
             data-test="video-call-device-settings-toggle"
             :variant="showDeviceSettings ? 'primary' : 'default'"
             appearance="outline"
@@ -656,7 +656,7 @@
           />
         </div>
         <os-button
-          v-tooltip="controlTooltip(chatAction)"
+          v-os-tooltip="controlTooltip(chatAction)"
           :variant="chatOpenForThisCall ? 'primary' : 'default'"
           appearance="outline"
           :size="parked ? 'sm' : 'md'"
@@ -672,7 +672,7 @@
           </template>
         </os-button>
         <os-button
-          v-tooltip="controlTooltip(participantsAction)"
+          v-os-tooltip="controlTooltip(participantsAction)"
           data-test="video-call-participants-toggle"
           :variant="participantsVisible ? 'primary' : 'default'"
           appearance="outline"
@@ -689,7 +689,7 @@
           </template>
         </os-button>
         <os-button
-          v-tooltip="controlTooltip(leaveAction)"
+          v-os-tooltip="controlTooltip(leaveAction)"
           variant="danger"
           appearance="filled"
           :size="parked ? 'sm' : 'md'"
@@ -714,7 +714,7 @@
         -->
         <div v-if="parked && hasNotices" class="video-call__notices-toggle">
           <os-button
-            v-tooltip="noticesToggleLabel"
+            v-os-tooltip="noticesToggleLabel"
             data-test="video-call-notices-toggle"
             variant="warning"
             appearance="filled"
@@ -2972,9 +2972,9 @@ export default {
       // label where that is not spelled out next to the icon already.
       const lines = [this.iconOnlyTooltip(label), ...details].filter(Boolean)
       if (!lines.length) return ''
-      // Plain text: a device name comes from outside and must not be read as
-      // markup, which is what v-tooltip does with its content by default.
-      return { content: lines.join('\n'), html: false, classes: 'tooltip--multiline' }
+      // One device per line. The tooltip shows its text as plain text, so a device
+      // name, which comes from outside, is never read as markup.
+      return { content: lines.join('\n'), multiline: true }
     },
     async refreshKnownDevices() {
       if (
@@ -2994,11 +2994,12 @@ export default {
         /* the buttons simply go without device names */
       }
     },
-    // The tooltip of a control: what a click on it does. Plain text, as it may carry a
-    // device's name, which comes from outside. None on a phone (see iconOnlyTooltip).
+    // The tooltip of a control: what a click on it does. It may carry a device's name,
+    // which comes from outside; the tooltip shows it as plain text. None on a phone (see
+    // iconOnlyTooltip).
     controlTooltip(action) {
       if (this.isMobile || !action) return ''
-      return { content: action, html: false }
+      return action
     },
     // The name a screen reader gives a control: what a click on it does. While the button
     // spells out its label, the name has to hold that word too, so the control can be called
@@ -3009,7 +3010,7 @@ export default {
       return `${label}, ${action}`
     },
     iconOnlyTooltip(label) {
-      // v-tooltip renders nothing for an empty string — exactly what we want
+      // v-os-tooltip renders nothing for an empty string — exactly what we want
       // once the button spells its label out next to the icon. Nor on a phone:
       // there is no pointer to hover with, and a tap would open the tooltip on
       // top of doing what the button does.
