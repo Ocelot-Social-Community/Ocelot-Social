@@ -11,6 +11,7 @@
    * Used for filter toggles and categorized actions.
    *
    * @slot icon - Custom icon content (overrides the `icon` prop)
+   * @event click - The button was clicked. Payload: the native event
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

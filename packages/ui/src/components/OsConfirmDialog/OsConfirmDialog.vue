@@ -26,6 +26,9 @@
    * Vue 3: `<os-confirm-dialog v-model:open="show" @confirm="remove" />`
    *
    * @slot default - Rich message content, replaces the plain-text `message`
+   * @event confirm - The confirm button was clicked. The dialog stays open until the parent closes it
+   * @event cancel - The dialog was cancelled: by button, close button, Escape or backdrop
+   * @event update:open - With `false` when cancelled, for `v-model:open` (Vue 2: `:open.sync`)
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

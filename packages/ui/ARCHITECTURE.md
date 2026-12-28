@@ -46,10 +46,11 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
   controls their labels). Lint (`ui/no-library-text`) rejects a default on a text prop and a literal
   text in `h()`, as a child or a text attribute. Controls mapbox-gl builds outside the render follow
   their label props by hand.
-- Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
-  `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component offers the subset of a
-  scale it needs, but only values of the shared vocabulary, and a value means the same in every
-  component.
+- Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints), the semantic variants are
+  `default`, `primary`, `secondary`, `danger`, `warning`, `success`, `info`, the fill styles
+  (`appearance`) `filled`, `outline`, `ghost`. A component offers the subset of a scale it needs, but
+  only values of the shared vocabulary (`src/types.d.ts`), and a value means the same in every
+  component. `npm run verify` checks it.
 - 100 % unit test coverage; every component has stories, visual tests with an a11y check and a
   keyboard test. `npm run verify` checks that these files and checks exist; it runs no test. The
   tests and the coverage threshold run in `npm run test:coverage`, the visual tests in

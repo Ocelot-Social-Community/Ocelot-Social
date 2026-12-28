@@ -24,6 +24,9 @@
    * Vue 3: `<os-drawer v-model:open="show" />`
    *
    * @slot default - Drawer content
+   * @event update:open - With `false` when the drawer closes, for `v-model:open` (Vue 2: `:open.sync`)
+   * @event close - The drawer closes. Payload: what closed it, `'close'` (button), `'backdrop'` or `'escape'`
+   * @event opened - The drawer has opened, also when it is mounted open
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

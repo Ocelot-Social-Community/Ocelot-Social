@@ -24,8 +24,6 @@
 
   /**
    * Non-interactive numeric display with optional label and count-up animation.
-   *
-   * @slot default - Not used. Content is derived from the `count` prop.
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

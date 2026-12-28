@@ -38,6 +38,12 @@
    *
    * @slot default - Modal body content
    * @slot footer - Custom footer (scoped: { confirm, cancel })
+   * @event update:open - With `false` when the modal closes, for `v-model:open` (Vue 2: `:open.sync`)
+   * @event confirm - `confirm()` of the footer slot was called
+   * @event cancel - The modal was cancelled: by `cancel()` of the footer slot, close button, Escape or backdrop
+   * @event close - The modal closes. Payload: what closed it, `'confirm'`, `'cancel'`, `'close'` (button) or
+   *   `'backdrop'` (also Escape)
+   * @event opened - The modal has opened, also when it is mounted open
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

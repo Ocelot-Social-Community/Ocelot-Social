@@ -32,6 +32,8 @@
    *
    * @slot option - Extra content after an option's label, e.g. an icon. Props: `{ option, selected }`.
    *   Rendered in the button's `suffix` slot, so it keeps the button's gap to the label.
+   * @event select - An option was picked. Payload: its `value`
+   * @event hover - The pointer is over an option. Payload: its `value`, `null` when the pointer leaves
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

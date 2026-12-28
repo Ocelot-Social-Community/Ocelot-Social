@@ -118,6 +118,7 @@
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.0.0",
     "vue": "^3.5.33",
+    "vue-component-meta": "^3.4.3",
     "vue-tsc": "^3.2.7"
   },
   "engines": {

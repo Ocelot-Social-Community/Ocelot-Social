@@ -89,6 +89,7 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     include: [
       'src/**/*.{test,spec}.{js,ts}',
+      'scripts/component-api.spec.ts',
       'scripts/custom-css.spec.ts',
       'scripts/flatten-layers.spec.ts',
       'scripts/literal-colours.spec.ts',
@@ -100,6 +101,7 @@ export default defineConfig({
       reporter: ['text', 'json', 'json-summary', 'html'],
       include: [
         'src/**/*.{ts,vue}',
+        'scripts/component-api.ts',
         'scripts/custom-css.ts',
         'scripts/flatten-layers.ts',
         'scripts/literal-colours.ts',

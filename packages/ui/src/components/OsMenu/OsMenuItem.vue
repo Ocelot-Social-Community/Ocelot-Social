@@ -10,6 +10,7 @@
    * Injects `$parentMenu` to access menu-level configuration.
    *
    * @slot default - Custom item label content
+   * @event click - The item was clicked. Payload: the native event and the item's `route`
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
