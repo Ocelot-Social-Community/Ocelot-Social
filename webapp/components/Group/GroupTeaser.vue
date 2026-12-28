@@ -61,7 +61,7 @@
           <category
             v-for="category in group.categories"
             :key="category.id"
-            v-tooltip="{
+            v-os-tooltip="{
               content: $t(`contribution.category.description.${category.slug}`),
               placement: 'bottom-start',
             }"

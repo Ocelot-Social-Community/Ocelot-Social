@@ -1249,6 +1249,11 @@ describe('Editor.vue', () => {
 
     describe('tooltip of a frame', () => {
       const anchor = () => wrapper.vm.$refs.unfinishedAnchor
+      // The text of the anchor's tooltip, undefined while it has none.
+      const tooltip = () => {
+        const id = anchor().getAttribute('aria-describedby')
+        return id ? document.getElementById(id).textContent : undefined
+      }
       const frames = () => wrapper.vm.editor.view.dom.querySelectorAll('.unfinished-suggestion')
       const hover = (element, type = 'mouseover') =>
         element.dispatchEvent(new MouseEvent(type, { bubbles: true }))
@@ -1266,22 +1271,22 @@ describe('Editor.vue', () => {
         mention.getBoundingClientRect = () => ({ left: 10, top: 20, width: 30, height: 15 })
         hover(mention)
         jest.advanceTimersByTime(700)
-        expect(anchor()._tooltip).toBeUndefined()
+        expect(tooltip()).toBeUndefined()
         jest.advanceTimersByTime(100)
-        expect(anchor()._tooltip.options.title).toBe('editor.unfinished.mention')
+        expect(tooltip()).toBe('editor.unfinished.mention')
         expect(anchor().style.left).toBe('10px')
         expect(anchor().style.top).toBe('20px')
         expect(anchor().style.width).toBe('30px')
         expect(anchor().style.height).toBe('15px')
         // ProseMirror must find nothing changed on its frame.
-        expect(mention._tooltip).toBeUndefined()
+        expect(mention.hasAttribute('aria-describedby')).toBe(false)
         expect(mention.className).toBe('unfinished-suggestion suggestion-dismissed')
 
         hover(mention, 'mouseout')
-        expect(anchor()._tooltip).toBeUndefined()
+        expect(tooltip()).toBeUndefined()
         hover(hashtag)
         jest.advanceTimersByTime(800)
-        expect(anchor()._tooltip.options.title).toBe('editor.unfinished.hashtag')
+        expect(tooltip()).toBe('editor.unfinished.hashtag')
       })
 
       it('shows nothing when the pointer leaves before the delay is over', () => {
@@ -1290,18 +1295,18 @@ describe('Editor.vue', () => {
         jest.advanceTimersByTime(300)
         hover(mention, 'mouseout')
         jest.advanceTimersByTime(1000)
-        expect(anchor()._tooltip).toBeUndefined()
+        expect(tooltip()).toBeUndefined()
       })
 
       it('takes the tooltip off a word that is no longer framed', async () => {
         const [mention] = frames()
         hover(mention)
         jest.advanceTimersByTime(800)
-        expect(anchor()._tooltip).toBeDefined()
+        expect(tooltip()).toBeDefined()
 
         await focus()
         await placeCursor(8) // "Hi @pet|": the mention is being typed, its frame is gone
-        expect(anchor()._tooltip).toBeUndefined()
+        expect(tooltip()).toBeUndefined()
       })
     })
 

@@ -18,7 +18,7 @@
           circle
           size="xl"
           :aria-label="$t('group.createNewGroup.tooltip')"
-          v-tooltip="{
+          v-os-tooltip="{
             content: canCreateAnyGroup
               ? $t('group.createNewGroup.tooltip')
               : $t('permissions.deniedHint'),

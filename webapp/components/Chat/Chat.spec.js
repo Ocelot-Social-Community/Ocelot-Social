@@ -3,15 +3,15 @@ import flushPromises from 'flush-promises'
 import Vuex from 'vuex'
 import Chat from './Chat.vue'
 import { forgetUnsavedDrafts } from './unsavedDrafts'
-import { createTooltip, destroyTooltip } from 'v-tooltip'
+import { setElementTooltip, removeElementTooltip } from '~/utils/elementTooltip'
 
 const localVue = global.localVue
 
 // Stub the web component to avoid shadow DOM issues in tests
-jest.mock('v-tooltip', () => {
-  const actual = jest.requireActual('v-tooltip')
-  return { ...actual, createTooltip: jest.fn(), destroyTooltip: jest.fn() }
-})
+jest.mock('~/utils/elementTooltip', () => ({
+  setElementTooltip: jest.fn(),
+  removeElementTooltip: jest.fn(),
+}))
 
 const stubs = {
   'vue-advanced-chat': {
@@ -649,7 +649,7 @@ describe('Chat.vue', () => {
         // One line, like the field it stands in for; in full as a tooltip.
         expect(notice().textContent).toBe('chat.readOnly.noWriteRight')
         expect(notice().parentElement).toBe(root.querySelector('.vac-box-footer'))
-        expect(createTooltip).toHaveBeenCalledWith(notice(), {
+        expect(setElementTooltip).toHaveBeenCalledWith(notice(), {
           content: 'chat.readOnly.noWriteRight',
           placement: 'top',
         })
@@ -681,8 +681,7 @@ describe('Chat.vue', () => {
         await wrapper.vm.$nextTick()
         await wrapper.vm.$nextTick()
         const first = notice()
-        first._tooltip = {}
-        destroyTooltip.mockClear()
+        removeElementTooltip.mockClear()
 
         // The library draws its footer anew: the notice is put into the new one.
         root
@@ -692,14 +691,13 @@ describe('Chat.vue', () => {
           )
         wrapper.vm.applyReadOnly()
 
-        expect(destroyTooltip).toHaveBeenCalledWith(first)
+        expect(removeElementTooltip).toHaveBeenCalledWith(first)
 
-        notice()._tooltip = {}
-        destroyTooltip.mockClear()
+        removeElementTooltip.mockClear()
         const last = notice()
         wrapper.destroy()
 
-        expect(destroyTooltip).toHaveBeenCalledWith(last)
+        expect(removeElementTooltip).toHaveBeenCalledWith(last)
       })
 
       it('sends nothing from there', async () => {
@@ -4024,12 +4022,8 @@ describe('Chat.vue', () => {
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
     beforeEach(() => {
-      createTooltip.mockClear()
-      destroyTooltip.mockClear()
-      // As v-tooltip does: the element carries its tooltip.
-      createTooltip.mockImplementation((element) => {
-        element._tooltip = {}
-      })
+      setElementTooltip.mockClear()
+      removeElementTooltip.mockClear()
       mocks.$t.mockImplementation((key, params) =>
         params ? `${key} ${JSON.stringify(params)}` : key,
       )
@@ -4102,7 +4096,7 @@ describe('Chat.vue', () => {
         expect(button().classList.contains('vac-icon-scroll')).toBe(true)
         expect(button().getAttribute('aria-label')).toBe('chat.unreadAbove {"count":3}')
         expect(button().style.top).toBe('68px')
-        expect(createTooltip).toHaveBeenCalledWith(button(), {
+        expect(setElementTooltip).toHaveBeenCalledWith(button(), {
           content: 'chat.unreadAbove {"count":3}',
           placement: 'left',
         })
@@ -4123,15 +4117,20 @@ describe('Chat.vue', () => {
         wrapper.vm.renderUnreadAbove()
         wrapper.vm.renderUnreadAbove()
 
-        expect(createTooltip).toHaveBeenCalledTimes(1)
+        expect(setElementTooltip).toHaveBeenCalledTimes(1)
 
         wrapper.vm.unreadAbove = 2
         wrapper.vm.renderUnreadAbove()
 
         expect(column.querySelectorAll('[data-test="chat-unread-above"]')).toHaveLength(1)
         expect(button().querySelector('.vac-messages-count').textContent).toBe('2')
-        expect(destroyTooltip).toHaveBeenCalledTimes(1)
-        expect(createTooltip).toHaveBeenCalledTimes(2)
+        // The tooltip it has takes the new count.
+        expect(removeElementTooltip).not.toHaveBeenCalled()
+        expect(setElementTooltip).toHaveBeenCalledTimes(2)
+        expect(setElementTooltip).toHaveBeenLastCalledWith(button(), {
+          content: 'chat.unreadAbove {"count":2}',
+          placement: 'left',
+        })
       })
 
       it('below the hint, where there is one', () => {
@@ -4168,7 +4167,7 @@ describe('Chat.vue', () => {
         wrapper.vm.renderUnreadAbove()
 
         expect(button()).toBeNull()
-        expect(destroyTooltip).toHaveBeenCalledTimes(1)
+        expect(removeElementTooltip).toHaveBeenCalledTimes(1)
       })
 
       it('not before the library has drawn its column', () => {

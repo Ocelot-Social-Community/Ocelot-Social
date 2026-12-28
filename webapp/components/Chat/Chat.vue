@@ -181,7 +181,7 @@ import {
   markDraftFileRemoved,
   isDraftFileRemoved,
 } from './unsavedDrafts'
-import { createTooltip, destroyTooltip } from 'v-tooltip'
+import { setElementTooltip, removeElementTooltip } from '~/utils/elementTooltip'
 import { findLibraryComponent } from './libraryComponent'
 import { mapGetters, mapMutations } from 'vuex'
 
@@ -706,15 +706,14 @@ export default {
       }
       if (notice.textContent !== reason) {
         notice.textContent = reason
-        if (notice._tooltip) destroyTooltip(notice)
-        createTooltip(notice, { content: reason, placement: 'top' })
+        setElementTooltip(notice, { content: reason, placement: 'top' })
       }
     },
 
     releaseReadOnlyNotice() {
       const notice = this._readOnlyNotice
       if (!notice) return
-      if (notice._tooltip) destroyTooltip(notice)
+      removeElementTooltip(notice)
       notice.remove()
       this._readOnlyNotice = null
     },
@@ -874,15 +873,14 @@ export default {
       const label = this.$t('chat.unreadAbove', { count: this.unreadAbove })
       if (button.getAttribute('aria-label') !== label) {
         button.setAttribute('aria-label', label)
-        if (button._tooltip) destroyTooltip(button)
-        createTooltip(button, { content: label, placement: 'left' })
+        setElementTooltip(button, { content: label, placement: 'left' })
       }
     },
 
     removeUnreadAbove() {
       const button = this.$el?.shadowRoot?.querySelector?.('.chat-unread-above')
       if (!(button instanceof Element)) return
-      if (button._tooltip) destroyTooltip(button)
+      removeElementTooltip(button)
       button.remove()
     },
 

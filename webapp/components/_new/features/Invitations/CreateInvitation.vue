@@ -20,7 +20,7 @@
         type="submit"
         :disabled="disabled"
         :loading="loading"
-        v-tooltip="{ content: !$can('user.invite') ? $t('permissions.deniedHint') : '' }"
+        v-os-tooltip="{ content: !$can('user.invite') ? $t('permissions.deniedHint') : '' }"
       >
         <template #icon>
           <os-icon :icon="icons.plus" />
