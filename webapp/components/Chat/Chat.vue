@@ -1672,7 +1672,7 @@ export default {
       const changedRoom = { ...this.rooms[roomIndex] }
       changedRoom.lastMessage = this.buildLastMessage(msg)
       changedRoom.lastMessageAt = msg.date
-      changedRoom.index = new Date().toISOString()
+      changedRoom.index = Date.now()
       const isCurrentRoom = msg.room.id === this.selectedRoom?.id
       const isOwnMessage = msg.senderId === this.currentUser.id
       // The server's count is resolved for this viewer: it leaves out what a sender they block or
@@ -1784,7 +1784,7 @@ export default {
       if (roomIndex !== -1) {
         const changedRoom = { ...this.rooms[roomIndex] }
         changedRoom.lastMessage = this.buildLastMessage({ content, files })
-        changedRoom.index = new Date().toISOString()
+        changedRoom.index = Date.now()
         this.moveRoomToTop(changedRoom, roomId)
         this.$nextTick(() => this.scrollRoomsListToTop())
       }
@@ -2359,7 +2359,9 @@ export default {
           : null,
         userProfile: null,
         canWrite: this.mayWriteIn(room, isGroupRoom),
-        index: room.lastMessage ? room.lastMessage.date : room.createdAt,
+        // The library sorts the rooms by comparing this. As a number: the server's dates come without
+        // trailing zeros ("…:30Z", "…:30.1Z"), so as text the older of two could count as the newer.
+        index: new Date(room.lastMessage ? room.lastMessage.date : room.createdAt).getTime(),
         avatar: room.avatar?.w320 || room.avatar,
         lastMessage: room.lastMessage ? this.buildLastMessage(room.lastMessage) : { content: '' },
         users: room.users.map((u) => {
@@ -2398,7 +2400,7 @@ export default {
       // "no messages" text while they are, and the paths that open ONE room (a group's
       // chat, a room by its id) never went through fetchRooms, which is what used to say so.
       this.loadingRooms = false
-      room.index = new Date().toISOString()
+      room.index = Date.now()
       this.moveRoomToTop(room)
       this.$nextTick(() => {
         this.activeRoomId = room.roomId
@@ -2501,7 +2503,7 @@ export default {
         lastMessageAt: null,
         createdAt: new Date().toISOString(),
         unreadCount: 0,
-        index: new Date().toISOString(),
+        index: Date.now(),
         lastMessage: { content: '' },
         users: [
           {
