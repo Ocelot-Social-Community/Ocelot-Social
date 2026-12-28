@@ -31,8 +31,12 @@ defineStep('the whole emoji picker lies inside the chat, above the message field
   })
 })
 
-defineStep('cdn.jsdelivr.net refuses every request', () => {
-  cy.intercept({ hostname: 'cdn.jsdelivr.net' }, { statusCode: 403 }).as('jsdelivr')
+// Only the emoji data: about half of the random avatars of the users come from this CDN, too.
+defineStep('cdn.jsdelivr.net refuses the emoji data', () => {
+  cy.intercept(
+    { hostname: 'cdn.jsdelivr.net', pathname: /^\/npm\/emoji-picker-element-data@/ },
+    { statusCode: 403 },
+  ).as('cdnEmojiData')
 })
 
 defineStep('the emoji picker shows emojis', () => {
@@ -44,6 +48,6 @@ defineStep('the emoji picker shows emojis', () => {
     .should('have.length.greaterThan', 10)
 })
 
-defineStep('nothing was requested from cdn.jsdelivr.net', () => {
-  cy.get('@jsdelivr.all').should('have.length', 0)
+defineStep('no emoji data was requested from cdn.jsdelivr.net', () => {
+  cy.get('@cdnEmojiData.all').should('have.length', 0)
 })
