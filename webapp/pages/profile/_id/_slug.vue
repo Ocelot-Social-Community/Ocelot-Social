@@ -128,7 +128,11 @@
               @click="showOrChangeChat(user.id)"
             >
               <template #icon>
-                <os-counter-icon :icon="icons.chatBubble" :count="chatRoomUnreadCount" danger />
+                <os-counter-icon
+                  :icon="icons.chatBubble"
+                  :count="chatRoomUnreadCount"
+                  variant="danger"
+                />
               </template>
               {{ $t('chat.userProfileButton.label') }}
             </os-button>

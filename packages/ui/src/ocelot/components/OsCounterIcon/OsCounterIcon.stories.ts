@@ -17,6 +17,10 @@ const meta: Meta<typeof OsCounterIcon> = {
       options: iconNames,
       mapping: iconMap,
     },
+    variant: {
+      control: 'select',
+      options: ['default', 'primary', 'danger'],
+    },
   },
 }
 
@@ -27,8 +31,7 @@ export const Playground: Story = {
   args: {
     count: 3,
     icon: iconMap.bell,
-    danger: false,
-    soft: false,
+    variant: 'primary',
   },
 }
 
@@ -36,7 +39,7 @@ export const Danger: Story = {
   args: {
     count: 42,
     icon: iconMap.bell,
-    danger: true,
+    variant: 'danger',
   },
 }
 
@@ -44,7 +47,7 @@ export const Soft: Story = {
   args: {
     count: 7,
     icon: iconMap.comments,
-    soft: true,
+    variant: 'default',
   },
 }
 

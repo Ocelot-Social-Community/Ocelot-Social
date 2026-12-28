@@ -13,7 +13,7 @@
     }"
   >
     <template #icon>
-      <os-counter-icon :icon="icons.chatBubble" :count="unreadRoomCount" danger />
+      <os-counter-icon :icon="icons.chatBubble" :count="unreadRoomCount" variant="danger" />
     </template>
   </os-button>
 </template>
