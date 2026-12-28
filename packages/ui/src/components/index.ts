@@ -48,3 +48,4 @@ export {
   type TooltipPlacement,
   type TooltipValue,
 } from './OsTooltip'
+export { OsPopover, type PopoverPlacement, type PopoverStrategy } from './OsPopover'

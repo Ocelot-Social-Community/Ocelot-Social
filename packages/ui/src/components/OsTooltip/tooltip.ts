@@ -1,4 +1,6 @@
-import { arrow, autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom'
+import { autoUpdate } from '@floating-ui/dom'
+
+import { applyFloating, computeFloating } from '#src/utils/floating'
 
 import type { TooltipOptions, TooltipValue } from './types'
 
@@ -7,8 +9,6 @@ export const TOOLTIP_DELAY = { show: 750, hide: 50 } as const
 const DEFAULT_OFFSET = 2
 /** Half the arrow's base; keep in step with `--os-tooltip-arrow-size` in the styles. */
 const ARROW_SIZE = 5
-/** The least room kept between the tooltip and the screen's edge. */
-const EDGE_PADDING = 5
 
 let lastId = 0
 
@@ -184,19 +184,12 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     escape = undefined
   }
 
-  const px = (pixels: number) => `${String(pixels)}px`
-
   async function position(placed: HTMLElement, placedArrow: HTMLElement) {
-    const { x, y, placement, middlewareData } = await computePosition(reference, placed, {
+    const result = await computeFloating(reference, placed, placedArrow, {
       strategy: 'fixed',
       placement: options.placement ?? 'top',
-      middleware: [
-        offset(ARROW_SIZE + (options.offset ?? DEFAULT_OFFSET)),
-        // Neither side fits (a side placement on a narrow screen): above, or else below.
-        flip({ fallbackAxisSideDirection: 'start' }),
-        shift({ padding: EDGE_PADDING }),
-        arrow({ element: placedArrow, padding: ARROW_SIZE }),
-      ],
+      gap: options.offset ?? DEFAULT_OFFSET,
+      arrowSize: ARROW_SIZE,
     })
     // Removed or hidden while Floating UI measured: nothing left to place.
     if (placed !== floating || !visible) {
@@ -215,12 +208,7 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
       return
     }
     placed.classList.add('os-tooltip--visible')
-    placed.style.left = px(x)
-    placed.style.top = px(y)
-    placed.setAttribute('data-placement', placement)
-    const arrowData = middlewareData.arrow
-    placedArrow.style.left = arrowData?.x === undefined ? '' : px(arrowData.x)
-    placedArrow.style.top = arrowData?.y === undefined ? '' : px(arrowData.y)
+    applyFloating(placed, placedArrow, result)
   }
 
   function show() {
