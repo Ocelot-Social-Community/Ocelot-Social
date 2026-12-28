@@ -167,10 +167,48 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     awaitingReturn.observe(document, { childList: true, subtree: true })
   }
 
+  // What keeps a shown tooltip up: the pointer on the element or on the tooltip, and the
+  // keyboard's focus on the element. It goes once neither is left (WCAG 1.4.13): the pointer
+  // leaving does not take away what the focus brought up, nor the focus leaving what the
+  // pointer is on. A click and Esc dismiss it all the same.
+  let pointerOn = false
+  let keyboardOn = false
+
+  // While the pointer counts as on, the pointer moving anywhere else ends that: an element taken
+  // out under it gets no `mouseleave`, shown tooltip or not, and would count as hovered on its
+  // return. `pointerover` comes on whatever the pointer moves onto.
+  let pointerWatch: AbortController | undefined
+
+  function setPointerOn(on: boolean) {
+    pointerOn = on
+    pointerWatch?.abort()
+    pointerWatch = undefined
+    if (!on) {
+      return
+    }
+    pointerWatch = new AbortController()
+    document.addEventListener(
+      'pointerover',
+      (event) => {
+        const target = event.target as Node
+        if (reference.contains(target) || floating?.contains(target)) {
+          return
+        }
+        setPointerOn(false)
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define -- called on an event, long after
+        release()
+      },
+      { capture: true, signal: pointerWatch.signal },
+    )
+  }
+
   // The focused child stays known: a dismissed tooltip that the pointer shows again describes it
   // again. Only the focus leaving forgets it (`onBlur`).
+  // What kept it up is over, too: only a new hover or focus brings it back.
   function hide() {
     clearTimers()
+    setPointerOn(false)
+    keyboardOn = false
     if (!visible) {
       return
     }
@@ -267,17 +305,28 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     hideTimer = setTimeout(hide, delays(options).hide)
   }
 
+  function release() {
+    // The focused child was taken out of the page: browsers send no `focusout` for that.
+    // `:focus-within`, not `document.activeElement`: inside a shadow root, that is the host.
+    if (keyboardOn && !reference.matches(':focus-within')) {
+      keyboardOn = false
+    }
+    if (!isManual() && !pointerOn && !keyboardOn) {
+      scheduleHide()
+    }
+  }
+
   // --- The element's own events ---
   function onEnter() {
+    setPointerOn(true)
     if (!isManual()) {
       scheduleShow()
     }
   }
 
   function onLeave() {
-    if (!isManual()) {
-      scheduleHide()
-    }
+    setPointerOn(false)
+    release()
   }
 
   // The focus left: the child it was on is no longer the one to describe, even when the
@@ -286,7 +335,8 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
   function onBlur() {
     focusedChild = null
     undescribeChild()
-    onLeave()
+    keyboardOn = false
+    release()
   }
 
   // `focusin` bubbles: on a wrapper, the focus is on a child, which `:focus-visible` matches,
@@ -294,6 +344,7 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
   function onFocus(event: Event) {
     const focused = event.target as Element
     if (!isManual() && isFocusVisible(focused)) {
+      keyboardOn = true
       focusedChild = focused === reference ? null : focused
       // Already shown (by the pointer, or for the child before): the description moves along.
       if (visible) {
@@ -312,13 +363,13 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
 
   // --- The tooltip's own: the pointer may move onto it without it going (WCAG 1.4.13) ---
   function onTooltipEnter() {
+    setPointerOn(true)
     clearTimeout(hideTimer)
   }
 
   function onTooltipLeave() {
-    if (!isManual()) {
-      scheduleHide()
-    }
+    setPointerOn(false)
+    release()
   }
 
   function createElement() {

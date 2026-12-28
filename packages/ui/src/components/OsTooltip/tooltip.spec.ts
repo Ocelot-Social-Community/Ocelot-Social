@@ -33,6 +33,12 @@ describe(createTooltip, () => {
   const tooltipElement = () => document.body.querySelector<HTMLElement>('[role="tooltip"]')
   const isShown = () => tooltipElement()?.classList.contains('os-tooltip--visible') ?? false
   const fire = (target: EventTarget, type: string) => target.dispatchEvent(new Event(type))
+  // Focus as the keyboard gives it (`:focus-visible`), or as a click does.
+  const focusFrom = (keyboard: boolean) => {
+    vi.spyOn(reference, 'matches').mockReturnValue(keyboard)
+    // Really focused, which sends `focusin`.
+    reference.focus()
+  }
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -246,6 +252,50 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(true)
     })
 
+    it('stays while the pointer moves within the element or onto the tooltip', () => {
+      const icon = document.createElement('span')
+      reference.append(icon)
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      vi.advanceTimersByTime(750)
+      focusFrom(true)
+
+      icon.dispatchEvent(new Event('pointerover', { bubbles: true }))
+      ;(tooltipElement() as HTMLElement).dispatchEvent(new Event('pointerover', { bubbles: true }))
+      fire(reference, 'focusout')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+    })
+
+    // An element taken out under the pointer gets no `mouseleave`: hovered too briefly to show,
+    // or with nothing to show yet, it would count as hovered on its return.
+    it.each([
+      ['hovered too briefly to show', 'Delete', 300],
+      ['with nothing to show yet', '', 1000],
+    ])(
+      'forgets the pointer that moved elsewhere from an element taken out, %s',
+      (_, content, hovered) => {
+        attach(content)
+        fire(reference, 'mouseenter')
+        vi.advanceTimersByTime(hovered)
+
+        reference.remove()
+        document.body.dispatchEvent(new Event('pointerover', { bubbles: true }))
+        document.body.append(reference)
+        tooltip?.update('Delete')
+        focusFrom(true)
+        vi.advanceTimersByTime(750)
+
+        expect(isShown()).toBe(true)
+
+        fire(reference, 'focusout')
+        vi.advanceTimersByTime(50)
+
+        expect(isShown()).toBe(false)
+      },
+    )
+
     it('hides at once on a click, and does not come up after it', () => {
       attach('Delete')
       fire(reference, 'mouseenter')
@@ -265,11 +315,6 @@ describe(createTooltip, () => {
   })
 
   describe('keyboard accessibility', () => {
-    const focusFrom = (keyboard: boolean) => {
-      vi.spyOn(reference, 'matches').mockReturnValue(keyboard)
-      fire(reference, 'focusin')
-    }
-
     it('shows on keyboard focus and hides on blur', () => {
       attach('Delete')
 
@@ -285,8 +330,103 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(false)
     })
 
+    it('stays while the focus is on the element, when the pointer comes and goes', () => {
+      attach('Delete')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      fire(reference, 'mouseenter')
+      fire(reference, 'mouseleave')
+      fire(tooltipElement() as HTMLElement, 'mouseenter')
+      fire(tooltipElement() as HTMLElement, 'mouseleave')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+
+      fire(reference, 'focusout')
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('stays while the pointer is on the element, when the focus goes', () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      fire(reference, 'focusout')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+
+      fire(reference, 'mouseleave')
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('goes on Esc and on a click, though the focus and the pointer stay', () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      fire(reference, 'click')
+
+      expect(isShown()).toBe(false)
+
+      fire(reference, 'mouseleave')
+      fire(reference, 'mouseenter')
+      vi.advanceTimersByTime(750)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+      expect(isShown()).toBe(false)
+    })
+
     // On a wrapper, the keyboard's focus is on a child: `focusin` bubbles up to the wrapper,
     // and the child is the one that matches `:focus-visible`.
+    it('goes with the next hover, once the focused child was taken out of the page', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      reference.append(child)
+      attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+      child.focus()
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+
+      // Taken out, the browser sends no `focusout` for it.
+      child.remove()
+
+      fire(reference, 'mouseenter')
+      fire(reference, 'mouseleave')
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('stays while the focus is on it inside a shadow root, when the pointer comes and goes', () => {
+      const host = document.createElement('div')
+      document.body.append(host)
+      const button = document.createElement('button')
+      host.attachShadow({ mode: 'open' }).append(button)
+      tooltip = createTooltip(button, 'Delete')
+      const matches = button.matches.bind(button)
+      vi.spyOn(button, 'matches').mockImplementation((selector) =>
+        selector === ':focus-visible' ? true : matches(selector),
+      )
+      button.focus()
+      vi.advanceTimersByTime(750)
+
+      fire(button, 'mouseenter')
+      fire(button, 'mouseleave')
+      vi.advanceTimersByTime(1000)
+
+      expect(isShown()).toBe(true)
+    })
+
     it('shows on keyboard focus on a child of the element', () => {
       const child = document.createElement('a')
       child.href = '#'
@@ -739,6 +879,29 @@ describe(createTooltip, () => {
       document.body.append(reference)
       remeasure()
       await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(false)
+    })
+
+    it('does not count the pointer as still on an element back after it was taken away under it', async () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      await vi.advanceTimersByTimeAsync(750)
+
+      reference.remove()
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+      document.body.append(reference)
+      vi.spyOn(reference, 'matches').mockReturnValue(true)
+      fire(reference, 'focusin')
+      await vi.advanceTimersByTimeAsync(750)
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(true)
+
+      fire(reference, 'focusout')
+      await vi.advanceTimersByTimeAsync(750)
 
       expect(isShown()).toBe(false)
     })
