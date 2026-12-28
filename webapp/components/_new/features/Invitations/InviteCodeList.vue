@@ -186,12 +186,12 @@ export default {
 }
 
 .invite-code-list__profile-list.profile-list.os-card {
-  padding: 0 !important;
+  padding: 0;
   margin: var(--space-large) 0 0;
-  box-shadow: none !important;
+  box-shadow: none;
   border: none;
   border-radius: 0;
-  background: transparent !important;
+  background: transparent;
 }
 
 .invite-code-list__expired {

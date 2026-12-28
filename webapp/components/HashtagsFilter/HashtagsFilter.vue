@@ -45,6 +45,6 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-x-small) var(--space-base) !important;
+  padding: var(--space-x-small) var(--space-base);
 }
 </style>

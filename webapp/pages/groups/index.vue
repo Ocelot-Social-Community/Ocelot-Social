@@ -208,7 +208,7 @@ export default {
 </script>
 
 <style>
-.group-add-button {
-  box-shadow: var(--box-shadow-x-large) !important;
+.group-add-button.os-button {
+  box-shadow: var(--box-shadow-x-large);
 }
 </style>

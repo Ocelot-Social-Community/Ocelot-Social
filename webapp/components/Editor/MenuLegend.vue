@@ -124,14 +124,16 @@ export default {
 
 <style scoped>
 .legend-question-button {
-  color: var(--text-color-soft) !important;
+  color: var(--text-color-soft);
 }
 .legend-question-button:hover {
-  background: none !important;
-  color: var(--text-color-soft) !important;
+  background: none;
+  color: var(--text-color-soft);
 }
-.legend-question-button:focus {
-  outline: none !important;
+/* Pressed with the keyboard it is active without hover; the library's active colour is as specific as
+   the first rule above, so the load order would decide. */
+.legend-question-button:active {
+  color: var(--text-color-soft);
 }
 .legend {
   padding: 0rem;

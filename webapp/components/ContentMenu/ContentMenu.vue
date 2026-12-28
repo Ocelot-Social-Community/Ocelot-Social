@@ -445,6 +445,6 @@ export default {
 
 <style>
 .tooltip-inner.popover-inner .os-menu {
-  margin: calc(-1 * var(--space-xx-small)) calc(-1 * var(--space-small)) !important;
+  margin: calc(-1 * var(--space-xx-small)) calc(-1 * var(--space-small));
 }
 </style>

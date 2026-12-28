@@ -94,7 +94,7 @@ export default {
     padding-right: 0 !important;
 
     .os-card {
-      padding: var(--space-small) !important;
+      padding: var(--space-small);
     }
   }
 }

@@ -456,25 +456,25 @@ export default {
   gap: 8px;
 }
 
-.post-add-button {
-  height: 54px !important;
-  width: 54px !important;
-  min-height: 54px !important;
-  min-width: 54px !important;
-  box-shadow: var(--box-shadow-x-large) !important;
-  z-index: var(--z-index-sticky-float) !important;
-  position: fixed !important;
-  right: max(20px, calc((100vw - var(--container-max-width-x-large)) / 2 + 52px)) !important;
-  top: 88px !important;
-  transition: top 0.3s ease !important;
+.post-add-button.os-button {
+  height: 54px;
+  width: 54px;
+  min-height: 54px;
+  min-width: 54px;
+  box-shadow: var(--box-shadow-x-large);
+  z-index: var(--z-index-sticky-float);
+  position: fixed;
+  right: max(20px, calc((100vw - var(--container-max-width-x-large)) / 2 + 52px));
+  top: 88px;
+  transition: top 0.3s ease;
 }
 
-.hashtag-filter-bar + .feed-top-row .post-add-button {
-  top: 146px !important;
+.hashtag-filter-bar + .feed-top-row .post-add-button.os-button {
+  top: 146px;
 }
 
-.main-navigation:has(.hide-navbar) ~ .ds-container .post-add-button {
-  top: 20px !important;
+.main-navigation:has(.hide-navbar) ~ .ds-container .post-add-button.os-button {
+  top: 20px;
 }
 
 .top-info-bar {
@@ -569,12 +569,12 @@ export default {
     display: none;
   }
 
-  .post-add-button {
-    top: 67px !important;
+  .post-add-button.os-button {
+    top: 67px;
   }
 
-  .hashtag-filter-bar + .feed-top-row .post-add-button {
-    top: 125px !important;
+  .hashtag-filter-bar + .feed-top-row .post-add-button.os-button {
+    top: 125px;
   }
 
   .newsfeed-controls {

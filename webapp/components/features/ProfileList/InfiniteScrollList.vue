@@ -220,14 +220,14 @@ export default {
     transform: translateY(-50%);
 
     ::v-deep button {
-      width: 20px !important;
-      height: 20px !important;
-      min-width: unset !important;
-      padding: 0 !important;
+      width: 20px;
+      height: 20px;
+      min-width: unset;
+      padding: 0;
 
       svg {
-        width: 10px !important;
-        height: 10px !important;
+        width: 10px;
+        height: 10px;
       }
     }
   }

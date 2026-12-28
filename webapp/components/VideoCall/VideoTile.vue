@@ -1021,7 +1021,7 @@ export default {
   /*  The small button clips what lies beyond it (OsButton's overflow-hidden), the 44px with it.
       !important: the UI library's utility classes outweigh component CSS. */
   .video-tile__menu ::v-deep .video-tile__button {
-    overflow: visible !important;
+    overflow: visible;
   }
 }
 

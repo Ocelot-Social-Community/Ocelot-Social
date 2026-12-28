@@ -157,7 +157,7 @@ export default {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding-bottom: var(--space-base) !important;
+  padding-bottom: var(--space-base);
 }
 
 .description-clamp {
