@@ -152,8 +152,9 @@ export default {
     },
     tooltip() {
       // Only those still waiting have it: a tooltip with content describes the button even
-      // while hidden, so a screen reader would tell everybody they are waiting.
-      const pending = this.isMember && !this.isNonePendingMember
+      // while hidden, so a screen reader would tell everybody they are waiting. Not an applicant
+      // who may come in by now: their button says "join".
+      const pending = this.isMember && !this.isNonePendingMember && !this.mayCompleteJoin
       return {
         content: pending ? this.$t('group.joinLeaveButton.tooltip') : '',
         placement: 'right',

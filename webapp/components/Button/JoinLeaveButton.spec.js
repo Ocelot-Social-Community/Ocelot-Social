@@ -146,13 +146,18 @@ describe('JoinLeaveButton.vue', () => {
     })
 
     it.each([
-      ['a stranger', false, false],
-      ['a member', true, true],
-    ])('has no content for %s, so nothing describes the button', (_, isMember, confirmed) => {
-      propsData.isMember = isMember
-      propsData.isNonePendingMember = confirmed
+      ['a stranger', false, false, ['group.read']],
+      ['a member', true, true, ['group.read']],
+      ['an applicant who may come in by now', true, false, ['group.join']],
+    ])(
+      'has no content for %s, so nothing describes the button',
+      (_, isMember, confirmed, rights) => {
+        propsData.group.myGroupPermissions = rights
+        propsData.isMember = isMember
+        propsData.isNonePendingMember = confirmed
 
-      expect(Wrapper().vm.tooltip).toMatchObject({ content: '', show: false })
-    })
+        expect(Wrapper().vm.tooltip).toMatchObject({ content: '', show: false })
+      },
+    )
   })
 })
