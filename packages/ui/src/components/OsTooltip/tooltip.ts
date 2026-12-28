@@ -167,10 +167,21 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     awaitingReturn.observe(document, { childList: true, subtree: true })
   }
 
+  // What keeps a shown tooltip up: the pointer on the element or on the tooltip, and the
+  // keyboard's focus on the element. It goes once neither is left (WCAG 1.4.13): the pointer
+  // leaving does not take away what the focus brought up, nor the focus leaving what the
+  // pointer is on. A click and Esc dismiss it all the same.
+  let pointerOn = false
+  let keyboardOn = false
+
   // The focused child stays known: a dismissed tooltip that the pointer shows again describes it
   // again. Only the focus leaving forgets it (`onBlur`).
+  // What kept it up is over, too: only a new hover or focus brings it back. An element taken out
+  // under the pointer gets no `mouseleave`, and would otherwise count as hovered on its return.
   function hide() {
     clearTimers()
+    pointerOn = false
+    keyboardOn = false
     if (!visible) {
       return
     }
@@ -278,13 +289,6 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     clearTimeout(hideTimer)
     hideTimer = setTimeout(hide, delays(options).hide)
   }
-
-  // What keeps a shown tooltip up: the pointer on the element or on the tooltip, and the
-  // keyboard's focus on the element. It goes once neither is left (WCAG 1.4.13): the pointer
-  // leaving does not take away what the focus brought up, nor the focus leaving what the
-  // pointer is on. A click and Esc dismiss it all the same.
-  let pointerOn = false
-  let keyboardOn = false
 
   function release() {
     if (!isManual() && !pointerOn && !keyboardOn) {

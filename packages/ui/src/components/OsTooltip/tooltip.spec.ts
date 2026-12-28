@@ -797,6 +797,29 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(false)
     })
 
+    it('does not count the pointer as still on an element back after it was taken away under it', async () => {
+      attach('Delete')
+      fire(reference, 'mouseenter')
+      await vi.advanceTimersByTimeAsync(750)
+
+      reference.remove()
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+      document.body.append(reference)
+      vi.spyOn(reference, 'matches').mockReturnValue(true)
+      fire(reference, 'focusin')
+      await vi.advanceTimersByTimeAsync(750)
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(isShown()).toBe(true)
+
+      fire(reference, 'focusout')
+      await vi.advanceTimersByTimeAsync(750)
+
+      expect(isShown()).toBe(false)
+    })
+
     // Putting the element back is enough: nothing measures again by itself (an inline element,
     // which a ResizeObserver reports nothing for).
     it('hides a manual tooltip until its element is back', async () => {
