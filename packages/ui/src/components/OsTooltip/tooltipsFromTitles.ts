@@ -5,7 +5,7 @@ import type { TooltipOptions } from './types'
 
 /** Tooltips made from the `title` attributes in a container. */
 export interface TitleTooltips {
-  /** Stops watching and removes every tooltip made. */
+  /** Stops watching, removes every tooltip made, and gives the titles back. */
   destroy: () => void
 }
 
@@ -13,14 +13,16 @@ export interface TitleTooltips {
  * Turns every `title` attribute in `container` into a tooltip, now and later: for markup built by
  * someone else, such as mapbox-gl's map controls, which set (and change) `title` themselves. The
  * attribute is removed, so the browser's own tooltip does not show as well; a new value turns into
- * new content, and an element that leaves the container takes its tooltip with it. Where the
- * title was the element's only name, it stays its name as `aria-label` (a tooltip only describes).
+ * new content, and an element that leaves the container takes its tooltip with it and gets its
+ * title back, to be taken up again should it return. Where the title was the element's only name,
+ * it stays its name as `aria-label` while it is a tooltip (a tooltip only describes).
  */
 export function tooltipsFromTitles(
   container: HTMLElement,
   options: Omit<TooltipOptions, 'content'> = {},
 ): TitleTooltips {
-  const tooltips = new Map<Element, Tooltip>()
+  // Each element's tooltip, and the title it was made from.
+  const tooltips = new Map<Element, { tooltip: Tooltip; title: string }>()
   // Elements whose name is their title: it follows a new title.
   const named = new WeakSet<Element>()
 
@@ -41,9 +43,20 @@ export function tooltipsFromTitles(
     const value = { ...options, content: title }
     const existing = tooltips.get(element)
     if (existing) {
-      existing.update(value)
+      existing.tooltip.update(value)
+      existing.title = title
     } else {
-      tooltips.set(element, createTooltip(element, value))
+      tooltips.set(element, { tooltip: createTooltip(element, value), title })
+    }
+  }
+
+  // As it was before: its title back, and no name of ours.
+  function giveBack(element: Element, { tooltip, title }: { tooltip: Tooltip; title: string }) {
+    tooltip.destroy()
+    element.setAttribute('title', title)
+    if (named.has(element)) {
+      element.removeAttribute('aria-label')
+      named.delete(element)
     }
   }
 
@@ -53,9 +66,9 @@ export function tooltipsFromTitles(
   }
 
   function release(root: Node) {
-    for (const [element, tooltip] of tooltips) {
+    for (const [element, made] of tooltips) {
       if (root === element || root.contains(element)) {
-        tooltip.destroy()
+        giveBack(element, made)
         tooltips.delete(element)
       }
     }
@@ -92,8 +105,8 @@ export function tooltipsFromTitles(
   return {
     destroy() {
       observer.disconnect()
-      tooltips.forEach((tooltip) => {
-        tooltip.destroy()
+      tooltips.forEach((made, element) => {
+        giveBack(element, made)
       })
       tooltips.clear()
     },

@@ -441,6 +441,11 @@ export default {
         window.removeEventListener('resize', this.geocoderCollapseHandler)
         this.geocoderCollapseHandler = null
       }
+      // Mapbox takes the tools' container away as a whole, which their observer does not see.
+      if (this.controlTooltips) {
+        this.controlTooltips.destroy()
+        this.controlTooltips = null
+      }
       this.map = null
       this.markers.isSourceAndLayerAdded = false
       this.markers.isImagesLoaded = false
@@ -837,12 +842,16 @@ export default {
       // top-right stack.
       this.map.addControl(styleSwitcher, 'top-right')
 
-      // The tools' `title`s, mapbox-gl's own and the search field included, as tooltips like
-      // everywhere else in the app — to the left, since the tools stand at the right edge.
+      // The tools' `title`s, mapbox-gl's own included, as tooltips like everywhere else in the
+      // app — to the left, since the tools stand at the right edge. The search field has none: it
+      // says what it is by its placeholder.
       this.controlTooltips = tooltipsFromTitles(
         this.map.getContainer().querySelector('.mapboxgl-control-container'),
         { placement: 'left' },
       )
+      // A language changed while the map loaded found no map to relabel (relabelMapTools): the
+      // tools follow now.
+      this.relabelMapTools(this.mapboxLocale)
 
       // create a popup, but don't add it to the map yet
       this.markers.popup = new mapboxgl.Popup({

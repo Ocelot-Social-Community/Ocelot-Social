@@ -534,6 +534,19 @@ describe('map', () => {
           expect(tooltip.isConnected).toBe(false)
         })
 
+        it('removes them when the Mapbox notice replaces the map', async () => {
+          const zoomIn = document.createElement('button')
+          zoomIn.title = 'Zoom in'
+          mapControlContainer.append(zoomIn)
+          await Promise.resolve()
+          const tooltip = tooltipOf(zoomIn)
+
+          await wrapper.setData({ mapboxBlocked: true })
+
+          expect(tooltip.isConnected).toBe(false)
+          expect(wrapper.vm.controlTooltips).toBeNull()
+        })
+
         describe('in another language', () => {
           const switcherOf = () =>
             mapAddControlMock.mock.calls
@@ -589,6 +602,14 @@ describe('map', () => {
             wrapper.vm.map = null
 
             expect(() => wrapper.vm.relabelMapTools({})).not.toThrow()
+          })
+
+          it('relabels once the map has loaded, for a change while it loaded', () => {
+            const relabel = jest.spyOn(wrapper.vm, 'relabelMapTools')
+
+            wrapper.vm.onMapLoad({ map: mapMock })
+
+            expect(relabel).toHaveBeenCalledWith(wrapper.vm.mapboxLocale)
           })
         })
 

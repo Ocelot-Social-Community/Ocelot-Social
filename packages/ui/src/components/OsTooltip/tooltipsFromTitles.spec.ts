@@ -19,6 +19,11 @@ describe(tooltipsFromTitles, () => {
     const id = element.getAttribute('aria-describedby')
     return id ? document.getElementById(id) : null
   }
+  const naming = (element: Element) => ({
+    title: element.getAttribute('title'),
+    label: element.getAttribute('aria-label'),
+    describedBy: element.getAttribute('aria-describedby'),
+  })
   // MutationObserver callbacks run as a microtask.
   const flush = async () => {
     await Promise.resolve()
@@ -151,6 +156,23 @@ describe(tooltipsFromTitles, () => {
     expect(tooltipOf(other)?.textContent).toBe('Zoom out')
   })
 
+  it('gives a leaving element its title back, and takes it up again when it returns', async () => {
+    const zoom = button('Zoom in')
+    container.append(zoom)
+    titles = tooltipsFromTitles(container)
+
+    zoom.remove()
+    await flush()
+
+    expect(naming(zoom)).toStrictEqual({ title: 'Zoom in', label: null, describedBy: null })
+
+    container.append(zoom)
+    await flush()
+
+    expect(naming(zoom)).toMatchObject({ title: null, label: 'Zoom in' })
+    expect(tooltipOf(zoom)?.textContent).toBe('Zoom in')
+  })
+
   // Browsers also report a title given to an element just gone; jsdom does not, but an element
   // that comes and goes at once reaches the same check.
   it('makes no tooltip for an element that has left already, and keeps its title', async () => {
@@ -186,9 +208,11 @@ describe(tooltipsFromTitles, () => {
     expect(tooltipOf(zoom)).toBe(tooltip)
   })
 
-  it('removes every tooltip and stops watching on destroy', async () => {
+  it('removes every tooltip, gives the titles back and stops watching on destroy', async () => {
     const zoom = button('Zoom in')
-    container.append(zoom)
+    const locate = button('Find my location (L)')
+    locate.setAttribute('aria-label', 'Find my location')
+    container.append(zoom, locate)
     titles = tooltipsFromTitles(container)
     const tooltip = tooltipOf(zoom)
 
@@ -199,5 +223,11 @@ describe(tooltipsFromTitles, () => {
 
     expect(tooltip?.isConnected).toBe(false)
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+    expect(naming(zoom)).toMatchObject({ title: 'Zoom in', label: null })
+    // A name of its own stays.
+    expect(naming(locate)).toMatchObject({
+      title: 'Find my location (L)',
+      label: 'Find my location',
+    })
   })
 })
