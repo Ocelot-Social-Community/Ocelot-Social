@@ -36,7 +36,8 @@ describe(createTooltip, () => {
   // Focus as the keyboard gives it (`:focus-visible`), or as a click does.
   const focusFrom = (keyboard: boolean) => {
     vi.spyOn(reference, 'matches').mockReturnValue(keyboard)
-    fire(reference, 'focusin')
+    // Really focused, which sends `focusin`.
+    reference.focus()
   }
 
   beforeEach(() => {
@@ -385,6 +386,27 @@ describe(createTooltip, () => {
 
     // On a wrapper, the keyboard's focus is on a child: `focusin` bubbles up to the wrapper,
     // and the child is the one that matches `:focus-visible`.
+    it('goes with the next hover, once the focused child was taken out of the page', () => {
+      const child = document.createElement('a')
+      child.href = '#'
+      reference.append(child)
+      attach('Delete')
+      vi.spyOn(child, 'matches').mockReturnValue(true)
+      child.focus()
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+
+      // Taken out, the browser sends no `focusout` for it.
+      child.remove()
+
+      fire(reference, 'mouseenter')
+      fire(reference, 'mouseleave')
+      vi.advanceTimersByTime(50)
+
+      expect(isShown()).toBe(false)
+    })
+
     it('shows on keyboard focus on a child of the element', () => {
       const child = document.createElement('a')
       child.href = '#'

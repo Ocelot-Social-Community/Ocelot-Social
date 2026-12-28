@@ -318,6 +318,10 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
   }
 
   function release() {
+    // The focused child was taken out of the page: browsers send no `focusout` for that.
+    if (keyboardOn && !reference.contains(document.activeElement)) {
+      keyboardOn = false
+    }
     if (!isManual() && !pointerOn && !keyboardOn) {
       scheduleHide()
     }
