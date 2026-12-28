@@ -12,7 +12,6 @@
     watch,
   } from 'vue-demi'
 
-  import { elementData } from '#src/utils/elementData'
   import { applyFloating, computeFloating } from '#src/utils/floating'
 
   import type { PopoverPlacement, PopoverStrategy } from './types'
@@ -48,6 +47,7 @@
    *
    * @slot default - The trigger, e.g. a button that toggles `open`
    * @slot content - What the popover shows
+   * @event update:open - With `false` when the popover wants to close, for `v-model:open` (Vue 2: `:open.sync`)
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -82,7 +82,9 @@
     emits: ['update:open'],
     setup(props, { slots, emit }) {
       const instance = getCurrentInstance()
-      const id = `os-popover-${String(++lastId)}`
+      // Given once mounted, so only in the browser: the server renders no id, and hydration finds
+      // none that differs. Its counter would run on from request to request.
+      let id = ''
 
       let trigger: HTMLElement | null = null
       let content: HTMLElement | null = null
@@ -211,6 +213,8 @@
         trigger = root.firstElementChild as HTMLElement
         content = root.lastElementChild?.firstElementChild as HTMLElement
         arrowElement = content.lastElementChild as HTMLElement
+        id = `os-popover-${String(++lastId)}`
+        content.id = id
         sync()
       })
       // The trigger re-rendered: its control may be a new one.
@@ -242,7 +246,7 @@
           h('div', { class: 'os-popover__trigger inline-block' }, slots.default?.()),
           // The content's place before it is first shown; it moves under <body> then.
           h('div', { class: 'os-popover__holder' }, [
-            h('div', elementData({ class: 'os-popover__content', id }), [
+            h('div', { class: 'os-popover__content' }, [
               h('div', { class: 'os-popover__inner' }, slots.content?.()),
               h('div', { class: 'os-popover__arrow' }),
             ]),

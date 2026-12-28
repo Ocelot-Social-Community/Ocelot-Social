@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { KeepAlive, h, nextTick, ref } from 'vue'
+import { KeepAlive, createSSRApp, h, nextTick, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
 import OsPopover from './OsPopover.vue'
 
@@ -150,11 +151,37 @@ describe('osPopover', () => {
       const button = wrapper.find('button')
 
       expect(button.attributes('aria-expanded')).toBe('false')
+      expect(content()?.id).toMatch(/^os-popover-\d+$/)
       expect(button.attributes('aria-controls')).toBe(content()?.id)
 
       await wrapper.setProps({ open: true })
 
       expect(button.attributes('aria-expanded')).toBe('true')
+    })
+
+    it('tells the control which it is after hydrating what the server rendered', async () => {
+      const app = () =>
+        createSSRApp({
+          render: () =>
+            h(OsPopover, null, {
+              default: () => h('button', { type: 'button' }, 'Menu'),
+              content: () => h('a', { href: '#entry' }, 'Entry'),
+            }),
+        })
+      // Rendered more than once on the server, as from request to request.
+      await renderToString(app())
+      const html = await renderToString(app())
+      const container = document.createElement('div')
+      container.innerHTML = html
+      document.body.append(container)
+      const hydrated = app()
+      hydrated.mount(container)
+
+      expect(html).not.toContain('os-popover-')
+      expect(content()?.id).toMatch(/^os-popover-\d+$/)
+      expect(container.querySelector('button')?.getAttribute('aria-controls')).toBe(content()?.id)
+
+      hydrated.unmount()
     })
 
     it('tells a new control too, after the trigger re-rendered', async () => {
