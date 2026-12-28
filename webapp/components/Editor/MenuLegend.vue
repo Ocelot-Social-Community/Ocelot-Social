@@ -130,6 +130,11 @@ export default {
   background: none;
   color: var(--text-color-soft);
 }
+/* Pressed with the keyboard it is active without hover; the library's active colour is as specific as
+   the first rule above, so the load order would decide. */
+.legend-question-button:active {
+  color: var(--text-color-soft);
+}
 .legend {
   padding: 0rem;
   border: 1px solid var(--border-color-softer);
