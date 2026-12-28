@@ -79,7 +79,7 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
 - [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation
-- [ ] OsModal creates its title id without `Math.random()` (no hydration mismatch)
+- [x] OsModal creates its title id without `Math.random()` (no hydration mismatch)
 - [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
 - [ ] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
 - [ ] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`

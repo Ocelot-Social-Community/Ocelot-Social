@@ -5,6 +5,7 @@
     getCurrentInstance,
     h,
     isVue2,
+    onMounted,
     ref,
     warn,
     watch,
@@ -19,6 +20,8 @@
 
   import type { ModalSize } from './modal.variants'
   import type { PropType } from 'vue-demi'
+
+  let lastId = 0
 
   /**
    * Modal dialog component with backdrop, focus trap, and body scroll lock.
@@ -83,7 +86,12 @@
 
       const modalRef = ref<HTMLElement | null>(null)
       const isScrolled = ref(false)
-      const titleId = `os-modal-title-${Math.random().toString(36).slice(2, 7)}`
+      // Given once mounted, so only in the browser: the server renders no id, and hydration finds none
+      // that differs. Its counter would run on from request to request.
+      const titleId = ref<string>()
+      onMounted(() => {
+        titleId.value = `os-modal-title-${String(++lastId)}`
+      })
 
       /* v8 ignore start -- Vue 2 only */
       const instance = isVue2 ? getCurrentInstance() : null
@@ -195,7 +203,7 @@
               'h2',
               elementData({
                 class: 'os-modal__title text-2xl font-semibold m-0',
-                id: titleId,
+                id: titleId.value,
               }),
               props.title,
             ),
@@ -267,7 +275,7 @@
           ref: modalRef,
         }
         if (props.title) {
-          panelProps['aria-labelledby'] = titleId
+          panelProps['aria-labelledby'] = titleId.value
         } else {
           if (!props.ariaLabel) {
             warnWithoutName()
