@@ -32,3 +32,12 @@ Feature: The emoji picker of the chat
     And I open the emoji picker of the message field
     Then the emoji picker shows emojis
     And no emoji data was requested from cdn.jsdelivr.net
+
+  Scenario: The emojis are found in the language of the user, and in English
+    Given I navigate to page "/"
+    And I select "Deutsch" in the language menu
+    And I see a toaster with "Gespeichert!"
+    When I open the chat with "bob" from his profile
+    And I open the emoji picker of the message field
+    Then the emoji picker finds "🐶" for "Hund"
+    And the emoji picker finds "🏠" for "house"

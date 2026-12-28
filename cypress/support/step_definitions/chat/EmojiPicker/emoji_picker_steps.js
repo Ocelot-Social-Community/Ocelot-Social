@@ -39,15 +39,25 @@ defineStep('cdn.jsdelivr.net refuses the emoji data', () => {
   ).as('cdnEmojiData')
 })
 
+// The picker is a web component of its own, in the shadow DOM of the chat.
+const inPicker = () => inChat().find('.vac-emoji-picker emoji-picker').shadow()
+
 defineStep('the emoji picker shows emojis', () => {
-  // The picker is a web component of its own, in the shadow DOM of the chat.
-  inChat()
-    .find('.vac-emoji-picker emoji-picker')
-    .shadow()
+  inPicker()
     .find('.tabpanel button.emoji', { timeout: 10000 })
     .should('have.length.greaterThan', 10)
 })
 
 defineStep('no emoji data was requested from cdn.jsdelivr.net', () => {
   cy.get('@cdnEmojiData.all').should('have.length', 0)
+})
+
+defineStep('the emoji picker finds {string} for {string}', (emoji, word) => {
+  // The whole word at once: typed key by key, the picker replaces emojis it is still measuring.
+  inPicker().find('input.search').invoke('val', word).trigger('input')
+  inPicker()
+    .find('.tabpanel button.emoji', { timeout: 10000 })
+    .should(($emojis) => {
+      expect($emojis.toArray().map((button) => button.textContent.trim())).to.include(emoji)
+    })
 })

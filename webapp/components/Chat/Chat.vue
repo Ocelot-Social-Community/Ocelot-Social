@@ -25,7 +25,7 @@
     custom-search-room-enabled="true"
     textarea-auto-focus="false"
     :room-message="roomMessage"
-    :emoji-data-source="EMOJI_DATA_URL"
+    :emoji-data-source="emojiDataSource"
     @send-message="sendMessage($event.detail[0])"
     @typing-message="draftTyped($event.detail[0])"
     @open-failed-message="sendAgain($event.detail[0])"
@@ -168,7 +168,7 @@ import {
   markMessagesAsSeen,
 } from '~/graphql/Messages'
 import chatStyle from '~/constants/chat.js'
-import { EMOJI_DATA_URL } from '~/utils/emojiData'
+import { emojiDataUrl } from '~/utils/emojiData'
 import { findMessageField } from './messageField'
 import {
   clearUnsavedDraft,
@@ -282,7 +282,6 @@ export default {
   data() {
     return {
       EMPTY_ACTIONS,
-      EMOJI_DATA_URL,
       rooms: [],
       roomsLoaded: false,
       roomCursor: null,
@@ -352,6 +351,9 @@ export default {
     this._openingGeneration = 0
   },
   watch: {
+    emojiDataSource() {
+      return this.renewEmojiSearch()
+    },
     draftLabelCss() {
       this.renderDraftLabels()
     },
@@ -507,6 +509,10 @@ export default {
       const code = this.$i18n.locale()
       const locale = locales.find((l) => l.code === code)
       return locale ? locale.iso : 'en-US'
+    },
+    // The emojis with the names and search words of the user's language.
+    emojiDataSource() {
+      return emojiDataUrl(this.$i18n.locale())
     },
     expandChatLink() {
       if (!this.selectedRoom) return { name: 'chat' }
@@ -821,6 +827,17 @@ export default {
       if (!room || room.scrollMessagesCount === count) return
       room.scrollMessagesCount = count
       if (count) room.scrollIcon = true
+    },
+
+    // The picker is made anew each time it opens and takes the emojis of the language then. The
+    // `:smile` search of the message field reads the source only once, when the chat is made: it is
+    // given the new one and loads it. It lives inside the library (libraryComponent.js).
+    async renewEmojiSearch() {
+      const emojis = findLibraryComponent(this.$el, 'RoomFooter')?.proxy.emojisDB
+      if (!emojis) return
+      emojis.dataSource = this.emojiDataSource
+      await emojis.close()
+      await emojis.ready()
     },
 
     // The library marks a request for older messages as under way (`loadingMoreMessages`) and

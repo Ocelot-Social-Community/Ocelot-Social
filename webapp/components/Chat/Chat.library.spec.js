@@ -3,7 +3,8 @@ import flushPromises from 'flush-promises'
 import Vue from 'vue'
 import Vuex from 'vuex'
 import Chat from './Chat.vue'
-import { EMOJI_DATA_URL } from '~/utils/emojiData'
+import { findLibraryComponent } from './libraryComponent'
+import { emojiDataUrl } from '~/utils/emojiData'
 
 // Chat.vue reaches into the markup of vue-advanced-chat in several places, where the library
 // offers no way in: it adds styles to the library's shadow DOM, hangs the hint above the
@@ -78,6 +79,7 @@ const message = {
 describe('Chat.vue on the real vue-advanced-chat', () => {
   let ignoredElements
   let wrapper
+  const language = Vue.observable({ code: 'en' })
 
   beforeAll(() => {
     browserParts()
@@ -94,6 +96,7 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
   afterEach(() => {
     if (wrapper && !wrapper.vm._isDestroyed) wrapper.destroy()
     wrapper = null
+    language.code = 'en'
     document.body.innerHTML = ''
   })
 
@@ -133,7 +136,7 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
       propsData: { singleRoom: true, roomId: 'room-1', ...propsData },
       mocks: {
         $t: (key) => key,
-        $i18n: { locale: () => 'en' },
+        $i18n: { locale: () => language.code },
         $toast: { error: jest.fn() },
         $apollo: {
           query,
@@ -186,7 +189,21 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
     }
     collect(wrapper.vm.$el._instance.subTree)
     expect(sources.length).toBeGreaterThan(1)
-    expect(new Set(sources)).toEqual(new Set([EMOJI_DATA_URL]))
+    expect(new Set(sources)).toEqual(new Set([emojiDataUrl('en')]))
+  })
+
+  it('searches the emojis in the new language once it is switched', async () => {
+    await mountChat()
+    const { emojisDB } = findLibraryComponent(wrapper.vm.$el, 'RoomFooter').proxy
+    const calls = []
+    emojisDB.close = jest.fn(async () => calls.push(`close for ${emojisDB.dataSource}`))
+    emojisDB.ready = jest.fn(async () => calls.push(`load ${emojisDB.dataSource}`))
+
+    language.code = 'de'
+    await flushPromises()
+
+    expect(calls).toEqual([`close for ${emojiDataUrl('de')}`, `load ${emojiDataUrl('de')}`])
+    expect(wrapper.vm.$el.getAttribute('emoji-data-source')).toBe(emojiDataUrl('de'))
   })
 
   describe('hint above the messages', () => {
