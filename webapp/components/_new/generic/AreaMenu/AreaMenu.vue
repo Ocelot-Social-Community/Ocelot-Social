@@ -6,7 +6,7 @@
       :routes="routes"
       :matcher="matcher"
       :is-exact="isExact"
-      :link-tag="linkTag"
+      :as="linkTag"
     />
     <!-- Narrow viewport: native select dropdown (same routes, navigates on change). -->
     <select

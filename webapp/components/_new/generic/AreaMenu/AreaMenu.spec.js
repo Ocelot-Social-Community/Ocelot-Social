@@ -6,7 +6,7 @@ const localVue = global.localVue
 // Named stub so we can assert which props AreaMenu forwards to the sidebar menu.
 const OsMenuStub = {
   name: 'OsMenu',
-  props: ['routes', 'matcher', 'isExact', 'linkTag'],
+  props: ['routes', 'matcher', 'isExact', 'as'],
   render(h) {
     return h('nav', { class: 'os-menu-stub' })
   },
@@ -64,8 +64,8 @@ describe('AreaMenu', () => {
       expect(wrapper.findComponent(OsMenuStub).props('routes')).toEqual(propsData.routes)
     })
 
-    it('defaults linkTag to router-link', () => {
-      expect(wrapper.findComponent(OsMenuStub).props('linkTag')).toBe('router-link')
+    it('renders the links as router-link by default', () => {
+      expect(wrapper.findComponent(OsMenuStub).props('as')).toBe('router-link')
     })
 
     it('forwards matcher and isExact when provided', () => {

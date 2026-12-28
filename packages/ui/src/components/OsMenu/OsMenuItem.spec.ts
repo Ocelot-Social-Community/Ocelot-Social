@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import OsMenuItem from './OsMenuItem.vue'
 
 const parentMenu = {
-  linkTag: 'a',
+  as: 'a',
   urlParser: (route: Record<string, unknown>) => (route.path as string) || '/',
   nameParser: (route: Record<string, unknown>) => (route.name as string) || '',
   matcher: () => false,

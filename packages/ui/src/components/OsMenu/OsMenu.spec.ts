@@ -42,19 +42,20 @@ describe('osMenu', () => {
     expect(items).toHaveLength(3)
   })
 
-  it('uses default linkTag "a"', () => {
+  it('renders the links as "a" by default', () => {
     const wrapper = mount(OsMenu, { props: { routes } })
     const links = wrapper.findAll('.os-menu-item-link')
 
     expect(links[0].element.tagName).toBe('A')
   })
 
-  it('passes custom linkTag to items', () => {
+  it('renders the links as another element, the menu stays a nav', () => {
     const wrapper = mount(OsMenu, {
-      props: { routes, linkTag: 'button' },
+      props: { routes, as: 'button' },
     })
     const links = wrapper.findAll('.os-menu-item-link')
 
+    expect((wrapper.element as HTMLElement).tagName).toBe('NAV')
     expect(links[0].element.tagName).toBe('BUTTON')
   })
 
@@ -163,7 +164,7 @@ describe('osMenu', () => {
 
 describe('osMenuItem', () => {
   const parentMenu = {
-    linkTag: 'a',
+    as: 'a',
     urlParser: (route: Record<string, unknown>) => (route.path as string) || '/',
     nameParser: (route: Record<string, unknown>) => (route.name as string) || '',
     matcher: () => false,
@@ -264,9 +265,9 @@ describe('osMenuItem', () => {
     expect(wrapper.find('li').exists()).toBe(false)
   })
 
-  it('prefers its own linkTag over the menu one', () => {
+  it('prefers its own `as` over that of the menu', () => {
     const wrapper = mount(OsMenuItem, {
-      props: { route: { name: 'Test', path: '/test' }, linkTag: 'span' },
+      props: { route: { name: 'Test', path: '/test' }, as: 'span' },
       global: { provide: { $parentMenu: parentMenu } },
     })
 
@@ -305,9 +306,9 @@ describe('osMenuItem', () => {
   describe('link bindings', () => {
     // Read from the computed: under Vue 3, `h('router-link')` does not resolve a component, the
     // webapp (Vue 2) renders these string tags; what the item hands them is the contract.
-    function bindings(linkTag: unknown, route: Record<string, unknown>) {
+    function bindings(as: unknown, route: Record<string, unknown>) {
       const wrapper = mount(OsMenuItem, {
-        props: { route, linkTag: linkTag as string },
+        props: { route, as: as as string },
         global: { provide: { $parentMenu: parentMenu } },
       })
       return (wrapper.vm as unknown as { bindings: unknown }).bindings
@@ -338,7 +339,7 @@ describe('osMenuItem', () => {
       expect(bindings(MyLink, route)).toStrictEqual({ to: '/test' })
 
       const wrapper = mount(OsMenuItem, {
-        props: { route, linkTag: MyLink as unknown as string },
+        props: { route, as: MyLink as unknown as string },
         global: { provide: { $parentMenu: parentMenu } },
       })
 

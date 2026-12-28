@@ -6,7 +6,7 @@
     <div class="ds-my-large"></div>
     <div class="ds-flex ds-flex-gap-base group-create-layout">
       <div class="group-create-layout__sidebar">
-        <os-menu :routes="routes" link-tag="router-link">
+        <os-menu :routes="routes" as="router-link">
           <os-menu-item slot="menuitem" slot-scope="item" :route="item.route">
             {{ item.route.name }}
           </os-menu-item>

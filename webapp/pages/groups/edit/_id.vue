@@ -12,7 +12,7 @@
     <div class="ds-my-large"></div>
     <div class="ds-flex ds-flex-gap-small group-edit-layout">
       <div class="group-edit-layout__sidebar">
-        <os-menu :routes="routes" :is-exact="() => true" link-tag="router-link" />
+        <os-menu :routes="routes" :is-exact="() => true" as="router-link" />
       </div>
       <div class="group-edit-layout__main">
         <!-- Acting here on a network right rather than on a membership is a decision, and this

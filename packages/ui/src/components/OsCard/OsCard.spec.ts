@@ -51,6 +51,24 @@ describe('osCard', () => {
 
       expect((wrapper.element as HTMLElement).tagName).toBe('ASIDE')
     })
+
+    it('renders as a component, which gets the class, the attributes and the content', () => {
+      const MyLink = {
+        name: 'MyLink',
+        props: { to: { type: String, required: true } },
+        template: '<a :href="to"><slot /></a>',
+      }
+      const wrapper = mount(OsCard, {
+        props: { as: MyLink },
+        attrs: { to: '/post/1', 'aria-label': 'A post' },
+        slots: { default: '<p>Card content</p>' },
+      })
+
+      expect(wrapper.attributes('href')).toBe('/post/1')
+      expect(wrapper.attributes('aria-label')).toBe('A post')
+      expect(wrapper.classes()).toContain('os-card')
+      expect(wrapper.find('a > p').text()).toBe('Card content')
+    })
   })
 
   describe('css', () => {
