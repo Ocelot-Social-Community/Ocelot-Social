@@ -174,13 +174,40 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
   let pointerOn = false
   let keyboardOn = false
 
+  // While the pointer counts as on, the pointer moving anywhere else ends that: an element taken
+  // out under it gets no `mouseleave`, shown tooltip or not, and would count as hovered on its
+  // return. `pointerover` comes on whatever the pointer moves onto.
+  let pointerWatch: AbortController | undefined
+
+  function setPointerOn(on: boolean) {
+    pointerOn = on
+    pointerWatch?.abort()
+    pointerWatch = undefined
+    if (!on) {
+      return
+    }
+    pointerWatch = new AbortController()
+    document.addEventListener(
+      'pointerover',
+      (event) => {
+        const target = event.target as Node
+        if (reference.contains(target) || floating?.contains(target)) {
+          return
+        }
+        setPointerOn(false)
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define -- called on an event, long after
+        release()
+      },
+      { capture: true, signal: pointerWatch.signal },
+    )
+  }
+
   // The focused child stays known: a dismissed tooltip that the pointer shows again describes it
   // again. Only the focus leaving forgets it (`onBlur`).
-  // What kept it up is over, too: only a new hover or focus brings it back. An element taken out
-  // under the pointer gets no `mouseleave`, and would otherwise count as hovered on its return.
+  // What kept it up is over, too: only a new hover or focus brings it back.
   function hide() {
     clearTimers()
-    pointerOn = false
+    setPointerOn(false)
     keyboardOn = false
     if (!visible) {
       return
@@ -298,14 +325,14 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
 
   // --- The element's own events ---
   function onEnter() {
-    pointerOn = true
+    setPointerOn(true)
     if (!isManual()) {
       scheduleShow()
     }
   }
 
   function onLeave() {
-    pointerOn = false
+    setPointerOn(false)
     release()
   }
 
@@ -343,12 +370,12 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
 
   // --- The tooltip's own: the pointer may move onto it without it going (WCAG 1.4.13) ---
   function onTooltipEnter() {
-    pointerOn = true
+    setPointerOn(true)
     clearTimeout(hideTimer)
   }
 
   function onTooltipLeave() {
-    pointerOn = false
+    setPointerOn(false)
     release()
   }
 
