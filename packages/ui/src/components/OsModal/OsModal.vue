@@ -43,7 +43,8 @@
    * @event cancel - The modal was cancelled: by `cancel()` of the footer slot, close button, Escape or backdrop
    * @event close - The modal closes. Payload: what closed it, `'confirm'`, `'cancel'`, `'close'` (button) or
    *   `'backdrop'` (also Escape)
-   * @event opened - The modal has opened, also when it is mounted open
+   * @event opened - `open` became true, also when mounted open. Fires before the modal is rendered: wait for
+   *   `nextTick` to reach its content
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
