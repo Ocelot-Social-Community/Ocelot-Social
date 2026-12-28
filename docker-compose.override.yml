@@ -87,7 +87,7 @@ services:
       - 7474:7474
 
   mailserver:
-    image: maildev/maildev:3.0.0
+    image: maildev/maildev:3.0.1
     container_name: mailserver
     ports:
       - 1080:1080
