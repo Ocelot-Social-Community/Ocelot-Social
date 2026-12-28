@@ -2232,7 +2232,7 @@
       "hintBoth": "Du trittst ohne Kamera und Mikrofon bei — du wirst nur zuhören und zuschauen.",
       "hintCamera": "Du trittst ohne Kamera bei — andere können dich hören, aber nicht sehen.",
       "hintMic": "Du trittst ohne Mikrofon bei — andere können dich sehen, aber nicht hören.",
-      "join": "Anruf beitreten",
+      "join": "Beitreten",
       "micLevel": "Mikrofon-Pegel",
       "micOff": "Mikro: Aus",
       "micOn": "Mikro: An",
