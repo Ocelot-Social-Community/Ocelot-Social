@@ -62,12 +62,18 @@ defineStep('the emoji picker finds {string} for {string}', (emoji, word) => {
     })
 })
 
-defineStep('the German emoji data takes {int} seconds to load', (seconds) => {
-  cy.intercept({ method: 'GET', pathname: /^\/emoji-data\/.+\/de\.json$/ }, (req) => {
+defineStep('the {string} emoji data takes {int} seconds to load', (language, seconds) => {
+  const pathname = new RegExp(`^/emoji-data/.+/${language}\\.json$`)
+  cy.intercept({ method: 'GET', pathname }, (req) => {
     req.on('response', (res) => {
       res.setDelay(seconds * 1000)
     })
-  })
+  }).as('slowEmojiData')
+})
+
+// Without it the scenario would also pass on a file the browser had cached, with nothing to wait for.
+defineStep('the slow emoji data was loaded', () => {
+  cy.get('@slowEmojiData.all').should('have.length', 1)
 })
 
 defineStep('I type {string} into the message field', (text) => {
