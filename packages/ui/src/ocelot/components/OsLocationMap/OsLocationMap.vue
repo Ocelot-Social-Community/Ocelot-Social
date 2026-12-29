@@ -14,9 +14,14 @@
   } from 'vue-demi'
 
   import { IconClose } from '#src/components/OsIcon'
+  import { createTooltip, tooltipsFromTitles } from '#src/components/OsTooltip'
   import { cn } from '#src/utils'
   import { elementData } from '#src/utils/elementData'
 
+  import { setMapboxLocale } from './mapboxLocale'
+
+  import type { TitleTooltips, Tooltip } from '#src/components/OsTooltip'
+  import type { MapboxLocale } from './mapboxLocale'
   import type { PropType } from 'vue-demi'
 
   export interface OsLocationMapSearchResult {
@@ -131,6 +136,16 @@
       /** Accessible label for the style-switcher toggle (i18n via prop). */
       styleSwitcherLabel: {
         type: String,
+        default: undefined,
+      },
+      /**
+       * mapbox-gl's own UI strings (the tooltips of zoom, compass, fullscreen, geolocate, …) in the
+       * user's language — mapbox-gl's `locale` map option, keyed as in its default locale, e.g.
+       * `NavigationControl.ZoomIn`. Left out, mapbox-gl's English strings show. A new value
+       * (another language) relabels the open map.
+       */
+      locale: {
+        type: Object as PropType<MapboxLocale>,
         default: undefined,
       },
       /** Enables the pick-location tool and dragging the pin to move it. */
@@ -332,6 +347,11 @@
       let map: any = null
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let marker: any = null
+      // The "view on map" pin's tooltip, and those of the map's tools (mapbox-gl's own included).
+      let markerTooltip: Tooltip | null = null
+      let controlTooltips: TitleTooltips | null = null
+      // The style switcher's entries, relabelled in another language (see relabel() below).
+      let styleEntries: HTMLElement[] = []
       let debounceTimer: ReturnType<typeof setTimeout> | null = null
       let resizeObserver: ResizeObserver | null = null
       // Once the user picks a style in the switcher, a changed mapStyle prop no longer overrides it.
@@ -362,6 +382,8 @@
         /* v8 ignore stop */
         if (!hasPin.value) {
           if (marker) {
+            markerTooltip?.destroy()
+            markerTooltip = null
             marker.remove()
             marker = null
           }
@@ -402,7 +424,8 @@
           if (props.viewOnMap) {
             const el = marker.getElement()
             el.style.cursor = 'pointer'
-            keepNamed('marker', el, () => props.viewOnMapLabel)
+            keepNamed('marker', el, () => props.viewOnMapLabel, false)
+            markerTooltip = createTooltip(el, { content: props.viewOnMapLabel, placement: 'top' })
             el.setAttribute('role', 'button')
             el.setAttribute('tabindex', '0')
             const triggerViewOnMap = (e: Event) => {
@@ -695,13 +718,14 @@
             popoverEl.className = 'os-location-map-style-popover'
             popoverEl.setAttribute('role', 'listbox')
             keepNamed('style-popover', popoverEl, () => props.styleSwitcherLabel, false)
+            styleEntries = []
 
             props.styles.forEach((style) => {
               const btn = document.createElement('button')
               btn.type = 'button'
-              btn.title = style.label
               btn.textContent = style.label
               btn.className = 'os-location-map-style-popover-btn'
+              styleEntries.push(btn)
               btn.setAttribute('role', 'option')
               btn.dataset.url = style.url
               btn.addEventListener('click', (e) => {
@@ -743,6 +767,38 @@
         }
       }
 
+      // Another language: the labels of the open map follow, mapbox-gl's own included.
+      // The names (title, aria-label) follow by keepNamed() above; here what it does not cover.
+      function relabel() {
+        // A label cleared later keeps the last text, as keepNamed() does for the name.
+        if (props.viewOnMapLabel) {
+          markerTooltip?.update({ content: props.viewOnMapLabel, placement: 'top' })
+        }
+        // By the style each entry picks, whatever order the styles come in; one gone, or one whose
+        // label was cleared, keeps its label.
+        styleEntries.forEach((entry) => {
+          const style = props.styles.find(({ url }) => url === entry.dataset.url)
+          if (style?.label) {
+            entry.textContent = style.label
+          }
+        })
+        // No map where the browser could not draw one (no WebGL).
+        if (props.locale && map) {
+          setMapboxLocale(map, props.locale)
+        }
+      }
+
+      watch(
+        () => [
+          props.pickLocationLabel,
+          props.viewOnMapLabel,
+          props.styleSwitcherLabel,
+          props.styles,
+          props.locale,
+        ],
+        relabel,
+      )
+
       onMounted(() => {
         /* v8 ignore start -- SSR / non-browser guard */
         if (typeof window === 'undefined' || !containerRef.value) {
@@ -766,6 +822,7 @@
             zoom: hasPin.value ? props.pinZoom : props.initialZoom,
             accessToken: props.accessToken,
             failIfMajorPerformanceCaveat: false,
+            locale: props.locale,
           })
         } catch (error) {
           // No WebGL ("Failed to initialize WebGL"): no map, but a word in its place — thrown on
@@ -811,6 +868,15 @@
 
         if (props.styles.length > 1) {
           map.addControl(buildStyleSwitcher(), 'top-right')
+        }
+
+        // The tools' `title`s, mapbox-gl's own included, as tooltips like everywhere else in the
+        // app — to the left, since the tools stand at the right edge.
+        const controlContainer = map.getContainer().querySelector('.mapboxgl-control-container')
+        if (controlContainer) {
+          controlTooltips = tooltipsFromTitles(controlContainer as HTMLElement, {
+            placement: 'left',
+          })
         }
 
         // A <button> with no explicit `type` defaults to type="submit". Inside
@@ -885,6 +951,10 @@
           map = null
         }
         /* v8 ignore stop */
+        markerTooltip?.destroy()
+        markerTooltip = null
+        controlTooltips?.destroy()
+        controlTooltips = null
         marker = null
         locationPickerControl = null
       })
