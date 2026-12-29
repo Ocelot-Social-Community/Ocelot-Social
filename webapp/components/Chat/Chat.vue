@@ -25,7 +25,7 @@
     custom-search-room-enabled="true"
     textarea-auto-focus="false"
     :room-message="roomMessage"
-    :emoji-data-source="EMOJI_DATA_URL"
+    :emoji-data-source="emojiDataSource"
     @send-message="sendMessage($event.detail[0])"
     @typing-message="draftTyped($event.detail[0])"
     @open-failed-message="sendAgain($event.detail[0])"
@@ -168,7 +168,7 @@ import {
   markMessagesAsSeen,
 } from '~/graphql/Messages'
 import chatStyle from '~/constants/chat.js'
-import { EMOJI_DATA_URL } from '~/utils/emojiData'
+import { emojiDataUrl } from '~/utils/emojiData'
 import { findMessageField } from './messageField'
 import {
   clearUnsavedDraft,
@@ -218,6 +218,9 @@ const DRAFT_PREVIEW_LENGTH = 30
 // before it gives up putting back its files and mentions (see whenFieldShows).
 const FIELD_TRIES = 20
 const FIELD_RETRY_MS = 50
+
+// How long a search in the message field waits for the emojis of a new language, in ms.
+const EMOJI_LOAD_TIMEOUT = 5000
 
 export default {
   name: 'Chat',
@@ -282,7 +285,6 @@ export default {
   data() {
     return {
       EMPTY_ACTIONS,
-      EMOJI_DATA_URL,
       rooms: [],
       roomsLoaded: false,
       roomCursor: null,
@@ -352,6 +354,9 @@ export default {
     this._openingGeneration = 0
   },
   watch: {
+    emojiDataSource() {
+      return this.renewEmojiSearch()
+    },
     draftLabelCss() {
       this.renderDraftLabels()
     },
@@ -507,6 +512,10 @@ export default {
       const code = this.$i18n.locale()
       const locale = locales.find((l) => l.code === code)
       return locale ? locale.iso : 'en-US'
+    },
+    // The emojis with the names and search words of the user's language.
+    emojiDataSource() {
+      return emojiDataUrl(this.$i18n.locale())
     },
     expandChatLink() {
       if (!this.selectedRoom) return { name: 'chat' }
@@ -821,6 +830,54 @@ export default {
       if (!room || room.scrollMessagesCount === count) return
       room.scrollMessagesCount = count
       if (count) room.scrollIcon = true
+    },
+
+    // The picker is made anew each time it opens and takes the emojis of the language then. The
+    // `:smile` search of the message field reads the source only once, when the chat is made: it is
+    // given the new one and loads it. It lives inside the library (libraryComponent.js).
+    //
+    // `ready()` only starts the update of emojis the browser has already stored, `_lazyUpdate` is
+    // the end of it. A search waits for that, or it would answer in the language before. When the
+    // new emojis cannot be loaded, or not in time, the stored ones go on answering.
+    async renewEmojiSearch() {
+      const footer = findLibraryComponent(this.$el, 'RoomFooter')?.proxy
+      let emojis = footer?.emojisDB
+      if (!emojis) return
+      emojis.dataSource = this.emojiDataSource
+      const { getEmojiBySearchQuery } = Object.getPrototypeOf(emojis)
+      const search = async (query) => {
+        // The language may be switched again while a search waits: the last one counts.
+        let awaited
+        while (awaited !== this._emojisLoaded) {
+          awaited = this._emojisLoaded
+          await awaited
+        }
+        const found = await getEmojiBySearchQuery.call(emojis, query)
+        // The library shows whatever comes back, also when the field was emptied or sent meanwhile.
+        return footer.message.includes(`:${query}`) ? found : []
+      }
+      emojis.getEmojiBySearchQuery = search
+      const load = async () => {
+        try {
+          await emojis.close()
+        } catch {
+          // The very first download failed. The library holds on to that failure, only a new
+          // database asks again.
+          footer.emojisDB = new emojis.constructor({ dataSource: this.emojiDataSource })
+          emojis = footer.emojisDB
+          emojis.getEmojiBySearchQuery = search
+        }
+        await emojis.ready()
+        await emojis._lazyUpdate
+      }
+      let timer
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(resolve, EMOJI_LOAD_TIMEOUT)
+      })
+      const loaded = Promise.race([load().catch(() => {}), timeout])
+      this._emojisLoaded = loaded
+      await loaded
+      clearTimeout(timer)
     },
 
     // The library marks a request for older messages as under way (`loadingMoreMessages`) and

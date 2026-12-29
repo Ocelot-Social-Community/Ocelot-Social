@@ -32,3 +32,26 @@ Feature: The emoji picker of the chat
     And I open the emoji picker of the message field
     Then the emoji picker shows emojis
     And no emoji data was requested from cdn.jsdelivr.net
+
+  Scenario: The emojis are found in the language of the user, and in English
+    Given I navigate to page "/"
+    And I select "Deutsch" in the language menu
+    And I see a toaster with "Gespeichert!"
+    When I open the chat with "bob" from his profile
+    And the browser has stored the "de" emoji data
+    And I open the emoji picker of the message field
+    Then the emoji picker finds "🐶" for "Hund"
+    And the emoji picker finds "🏠" for "house"
+
+  # The message field keeps its search while the chat is open, and the browser has the emojis of the
+  # language before stored by then: a search must not answer from those while the new ones load.
+  # French, as the browser still has the German file of the scenario above and would not ask for it.
+  Scenario: Switching the language in an open chat switches the search of the message field
+    Given the "fr" emoji data is held back
+    When I open the chat with "bob" from his profile
+    And I type ":dog" into the message field
+    Then the message field suggests "🐶"
+    When I select "Français" in the language menu
+    And I type ":chien" into the message field
+    And the emoji data held back arrives
+    Then the message field suggests "🐶"
