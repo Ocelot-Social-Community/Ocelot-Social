@@ -161,6 +161,8 @@ in every component:
 - a text prop called `text` or `caption`: a visible text is `label`, an accessible one `*Label`
 - an event `update:x` without a prop `x`
 - a slot or event without its line in the component's comment, or a line without the slot or event
+- a slot under a computed name (`slots[name]`, `<slot :name="name">`): which slot it is cannot be
+  checked, so write the name out (`slots.icon`, `<slot name="icon">`)
 
 The components that do not follow yet are in `API_EXCEPTIONS` in `scripts/check-completeness.ts`.
 Aligning one removes its entries; new components get none.

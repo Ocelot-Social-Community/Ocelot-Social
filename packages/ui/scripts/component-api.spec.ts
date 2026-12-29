@@ -41,6 +41,15 @@ describe(parseVocabulary, () => {
     )
   })
 
+  it('takes the values around comments, and those before another declaration', () => {
+    expect(
+      parseVocabulary(`
+        export type Appearance = 'filled' /* solid */ | 'outline' | 'ghost' // text only
+        export interface Other { a: string }
+      `),
+    ).toStrictEqual(new Map([['appearance', new Set(['filled', 'outline', 'ghost'])]]))
+  })
+
   it('finds every scale of the library', async () => {
     const source = await readFile('src/types.d.ts', 'utf-8')
 
@@ -184,13 +193,34 @@ describe(findApiProblems, () => {
       ['a quoted name', "slots['hero-image']?.()", 'hero-image'],
       ['a template', '<slot name="icon" />', 'icon'],
       ['a template without a name', '<slot />', 'default'],
-      ['a template with a bound prop called name', '<slot :name="x" />', 'default'],
     ])('finds an undocumented slot in %s', (_where, source, name) => {
       expect(problems({ source })).toStrictEqual([
         {
           key: `@slot ${name}`,
           message: `The slot "${name}" is not documented: add "@slot ${name} - …" to the component's comment`,
         },
+      ])
+    })
+
+    it.each([
+      ['a render function', "const name = 'icon'; slots[name]?.()"],
+      ['optional chaining', 'slots?.[name]()'],
+      ['a template', '<slot :name="name" />'],
+      ['a template with v-bind', '<slot v-bind:name="name" />'],
+    ])('reports a computed name in %s, not the documented slot', (_where, code) => {
+      expect(problems({ source: `/**\n * @slot icon - An icon\n */\n${code}` })).toStrictEqual([
+        {
+          key: '@slot computed',
+          message:
+            'A slot has a computed name, so its documentation cannot be checked: write the name out, as in `slots.icon` or `<slot name="icon">`',
+        },
+      ])
+    })
+
+    it('still finds an undocumented slot next to a computed name', () => {
+      expect(keys({ source: 'slots[name]?.(); slots.icon?.()' })).toStrictEqual([
+        '@slot computed',
+        '@slot icon',
       ])
     })
 

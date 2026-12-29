@@ -9,6 +9,15 @@
  * exceptions with their reason.
  */
 
+import {
+  ScriptTarget,
+  createSourceFile,
+  isLiteralTypeNode,
+  isStringLiteral,
+  isTypeAliasDeclaration,
+  isUnionTypeNode,
+} from 'typescript'
+
 export interface ApiProp {
   name: string
   /** The parts of the prop's type, as TypeScript writes them: `"sm"`, `true`, `string` … */
@@ -47,13 +56,14 @@ const SYNONYMS = new Map([
 /** Reads the vocabulary from `src/types.d.ts`: `type Size = 'xs' | 'sm'` allows both for `size`. */
 export function parseVocabulary(source: string): Vocabulary {
   const vocabulary: Vocabulary = new Map()
-  for (const declaration of source.split(/^\s*export type /m).slice(1)) {
-    const [name, type] = declaration.split('/*')[0].split('=')
-    const members = type.split('|').map((member) => member.trim())
-    // A union written over several lines starts with a `|`
-    const values = members.filter(Boolean)
-    if (values.every((value) => /^'[^']+'$/.test(value))) {
-      vocabulary.set(name.trim().toLowerCase(), new Set(values.map((value) => value.slice(1, -1))))
+  const { statements } = createSourceFile('types.d.ts', source, ScriptTarget.Latest)
+  for (const { name, type } of statements.filter(isTypeAliasDeclaration)) {
+    const members = isUnionTypeNode(type) ? [...type.types] : [type]
+    const values = members.flatMap((member) =>
+      isLiteralTypeNode(member) && isStringLiteral(member.literal) ? [member.literal.text] : [],
+    )
+    if (values.length === members.length) {
+      vocabulary.set(name.text.toLowerCase(), new Set(values))
     }
   }
   return vocabulary
@@ -113,9 +123,10 @@ function documented(source: string, tag: 'slot' | 'event'): Set<string> {
 
 /**
  * The slots a component renders. vue-component-meta only sees those of a `<template>`; our render
- * functions read them from `slots`.
+ * functions read them from `slots`. `computed` says that there is one whose name the source does
+ * not tell: `slots[name]`, `<slot :name="name">`.
  */
-function usedSlots(source: string): Set<string> {
+function usedSlots(source: string): { names: Set<string>; computed: boolean } {
   const code = source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -123,10 +134,15 @@ function usedSlots(source: string): Set<string> {
   const fromRender = [
     ...code.matchAll(/\bslots(?:\?\.|\.)([A-Za-z_]\w*)|\bslots(?:\?\.)?\[['"]([^'"]+)['"]\]/g),
   ].map((match) => match[1] || match[2])
-  const fromTemplate = [...code.matchAll(/<slot\b([^>]*)>/g)].map(
-    (match) => /(?<![:\w-])name="([^"]+)"/.exec(match[1])?.[1] ?? 'default',
-  )
-  return new Set([...fromRender, ...fromTemplate])
+  const tags = [...code.matchAll(/<slot\b([^>]*)>/g)].map((match) => match[1])
+  const isComputed = (attributes: string) => /(?:\s:|\sv-bind:)name=/.test(attributes)
+  const fromTemplate = tags
+    .filter((attributes) => !isComputed(attributes))
+    .map((attributes) => /(?<![:\w-])name="([^"]+)"/.exec(attributes)?.[1] ?? 'default')
+  return {
+    names: new Set([...fromRender, ...fromTemplate]),
+    computed: /\bslots(?:\?\.)?\[(?!['"])/.test(code) || tags.some(isComputed),
+  }
 }
 
 function checkDocs(
@@ -151,6 +167,31 @@ function checkDocs(
   ]
 }
 
+/**
+ * A slot under a computed name is reported as such, and not as a documented slot the component does
+ * not render: which one it is cannot be told.
+ */
+function checkSlots(source: string): ApiProblem[] {
+  const { names, computed } = usedSlots(source)
+  const described = documented(source, 'slot')
+  if (!computed) {
+    return checkDocs('slot', names, described, 'render')
+  }
+  return [
+    {
+      key: '@slot computed',
+      message:
+        'A slot has a computed name, so its documentation cannot be checked: write the name out, as in `slots.icon` or `<slot name="icon">`',
+    },
+    ...checkDocs(
+      'slot',
+      names,
+      new Set([...described].filter((name) => names.has(name))),
+      'render',
+    ),
+  ]
+}
+
 export function findApiProblems(api: ComponentApi, vocabulary: Vocabulary): ApiProblem[] {
   const { props, events, source } = api
   const propNames = new Set(props.map(({ name }) => name))
@@ -163,7 +204,7 @@ export function findApiProblems(api: ComponentApi, vocabulary: Vocabulary): ApiP
         key: event,
         message: `Event "${event}" has no prop "${event.slice(7)}" to update`,
       })),
-    ...checkDocs('slot', usedSlots(source), documented(source, 'slot'), 'render'),
+    ...checkSlots(source),
     ...checkDocs('event', new Set(events), documented(source, 'event'), 'emit'),
   ]
 }
