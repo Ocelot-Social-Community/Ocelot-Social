@@ -60,7 +60,6 @@
     "tiptap-extensions": "~1.35.2",
     "trunc-html": "^1.1.2",
     "v-mapbox": "^1.11.2",
-    "v-tooltip": "~2.1.3",
     "validator": "^13.15.35",
     "vue": "~2.7.16",
     "vue-advanced-chat": "^2.1.2",
