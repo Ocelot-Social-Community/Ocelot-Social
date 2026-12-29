@@ -46,11 +46,11 @@ Feature: The emoji picker of the chat
   # language before stored by then: a search must not answer from those while the new ones load.
   # French, as the browser still has the German file of the scenario above and would not ask for it.
   Scenario: Switching the language in an open chat switches the search of the message field
-    Given the "fr" emoji data takes 2 seconds to load
+    Given the "fr" emoji data is held back
     When I open the chat with "bob" from his profile
     And I type ":dog" into the message field
     Then the message field suggests "🐶"
     When I select "Français" in the language menu
     And I type ":chien" into the message field
+    And the emoji data held back arrives
     Then the message field suggests "🐶"
-    And the slow emoji data was loaded

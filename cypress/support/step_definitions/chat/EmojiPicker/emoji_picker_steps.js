@@ -62,18 +62,31 @@ defineStep('the emoji picker finds {string} for {string}', (emoji, word) => {
     })
 })
 
-defineStep('the {string} emoji data takes {int} seconds to load', (language, seconds) => {
+// Held until a later step lets it go, not delayed: what is typed in between is typed while it loads.
+let releaseEmojiData
+
+defineStep('the {string} emoji data is held back', (language) => {
+  releaseEmojiData = null
   const pathname = new RegExp(`^/emoji-data/.+/${language}\\.json$`)
   cy.intercept({ method: 'GET', pathname }, (req) => {
-    req.on('response', (res) => {
-      res.setDelay(seconds * 1000)
-    })
-  }).as('slowEmojiData')
+    req.continue(
+      () =>
+        new Promise((resolve) => {
+          releaseEmojiData = resolve
+        }),
+    )
+  })
 })
 
-// Without it the scenario would also pass on a file the browser had cached, with nothing to wait for.
-defineStep('the slow emoji data was loaded', () => {
-  cy.get('@slowEmojiData.all').should('have.length', 1)
+// Fails on a file the browser had cached: nothing was asked for then, and nothing waited.
+defineStep('the emoji data held back arrives', () => {
+  cy.wrap(null, { log: false })
+    .should(() => {
+      expect(releaseEmojiData, 'emoji data held back').to.be.a('function')
+    })
+    .then(() => {
+      releaseEmojiData()
+    })
 })
 
 defineStep('I type {string} into the message field', (text) => {

@@ -854,9 +854,15 @@ export default {
         timer = setTimeout(resolve, EMOJI_LOAD_TIMEOUT)
       })
       const loaded = Promise.race([load().catch(() => {}), timeout])
+      this._emojisLoaded = loaded
       const { getEmojiBySearchQuery } = Object.getPrototypeOf(emojis)
       emojis.getEmojiBySearchQuery = async (query) => {
-        await loaded
+        // The language may be switched again while a search waits: the last one counts.
+        let awaited
+        while (awaited !== this._emojisLoaded) {
+          awaited = this._emojisLoaded
+          await awaited
+        }
         // The library shows whatever comes back, also when the field was emptied or sent meanwhile.
         if (!footer.message.includes(`:${query}`)) return []
         return getEmojiBySearchQuery.call(emojis, query)

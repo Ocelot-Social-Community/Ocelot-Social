@@ -272,6 +272,19 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
       expect(await result).toEqual(found)
     })
 
+    it('waits for the last language also when the search began before it was switched to', async () => {
+      await switchTo('de')
+      const result = search('chien')
+      await switchTo('fr')
+
+      updates[0].resolve()
+      await flushPromises()
+      expect(searched()).toEqual([])
+
+      updates[1].resolve()
+      expect(await result).toEqual(found)
+    })
+
     it('goes on searching the stored ones when they cannot be loaded', async () => {
       await switchTo('de')
       const result = search('dog')
