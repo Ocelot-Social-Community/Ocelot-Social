@@ -193,6 +193,38 @@ describe('PostIndex', () => {
       )
     })
 
+    // A post pinned, …: the list starts anew and waits for its first page. vue-apollo has it in
+    // the cache and says it is not loading, so the list showed "no posts" meanwhile.
+    it('shows a spinner, not "no posts", while its first page is refetched', async () => {
+      let answer
+      mocks.$apollo.queries.Post.observer = {
+        options: { fetchPolicy: 'cache-and-network' },
+        setOptions: ({ fetchPolicy }) =>
+          fetchPolicy === 'network-only'
+            ? new Promise((resolve) => (answer = resolve))
+            : Promise.resolve(),
+      }
+      wrapper = mount(PostIndex, {
+        store,
+        mocks,
+        localVue,
+        stubs: { ...stubs, 'post-teaser': true },
+      })
+      await wrapper.setData({ posts: [{ id: 'p1' }] })
+
+      const refetching = wrapper.vm.refetchPostList()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.os-spinner').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('index.no-results')
+
+      // The same as the cache had: no update() takes it, the list does.
+      answer({ data: { Post: [{ id: 'p1' }] } })
+      await refetching
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.posts).toEqual([{ id: 'p1' }])
+      expect(wrapper.find('.os-spinner').exists()).toBe(false)
+    })
+
     describe('donation-info', () => {
       it('hides donation-info on default', () => {
         wrapper = Wrapper()

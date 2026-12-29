@@ -14,7 +14,7 @@ describe('groups', () => {
 
   beforeEach(() => {
     mocks = {
-      $t: jest.fn(),
+      $t: jest.fn((key) => key),
     }
   })
 
@@ -33,6 +33,16 @@ describe('groups', () => {
 
     it('renders', () => {
       expect(wrapper.element.tagName).toBe('DIV')
+    })
+
+    // Not there yet: a spinner, not an empty list.
+    it('shows a spinner until its groups are there, then them', async () => {
+      expect(wrapper.find('.os-spinner').exists()).toBe(true)
+      expect(wrapper.find('.group-list').exists()).toBe(false)
+
+      await wrapper.setData({ Group: [] })
+      expect(wrapper.find('.os-spinner').exists()).toBe(false)
+      expect(wrapper.find('.group-list').exists()).toBe(true)
     })
   })
 })
