@@ -18,18 +18,12 @@ localVue.filter('date', (d) => d)
 
 const stubs = {
   'client-only': true,
-  'v-popover': true,
   'nuxt-link': true,
   'router-link': true,
   // 'infinite-loading': true,
   'follow-list': true,
   'group-page-member-list': true,
 }
-
-// Mock Math.random, used in Dropdown
-Object.assign(Math, {
-  random: () => 0,
-})
 
 jest.mock('vue-infinite-loading', () => ({}))
 

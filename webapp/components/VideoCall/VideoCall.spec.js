@@ -7477,9 +7477,11 @@ describe('VideoCall', () => {
       })
 
       it('stay while a menu of the page header is open', () => {
+        // An open OsDropdown's content, under <body> while open.
         const menu = document.createElement('div')
-        menu.className = 'tooltip popover'
-        menu.setAttribute('aria-hidden', 'false')
+        menu.className = 'os-popover__content os-popover__content--open'
+        menu.innerHTML =
+          '<div class="os-popover__inner"><div class="os-dropdown__content"></div></div>'
         document.body.appendChild(menu)
         jest.advanceTimersByTime(8000)
         expect(wrapper.vm.barsHidden).toBe(false)

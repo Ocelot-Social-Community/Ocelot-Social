@@ -8,14 +8,8 @@ const localVue = global.localVue
 
 localVue.filter('date', (d) => d)
 
-// Mock Math.random, used in Dropdown
-Object.assign(Math, {
-  random: () => 0,
-})
-
 const stubs = {
   'client-only': true,
-  'v-popover': true,
   'nuxt-link': true,
   'follow-list': true,
   'group-member-list': { template: '<div class="group-member-list"></div>' },

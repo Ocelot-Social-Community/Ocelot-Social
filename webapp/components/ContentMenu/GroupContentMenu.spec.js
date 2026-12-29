@@ -8,13 +8,7 @@ const stubs = {
   'router-link': {
     template: '<span><slot /></span>',
   },
-  'v-popover': true,
 }
-
-// Mock Math.random, used in Dropdown
-Object.assign(Math, {
-  random: () => 0,
-})
 
 describe('GroupContentMenu', () => {
   let mocks

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import Vuex from 'vuex'
 import flushPromises from 'flush-promises'
-import Dropdown from '~/components/Dropdown'
+import { OsDropdown } from '@ocelot-social/ui'
 import CallParticipants, { ORDER_REST } from './CallParticipants.vue'
 
 const localVue = global.localVue
@@ -947,7 +947,7 @@ describe('CallParticipants', () => {
 
     it('holds it when a row menu opens', async () => {
       wrapper = Wrapper({ people: [person('anna'), person('bob')] })
-      await wrapper.findComponent(Dropdown).vm.$emit('open-change', true)
+      await wrapper.findComponent(OsDropdown).vm.$emit('update:open', true)
       expect(wrapper.vm.heldOrder).toEqual(['anna', 'bob'])
     })
 

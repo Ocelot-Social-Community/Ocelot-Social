@@ -2168,9 +2168,9 @@ export default {
       }
       // The page's menu on a phone covers the screen from its header.
       if (document.querySelector('.mobil-header-box--open')) return true
-      // The menus of the page's header (avatar, notifications) are popovers, put at the
+      // The menus of the page's header (avatar, notifications) are dropdowns, put at the
       // end of the page.
-      return !!document.querySelector('.popover[aria-hidden="false"]')
+      return !!document.querySelector('.os-popover__content--open .os-dropdown__content')
     },
     observeStage() {
       const el = this.$refs.stageEl || null
