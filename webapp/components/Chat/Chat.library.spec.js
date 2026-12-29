@@ -310,7 +310,37 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
       footer.message = ''
       updates[0].resolve()
       expect(await result).toEqual([])
-      expect(searched()).toEqual([])
+    })
+
+    it('suggests nothing for a message field emptied while the emojis were searched', async () => {
+      let answer
+      Object.getPrototypeOf(emojisDB).getEmojiBySearchQuery.mockImplementation((query) => {
+        calls.push(`search ${query}`)
+        return new Promise((resolve) => {
+          answer = resolve
+        })
+      })
+      await switchTo('de')
+      updates[0].resolve()
+      const result = search('Hund')
+      await flushPromises()
+      expect(searched()).toEqual(['search Hund'])
+
+      footer.message = ''
+      answer(found)
+      expect(await result).toEqual([])
+    })
+
+    it('loads them anew when the very first download had failed', async () => {
+      emojisDB.close.mockRejectedValue(new Error('offline'))
+      const ready = jest.spyOn(Object.getPrototypeOf(emojisDB), 'ready').mockResolvedValue()
+      await switchTo('de')
+
+      expect(footer.emojisDB).not.toBe(emojisDB)
+      expect(footer.emojisDB.dataSource).toBe(emojiDataUrl('de'))
+      expect(ready).toHaveBeenCalledTimes(1)
+      footer.message = ':Hund'
+      expect(await footer.emojisDB.getEmojiBySearchQuery('Hund')).toEqual(found)
     })
   })
 

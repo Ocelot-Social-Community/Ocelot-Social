@@ -841,11 +841,32 @@ export default {
     // new emojis cannot be loaded, or not in time, the stored ones go on answering.
     async renewEmojiSearch() {
       const footer = findLibraryComponent(this.$el, 'RoomFooter')?.proxy
-      const emojis = footer?.emojisDB
+      let emojis = footer?.emojisDB
       if (!emojis) return
       emojis.dataSource = this.emojiDataSource
+      const { getEmojiBySearchQuery } = Object.getPrototypeOf(emojis)
+      const search = async (query) => {
+        // The language may be switched again while a search waits: the last one counts.
+        let awaited
+        while (awaited !== this._emojisLoaded) {
+          awaited = this._emojisLoaded
+          await awaited
+        }
+        const found = await getEmojiBySearchQuery.call(emojis, query)
+        // The library shows whatever comes back, also when the field was emptied or sent meanwhile.
+        return footer.message.includes(`:${query}`) ? found : []
+      }
+      emojis.getEmojiBySearchQuery = search
       const load = async () => {
-        await emojis.close()
+        try {
+          await emojis.close()
+        } catch {
+          // The very first download failed. The library holds on to that failure, only a new
+          // database asks again.
+          footer.emojisDB = new emojis.constructor({ dataSource: this.emojiDataSource })
+          emojis = footer.emojisDB
+          emojis.getEmojiBySearchQuery = search
+        }
         await emojis.ready()
         await emojis._lazyUpdate
       }
@@ -855,18 +876,6 @@ export default {
       })
       const loaded = Promise.race([load().catch(() => {}), timeout])
       this._emojisLoaded = loaded
-      const { getEmojiBySearchQuery } = Object.getPrototypeOf(emojis)
-      emojis.getEmojiBySearchQuery = async (query) => {
-        // The language may be switched again while a search waits: the last one counts.
-        let awaited
-        while (awaited !== this._emojisLoaded) {
-          awaited = this._emojisLoaded
-          await awaited
-        }
-        // The library shows whatever comes back, also when the field was emptied or sent meanwhile.
-        if (!footer.message.includes(`:${query}`)) return []
-        return getEmojiBySearchQuery.call(emojis, query)
-      }
       await loaded
       clearTimeout(timer)
     },
