@@ -48,6 +48,8 @@
    * content. For a part of the trigger only, bind `hoverListeners` there with `v-on` instead.
    *
    * Its content is wrapped in `.os-dropdown__content`, e.g. for `body:has(…)` while it is open.
+   * The content slot is rendered only while it is open: a page of closed menus holds none of their
+   * entries.
    *
    * @slot default - The trigger
    * @slot content - What the dropdown shows
@@ -360,7 +362,7 @@
         h(
           'div',
           elementData({ class: 'os-dropdown__content', ref: contentRef }),
-          slots.content?.(scope()),
+          isOpen.value ? slots.content?.(scope()) : undefined,
         ),
       ]
 

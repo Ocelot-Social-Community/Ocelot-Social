@@ -73,24 +73,38 @@ describe('osDropdown', () => {
   })
 
   describe('rendering', () => {
-    it('renders the trigger, and its content wrapped and closed', () => {
+    it('renders the trigger, and closed, its content wrapper without the content', () => {
       mountDropdown()
 
       expect(trigger().textContent).toBe('Menu')
-      expect(content()?.textContent).toBe('Entry')
+      expect(content()?.textContent).toBe('')
       expect(content()?.parentElement?.classList).toContain('os-popover__inner')
       expect(isOpen()).toBe(false)
+    })
+
+    it('renders its content while open, and takes it down again once closed', async () => {
+      mountDropdown()
+
+      scope.openMenu()
+      await nextTick()
+
+      expect(content()?.textContent).toBe('Entry')
+
+      scope.closeMenu()
+      await nextTick()
+
+      expect(content()?.textContent).toBe('')
     })
 
     it('gives both slots the same functions, and whether it is open', async () => {
       mountDropdown()
 
       expect(scope.isOpen).toBe(false)
-      expect(contentScope.toggleMenu).toBe(scope.toggleMenu)
 
       scope.openMenu()
       await nextTick()
 
+      expect(contentScope.toggleMenu).toBe(scope.toggleMenu)
       expect(scope.isOpen).toBe(true)
       expect(contentScope.isOpen).toBe(true)
     })
@@ -740,9 +754,9 @@ describe('osDropdown', () => {
     it('stays open while the focus moves on to the content, and closes once it left both', async () => {
       mountDropdown({ trigger: 'hover' })
       const button = trigger().querySelector('button') as HTMLElement
-      const entry = content()?.querySelector('a') as HTMLElement
       focusFrom(button, true)
       await vi.advanceTimersByTimeAsync(500)
+      const entry = content()?.querySelector('a') as HTMLElement
 
       focusLeaves(button, entry)
       await vi.advanceTimersByTimeAsync(1000)
