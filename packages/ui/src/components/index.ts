@@ -51,3 +51,12 @@ export {
   type TooltipValue,
 } from './OsTooltip'
 export { OsPopover, type PopoverPlacement, type PopoverStrategy } from './OsPopover'
+export {
+  OsDropdown,
+  type DropdownDelay,
+  type DropdownHoverListeners,
+  type DropdownPlacement,
+  type DropdownSlotProps,
+  type DropdownStrategy,
+  type DropdownTrigger,
+} from './OsDropdown'
