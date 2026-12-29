@@ -4455,7 +4455,9 @@ describe('VideoCall', () => {
         const meanwhileInMenu = async (open) => {
           const state = setUp()
           const menu = document.createElement('div')
-          menu.setAttribute('aria-hidden', open ? 'false' : 'true')
+          menu.className = open
+            ? 'os-popover__content os-popover__content--open'
+            : 'os-popover__content'
           menu.innerHTML =
             '<div class="video-tile__menu-popover"><button class="entry"></button></div>'
           root.appendChild(menu)

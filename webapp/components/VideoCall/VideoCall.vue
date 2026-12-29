@@ -4141,10 +4141,12 @@ export default {
       this.$el?.querySelector?.(selector)?.focus()
     },
     // A focus still in a tile out of sight (the docked call's) or in a closed menu is a lost one —
-    // not one in a menu still open, another tile's say. The popover says itself whether it is
-    // open (aria-hidden).
+    // not one in a menu still open, another tile's say. An open menu's content sits in
+    // `.os-popover__content--open`.
     tileGone(el) {
-      if (el.closest?.('.video-tile__menu-popover')) return !!el.closest('[aria-hidden="true"]')
+      if (el.closest?.('.video-tile__menu-popover')) {
+        return !el.closest('.os-popover__content--open')
+      }
       return this.docked && !!el.closest?.('.video-tile')
     },
     showVideos() {
