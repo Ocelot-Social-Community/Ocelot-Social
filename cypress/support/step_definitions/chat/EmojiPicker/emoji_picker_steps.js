@@ -30,3 +30,24 @@ defineStep('the whole emoji picker lies inside the chat, above the message field
     expect(picker.bottom, 'bottom').to.be.at.most(field.top + 1)
   })
 })
+
+// Only the emoji data: about half of the random avatars of the users come from this CDN, too.
+defineStep('cdn.jsdelivr.net refuses the emoji data', () => {
+  cy.intercept(
+    { hostname: 'cdn.jsdelivr.net', pathname: /^\/npm\/emoji-picker-element-data@/ },
+    { statusCode: 403 },
+  ).as('cdnEmojiData')
+})
+
+defineStep('the emoji picker shows emojis', () => {
+  // The picker is a web component of its own, in the shadow DOM of the chat.
+  inChat()
+    .find('.vac-emoji-picker emoji-picker')
+    .shadow()
+    .find('.tabpanel button.emoji', { timeout: 10000 })
+    .should('have.length.greaterThan', 10)
+})
+
+defineStep('no emoji data was requested from cdn.jsdelivr.net', () => {
+  cy.get('@cdnEmojiData.all').should('have.length', 0)
+})

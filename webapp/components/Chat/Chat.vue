@@ -25,6 +25,7 @@
     custom-search-room-enabled="true"
     textarea-auto-focus="false"
     :room-message="roomMessage"
+    :emoji-data-source="EMOJI_DATA_URL"
     @send-message="sendMessage($event.detail[0])"
     @typing-message="draftTyped($event.detail[0])"
     @open-failed-message="sendAgain($event.detail[0])"
@@ -167,6 +168,7 @@ import {
   markMessagesAsSeen,
 } from '~/graphql/Messages'
 import chatStyle from '~/constants/chat.js'
+import { EMOJI_DATA_URL } from '~/utils/emojiData'
 import { findMessageField } from './messageField'
 import {
   clearUnsavedDraft,
@@ -280,6 +282,7 @@ export default {
   data() {
     return {
       EMPTY_ACTIONS,
+      EMOJI_DATA_URL,
       rooms: [],
       roomsLoaded: false,
       roomCursor: null,

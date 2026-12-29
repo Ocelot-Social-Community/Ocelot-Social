@@ -3,6 +3,7 @@
 // only switched after hydration. The hook is plain config — unit-testable without booting Nuxt.
 import config from './nuxt.config.js'
 import { brandingHeadHtml } from './utils/brandingHead.js'
+import { EMOJI_DATA_PATH, EMOJI_DATA_URL } from './utils/emojiData.js'
 
 // Stylesheets only: this hook delegates to brandingHeadHtml, which reads `assets.css` and nothing
 // else. A `theme.tokens` entry here would suggest the hook resolves tokens — it does not; the token
@@ -162,5 +163,14 @@ describe('nuxt.config VUE_DEV_RUNTIME', () => {
     it("leaves Vue's silence to Nuxt", () => {
       expect(loaded.vue.config.silent).toBeUndefined()
     })
+  })
+})
+
+describe('nuxt.config emoji data', () => {
+  it('serves the URL the chat asks for', () => {
+    const entry = config.serverMiddleware.find(({ path }) => path === EMOJI_DATA_PATH)
+
+    expect(entry.handler).toBe('~/server-middleware/emoji-data.js')
+    expect(EMOJI_DATA_URL.startsWith(`${entry.path}/`)).toBe(true)
   })
 })
