@@ -210,6 +210,13 @@ describe(findApiProblems, () => {
       ['optional chaining', script('context.slots?.icon()'), 'icon'],
       ['a quoted name', script("slots['hero-image']?.()"), 'hero-image'],
       ['a quoted name with spaces', script("slots[ 'icon' ]?.()"), 'icon'],
+      ['destructuring', script('const { icon } = slots; icon?.()'), 'icon'],
+      ['destructuring from the context', script('const { icon } = context.slots'), 'icon'],
+      ['destructuring under another name', script('const { icon: render } = slots'), 'icon'],
+      ['destructuring a quoted name', script("const { 'hero-image': hero } = slots"), 'hero-image'],
+      ['destructuring a name in brackets', script("const { ['icon']: render } = slots"), 'icon'],
+      ['a destructured parameter', script('function setup(props, { slots: { icon } }) {}'), 'icon'],
+      ['useSlots', script('const { icon } = useSlots()'), 'icon'],
       ['a template', template('<slot name="icon" />'), 'icon'],
       ['a template with single quotes', template("<slot name='icon' />"), 'icon'],
       ['a template with spaces around =', template('<slot name = "icon" />'), 'icon'],
@@ -227,6 +234,8 @@ describe(findApiProblems, () => {
     it.each([
       ['a render function', script("const name = 'icon'; slots[name]?.()")],
       ['optional chaining', script('slots?.[name]()')],
+      ['destructuring', script('const { [name]: render } = slots')],
+      ['the rest of a destructuring', script('const { ...rest } = slots')],
       ['a template', template('<slot :name="name" />')],
       ['a template with spaces around =', template('<slot :name = "name" />')],
       ['a template with v-bind', template('<slot v-bind:name="name" />')],
@@ -251,6 +260,21 @@ describe(findApiProblems, () => {
       const source = script('/**\n * @slot icon - An icon\n */\nslots.icon?.()')
 
       expect(problems({ source })).toStrictEqual([])
+    })
+
+    it('accepts a documented slot that is destructured', () => {
+      const source = script('/**\n * @slot icon - An icon\n */\nconst { icon } = slots; icon?.()')
+
+      expect(problems({ source })).toStrictEqual([])
+    })
+
+    it.each([
+      ['destructuring something else', 'const { icon } = props; const { a: { b } } = props'],
+      ['a loop variable', 'for (const { icon } of items) {}'],
+      ['a call of another function', 'const { icon } = useIcons(); api.useSlots().icon'],
+      ['_renderSlot without a name', '_renderSlot(icon)'],
+    ])('takes no slot from %s', (_where, code) => {
+      expect(problems({ source: script(code) })).toStrictEqual([])
     })
 
     it('ignores what a string says about slots', () => {

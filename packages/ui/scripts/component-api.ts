@@ -13,20 +13,24 @@ import {
   ScriptTarget,
   createSourceFile,
   forEachChild,
+  isBindingElement,
   isCallExpression,
+  isComputedPropertyName,
   isElementAccessExpression,
   isIdentifier,
   isLiteralTypeNode,
+  isObjectBindingPattern,
   isParenthesizedTypeNode,
   isPropertyAccessExpression,
   isStringLiteral,
   isStringLiteralLike,
   isTypeAliasDeclaration,
   isUnionTypeNode,
+  isVariableDeclaration,
 } from 'typescript'
 import { compileTemplate, parse } from 'vue/compiler-sfc'
 
-import type { Expression, Node, TypeNode } from 'typescript'
+import type { BindingElement, Node, TypeNode } from 'typescript'
 
 export interface ApiProp {
   name: string
@@ -154,22 +158,37 @@ function componentCode(source: string): string[] {
   return [...scripts, code]
 }
 
-/** `slots`, `context.slots`, `$slots` */
-const isSlots = (node: Expression) => {
+/** `slots`, `context.slots`, `$slots`, `useSlots()` */
+const isSlots = (node: Node): boolean => {
+  if (isCallExpression(node)) {
+    return isIdentifier(node.expression) && node.expression.text === 'useSlots'
+  }
   const name = isPropertyAccessExpression(node) ? node.name : node
   return isIdentifier(name) && ['slots', '$slots'].includes(name.text)
+}
+
+/** What is taken out of the slots: `const { icon } = slots`, `setup(props, { slots: { icon } })` */
+function destructuredSlots(node: Node): readonly BindingElement[] {
+  if (
+    !(isVariableDeclaration(node) || isBindingElement(node)) ||
+    !isObjectBindingPattern(node.name)
+  ) {
+    return []
+  }
+  const from = isBindingElement(node) ? node.propertyName : node.initializer
+  return from && isSlots(from) ? node.name.elements : []
 }
 
 /**
  * The slots a component renders. vue-component-meta only sees those of a `<template>`; our render
  * functions read them from `slots`. `computed` says that there is one whose name the source does
- * not tell: `slots[name]`, `<slot :name="name">`.
+ * not tell: `slots[name]`, `const { ...rest } = slots`, `<slot :name="name">`.
  */
 function usedSlots(source: string): { names: Set<string>; computed: boolean } {
   const names = new Set<string>()
   let computed = false
 
-  const addName = (name: Expression) => {
+  const addName = (name: Node) => {
     if (isStringLiteralLike(name)) {
       names.add(name.text)
     } else {
@@ -177,7 +196,17 @@ function usedSlots(source: string): { names: Set<string>; computed: boolean } {
     }
   }
 
+  const addDestructured = ({ dotDotDotToken, propertyName, name }: BindingElement) => {
+    const key = propertyName ?? name
+    if (!dotDotDotToken && isIdentifier(key)) {
+      names.add(key.text)
+    } else {
+      addName(isComputedPropertyName(key) ? key.expression : key)
+    }
+  }
+
   const visit = (node: Node) => {
+    destructuredSlots(node).forEach(addDestructured)
     if (isPropertyAccessExpression(node) && isSlots(node.expression)) {
       names.add(node.name.text)
     } else if (isElementAccessExpression(node) && isSlots(node.expression)) {
@@ -186,7 +215,8 @@ function usedSlots(source: string): { names: Set<string>; computed: boolean } {
       // What a `<slot>` compiles to: _renderSlot(_ctx.$slots, "icon")
       isCallExpression(node) &&
       isIdentifier(node.expression) &&
-      node.expression.text === '_renderSlot'
+      node.expression.text === '_renderSlot' &&
+      node.arguments.length > 1
     ) {
       addName(node.arguments[1])
     }
