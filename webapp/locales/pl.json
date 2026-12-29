@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Nie wybrano pokoju",
     "roomsEmpty": "Brak pokojów",
+    "scrollToNewest": "Do najnowszej wiadomości",
     "search": "Filtruj pokoje czatu",
     "searchBadgeGroup": "Grupa",
     "searchBadgeUser": "Użytkownik",
     "searchPlaceholder": "Szukaj użytkownika lub grupy…",
     "typeMessage": "Wpisz wiadomość",
     "unreadAbove": "Nieprzeczytane wiadomości wyżej: {count}",
+    "unreadBelow": "Nieprzeczytane wiadomości niżej: {count}",
     "userProfileButton": {
       "label": "Czat",
       "tooltip": "Czat z „{name}”"

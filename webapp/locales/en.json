@@ -599,12 +599,14 @@
     },
     "roomEmpty": "No room selected",
     "roomsEmpty": "No rooms",
+    "scrollToNewest": "To the newest message",
     "search": "Filter chat rooms",
     "searchBadgeGroup": "Group",
     "searchBadgeUser": "User",
     "searchPlaceholder": "Search user or group…",
     "typeMessage": "Type message",
     "unreadAbove": "Unread messages further up: {count}",
+    "unreadBelow": "Unread messages further down: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Chat with “{name}”"

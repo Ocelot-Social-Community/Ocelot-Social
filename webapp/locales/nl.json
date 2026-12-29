@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Geen ruimte geselecteerd",
     "roomsEmpty": "Geen ruimtes",
+    "scrollToNewest": "Naar het nieuwste bericht",
     "search": "Chatruimtes filteren",
     "searchBadgeGroup": "Groep",
     "searchBadgeUser": "Gebruiker",
     "searchPlaceholder": "Gebruiker of groep zoeken…",
     "typeMessage": "Typ een bericht",
     "unreadAbove": "Ongelezen berichten verder omhoog: {count}",
+    "unreadBelow": "Ongelezen berichten verder omlaag: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Chat met “{name}”"

@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Keinen Raum selektiert",
     "roomsEmpty": "Keine Räume",
+    "scrollToNewest": "Zur neuesten Nachricht",
     "search": "Chat-Räume filtern",
     "searchBadgeGroup": "Gruppe",
     "searchBadgeUser": "Nutzer",
     "searchPlaceholder": "Nutzer oder Gruppe suchen…",
     "typeMessage": "Nachricht schreiben",
     "unreadAbove": "Ungelesene Nachrichten weiter oben: {count}",
+    "unreadBelow": "Ungelesene Nachrichten weiter unten: {count}",
     "userProfileButton": {
       "label": "Chat",
       "tooltip": "Chatte mit „{name}“"

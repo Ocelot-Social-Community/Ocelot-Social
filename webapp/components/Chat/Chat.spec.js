@@ -4020,6 +4020,15 @@ describe('Chat.vue', () => {
     }
     const button = () => column.querySelector('[data-test="chat-unread-above"]')
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const {
+      IntersectionObserver: RealIntersectionObserver,
+      MutationObserver: RealMutationObserver,
+    } = global
+
+    afterEach(() => {
+      global.IntersectionObserver = RealIntersectionObserver
+      global.MutationObserver = RealMutationObserver
+    })
 
     beforeEach(() => {
       setElementTooltip.mockClear()
@@ -4490,6 +4499,168 @@ describe('Chat.vue', () => {
       await frame()
 
       expect(count).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("the library's button to the newest message below", () => {
+    let shadow, column, container, holder
+
+    // A real shadow root with the library's message column, its scrolling part, and the holder
+    // the library draws its button to the newest message into.
+    const withMessageColumn = () => {
+      wrapper = Wrapper()
+      shadow = wrapper.vm.$el.attachShadow({ mode: 'open' })
+      column = document.createElement('div')
+      column.className = 'vac-col-messages'
+      container = document.createElement('div')
+      container.className = 'vac-container-scroll'
+      holder = document.createElement('div')
+      column.append(container, holder)
+      shadow.appendChild(column)
+    }
+    // As the library draws it: a `<div>` with a click, its counter only while it counts.
+    const drawIcon = (count) => {
+      const icon = document.createElement('div')
+      icon.className = 'vac-icon-scroll'
+      icon.innerHTML = count
+        ? `<div class="vac-badge-counter vac-messages-count">${count}</div>`
+        : ''
+      holder.appendChild(icon)
+      return icon
+    }
+    const icon = () => column.querySelector('[data-test="chat-unread-below"]')
+
+    beforeEach(() => {
+      setElementTooltip.mockClear()
+      removeElementTooltip.mockClear()
+      mocks.$t.mockImplementation((key, params) =>
+        params ? `${key} ${JSON.stringify(params)}` : key,
+      )
+    })
+
+    it('says where it leads, and how many unread messages are below', () => {
+      withMessageColumn()
+      const drawn = drawIcon(4)
+
+      wrapper.vm.renderUnreadBelow()
+
+      expect(icon()).toBe(drawn)
+      expect(drawn.getAttribute('aria-label')).toBe('chat.unreadBelow {"count":4}')
+      expect(setElementTooltip).toHaveBeenCalledWith(drawn, {
+        content: 'chat.unreadBelow {"count":4}',
+        placement: 'left',
+      })
+    })
+
+    it('says it leads to the newest message while nothing below is unread', () => {
+      withMessageColumn()
+      const drawn = drawIcon(0)
+
+      wrapper.vm.renderUnreadBelow()
+
+      expect(drawn.getAttribute('aria-label')).toBe('chat.scrollToNewest')
+      expect(setElementTooltip).toHaveBeenCalledWith(drawn, {
+        content: 'chat.scrollToNewest',
+        placement: 'left',
+      })
+    })
+
+    it('leaves our own button above alone', () => {
+      withMessageColumn()
+      const above = document.createElement('button')
+      above.className = 'vac-icon-scroll chat-unread-above'
+      column.appendChild(above)
+
+      wrapper.vm.renderUnreadBelow()
+
+      expect(above.hasAttribute('aria-label')).toBe(false)
+      expect(setElementTooltip).not.toHaveBeenCalled()
+    })
+
+    it('is reached by the keyboard, and Enter and Space do what a click does', () => {
+      withMessageColumn()
+      const drawn = drawIcon(2)
+      const click = jest.fn()
+      drawn.addEventListener('click', click)
+
+      wrapper.vm.renderUnreadBelow()
+      drawn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      drawn.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+      drawn.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+
+      expect(drawn.getAttribute('role')).toBe('button')
+      expect(drawn.getAttribute('tabindex')).toBe('0')
+      expect(click).toHaveBeenCalledTimes(2)
+    })
+
+    it('follows its counter, and is set up only once', () => {
+      withMessageColumn()
+      const drawn = drawIcon(2)
+      wrapper.vm.renderUnreadBelow()
+      wrapper.vm.renderUnreadBelow()
+
+      expect(setElementTooltip).toHaveBeenCalledTimes(1)
+
+      drawn.querySelector('.vac-messages-count').textContent = '3'
+      wrapper.vm.renderUnreadBelow()
+
+      expect(setElementTooltip).toHaveBeenCalledTimes(2)
+      expect(drawn.getAttribute('aria-label')).toBe('chat.unreadBelow {"count":3}')
+      const click = jest.fn()
+      drawn.addEventListener('click', click)
+      drawn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      // One keyboard listener, not one for each time it was looked at.
+      expect(click).toHaveBeenCalledTimes(1)
+    })
+
+    it('takes its tooltip off when the library takes the button away or draws a new one', () => {
+      withMessageColumn()
+      const first = drawIcon(1)
+      wrapper.vm.renderUnreadBelow()
+
+      first.remove()
+      const second = drawIcon(1)
+      wrapper.vm.renderUnreadBelow()
+
+      expect(removeElementTooltip).toHaveBeenCalledWith(first)
+      expect(setElementTooltip).toHaveBeenLastCalledWith(second, expect.any(Object))
+
+      removeElementTooltip.mockClear()
+      second.remove()
+      wrapper.vm.renderUnreadBelow()
+
+      expect(removeElementTooltip).toHaveBeenCalledWith(second)
+    })
+
+    it('takes its tooltip off when the chat goes', () => {
+      withMessageColumn()
+      const drawn = drawIcon(1)
+      wrapper.vm.renderUnreadBelow()
+
+      wrapper.destroy()
+
+      expect(removeElementTooltip).toHaveBeenCalledWith(drawn)
+    })
+
+    it('follows the library by itself: shown, counting, taken away', async () => {
+      withMessageColumn()
+      global.IntersectionObserver = jest.fn(() => ({ observe: jest.fn(), disconnect: jest.fn() }))
+      wrapper.vm.setupMessageVisibilityTracking()
+
+      const drawn = drawIcon(5)
+      await flushPromises()
+
+      expect(drawn.getAttribute('aria-label')).toBe('chat.unreadBelow {"count":5}')
+
+      drawn.querySelector('.vac-messages-count').firstChild.nodeValue = '6'
+      await flushPromises()
+
+      expect(drawn.getAttribute('aria-label')).toBe('chat.unreadBelow {"count":6}')
+
+      drawn.remove()
+      await flushPromises()
+
+      expect(removeElementTooltip).toHaveBeenCalledWith(drawn)
     })
   })
 })

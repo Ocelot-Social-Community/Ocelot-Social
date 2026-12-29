@@ -599,12 +599,14 @@
     },
     "roomEmpty": "Комната не выбрана",
     "roomsEmpty": "Нет комнат",
+    "scrollToNewest": "К последнему сообщению",
     "search": "Фильтр комнат чата",
     "searchBadgeGroup": "Группа",
     "searchBadgeUser": "Пользователь",
     "searchPlaceholder": "Искать пользователя или группу…",
     "typeMessage": "Напиши сообщение",
     "unreadAbove": "Непрочитанные сообщения выше: {count}",
+    "unreadBelow": "Непрочитанные сообщения ниже: {count}",
     "userProfileButton": {
       "label": "Чат",
       "tooltip": "Написать «{name}»"
