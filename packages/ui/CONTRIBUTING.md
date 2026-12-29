@@ -158,7 +158,8 @@ in every component:
 
 - a value that is not in the vocabulary, and a scale under another name (`shape`, `color`)
 - a look as a boolean (`danger`, `filled`): it is a value of `variant` or `appearance`
-- a text prop called `text` or `caption`: a visible text is `label`, an accessible one `*Label`
+- a text prop called `text` or `caption`, or ending in `Text` or `Caption` (`helpText`): a visible
+  text is `label`, an accessible one `*Label`
 - an event `update:x` without a prop `x`
 - a slot or event without its line in the component's comment, or a line without the slot or event
 - a slot under a computed name (`slots[name]`, `<slot :name="name">`): which slot it is cannot be

@@ -12,11 +12,21 @@
 import {
   ScriptTarget,
   createSourceFile,
+  forEachChild,
+  isCallExpression,
+  isElementAccessExpression,
+  isIdentifier,
   isLiteralTypeNode,
+  isParenthesizedTypeNode,
+  isPropertyAccessExpression,
   isStringLiteral,
+  isStringLiteralLike,
   isTypeAliasDeclaration,
   isUnionTypeNode,
 } from 'typescript'
+import { compileTemplate, parse } from 'vue/compiler-sfc'
+
+import type { Expression, Node, TypeNode } from 'typescript'
 
 export interface ApiProp {
   name: string
@@ -53,12 +63,20 @@ const SYNONYMS = new Map([
   ['shape', 'rounded'],
 ])
 
+/** The members of a union, also of one in parentheses: `('sm' | 'md')` */
+function unionMembers(type: TypeNode): TypeNode[] {
+  if (isParenthesizedTypeNode(type)) {
+    return unionMembers(type.type)
+  }
+  return isUnionTypeNode(type) ? type.types.flatMap(unionMembers) : [type]
+}
+
 /** Reads the vocabulary from `src/types.d.ts`: `type Size = 'xs' | 'sm'` allows both for `size`. */
 export function parseVocabulary(source: string): Vocabulary {
   const vocabulary: Vocabulary = new Map()
   const { statements } = createSourceFile('types.d.ts', source, ScriptTarget.Latest)
   for (const { name, type } of statements.filter(isTypeAliasDeclaration)) {
-    const members = isUnionTypeNode(type) ? [...type.types] : [type]
+    const members = unionMembers(type)
     const values = members.flatMap((member) =>
       isLiteralTypeNode(member) && isStringLiteral(member.literal) ? [member.literal.text] : [],
     )
@@ -121,28 +139,64 @@ function documented(source: string, tag: 'slot' | 'event'): Set<string> {
   return new Set([...source.matchAll(pattern)].map((match) => match[1]))
 }
 
+/** The code of a component: its scripts, and the render function Vue makes of its template */
+function componentCode(source: string): string[] {
+  const { script, scriptSetup, template } = parse(source, { sourceMap: false }).descriptor
+  const scripts = [script, scriptSetup].flatMap((block) => (block ? [block.content] : []))
+  if (!template) {
+    return scripts
+  }
+  const { code } = compileTemplate({
+    source: template.content,
+    filename: 'component.vue',
+    id: 'component',
+  })
+  return [...scripts, code]
+}
+
+/** `slots`, `context.slots`, `$slots` */
+const isSlots = (node: Expression) => {
+  const name = isPropertyAccessExpression(node) ? node.name : node
+  return isIdentifier(name) && ['slots', '$slots'].includes(name.text)
+}
+
 /**
  * The slots a component renders. vue-component-meta only sees those of a `<template>`; our render
  * functions read them from `slots`. `computed` says that there is one whose name the source does
  * not tell: `slots[name]`, `<slot :name="name">`.
  */
 function usedSlots(source: string): { names: Set<string>; computed: boolean } {
-  const code = source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/(?<![:\w])\/\/.*$/gm, '')
-  const fromRender = [
-    ...code.matchAll(/\bslots(?:\?\.|\.)([A-Za-z_]\w*)|\bslots(?:\?\.)?\[['"]([^'"]+)['"]\]/g),
-  ].map((match) => match[1] || match[2])
-  const tags = [...code.matchAll(/<slot\b([^>]*)>/g)].map((match) => match[1])
-  const isComputed = (attributes: string) => /(?:\s:|\sv-bind:)name=/.test(attributes)
-  const fromTemplate = tags
-    .filter((attributes) => !isComputed(attributes))
-    .map((attributes) => /(?<![:\w-])name="([^"]+)"/.exec(attributes)?.[1] ?? 'default')
-  return {
-    names: new Set([...fromRender, ...fromTemplate]),
-    computed: /\bslots(?:\?\.)?\[(?!['"])/.test(code) || tags.some(isComputed),
+  const names = new Set<string>()
+  let computed = false
+
+  const addName = (name: Expression) => {
+    if (isStringLiteralLike(name)) {
+      names.add(name.text)
+    } else {
+      computed = true
+    }
   }
+
+  const visit = (node: Node) => {
+    if (isPropertyAccessExpression(node) && isSlots(node.expression)) {
+      names.add(node.name.text)
+    } else if (isElementAccessExpression(node) && isSlots(node.expression)) {
+      addName(node.argumentExpression)
+    } else if (
+      // What a `<slot>` compiles to: _renderSlot(_ctx.$slots, "icon")
+      isCallExpression(node) &&
+      isIdentifier(node.expression) &&
+      node.expression.text === '_renderSlot'
+    ) {
+      addName(node.arguments[1])
+    }
+    forEachChild(node, visit)
+  }
+
+  for (const code of componentCode(source)) {
+    visit(createSourceFile('component.ts', code, ScriptTarget.Latest))
+  }
+  return { names, computed }
 }
 
 function checkDocs(

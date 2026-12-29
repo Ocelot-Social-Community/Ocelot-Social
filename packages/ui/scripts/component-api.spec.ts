@@ -50,6 +50,20 @@ describe(parseVocabulary, () => {
     ).toStrictEqual(new Map([['appearance', new Set(['filled', 'outline', 'ghost'])]]))
   })
 
+  it('takes a union in parentheses like one without', () => {
+    expect(
+      parseVocabulary(`
+        export type Size = ('sm' | 'md')
+        export type Rounded = 'none' | ('sm' | ('full'))
+      `),
+    ).toStrictEqual(
+      new Map([
+        ['size', new Set(['sm', 'md'])],
+        ['rounded', new Set(['none', 'sm', 'full'])],
+      ]),
+    )
+  })
+
   it('finds every scale of the library', async () => {
     const source = await readFile('src/types.d.ts', 'utf-8')
 
@@ -187,12 +201,20 @@ describe(findApiProblems, () => {
   })
 
   describe('slots', () => {
+    const script = (code: string) => `<script lang="ts">\n${code}\n</script>`
+    const template = (code: string) => `<template>\n${code}\n</template>`
+
     it.each([
-      ['a render function', 'slots.icon?.()', 'icon'],
-      ['optional chaining', 'context.slots?.icon()', 'icon'],
-      ['a quoted name', "slots['hero-image']?.()", 'hero-image'],
-      ['a template', '<slot name="icon" />', 'icon'],
-      ['a template without a name', '<slot />', 'default'],
+      ['a render function', script('slots.icon?.()'), 'icon'],
+      ['script setup', '<script setup lang="ts">\nslots.icon?.()\n</script>', 'icon'],
+      ['optional chaining', script('context.slots?.icon()'), 'icon'],
+      ['a quoted name', script("slots['hero-image']?.()"), 'hero-image'],
+      ['a quoted name with spaces', script("slots[ 'icon' ]?.()"), 'icon'],
+      ['a template', template('<slot name="icon" />'), 'icon'],
+      ['a template with single quotes', template("<slot name='icon' />"), 'icon'],
+      ['a template with spaces around =', template('<slot name = "icon" />'), 'icon'],
+      ['a template expression', template('<i v-if="$slots.icon" />'), 'icon'],
+      ['a template without a name', template('<slot />'), 'default'],
     ])('finds an undocumented slot in %s', (_where, source, name) => {
       expect(problems({ source })).toStrictEqual([
         {
@@ -203,10 +225,11 @@ describe(findApiProblems, () => {
     })
 
     it.each([
-      ['a render function', "const name = 'icon'; slots[name]?.()"],
-      ['optional chaining', 'slots?.[name]()'],
-      ['a template', '<slot :name="name" />'],
-      ['a template with v-bind', '<slot v-bind:name="name" />'],
+      ['a render function', script("const name = 'icon'; slots[name]?.()")],
+      ['optional chaining', script('slots?.[name]()')],
+      ['a template', template('<slot :name="name" />')],
+      ['a template with spaces around =', template('<slot :name = "name" />')],
+      ['a template with v-bind', template('<slot v-bind:name="name" />')],
     ])('reports a computed name in %s, not the documented slot', (_where, code) => {
       expect(problems({ source: `/**\n * @slot icon - An icon\n */\n${code}` })).toStrictEqual([
         {
@@ -218,20 +241,31 @@ describe(findApiProblems, () => {
     })
 
     it('still finds an undocumented slot next to a computed name', () => {
-      expect(keys({ source: 'slots[name]?.(); slots.icon?.()' })).toStrictEqual([
+      expect(keys({ source: script('slots[name]?.(); slots.icon?.()') })).toStrictEqual([
         '@slot computed',
         '@slot icon',
       ])
     })
 
     it('accepts a documented slot', () => {
-      expect(
-        problems({ source: '/**\n * @slot icon - An icon\n */\nslots.icon?.()' }),
-      ).toStrictEqual([])
+      const source = script('/**\n * @slot icon - An icon\n */\nslots.icon?.()')
+
+      expect(problems({ source })).toStrictEqual([])
+    })
+
+    it('ignores what a string says about slots', () => {
+      const source = script(
+        "/**\n * @slot icon - An icon\n */\nconst doc = 'use slots[name] or slots.other'; slots.icon?.()",
+      )
+
+      expect(problems({ source })).toStrictEqual([])
     })
 
     it('reports a documented slot that is only named in comments', () => {
-      const source = '/**\n * @slot icon - An icon\n */\n// slots.icon\n<!-- <slot name="icon"> -->'
+      const source = [
+        script('/**\n * @slot icon - An icon\n */\n// slots.icon'),
+        template('<!-- <slot name="icon" /> --><i />'),
+      ].join('\n')
 
       expect(problems({ source })).toStrictEqual([
         {
