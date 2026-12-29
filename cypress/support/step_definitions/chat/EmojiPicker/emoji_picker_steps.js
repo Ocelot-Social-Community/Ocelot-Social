@@ -61,3 +61,25 @@ defineStep('the emoji picker finds {string} for {string}', (emoji, word) => {
       expect($emojis.toArray().map((button) => button.textContent.trim())).to.include(emoji)
     })
 })
+
+defineStep('the German emoji data takes {int} seconds to load', (seconds) => {
+  cy.intercept({ method: 'GET', pathname: /^\/emoji-data\/.+\/de\.json$/ }, (req) => {
+    req.on('response', (res) => {
+      res.setDelay(seconds * 1000)
+    })
+  })
+})
+
+defineStep('I type {string} into the message field', (text) => {
+  inChat().find('#roomTextarea').clear()
+  inChat().find('.vac-emoji-element').should('not.exist')
+  inChat().find('#roomTextarea').type(text)
+})
+
+defineStep('the message field suggests {string}', (emoji) => {
+  inChat()
+    .find('.vac-emoji-element', { timeout: 10000 })
+    .should(($emojis) => {
+      expect($emojis.toArray().map((element) => element.textContent.trim())).to.include(emoji)
+    })
+})

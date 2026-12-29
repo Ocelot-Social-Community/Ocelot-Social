@@ -832,12 +832,26 @@ export default {
     // The picker is made anew each time it opens and takes the emojis of the language then. The
     // `:smile` search of the message field reads the source only once, when the chat is made: it is
     // given the new one and loads it. It lives inside the library (libraryComponent.js).
+    //
+    // `ready()` only starts the update of emojis the browser has already stored, `_lazyUpdate` is
+    // the end of it. A search waits for that, or it would answer in the language before. When the
+    // new emojis cannot be loaded, the stored ones go on answering.
     async renewEmojiSearch() {
       const emojis = findLibraryComponent(this.$el, 'RoomFooter')?.proxy.emojisDB
       if (!emojis) return
       emojis.dataSource = this.emojiDataSource
-      await emojis.close()
-      await emojis.ready()
+      const load = async () => {
+        await emojis.close()
+        await emojis.ready()
+        await emojis._lazyUpdate
+      }
+      const loaded = load().catch(() => {})
+      const { getEmojiBySearchQuery } = Object.getPrototypeOf(emojis)
+      emojis.getEmojiBySearchQuery = async (query) => {
+        await loaded
+        return getEmojiBySearchQuery.call(emojis, query)
+      }
+      await loaded
     },
 
     // The library marks a request for older messages as under way (`loadingMoreMessages`) and

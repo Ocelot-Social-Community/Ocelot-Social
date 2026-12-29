@@ -41,3 +41,14 @@ Feature: The emoji picker of the chat
     And I open the emoji picker of the message field
     Then the emoji picker finds "🐶" for "Hund"
     And the emoji picker finds "🏠" for "house"
+
+  # The message field keeps its search while the chat is open, and the browser has the English
+  # emojis stored by then: a search must not answer from those while the German ones are loading.
+  Scenario: Switching the language in an open chat switches the search of the message field
+    Given the German emoji data takes 2 seconds to load
+    When I open the chat with "bob" from his profile
+    And I type ":dog" into the message field
+    Then the message field suggests "🐶"
+    When I select "Deutsch" in the language menu
+    And I type ":Hund" into the message field
+    Then the message field suggests "🐶"
