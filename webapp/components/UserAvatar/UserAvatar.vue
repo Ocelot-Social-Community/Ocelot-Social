@@ -118,10 +118,18 @@ export default {
     justify-content: center;
     align-items: flex-start;
 
-    > a,
     > button,
     > span:not(.group-info):not(.text) {
       display: contents;
+    }
+
+    /* The link lays out its name and slug as the column would: with display: contents it would
+       have no box of its own, and Chrome and Firefox would skip it on Tab. */
+    > a {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: 100%;
     }
   }
 
