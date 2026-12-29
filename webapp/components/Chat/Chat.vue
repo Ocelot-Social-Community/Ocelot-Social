@@ -219,6 +219,9 @@ const DRAFT_PREVIEW_LENGTH = 30
 const FIELD_TRIES = 20
 const FIELD_RETRY_MS = 50
 
+// How long a search in the message field waits for the emojis of a new language, in ms.
+const EMOJI_LOAD_TIMEOUT = 5000
+
 export default {
   name: 'Chat',
   components: { OsButton, OsIcon, AvatarImage, RoomTitleLink },
@@ -835,9 +838,10 @@ export default {
     //
     // `ready()` only starts the update of emojis the browser has already stored, `_lazyUpdate` is
     // the end of it. A search waits for that, or it would answer in the language before. When the
-    // new emojis cannot be loaded, the stored ones go on answering.
+    // new emojis cannot be loaded, or not in time, the stored ones go on answering.
     async renewEmojiSearch() {
-      const emojis = findLibraryComponent(this.$el, 'RoomFooter')?.proxy.emojisDB
+      const footer = findLibraryComponent(this.$el, 'RoomFooter')?.proxy
+      const emojis = footer?.emojisDB
       if (!emojis) return
       emojis.dataSource = this.emojiDataSource
       const load = async () => {
@@ -845,13 +849,20 @@ export default {
         await emojis.ready()
         await emojis._lazyUpdate
       }
-      const loaded = load().catch(() => {})
+      let timer
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(resolve, EMOJI_LOAD_TIMEOUT)
+      })
+      const loaded = Promise.race([load().catch(() => {}), timeout])
       const { getEmojiBySearchQuery } = Object.getPrototypeOf(emojis)
       emojis.getEmojiBySearchQuery = async (query) => {
         await loaded
+        // The library shows whatever comes back, also when the field was emptied or sent meanwhile.
+        if (!footer.message.includes(`:${query}`)) return []
         return getEmojiBySearchQuery.call(emojis, query)
       }
       await loaded
+      clearTimeout(timer)
     },
 
     // The library marks a request for older messages as under way (`loadingMoreMessages`) and

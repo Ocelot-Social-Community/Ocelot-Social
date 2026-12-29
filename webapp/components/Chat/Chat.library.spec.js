@@ -193,60 +193,111 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
   })
 
   describe('once the language is switched', () => {
-    let emojisDB, calls, finishUpdate, failUpdate
+    let footer, emojisDB, calls, updates
+
+    const switchTo = async (code) => {
+      language.code = code
+      await flushPromises()
+    }
+    // What the library does while somebody types an emoji's name.
+    const search = (query) => {
+      footer.message = `:${query}`
+      return emojisDB.getEmojiBySearchQuery(query)
+    }
+    const searched = () => calls.filter((call) => call.startsWith('search'))
+    const found = [{ unicode: '🐶' }]
 
     beforeEach(async () => {
       await mountChat()
-      emojisDB = findLibraryComponent(wrapper.vm.$el, 'RoomFooter').proxy.emojisDB
+      footer = findLibraryComponent(wrapper.vm.$el, 'RoomFooter').proxy
+      emojisDB = footer.emojisDB
       calls = []
+      updates = []
       // Spies, not plain assignments: they throw when the library no longer has the method.
+      // As in the library, closing waits for an update under way, and being ready does not.
       jest.spyOn(emojisDB, 'close').mockImplementation(async () => {
+        await updates[updates.length - 1]?.promise.catch(() => {})
         calls.push(`close for ${emojisDB.dataSource}`)
       })
-      // As the library does it with emojis already stored: ready, with the update still under way.
       jest.spyOn(emojisDB, 'ready').mockImplementation(async () => {
         calls.push(`load ${emojisDB.dataSource}`)
-        emojisDB._lazyUpdate = new Promise((resolve, reject) => {
-          finishUpdate = resolve
-          failUpdate = reject
-        })
+        const update = {}
+        update.promise = new Promise((resolve, reject) =>
+          Object.assign(update, { resolve, reject }),
+        )
+        updates.push(update)
+        emojisDB._lazyUpdate = update.promise
       })
       jest
         .spyOn(Object.getPrototypeOf(emojisDB), 'getEmojiBySearchQuery')
         .mockImplementation(async (query) => {
           calls.push(`search ${query}`)
-          return [{ unicode: '🐶' }]
+          return found
         })
-
-      language.code = 'de'
-      await flushPromises()
     })
 
     afterEach(() => {
+      jest.useRealTimers()
       jest.restoreAllMocks()
     })
 
-    const loading = [`close for ${emojiDataUrl('de')}`, `load ${emojiDataUrl('de')}`]
-
-    it('loads the emojis of the new language', () => {
-      expect(calls).toEqual(loading)
+    it('loads the emojis of the new language', async () => {
+      await switchTo('de')
+      expect(calls).toEqual([`close for ${emojiDataUrl('de')}`, `load ${emojiDataUrl('de')}`])
       expect(wrapper.vm.$el.getAttribute('emoji-data-source')).toBe(emojiDataUrl('de'))
     })
 
     it('searches only when they are there', async () => {
-      const search = emojisDB.getEmojiBySearchQuery('Hund')
+      await switchTo('de')
+      const result = search('Hund')
       await flushPromises()
-      expect(calls).toEqual(loading)
+      expect(searched()).toEqual([])
 
-      finishUpdate()
-      expect(await search).toEqual([{ unicode: '🐶' }])
-      expect(calls).toEqual([...loading, 'search Hund'])
+      updates[0].resolve()
+      expect(await result).toEqual(found)
+      expect(searched()).toEqual(['search Hund'])
+    })
+
+    it('waits for the last language when it is switched again meanwhile', async () => {
+      await switchTo('de')
+      await switchTo('fr')
+      const result = search('chien')
+
+      updates[0].resolve()
+      await flushPromises()
+      expect(calls[calls.length - 1]).toBe(`load ${emojiDataUrl('fr')}`)
+      expect(searched()).toEqual([])
+
+      updates[1].resolve()
+      expect(await result).toEqual(found)
     })
 
     it('goes on searching the stored ones when they cannot be loaded', async () => {
-      const search = emojisDB.getEmojiBySearchQuery('dog')
-      failUpdate(new Error('offline'))
-      expect(await search).toEqual([{ unicode: '🐶' }])
+      await switchTo('de')
+      const result = search('dog')
+      updates[0].reject(new Error('offline'))
+      expect(await result).toEqual(found)
+    })
+
+    it('goes on searching the stored ones when the answer never comes', async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] })
+      await switchTo('de')
+      const result = search('dog')
+      jest.advanceTimersByTime(4999)
+      await flushPromises()
+      expect(searched()).toEqual([])
+
+      jest.advanceTimersByTime(1)
+      expect(await result).toEqual(found)
+    })
+
+    it('suggests nothing for a message field emptied while it waited', async () => {
+      await switchTo('de')
+      const result = search('Hund')
+      footer.message = ''
+      updates[0].resolve()
+      expect(await result).toEqual([])
+      expect(searched()).toEqual([])
     })
   })
 
