@@ -62,6 +62,37 @@ defineStep('the emoji picker finds {string} for {string}', (emoji, word) => {
     })
 })
 
+// What the library has stored, and from where: it writes both in one go. Until the emojis of a new
+// language are there it searches those of the language before, and does not search again.
+const storedEmojiDataUrl = (win) =>
+  new Cypress.Promise((resolve, reject) => {
+    const open = win.indexedDB.open('emoji-picker-element-en')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const db = open.result
+      const get = db.transaction('keyvalue').objectStore('keyvalue').get('url')
+      get.onerror = () => reject(get.error)
+      get.onsuccess = () => {
+        db.close()
+        resolve(get.result)
+      }
+    }
+  })
+
+defineStep('the browser has stored the {string} emoji data', (language) => {
+  const check = (attemptsLeft) => {
+    cy.window({ log: false })
+      .then({ timeout: 10000 }, storedEmojiDataUrl)
+      .then((url) => {
+        if (url?.endsWith(`/${language}.json`)) return
+        if (!attemptsLeft) throw new Error(`The browser still has the emoji data of ${url}`)
+        cy.wait(200, { log: false })
+        check(attemptsLeft - 1)
+      })
+  }
+  check(50)
+})
+
 // Held until a later step lets it go, not delayed: what is typed in between is typed while it loads.
 let releaseEmojiData
 

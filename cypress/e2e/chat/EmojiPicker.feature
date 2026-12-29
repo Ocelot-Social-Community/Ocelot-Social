@@ -38,6 +38,7 @@ Feature: The emoji picker of the chat
     And I select "Deutsch" in the language menu
     And I see a toaster with "Gespeichert!"
     When I open the chat with "bob" from his profile
+    And the browser has stored the "de" emoji data
     And I open the emoji picker of the message field
     Then the emoji picker finds "🐶" for "Hund"
     And the emoji picker finds "🏠" for "house"
