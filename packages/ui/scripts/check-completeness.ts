@@ -384,9 +384,7 @@ if (staleCssExceptions.length > 0) {
 // Each exception names the component, what is reported and the change that removes it: they are
 // breaking, so each goes with its component's API PR (PLAN.md, API alignment). An entry that no
 // longer matches fails the check.
-const API_EXCEPTIONS: { component: string; key: string; reason: string }[] = [
-  { component: 'OsBadge', key: 'shape', reason: 'until: `rounded`, or no `rounded` at all' },
-]
+const API_EXCEPTIONS: { component: string; key: string; reason: string }[] = []
 
 /** The parts of a prop's type: the members of a union, else the type itself */
 function typeParts(schema: PropertyMetaSchema): string[] {

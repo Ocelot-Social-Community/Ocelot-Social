@@ -8,7 +8,7 @@ import type { ComponentApi } from './component-api'
 
 const vocabulary = parseVocabulary(`
   export type Size = 'sm' | 'md'
-  export type Rounded = 'none' | 'full'
+  export type Shape = 'pill' | 'square'
   export type Variant = 'default' | 'danger'
   export type Appearance = 'filled' | 'ghost'
 `)
@@ -26,9 +26,9 @@ describe(parseVocabulary, () => {
       parseVocabulary(`
         export type Size = 'sm' | 'md'
         /** Over several lines */
-        export type Rounded =
-          | 'none'
-          | 'full'
+        export type Shape =
+          | 'pill'
+          | 'square'
         export type Mixed = 'a' | number
         export type Alias = Size
         export interface Other { a: string }
@@ -36,7 +36,7 @@ describe(parseVocabulary, () => {
     ).toStrictEqual(
       new Map([
         ['size', new Set(['sm', 'md'])],
-        ['rounded', new Set(['none', 'full'])],
+        ['shape', new Set(['pill', 'square'])],
       ]),
     )
   })
@@ -69,7 +69,7 @@ describe(parseVocabulary, () => {
 
     expect([...parseVocabulary(source).keys()]).toStrictEqual([
       'size',
-      'rounded',
+      'shape',
       'shadow',
       'variant',
       'appearance',
@@ -101,10 +101,11 @@ describe(findApiProblems, () => {
     })
 
     it.each([
-      ['shape', 'rounded'],
+      ['rounded', 'shape'],
+      ['radius', 'shape'],
       ['color', 'variant'],
     ])('reports %s as another name of %s', (name, scale) => {
-      expect(problems({ props: [{ name, types: ['"pill"'] }] })).toStrictEqual([
+      expect(problems({ props: [{ name, types: ['"full"'] }] })).toStrictEqual([
         { key: name, message: `Prop "${name}" is "${scale}" in the vocabulary` },
       ])
     })
