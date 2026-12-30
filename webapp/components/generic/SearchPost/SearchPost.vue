@@ -3,10 +3,10 @@
     <p class="label">{{ option.title | truncate(70) }}</p>
     <div class="metadata">
       <span class="counts">
-        <os-counter-icon :icon="icons.comments" :count="option.commentsCount" soft />
-        <os-counter-icon :icon="icons.heartO" :count="option.shoutedCount" soft />
-        <os-counter-icon :icon="icons.handPointer" :count="option.clickedCount" soft />
-        <os-counter-icon :icon="icons.eye" :count="option.viewedTeaserCount" soft />
+        <os-counter-icon :icon="icons.comments" :count="option.commentsCount" variant="default" />
+        <os-counter-icon :icon="icons.heartO" :count="option.shoutedCount" variant="default" />
+        <os-counter-icon :icon="icons.handPointer" :count="option.clickedCount" variant="default" />
+        <os-counter-icon :icon="icons.eye" :count="option.viewedTeaserCount" variant="default" />
       </span>
       {{ option.author.name | truncate(32) }} - {{ option.createdAt | date('numericDate') }}
     </div>

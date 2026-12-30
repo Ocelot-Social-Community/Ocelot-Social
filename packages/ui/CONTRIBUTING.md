@@ -87,6 +87,7 @@ package and of `@ocelot-social/ui/ocelot`. The plugin does not register it.
   `OsBadge`) and quoted keys (`'2xl': [...]`) are not checked. Review has to confirm that each value
   is really demonstrated
 - no literal colours in its source (see [Styling](#styling))
+- props that speak the shared vocabulary, and documented slots and events (see [Props](#props))
 
 For the whole package it also requires that there is no custom CSS: no `<style>` block in a
 component and no selector rule in `src/styles`, only Tailwind classes. The exceptions in
@@ -135,21 +136,37 @@ Beyond the shared `eslint-config-it4c` rules, `eslint.config.ts` holds the libra
 
 - `strict: true` is enabled
 - All props must be typed
-- Every prop and slot gets a JSDoc comment (Storybook shows them as documentation)
+- Every prop gets a JSDoc comment, every slot and event a line in the component's comment:
+  `@slot icon - Optional icon`, `@event close - The modal closes. Payload: what closed it`
 
 ### Props
 
 Name props after the shared vocabulary in `src/types.d.ts`. A component picks the subset of
 values that makes sense for it (e.g. `OsButton` only has the sizes `sm` to `xl`), but no value of
 its own: a value missing from the vocabulary goes into `src/types.d.ts` first, so it means the same
-in every component (`default`, which `OsButton` and `OsBadge` use, is still missing there):
+in every component:
 
-| Prop      | Values                                                         |
-| --------- | -------------------------------------------------------------- |
-| `size`    | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`                            |
-| `rounded` | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full`           |
-| `shadow`  | `none`, `sm`, `md`, `lg`, `xl`, `2xl`                          |
-| `variant` | `primary`, `secondary`, `danger`, `warning`, `success`, `info` |
+| Prop         | Values                                                                    |
+| ------------ | ------------------------------------------------------------------------- |
+| `size`       | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`                                       |
+| `rounded`    | `none`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full`                      |
+| `shadow`     | `none`, `sm`, `md`, `lg`, `xl`, `2xl`                                     |
+| `variant`    | `default`, `primary`, `secondary`, `danger`, `warning`, `success`, `info` |
+| `appearance` | `filled`, `outline`, `ghost`                                              |
+
+`npm run verify` fails on
+
+- a value that is not in the vocabulary, and a scale under another name (`shape`, `color`)
+- a look as a boolean (`danger`, `filled`): it is a value of `variant` or `appearance`
+- a text prop called `text` or `caption`, or ending in `Text` or `Caption` (`helpText`): a visible
+  text is `label`, an accessible one `*Label`
+- an event `update:x` without a prop `x`
+- a slot or event without its line in the component's comment, or a line without the slot or event
+- a slot under a computed name (`slots[name]`, `<slot :name="name">`): which slot it is cannot be
+  checked, so write the name out (`slots.icon`, `<slot name="icon">`)
+
+The components that do not follow yet are in `API_EXCEPTIONS` in `scripts/check-completeness.ts`.
+Aligning one removes its entries; new components get none.
 
 ### Styling
 

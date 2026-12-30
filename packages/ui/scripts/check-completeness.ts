@@ -16,17 +16,24 @@
  *    checked with the same axe configuration (quality)
  * 10. No custom CSS: no `<style>` block in a component and no selector rule in `src/styles`, only
  *     Tailwind classes, except where listed with a reason (styling)
+ * 11. The API speaks the vocabulary of `src/types.d.ts`: values of the shared scales only, no look as
+ *     a boolean, `label` for texts, `update:x` only next to a prop `x`; slots and events are
+ *     documented in the component's comment (API)
  *
  * Note: JSDoc comments on props are checked via ESLint (vue/require-prop-comment)
  */
 
 import { readFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 import { glob } from 'glob'
+import { createChecker } from 'vue-component-meta'
 
+import { findApiProblems, parseVocabulary } from './component-api'
 import { UnparsableStyleError, hasCustomCss } from './custom-css'
 import { findLiteralColours } from './literal-colours'
+
+import type { PropertyMetaSchema } from 'vue-component-meta'
 
 /**
  * Convert PascalCase to kebab-case (e.g., "AllVariants" -> "all-variants")
@@ -371,6 +378,65 @@ const staleCssExceptions = CUSTOM_CSS_EXCEPTIONS.filter(
 ).map(({ file }) => `Custom CSS exception for ${file} no longer matches — remove it`)
 if (staleCssExceptions.length > 0) {
   results.push({ component: 'Custom CSS exceptions', errors: staleCssExceptions, warnings: [] })
+}
+
+// --- Check 11: API vocabulary ---
+// Each exception names the component, what is reported and the change that removes it: they are
+// breaking, so each goes with its component's API PR (PLAN.md, API alignment). An entry that no
+// longer matches fails the check.
+const API_EXCEPTIONS: { component: string; key: string; reason: string }[] = [
+  { component: 'OsActionButton', key: 'filled', reason: 'until: `appearance`' },
+  { component: 'OsBadge', key: 'shape', reason: 'until: `rounded`, or no `rounded` at all' },
+  { component: 'OsLabeledButton', key: 'filled', reason: 'until: `appearance`' },
+  { component: 'OsRibbon', key: 'text', reason: 'until: `label`' },
+]
+
+/** The parts of a prop's type: the members of a union, else the type itself */
+function typeParts(schema: PropertyMetaSchema): string[] {
+  if (typeof schema === 'string') {
+    return [schema]
+  }
+  return schema.kind === 'enum' ? (schema.schema ?? []).flatMap(typeParts) : [schema.type]
+}
+
+const vocabulary = parseVocabulary(await readFile('src/types.d.ts', 'utf-8'))
+const metaChecker = createChecker(resolve('tsconfig.json'), { schema: true })
+const usedApiExceptions = new Set<(typeof API_EXCEPTIONS)[number]>()
+
+for (const componentPath of [...components].sort()) {
+  const component = basename(componentPath, '.vue')
+  const meta = metaChecker.getComponentMeta(resolve(componentPath))
+  const errors = findApiProblems(
+    {
+      props: meta.props
+        .filter(({ global }) => !global)
+        .map(({ name, schema }) => ({ name, types: typeParts(schema) })),
+      events: meta.events.map(({ name }) => name),
+      source: (await tryReadFile(componentPath)) ?? '',
+    },
+    vocabulary,
+  )
+    .filter(({ key }) => {
+      const exception = API_EXCEPTIONS.find(
+        (entry) => entry.component === component && entry.key === key,
+      )
+      if (exception) {
+        usedApiExceptions.add(exception)
+      }
+      return !exception
+    })
+    .map(({ message }) => message)
+
+  if (errors.length > 0) {
+    results.push({ component, errors, warnings: [] })
+  }
+}
+
+const staleApiExceptions = API_EXCEPTIONS.filter((entry) => !usedApiExceptions.has(entry)).map(
+  ({ component, key }) => `API exception "${key}" of ${component} no longer matches — remove it`,
+)
+if (staleApiExceptions.length > 0) {
+  results.push({ component: 'API exceptions', errors: staleApiExceptions, warnings: [] })
 }
 
 // Output results

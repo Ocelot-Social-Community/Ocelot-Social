@@ -82,8 +82,8 @@
             :count="formData.title.trim().length"
             :min="formSchema.title.min"
             :max="formSchema.title.max"
-            :variant="visibleErrors && visibleErrors.title ? 'error' : null"
-            :text="titleErrorText"
+            :variant="visibleErrors && visibleErrors.title ? 'danger' : null"
+            :label="titleErrorText"
           />
           <p :id="`content-label-${_uid}`" class="ds-text select-label">
             {{ $t('contribution.content') }}
@@ -101,8 +101,8 @@
           </div>
           <os-validation-hint
             :count="contentLength"
-            :variant="visibleErrors && visibleErrors.content ? 'error' : null"
-            :text="
+            :variant="visibleErrors && visibleErrors.content ? 'danger' : null"
+            :label="
               visibleErrors && visibleErrors.content
                 ? $t('common.validations.contentNotEmpty')
                 : null
@@ -131,13 +131,13 @@
                 ></date-picker>
                 <os-validation-hint
                   v-if="visibleErrors && visibleErrors.eventStart"
-                  variant="error"
-                  :text="$t('post.viewEvent.eventStartNotEmpty')"
+                  variant="danger"
+                  :label="$t('post.viewEvent.eventStartNotEmpty')"
                 />
                 <os-validation-hint
                   v-else-if="eventStartIsInPast"
                   variant="warning"
-                  :text="$t('post.viewEvent.eventStartInPast')"
+                  :label="$t('post.viewEvent.eventStartInPast')"
                 />
               </div>
               <div class="event-grid-item">
@@ -162,8 +162,8 @@
                 ></date-picker>
                 <os-validation-hint
                   v-if="visibleErrors && visibleErrors.eventEnd"
-                  variant="error"
-                  :text="$t('post.viewEvent.eventEndBeforeStart')"
+                  variant="danger"
+                  :label="$t('post.viewEvent.eventEndBeforeStart')"
                 />
               </div>
             </div>
@@ -179,8 +179,8 @@
               :count="formData.eventVenue.length"
               :min="formSchema.eventVenue.min"
               :max="formSchema.eventVenue.max"
-              :variant="visibleErrors && visibleErrors.eventVenue ? 'error' : null"
-              :text="venueErrorText"
+              :variant="visibleErrors && visibleErrors.eventVenue ? 'danger' : null"
+              :label="venueErrorText"
             />
             <div class="event-online-checkbox">
               <input
@@ -215,8 +215,8 @@
               <os-validation-hint
                 v-if="!locationSelectDisabled && locationErrorText"
                 data-test="event-location-hint"
-                variant="error"
-                :text="locationErrorText"
+                variant="danger"
+                :label="locationErrorText"
               />
             </div>
             <location-picker-map
@@ -240,8 +240,8 @@
             :count="formData.categoryIds.length"
             :min="branding.category.min"
             :max="branding.category.max"
-            :variant="visibleErrors && visibleErrors.categoryIds ? 'error' : null"
-            :text="
+            :variant="visibleErrors && visibleErrors.categoryIds ? 'danger' : null"
+            :label="
               visibleErrors && visibleErrors.categoryIds
                 ? $t('common.validations.categories', {
                     min: branding.category.min,

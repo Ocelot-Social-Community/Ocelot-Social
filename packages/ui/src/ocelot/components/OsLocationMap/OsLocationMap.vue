@@ -60,7 +60,13 @@
    * the host app resolves them (e.g. via its own backend) and feeds results
    * back through props — no network calls happen inside this component.
    *
-   * @slot default - none
+   * @event pin-change - The pin was set or moved by the user. Payload: `{ lat, lng }`
+   * @event search-input - The user typed in the search, debounced by `searchDebounce`. Payload: the text. The
+   *   clear button fires it at once, with an empty text
+   * @event search-select - A search result was picked. Payload: the result. The search then shows its label,
+   *   without a `search-input`
+   * @event view-on-map - The pin or the view-on-map control was activated. Payload: `{ lat, lng }`
+   * @event unavailable - The browser cannot show the map (no WebGL). Payload: the error
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

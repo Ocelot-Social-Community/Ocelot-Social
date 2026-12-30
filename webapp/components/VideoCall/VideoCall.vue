@@ -665,7 +665,7 @@
           @click="toggleChat"
         >
           <template #icon>
-            <os-counter-icon :icon="icons.chatBubble" :count="chatButtonUnread" danger />
+            <os-counter-icon :icon="icons.chatBubble" :count="chatButtonUnread" variant="danger" />
           </template>
           <template v-if="!iconOnly">
             {{ chatLabel }}

@@ -31,6 +31,7 @@
    * Used for actions like "shout" or "observe" where a count is displayed.
    *
    * @slot icon - Custom icon content (overrides the `icon` prop)
+   * @event click - The button was clicked. No payload
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

@@ -17,6 +17,8 @@
    *
    * @slot default - Override entire menu content
    * @slot menuitem - Custom menu item template (scoped: { route, parents, name })
+   * @event navigate - An OsMenuItem was clicked, e.g. to close the dropdown around the menu. Anything else in a
+   *   slot does not fire it
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({

@@ -14,7 +14,7 @@
     }"
   >
     <template #icon>
-      <os-counter-icon :icon="icons.bell" :count="unreadNotificationsCount" danger />
+      <os-counter-icon :icon="icons.bell" :count="unreadNotificationsCount" variant="danger" />
     </template>
   </os-button>
   <os-dropdown
@@ -38,7 +38,7 @@
         @click="toggleMenu"
       >
         <template #icon>
-          <os-counter-icon :icon="icons.bell" :count="unreadNotificationsCount" danger />
+          <os-counter-icon :icon="icons.bell" :count="unreadNotificationsCount" variant="danger" />
         </template>
       </os-button>
     </template>
