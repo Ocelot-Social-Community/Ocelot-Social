@@ -256,6 +256,11 @@ describe('CallParticipants', () => {
           await find('filter-more').trigger('click')
         }
       }
+      // A click outside the open chips' menu only closes it, as in the browser: one to begin with.
+      const closeChipsMenu = async () => {
+        document.body.click()
+        await wrapper.vm.$nextTick()
+      }
       const people = [
         person('me', { isMe: true, micOn: false, cameraOn: true }),
         person('bob', { speaking: true, screenSharing: true }),
@@ -292,8 +297,10 @@ describe('CallParticipants', () => {
         await chip('cameraOn').setChecked(true)
         await chip('micOn').setChecked(true)
         expect(shown()).toEqual(['anna'])
+        await closeChipsMenu()
         await find('filter-chosen-micOn').trigger('click')
         expect(find('filter-chosen-micOn').exists()).toBe(false)
+        await chipsMenu()
         expect(chip('micOn').element.checked).toBe(false)
         expect(shown().sort()).toEqual(['anna', 'me'])
       })
@@ -346,6 +353,7 @@ describe('CallParticipants', () => {
         await find('filter-toggle').trigger('click')
         await chipsMenu()
         await chip('speaking').setChecked(true)
+        await closeChipsMenu()
         await find('filter-toggle').trigger('click')
         expect(wrapper.vm.filtering).toBe(false)
         expect(shown()).toHaveLength(4)
@@ -360,6 +368,7 @@ describe('CallParticipants', () => {
         await find('filter-toggle').trigger('click')
         await chipsMenu()
         await chip('sharing').setChecked(true)
+        await closeChipsMenu()
         await find('filter-name').setValue('zz')
         await find('filter-clear').trigger('click')
         expect(shown()).toEqual(['bob'])
