@@ -1,5 +1,5 @@
 <template>
-  <dropdown :placement="placement" offset="5">
+  <os-dropdown :placement="placement" :offset="5">
     <template #default="{ toggleMenu }">
       <slot name="button">
         <os-button
@@ -17,7 +17,7 @@
       </slot>
     </template>
     <!-- eslint-disable-next-line vue/no-useless-template-attributes -->
-    <template #popover="" class="legend">
+    <template #content="" class="legend">
       <div class="legend-container">
         <div class="legend-header">{{ $t(`editor.legend.legendTitle`) }}</div>
         <div class="legend-rows">
@@ -49,17 +49,16 @@
         </div>
       </div>
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import Dropdown from '~/components/Dropdown'
 
 export default {
   components: {
-    Dropdown,
+    OsDropdown,
     OsButton,
     OsIcon,
   },

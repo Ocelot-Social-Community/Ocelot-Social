@@ -83,7 +83,6 @@ describe('CommentList.vue', () => {
       }
       stubs = {
         EditorContent: true,
-        'v-popover': true,
         'nuxt-link': true,
         'client-only': true,
       }

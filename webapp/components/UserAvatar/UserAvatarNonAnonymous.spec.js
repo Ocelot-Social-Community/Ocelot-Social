@@ -24,6 +24,16 @@ const makeApolloMock = (resolveOrReject = 'resolve') => {
   return fn
 }
 
+// Renders both slots, as an open OsDropdown would, and keeps the props it got.
+const OsDropdownStub = {
+  name: 'OsDropdown',
+  props: { delay: [Number, Object], beforeOpen: Function, placement: String, offset: Number },
+  template: `<div>
+    <slot :toggleMenu="() => {}" :closeMenu="() => {}" :hoverListeners="{}" :isOpen="true" />
+    <slot name="content" :isOpen="true" />
+  </div>`,
+}
+
 const Wrapper = ({ apolloQuery = makeApolloMock(), groupProp = null, authUser = {} } = {}) =>
   shallowMount(UserAvatarNonAnonymous, {
     localVue,
@@ -34,7 +44,7 @@ const Wrapper = ({ apolloQuery = makeApolloMock(), groupProp = null, authUser = 
       $i18n: { locale: jest.fn(() => 'en') },
       $apollo: { query: apolloQuery },
     },
-    stubs: { NuxtLink: true },
+    stubs: { NuxtLink: true, OsDropdown: OsDropdownStub },
   })
 
 describe('UserAvatarNonAnonymous', () => {
@@ -67,68 +77,33 @@ describe('UserAvatarNonAnonymous', () => {
     })
   })
 
-  describe('cancelAndClose()', () => {
-    it('resets popoverPending and calls closeMenu(false)', () => {
-      const wrapper = Wrapper()
-      wrapper.vm.popoverPending = true
-      const closeMenu = jest.fn()
-      wrapper.vm.cancelAndClose(closeMenu)
-      expect(wrapper.vm.popoverPending).toBe(false)
-      expect(closeMenu).toHaveBeenCalledWith(false)
-    })
-  })
+  describe('loading before it opens', () => {
+    const dropdowns = (wrapper) => wrapper.findAllComponents(OsDropdownStub)
 
-  describe('cancelAndCloseGroup()', () => {
-    it('resets groupPopoverPending and calls closeMenu(false)', () => {
-      const wrapper = Wrapper({ groupProp: group })
-      wrapper.vm.groupPopoverPending = true
-      const closeMenu = jest.fn()
-      wrapper.vm.cancelAndCloseGroup(closeMenu)
-      expect(wrapper.vm.groupPopoverPending).toBe(false)
-      expect(closeMenu).toHaveBeenCalledWith(false)
-    })
-  })
+    it('gives the user dropdown the delay and the loading of the user', async () => {
+      const apolloQuery = makeApolloMock()
+      const wrapper = Wrapper({ apolloQuery })
+      const userDropdown = dropdowns(wrapper).at(0)
 
-  describe('loadGroupPopover()', () => {
-    it('calls openMenu when query resolves', async () => {
-      const wrapper = Wrapper({ groupProp: group })
-      const openMenu = jest.fn()
-      await wrapper.vm.loadGroupPopover(openMenu)
-      expect(openMenu).toHaveBeenCalledWith(false)
+      expect(userDropdown.props('delay')).toEqual({ open: 500, close: 300 })
+      await userDropdown.props('beforeOpen')()
+      expect(apolloQuery).toHaveBeenCalledWith(expect.objectContaining({ variables: { id: 'u1' } }))
     })
 
-    it('does not call openMenu when query rejects', async () => {
-      const apolloQuery = makeApolloMock('reject')
+    it('gives the group dropdown the loading of the group', async () => {
+      const apolloQuery = makeApolloMock()
       const wrapper = Wrapper({ apolloQuery, groupProp: group })
-      const openMenu = jest.fn()
-      await wrapper.vm.loadGroupPopover(openMenu)
-      expect(openMenu).not.toHaveBeenCalled()
-      expect(wrapper.vm.groupPopoverPending).toBe(false)
+      apolloQuery.mockClear()
+
+      await dropdowns(wrapper).at(1).props('beforeOpen')()
+      expect(apolloQuery).toHaveBeenCalledWith(expect.objectContaining({ variables: { id: 'g1' } }))
     })
 
-    it('does not call openMenu when cancelled before query resolves', async () => {
-      let resolveQuery
-      const apolloQuery = jest.fn(() => new Promise((resolve) => (resolveQuery = resolve)))
-      const wrapper = Wrapper({ apolloQuery, groupProp: group })
-      const openMenu = jest.fn()
-      const closeMenu = jest.fn()
-      const loading = wrapper.vm.loadGroupPopover(openMenu)
-      wrapper.vm.cancelAndCloseGroup(closeMenu)
-      resolveQuery({ data: {} })
-      await loading
-      expect(openMenu).not.toHaveBeenCalled()
-      expect(wrapper.vm.groupPopoverPending).toBe(false)
-    })
-  })
-
-  describe('loadPopover()', () => {
-    it('does not call openMenu when query rejects', async () => {
+    it('fails along with the query, so it does not open', async () => {
       const apolloQuery = makeApolloMock('reject')
       const wrapper = Wrapper({ apolloQuery })
-      const openMenu = jest.fn()
-      await wrapper.vm.loadPopover(openMenu)
-      expect(openMenu).not.toHaveBeenCalled()
-      expect(wrapper.vm.popoverPending).toBe(false)
+
+      await expect(dropdowns(wrapper).at(0).props('beforeOpen')()).rejects.toThrow('Apollo error')
     })
   })
 
@@ -143,7 +118,7 @@ describe('UserAvatarNonAnonymous', () => {
           $i18n: { locale: jest.fn(() => 'en') },
           $apollo: { query: makeApolloMock() },
         },
-        stubs: { NuxtLink: true },
+        stubs: { NuxtLink: true, OsDropdown: OsDropdownStub },
         slots: { dateTime: '<span class="edit-hint">edited</span>' },
       })
 

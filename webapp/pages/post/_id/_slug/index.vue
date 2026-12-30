@@ -113,26 +113,26 @@
             class="post-kicker ds-text ds-text-soft ds-text-size-base"
           >
             {{ $t('post.viewPost.forGroup.title') }}
-            <dropdown placement="top-start">
-              <template #default="{ openMenu, closeMenu }">
+            <os-dropdown placement="top-start" :offset="16">
+              <template #default="{ toggleMenu, hoverListeners }">
                 <user-avatar-helper
                   :link-to-profile="true"
                   :user-link="groupLink"
                   :show-popover="true"
-                  @open-menu="openMenu(false)"
-                  @close-menu="closeMenu(false)"
+                  :hover-listeners="hoverListeners"
+                  @toggle="toggleMenu"
                 >
                   {{ post.group.name }}
                 </user-avatar-helper>
               </template>
-              <template #popover="{ isOpen }">
+              <template #content="{ isOpen }">
                 <group-avatar-popover
                   v-if="isOpen"
                   :group-id="post.group.id"
                   :group-link="groupLink"
                 />
               </template>
-            </dropdown>
+            </os-dropdown>
           </div>
           <h1 class="ds-heading ds-heading-h1 title hyphenate-text">{{ post.title }}</h1>
           <!-- event data -->
@@ -255,12 +255,13 @@
 
 <script>
 import {
+  OsActionButton,
   OsButton,
   OsCard,
   OsCounterIcon,
+  OsDropdown,
   OsIcon,
   OsMenu,
-  OsActionButton,
   OsRibbon,
 } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
@@ -273,7 +274,6 @@ import ContentMenu from '~/components/ContentMenu/ContentMenu'
 import CtaUnblockAuthor from '~/components/Empty/CallToAction/CtaUnblockAuthor.vue'
 import CtaJoinLeaveGroup from '~/components/Empty/CallToAction/CtaJoinLeaveGroup.vue'
 import DateTimeRange from '~/components/DateTimeRange/DateTimeRange'
-import Dropdown from '~/components/Dropdown'
 import GroupAvatarPopover from '~/components/GroupAvatar/GroupAvatarPopover'
 import HcCategory from '~/components/Category'
 import HcEmpty from '~/components/Empty/Empty'
@@ -321,7 +321,7 @@ export default {
     CtaUnblockAuthor,
     CtaJoinLeaveGroup,
     DateTimeRange,
-    Dropdown,
+    OsDropdown,
     GroupAvatarPopover,
     HcCategory,
     HcEmpty,
@@ -742,10 +742,10 @@ export default {
 .post-kicker {
   margin: 0;
 
-  /* Dropdown renders its trigger wrapped in a block-level ".v-popover" div
-     (v-tooltip), which breaks the text flow onto its own line here — force
-     it back inline so the group link sits right after the label text. */
-  .v-popover {
+  /* OsDropdown renders its trigger wrapped in a block-level ".os-popover" div,
+     which breaks the text flow onto its own line here — force it back inline
+     so the group link sits right after the label text. */
+  .os-popover {
     display: inline-block;
   }
 
@@ -753,7 +753,7 @@ export default {
      instead of a <nuxt-link> (tap opens the popover instead of navigating
      straight away) — buttons don't pick up the global "a { color }" rule,
      so the group name loses its link color there unless set explicitly. */
-  .trigger button {
+  .os-popover__trigger button {
     color: var(--color-primary);
   }
 }

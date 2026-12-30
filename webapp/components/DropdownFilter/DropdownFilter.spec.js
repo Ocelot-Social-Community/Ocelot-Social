@@ -33,14 +33,15 @@ describe('DropdownFilter.vue', () => {
 
     describe('menu items', () => {
       let allLink
-      beforeEach(() => {
+      // The menu renders its entries only while open: wait for the click to open it.
+      beforeEach(async () => {
         propsData.filterOptions = [
           { label: 'All', value: null },
           { label: 'Read', value: true },
           { label: 'Unread', value: false },
         ]
         wrapper = Wrapper()
-        wrapper.find('.dropdown-filter').trigger('click')
+        await wrapper.find('.dropdown-filter').trigger('click')
         allLink = wrapper
           .findAll('.dropdown-menu-item')
           .at(propsData.filterOptions.findIndex((option) => option.label === 'All'))

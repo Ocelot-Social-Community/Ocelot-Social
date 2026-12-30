@@ -191,8 +191,15 @@ describe('NotificationMenu.vue', () => {
           jest.useRealTimers()
         })
 
+        // The menu renders its table only while open: open it, as a click on the bell does.
+        const opened = async () => {
+          const opening = Wrapper()
+          await opening.find('button').trigger('click')
+          return opening
+        }
+
         it('fires markAsRead when the toggle emits with read=false', async () => {
-          wrapper = Wrapper()
+          wrapper = await opened()
           wrapper.findComponent(NotificationsTable).vm.$emit('toggleNotificationRead', {
             resourceId: 'post-1',
             read: false,
@@ -206,7 +213,7 @@ describe('NotificationMenu.vue', () => {
         })
 
         it('fires markAsUnread when the toggle emits with read=true', async () => {
-          wrapper = Wrapper()
+          wrapper = await opened()
           wrapper.findComponent(NotificationsTable).vm.$emit('toggleNotificationRead', {
             resourceId: 'post-3',
             read: true,
@@ -220,7 +227,7 @@ describe('NotificationMenu.vue', () => {
         })
 
         it('does not refetch immediately (grace period for undo)', async () => {
-          wrapper = Wrapper()
+          wrapper = await opened()
           wrapper.findComponent(NotificationsTable).vm.$emit('toggleNotificationRead', {
             resourceId: 'post-1',
             read: false,
@@ -231,8 +238,8 @@ describe('NotificationMenu.vue', () => {
         })
 
         it('refetches after the grace period', async () => {
+          wrapper = await opened()
           jest.useFakeTimers()
-          wrapper = Wrapper()
           wrapper.findComponent(NotificationsTable).vm.$emit('toggleNotificationRead', {
             resourceId: 'post-1',
             read: false,
@@ -243,8 +250,8 @@ describe('NotificationMenu.vue', () => {
         })
 
         it('debounces rapid toggles into a single refetch', async () => {
+          wrapper = await opened()
           jest.useFakeTimers()
-          wrapper = Wrapper()
           const table = wrapper.findComponent(NotificationsTable)
           table.vm.$emit('toggleNotificationRead', { resourceId: 'post-1', read: false })
           await jest.advanceTimersByTimeAsync(1500)
@@ -258,7 +265,7 @@ describe('NotificationMenu.vue', () => {
 
         it('shows an error toast when the mutation fails', async () => {
           mocks.$apollo.mutate = jest.fn().mockRejectedValueOnce({ message: 'boom' })
-          wrapper = Wrapper()
+          wrapper = await opened()
           wrapper.findComponent(NotificationsTable).vm.$emit('toggleNotificationRead', {
             resourceId: 'post-1',
             read: false,

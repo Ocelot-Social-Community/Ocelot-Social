@@ -2168,9 +2168,9 @@ export default {
       }
       // The page's menu on a phone covers the screen from its header.
       if (document.querySelector('.mobil-header-box--open')) return true
-      // The menus of the page's header (avatar, notifications) are popovers, put at the
+      // The menus of the page's header (avatar, notifications) are dropdowns, put at the
       // end of the page.
-      return !!document.querySelector('.popover[aria-hidden="false"]')
+      return !!document.querySelector('.os-popover__content--open .os-dropdown__content')
     },
     observeStage() {
       const el = this.$refs.stageEl || null
@@ -4141,10 +4141,12 @@ export default {
       this.$el?.querySelector?.(selector)?.focus()
     },
     // A focus still in a tile out of sight (the docked call's) or in a closed menu is a lost one —
-    // not one in a menu still open, another tile's say. The popover says itself whether it is
-    // open (aria-hidden).
+    // not one in a menu still open, another tile's say. An open menu's content sits in
+    // `.os-popover__content--open`.
     tileGone(el) {
-      if (el.closest?.('.video-tile__menu-popover')) return !!el.closest('[aria-hidden="true"]')
+      if (el.closest?.('.video-tile__menu-popover')) {
+        return !el.closest('.os-popover__content--open')
+      }
       return this.docked && !!el.closest?.('.video-tile')
     },
     showVideos() {

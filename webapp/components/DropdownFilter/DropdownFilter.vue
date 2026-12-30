@@ -1,5 +1,5 @@
 <template>
-  <dropdown offset="8">
+  <os-dropdown :offset="8">
     <template #default="{ toggleMenu }">
       <a
         :v-model="selected"
@@ -13,7 +13,7 @@
         <os-icon class="dropdown-arrow" :icon="icons.angleDown" />
       </a>
     </template>
-    <template #popover="{ toggleMenu }">
+    <template #content="{ toggleMenu }">
       <os-menu dropdown class="dropdown-menu-popover" :routes="filterOptions">
         <template #menuitem="item">
           <os-menu-item
@@ -27,16 +27,15 @@
         </template>
       </os-menu>
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 <script>
-import { OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import Dropdown from '~/components/Dropdown'
 
 export default {
   components: {
-    Dropdown,
+    OsDropdown,
     OsIcon,
     OsMenu,
     OsMenuItem,

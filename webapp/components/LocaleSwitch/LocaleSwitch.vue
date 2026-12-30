@@ -1,6 +1,6 @@
 <template>
   <client-only>
-    <dropdown ref="menu" :placement="placement" :offset="offset">
+    <os-dropdown ref="menu" :placement="placement" :offset="Number(offset)">
       <template #default="{ toggleMenu }">
         <os-button
           class="locale-menu"
@@ -19,7 +19,7 @@
           </template>
         </os-button>
       </template>
-      <template #popover="{ toggleMenu }">
+      <template #content="{ toggleMenu }">
         <os-menu dropdown class="locale-menu-popover" :matcher="matcher" :routes="routes">
           <template #menuitem="item">
             <os-menu-item
@@ -33,14 +33,13 @@
           </template>
         </os-menu>
       </template>
-    </dropdown>
+    </os-dropdown>
   </client-only>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import Dropdown from '~/components/Dropdown'
 import find from 'lodash/find'
 import orderBy from 'lodash/orderBy'
 import locales from '~/locales'
@@ -49,7 +48,7 @@ import localeUpdate from '~/mixins/localeUpdate.js'
 export default {
   mixins: [localeUpdate],
   components: {
-    Dropdown,
+    OsDropdown,
     OsButton,
     OsIcon,
     OsMenu,

@@ -133,7 +133,8 @@ hr {
   transition: opacity 150ms ease-out;
   transition-delay: 50ms;
 
-  .dropdown-open & {
+  /* A dropdown is open: its content sits under <body> then. */
+  body:has(.os-popover__content--open .os-dropdown__content) & {
     opacity: 1;
     transition-delay: 0;
     transition: opacity 80ms ease-out;
@@ -144,9 +145,16 @@ hr {
   }
 }
 
-body.dropdown-open {
+body:has(.os-popover__content--open .os-dropdown__content) {
   max-height: 100vh;
   overflow: hidden;
+}
+
+/* A dropdown's box scrolls rather than run off the screen, as v-popover's did: it then fits below
+   a trigger in the page's header, and is not moved beside it for want of room. */
+.os-popover__content .os-popover__inner {
+  max-height: 73.5vh;
+  overflow: auto;
 }
 
 .os-card > .ds-section,
@@ -221,7 +229,8 @@ body.dropdown-open {
   }
 }
 
-.v-popover.open .trigger a {
+/* The trigger of an open dropdown: OsPopover marks its first control `aria-expanded`. */
+.os-popover__trigger:has([aria-expanded='true']) a {
   color: var(--text-color-link-active);
 }
 

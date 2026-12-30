@@ -212,7 +212,7 @@
           </template>
         </os-button>
       </div>
-      <dropdown class="video-tile__menu" placement="bottom-end" offset="5" position-fixed>
+      <os-dropdown class="video-tile__menu" placement="bottom-end" :offset="5" strategy="fixed">
         <template #default="{ toggleMenu, isOpen }">
           <!-- A wrapper of this template's own: the scoped CSS reaches it with either compiler,
                not always OsButton's root (see the narrow tiles below). -->
@@ -236,7 +236,7 @@
             </os-button>
           </span>
         </template>
-        <template #popover="{ toggleMenu }">
+        <template #content="{ toggleMenu }">
           <os-menu class="video-tile__menu-popover" dropdown :routes="actions">
             <template #menuitem="item">
               <os-menu-item
@@ -251,16 +251,15 @@
             </template>
           </os-menu>
         </template>
-      </dropdown>
+      </os-dropdown>
     </div>
   </div>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsMenu, OsMenuItem, OsSpinner } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
-import Dropdown from '~/components/Dropdown'
 
 // The button that comes in the place of one that goes with its own action.
 const COUNTERPART = {
@@ -270,7 +269,7 @@ const COUNTERPART = {
 
 export default {
   name: 'VideoTile',
-  components: { AvatarImage, Dropdown, OsButton, OsIcon, OsMenu, OsMenuItem, OsSpinner },
+  components: { AvatarImage, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem, OsSpinner },
   props: {
     tile: {
       type: Object,

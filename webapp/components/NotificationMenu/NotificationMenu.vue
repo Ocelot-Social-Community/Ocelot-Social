@@ -17,12 +17,12 @@
       <os-counter-icon :icon="icons.bell" :count="unreadNotificationsCount" variant="danger" />
     </template>
   </os-button>
-  <dropdown
+  <os-dropdown
     v-else
     class="notifications-menu"
-    offset="8"
+    :offset="8"
     :placement="placement"
-    noMouseLeaveClosing
+    persistent
     ref="dropdown"
   >
     <template #default="{ toggleMenu }">
@@ -42,7 +42,7 @@
         </template>
       </os-button>
     </template>
-    <template #popover="{ closeMenu }">
+    <template #content="{ closeMenu }">
       <div class="ds-flex notifications-link-container">
         <div class="ds-flex-item">
           <os-button
@@ -79,13 +79,13 @@
         />
       </div>
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 
 <script>
 import { mapGetters } from 'vuex'
 import unionBy from 'lodash/unionBy'
-import { OsCounterIcon, OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsCounterIcon, OsDropdown, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import {
   notificationQuery,
@@ -94,7 +94,6 @@ import {
   notificationAdded,
   markAllAsReadMutation,
 } from '~/graphql/User'
-import Dropdown from '~/components/Dropdown'
 import NotificationsTable from '../NotificationsTable/NotificationsTable.vue'
 
 // Grace period between a toggle click and the dropdown refetch. Gives the user
@@ -106,7 +105,7 @@ export default {
   components: {
     NotificationsTable,
     OsCounterIcon,
-    Dropdown,
+    OsDropdown,
     OsButton,
     OsIcon,
   },

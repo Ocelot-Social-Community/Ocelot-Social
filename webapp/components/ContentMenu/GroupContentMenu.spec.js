@@ -8,13 +8,7 @@ const stubs = {
   'router-link': {
     template: '<span><slot /></span>',
   },
-  'v-popover': true,
 }
-
-// Mock Math.random, used in Dropdown
-Object.assign(Math, {
-  random: () => 0,
-})
 
 describe('GroupContentMenu', () => {
   let mocks
@@ -25,51 +19,57 @@ describe('GroupContentMenu', () => {
     }
   })
 
-  const Wrapper = (propsData) => {
-    return render(GroupContentMenu, { propsData, mocks, localVue, stubs })
+  // The menu renders its entries only while open: open it, as a click on its button does.
+  const Wrapper = async (propsData) => {
+    const wrapper = render(GroupContentMenu, { propsData, mocks, localVue, stubs })
+    const button = wrapper.container.querySelector('[data-test="group-menu-button"]')
+    if (button) await fireEvent.click(button)
+    return wrapper
   }
+  const openMenu = () =>
+    document.body.querySelector('.os-popover__content--open .group-menu-popover')
 
-  it('renders as groupTeaser', () => {
-    const wrapper = Wrapper({ usage: 'groupTeaser', group: { id: 'groupid' } })
-    expect(wrapper.container).toMatchSnapshot()
+  it('renders as groupTeaser', async () => {
+    await Wrapper({ usage: 'groupTeaser', group: { id: 'groupid' } })
+    expect(openMenu()).toMatchSnapshot()
   })
 
-  it('renders as groupProfile, not muted', () => {
-    const wrapper = Wrapper({
+  it('renders as groupProfile, not muted', async () => {
+    await Wrapper({
       usage: 'groupProfile',
       group: { ...groupRights('usual'), isMutedByMe: false, id: 'groupid' },
     })
-    expect(wrapper.container).toMatchSnapshot()
+    expect(openMenu()).toMatchSnapshot()
   })
 
-  it('renders as groupProfile, muted', () => {
-    const wrapper = Wrapper({
+  it('renders as groupProfile, muted', async () => {
+    await Wrapper({
       usage: 'groupProfile',
       group: { ...groupRights('usual'), isMutedByMe: true, id: 'groupid' },
     })
-    expect(wrapper.container).toMatchSnapshot()
+    expect(openMenu()).toMatchSnapshot()
   })
 
-  it('renders as groupProfile when I am the owner', () => {
-    const wrapper = Wrapper({
+  it('renders as groupProfile when I am the owner', async () => {
+    await Wrapper({
       usage: 'groupProfile',
       group: { ...groupRights('owner'), id: 'groupid' },
     })
-    expect(wrapper.container).toMatchSnapshot()
+    expect(openMenu()).toMatchSnapshot()
   })
 
   describe('for somebody who is not a member', () => {
-    it('renders nothing while there is nothing in it for them', () => {
-      const wrapper = Wrapper({
+    it('renders nothing while there is nothing in it for them', async () => {
+      const wrapper = await Wrapper({
         usage: 'groupProfile',
         group: { ...groupRights(null), isMutedByMe: false, id: 'groupid' },
       })
       expect(wrapper.container.querySelector('.content-menu')).toBeNull()
     })
 
-    it('offers what a network admin acting in the group holds, and no muting', () => {
+    it('offers what a network admin acting in the group holds, and no muting', async () => {
       // An elevation: rights over the group without a membership in it.
-      Wrapper({
+      await Wrapper({
         usage: 'groupProfile',
         group: {
           myGroupRole: null,
@@ -86,7 +86,7 @@ describe('GroupContentMenu', () => {
 
   describe('mute button', () => {
     it('emits mute', async () => {
-      const wrapper = Wrapper({
+      const wrapper = await Wrapper({
         usage: 'groupProfile',
         group: { ...groupRights('usual'), isMutedByMe: false, id: 'groupid' },
       })
@@ -98,7 +98,7 @@ describe('GroupContentMenu', () => {
 
   describe('unmute button', () => {
     it('emits unmute', async () => {
-      const wrapper = Wrapper({
+      const wrapper = await Wrapper({
         usage: 'groupProfile',
         group: { ...groupRights('usual'), isMutedByMe: true, id: 'groupid' },
       })

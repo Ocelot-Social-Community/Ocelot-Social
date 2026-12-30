@@ -2,7 +2,7 @@
   <!-- Nothing to offer, no button: the menu decides that itself, from its own entries, so a
        page does not have to guess who would find something in it. -->
   <div v-if="routes.length" class="content-menu" @click.stop.prevent>
-    <dropdown class="group-content-menu" :placement="placement" offset="5">
+    <os-dropdown class="group-content-menu" :placement="placement" :offset="5">
       <template #default="{ toggleMenu }">
         <slot name="button" :toggleMenu="toggleMenu">
           <os-button
@@ -20,7 +20,7 @@
           </os-button>
         </slot>
       </template>
-      <template #popover="{ toggleMenu }">
+      <template #content="{ toggleMenu }">
         <div class="group-menu-popover">
           <os-menu dropdown :routes="routes">
             <template #menuitem="item">
@@ -36,14 +36,13 @@
           </os-menu>
         </div>
       </template>
-    </dropdown>
+    </os-dropdown>
   </div>
 </template>
 
 <script>
-import { OsButton, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import Dropdown from '~/components/Dropdown'
 import { setGroupMembershipVisibilityMutation } from '~/graphql/UserGroups'
 import groupRights from '~/mixins/groupRights'
 
@@ -51,7 +50,7 @@ export default {
   mixins: [groupRights],
   name: 'GroupContentMenu',
   components: {
-    Dropdown,
+    OsDropdown,
     OsButton,
     OsIcon,
     OsMenu,
@@ -194,7 +193,7 @@ export default {
 </script>
 
 <style>
-.tooltip-inner.popover-inner .os-menu {
+.os-popover__inner .os-menu {
   margin: calc(-1 * var(--space-xx-small)) calc(-1 * var(--space-small));
 }
 </style>
