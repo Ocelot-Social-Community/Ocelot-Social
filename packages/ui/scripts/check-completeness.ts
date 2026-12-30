@@ -387,8 +387,6 @@ if (staleCssExceptions.length > 0) {
 const API_EXCEPTIONS: { component: string; key: string; reason: string }[] = [
   { component: 'OsActionButton', key: 'filled', reason: 'until: `appearance`' },
   { component: 'OsBadge', key: 'shape', reason: 'until: `rounded`, or no `rounded` at all' },
-  { component: 'OsCounterIcon', key: 'danger', reason: 'until: `variant`' },
-  { component: 'OsCounterIcon', key: 'soft', reason: 'until: `appearance`' },
   { component: 'OsLabeledButton', key: 'filled', reason: 'until: `appearance`' },
   { component: 'OsRibbon', key: 'text', reason: 'until: `label`' },
 ]
