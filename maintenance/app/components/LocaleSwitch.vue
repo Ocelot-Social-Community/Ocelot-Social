@@ -15,7 +15,7 @@
     <template #popper="{ hide }">
       <OsMenu
         dropdown
-        link-tag="button"
+        as="button"
         :routes="sortedLocales"
         :name-parser="(r: Record<string, unknown>) => r.name as string"
         :matcher="
