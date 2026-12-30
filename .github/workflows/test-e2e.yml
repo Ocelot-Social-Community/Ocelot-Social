@@ -280,12 +280,11 @@ jobs:
           # transient 5xx — the SHA256 check right after still catches any genuinely
           # bad/partial download, so a few retries here are safe, not a trust weakening.
           for attempt in 1 2 3; do
-            sudo wget --no-verbose -O /opt/cucumber-json-formatter "https://github.com/cucumber/json-formatter/releases/download/v19.0.0/cucumber-json-formatter-linux-amd64" && break
+            wget --no-verbose -O /tmp/cucumber-json-formatter "https://github.com/cucumber/json-formatter/releases/download/v19.0.0/cucumber-json-formatter-linux-amd64" && break
             [ "$attempt" -lt 3 ] || { echo "cucumber-json-formatter download failed after 3 attempts"; exit 1; }
             sleep 10
           done
-          echo "66a2ef158866c3ecb3d8e49a7189814a485bddca43e133e4ca5735b8d3951bf7  /opt/cucumber-json-formatter" | sha256sum -c -
-          sudo chmod +x /opt/cucumber-json-formatter
+          echo "66a2ef158866c3ecb3d8e49a7189814a485bddca43e133e4ca5735b8d3951bf7  /tmp/cucumber-json-formatter" | sha256sum -c -
           # Build the @ocelot-social/branding file: dependency first so the backend `npm run build` (tsc)
           # can resolve its types.
           cd packages/branding && npm ci && npm run build && cd ../..
@@ -312,7 +311,8 @@ jobs:
       #
       # `.git` is left out: the matrix job checks out the same commit before extracting this over it,
       # so its own .git is already correct and shipping a second copy to 40 runners buys nothing.
-      # /opt/cucumber-json-formatter is left out too — the matrix job re-downloads it when missing.
+      # The cucumber-json-formatter goes along as a file of its own. Downloaded by every matrix job
+      # instead, one hiccup of GitHub's release CDN in any of them turned the run red.
       - name: Pack installed workspace for the test jobs
         run: |
           set -euo pipefail
@@ -326,7 +326,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-cypress-workspace
-          path: /tmp/e2e-workspace.tar.zst
+          path: |
+            /tmp/e2e-workspace.tar.zst
+            /tmp/cucumber-json-formatter
           # 7, not 1: "Re-run failed jobs" does NOT re-run the prepare jobs, so the matrix jobs
           # download an artifact produced by the original run. At one day, any re-run attempted
           # later fails on a missing artifact — which reads like an infrastructure fault rather
@@ -408,20 +410,9 @@ jobs:
           cp webapp/.env.template webapp/.env
           cp backend/.env.test_e2e backend/.env
 
-      - name: Ensure cucumber-json-formatter exists
-        run: |
-          if [ ! -f /opt/cucumber-json-formatter ]; then
-            # See the matching comment in "Install cypress requirements" — same
-            # transient-5xx-tolerant retry, same SHA256 check right after.
-            for attempt in 1 2 3; do
-              sudo wget --no-verbose -O /opt/cucumber-json-formatter "https://github.com/cucumber/json-formatter/releases/download/v19.0.0/cucumber-json-formatter-linux-amd64" && break
-              [ "$attempt" -lt 3 ] || { echo "cucumber-json-formatter download failed after 3 attempts"; exit 1; }
-              sleep 10
-            done
-            echo "66a2ef158866c3ecb3d8e49a7189814a485bddca43e133e4ca5735b8d3951bf7  /opt/cucumber-json-formatter" | sha256sum -c -
-          fi
-          sudo chmod +x /opt/cucumber-json-formatter
-          sudo ln -fs /opt/cucumber-json-formatter /usr/bin/cucumber-json-formatter
+      # Checked against its SHA256 in `prepare_cypress`; the artifact drops the executable bit.
+      - name: Install cucumber-json-formatter
+        run: sudo install -m 755 /tmp/cucumber-json-formatter /usr/bin/cucumber-json-formatter
 
       - name: Boot up test system | docker compose
         run: |
