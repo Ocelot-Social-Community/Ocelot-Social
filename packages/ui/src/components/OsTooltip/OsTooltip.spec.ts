@@ -20,7 +20,7 @@ import type { TooltipValue } from './types'
 import type { Component } from 'vue'
 
 const tooltipElement = () => document.body.querySelector<HTMLElement>('[role="tooltip"]')
-const isShown = () => tooltipElement()?.classList.contains('os-tooltip--visible') ?? false
+const isShown = () => tooltipElement()?.hasAttribute('data-open') ?? false
 
 describe('osTooltip', () => {
   let wrapper: ReturnType<typeof mount> | undefined

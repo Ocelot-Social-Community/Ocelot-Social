@@ -2170,7 +2170,7 @@ export default {
       if (document.querySelector('.mobil-header-box--open')) return true
       // The menus of the page's header (avatar, notifications) are dropdowns, put at the
       // end of the page.
-      return !!document.querySelector('.os-popover__content--open .os-dropdown__content')
+      return !!document.querySelector('.os-popover__content[data-open] .os-dropdown__content')
     },
     observeStage() {
       const el = this.$refs.stageEl || null
@@ -4141,11 +4141,11 @@ export default {
       this.$el?.querySelector?.(selector)?.focus()
     },
     // A focus still in a tile out of sight (the docked call's) or in a closed menu is a lost one —
-    // not one in a menu still open, another tile's say. An open menu's content sits in
-    // `.os-popover__content--open`.
+    // not one in a menu still open, another tile's say. An open menu's content has
+    // `data-open` (`.os-popover__content[data-open]`).
     tileGone(el) {
       if (el.closest?.('.video-tile__menu-popover')) {
-        return !el.closest('.os-popover__content--open')
+        return !el.closest('.os-popover__content[data-open]')
       }
       return this.docked && !!el.closest?.('.video-tile')
     },

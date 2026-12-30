@@ -4455,9 +4455,8 @@ describe('VideoCall', () => {
         const meanwhileInMenu = async (open) => {
           const state = setUp()
           const menu = document.createElement('div')
-          menu.className = open
-            ? 'os-popover__content os-popover__content--open'
-            : 'os-popover__content'
+          menu.className = 'os-popover__content'
+          if (open) menu.setAttribute('data-open', '')
           menu.innerHTML =
             '<div class="video-tile__menu-popover"><button class="entry"></button></div>'
           root.appendChild(menu)
@@ -7481,7 +7480,8 @@ describe('VideoCall', () => {
       it('stay while a menu of the page header is open', () => {
         // An open OsDropdown's content, under <body> while open.
         const menu = document.createElement('div')
-        menu.className = 'os-popover__content os-popover__content--open'
+        menu.className = 'os-popover__content'
+        menu.setAttribute('data-open', '')
         menu.innerHTML =
           '<div class="os-popover__inner"><div class="os-dropdown__content"></div></div>'
         document.body.appendChild(menu)

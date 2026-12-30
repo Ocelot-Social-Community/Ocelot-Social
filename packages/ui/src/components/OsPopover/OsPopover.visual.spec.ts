@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test'
 const STORY_URL = '/iframe.html?id=components-ospopover'
 // The open popovers live under <body>, outside the story's root: axe checks them too.
 const POPOVER = '.os-popover__content'
-const OPEN = '.os-popover__content--open'
+const OPEN = '.os-popover__content[data-open]'
 
 async function open(page: Page, story: string) {
   await page.goto(`${story}&viewMode=story`)

@@ -13,8 +13,8 @@ const ARROW_SIZE = 5
 /*
  * The tooltip's look, as utility classes on the elements the script creates. Each colour reads a
  * per-use override (`--os-tooltip-*`), then the brand's token (`--color-tooltip-*`), then a
- * literal, so it works without any branding. The `os-tooltip*` classes stay as names to find the
- * parts by (`--visible`, `--multiline`, `--narrow` set the state the utilities read).
+ * literal, so it works without any branding. The `os-tooltip*` classes are names to find the
+ * parts by; `--multiline` and `--narrow` also carry those options. Shown, it has `data-open`.
  */
 const TOOLTIP_CLASS = [
   'fixed top-0 left-0',
@@ -29,8 +29,7 @@ const TOOLTIP_CLASS = [
   'leading-[var(--os-tooltip-line-height,var(--line-height-base,1.3))]',
   'font-normal not-italic tracking-normal text-start normal-case',
   'invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease]',
-  '[&.os-tooltip--visible]:visible [&.os-tooltip--visible]:opacity-100',
-  '[&.os-tooltip--visible]:pointer-events-auto',
+  'data-open:visible data-open:opacity-100 data-open:pointer-events-auto',
   '[--os-tooltip-arrow-size:5px]',
   '[--os-tooltip-arrow-color:var(--os-tooltip-background,var(--color-tooltip-background,rgb(40,37,45)))]',
 ]
@@ -280,7 +279,7 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     }
     visible = false
     undescribeChild()
-    floating?.classList.remove('os-tooltip--visible')
+    floating?.removeAttribute('data-open')
     stopAutoUpdate?.()
     stopAutoUpdate = undefined
     stopAwaitingReturn()
@@ -304,14 +303,14 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     // waits and shows again once its element is back.
     if (!reference.isConnected) {
       if (isManual()) {
-        placed.classList.remove('os-tooltip--visible')
+        placed.removeAttribute('data-open')
         awaitReturn()
       } else {
         hide()
       }
       return
     }
-    placed.classList.add('os-tooltip--visible')
+    placed.setAttribute('data-open', '')
     applyFloating(placed, placedArrow, result)
   }
 
@@ -327,7 +326,7 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     if (placed.parentElement !== parent) {
       parent.append(placed)
     }
-    placed.classList.add('os-tooltip--visible')
+    placed.setAttribute('data-open', '')
     // Floating UI follows the element while shown: scrolling, resizing, layout shifts.
     followAgain = () => {
       stopAutoUpdate?.()
@@ -494,7 +493,6 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     }
     ;(floating as HTMLElement).className = classNames(options)
     if (visible) {
-      ;(floating as HTMLElement).classList.add('os-tooltip--visible')
       void position(floating as HTMLElement, arrowElement as HTMLElement)
     }
     if (isManual()) {

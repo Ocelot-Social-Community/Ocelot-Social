@@ -23,9 +23,7 @@
   /*
    * The popover's look. Its content moves under <body> while open, so nothing around it styles it:
    * each value reads a per-use override (`--os-popover-*`), then the app's token, then a literal,
-   * so it works without branding. Open, the script sets `os-popover__content--open` (a name to
-   * find it by) and `data-open`, which the utilities read: an underscore in an arbitrary variant
-   * would be read as a space.
+   * so it works without branding. Open, the content has `data-open`.
    */
   const POPOVER_CONTENT_CLASS = [
     'os-popover__content absolute top-0 left-0',
@@ -206,7 +204,6 @@
         const reference = trigger as HTMLElement
         document.body.append(placed)
         placed.style.position = props.strategy
-        placed.classList.add('os-popover__content--open')
         placed.setAttribute('data-open', '')
         // Floating UI follows the trigger while open: scrolling, resizing, layout shifts.
         stopAutoUpdate = autoUpdate(reference, placed, () => {
@@ -233,7 +230,6 @@
           return
         }
         shown = false
-        content?.classList.remove('os-popover__content--open')
         content?.removeAttribute('data-open')
         stopAutoUpdate?.()
         stopAutoUpdate = undefined
