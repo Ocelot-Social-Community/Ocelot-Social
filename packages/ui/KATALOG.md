@@ -158,7 +158,7 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 > keine 🏠-Einordnung beruht nur auf einem Kommentar.
 
 ### Status-Legende
-- 📦 `ui` — generische Komponente für `@ocelot-social/ui` (18)
+- 📦 `ui` — generische Komponente für `@ocelot-social/ui` (17)
 - 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (61)
 - 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (72)
 
@@ -210,8 +210,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 40 | DeviceSettings | `VideoCall/DeviceSettings.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 41 | Dock | `Dock/Dock.vue` | 🏠 Bleibt Webapp | Bindung: Store; nutzt OsDrawer |
 | 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; Button → OsButton |
-| 43 | Dropdown | `Dropdown.vue` | 📦 `ui` | → OsDropdown |
-| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | → OsDropdown (Filter-Variante) |
+| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | nutzt OsDropdown (#11742); → OsDropdownMenu |
 | 45 | Editor | `Editor/Editor.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon; Bindung: `defaultExtensions` → Embed-Abfrage (`$apollo`) und `EmbedComponent` (Apollo, Store) |
 | 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
@@ -338,6 +337,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | ~~GroupTeaser (GroupTeaser/), GroupTeaserPopover~~ | → `GroupAvatar*` umbenannt (#9973) |
 | ~~BaseButton, BaseCard, BaseIcon, LoadingSpinner, CountTo~~ | → OsButton, OsCard, OsIcon, OsSpinner, OsNumber |
 | ~~Modal, DeleteUserModal, DisableModal, ReleaseModal~~ | → OsModal bzw. ConfirmModal (inline modalData) |
+| ~~Dropdown~~ | gelöscht, Aufrufer nutzen OsDropdown (#11742) |
 
 ## Identifizierte Duplikate & Konsolidierung
 
@@ -410,6 +410,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 - Modal → OsModal ✅, Confirm-Dialoge → OsConfirmDialog ✅
 - Menu, MenuItem → OsMenu, OsMenuItem ✅
 - OsDrawer, OsToggleGroup, OsValidationHint, OsFieldset ✅ (neu, ohne Styleguide-Pendant)
+- OsTooltip/`v-os-tooltip`, OsPopover, OsDropdown ✅ (auf `@floating-ui/dom`; ersetzen v-tooltip, v-popover und `Dropdown`)
 - ActionButton, LabeledButton, CounterIcon → `@ocelot-social/ui/ocelot` (`src/ocelot/`) ✅
 
 ### Library-Kandidaten (ausstehend)
@@ -474,6 +475,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-03-23 | Claude | **ds-menu → OsMenu/OsMenuItem** | packages/ui Komponenten mit h() Render, vue-demi, provide/inject, dropdown Prop, eigene CSS in index.css. 17 Nutzungen in 11 Dateien migriert. Vite-Build: ui.css in style.css integriert. Action-Menüs nutzen `<a>` statt router-link. 0 ds-* Tags verbleibend in Webapp. |
 | 2026-10-15 | Claude | **OsConfirmDialog (#10283)** | packages/ui OsConfirmDialog (i18n-frei) auf OsModal; ConfirmModal → Adapter, ReportModal → `size="lg"`. Status-Widerspruch korrigiert: ConfirmModal/ReportModal/Modal standen in den Tabellen als ausstehend, DeleteUserModal/DisableModal/ReleaseModal als migriert statt gelöscht |
 | 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles, ImageActions die gerahmte. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
+| 2026-12-30 | Claude | **OsTooltip, OsPopover, OsDropdown nachgetragen** | auf `@floating-ui/dom` (#10613, #11695, #11726); Menüs und Avatar-Popover der Webapp auf OsDropdown, `Dropdown.vue` gelöscht (#11742), v-tooltip entfernt (#11745). Tooltip- und Popover-CSS aus `index.css` in Tailwind-Klassen |
 
 ---
 

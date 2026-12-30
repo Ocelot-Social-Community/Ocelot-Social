@@ -7,8 +7,65 @@ import type { TooltipOptions, TooltipValue } from './types'
 /** The delays the webapp's tooltips have always had. */
 export const TOOLTIP_DELAY = { show: 750, hide: 50 } as const
 const DEFAULT_OFFSET = 2
-/** Half the arrow's base; keep in step with `--os-tooltip-arrow-size` in the styles. */
+/** Half the arrow's base; keep in step with `--os-tooltip-arrow-size` in TOOLTIP_CLASS. */
 const ARROW_SIZE = 5
+
+/*
+ * The tooltip's look, as utility classes on the elements the script creates. Each colour reads a
+ * per-use override (`--os-tooltip-*`), then the brand's token (`--color-tooltip-*`), then a
+ * literal, so it works without any branding. The `os-tooltip*` classes stay as names to find the
+ * parts by (`--visible`, `--multiline`, `--narrow` set the state the utilities read).
+ */
+const TOOLTIP_CLASS = [
+  'fixed top-0 left-0',
+  // Never wider than the screen, less the edge kept free (EDGE_PADDING in utils/floating.ts): a
+  // long unbroken text (a URL) wraps rather than run off it.
+  'max-w-[calc(100vw-10px)]',
+  'z-[var(--os-tooltip-z-index,9997)]',
+  // Its own type, not that of where it sits: in fullscreen it sits inside the fullscreen element,
+  // e.g. a map, whose mapbox-gl styles set a smaller font of their own.
+  'font-(family-name:--os-tooltip-font-family,var(--font-family-text,inherit))',
+  'text-(length:--os-tooltip-font-size,1rem)',
+  'leading-[var(--os-tooltip-line-height,var(--line-height-base,1.3))]',
+  'font-normal not-italic tracking-normal text-start normal-case',
+  'invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease]',
+  '[&.os-tooltip--visible]:visible [&.os-tooltip--visible]:opacity-100',
+  '[&.os-tooltip--visible]:pointer-events-auto',
+  '[--os-tooltip-arrow-size:5px]',
+  '[--os-tooltip-arrow-color:var(--os-tooltip-background,var(--color-tooltip-background,rgb(40,37,45)))]',
+]
+
+const TOOLTIP_INNER_CLASS = [
+  'os-tooltip-inner box-border overflow-auto wrap-break-word',
+  // fully visible on a phone, no scrolling on a wide screen
+  'max-h-[73.5vh]',
+  'px-[var(--space-small,16px)] py-[var(--space-x-small,8px)]',
+  'rounded-[var(--os-tooltip-radius,var(--border-radius-base,4px))]',
+  'bg-[var(--os-tooltip-background,var(--color-tooltip-background,rgb(40,37,45)))]',
+  'text-(--os-tooltip-color,var(--color-tooltip-text,rgb(250,249,250)))',
+  'shadow-[var(--os-tooltip-shadow,var(--box-shadow-large,0_10px_20px_0_rgba(0,0,0,0.11),0_3px_10px_0_rgba(0,0,0,0.08)))]',
+  '[.os-tooltip--multiline>&]:whitespace-pre-line',
+  '[.os-tooltip--multiline>&]:text-left',
+  '[.os-tooltip--narrow>&]:max-w-[15em]',
+]
+
+// A border triangle; Floating UI sets its offset along the edge, the side (`data-placement`) the rest.
+const TOOLTIP_ARROW_CLASS = [
+  'os-tooltip-arrow absolute size-0 border-solid border-transparent',
+  'border-(length:--os-tooltip-arrow-size)',
+  '[[data-placement^=top]>&]:-bottom-[var(--os-tooltip-arrow-size)]',
+  '[[data-placement^=top]>&]:border-t-(--os-tooltip-arrow-color)',
+  '[[data-placement^=top]>&]:border-b-0',
+  '[[data-placement^=bottom]>&]:-top-[var(--os-tooltip-arrow-size)]',
+  '[[data-placement^=bottom]>&]:border-b-(--os-tooltip-arrow-color)',
+  '[[data-placement^=bottom]>&]:border-t-0',
+  '[[data-placement^=left]>&]:-right-[var(--os-tooltip-arrow-size)]',
+  '[[data-placement^=left]>&]:border-l-(--os-tooltip-arrow-color)',
+  '[[data-placement^=left]>&]:border-r-0',
+  '[[data-placement^=right]>&]:-left-[var(--os-tooltip-arrow-size)]',
+  '[[data-placement^=right]>&]:border-r-(--os-tooltip-arrow-color)',
+  '[[data-placement^=right]>&]:border-l-0',
+]
 
 let lastId = 0
 
@@ -44,6 +101,7 @@ function classNames(options: TooltipOptions): string {
   const extra = Array.isArray(options.classes) ? options.classes : [options.classes]
   return [
     'os-tooltip',
+    ...TOOLTIP_CLASS,
     options.multiline && 'os-tooltip--multiline',
     options.narrow && 'os-tooltip--narrow',
     ...extra,
@@ -389,9 +447,9 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     floating.id = id
     floating.setAttribute('role', 'tooltip')
     inner = document.createElement('div')
-    inner.className = 'os-tooltip-inner'
+    inner.className = TOOLTIP_INNER_CLASS.join(' ')
     arrowElement = document.createElement('div')
-    arrowElement.className = 'os-tooltip-arrow'
+    arrowElement.className = TOOLTIP_ARROW_CLASS.join(' ')
     floating.append(inner, arrowElement)
     floating.addEventListener('mouseenter', onTooltipEnter)
     floating.addEventListener('mouseleave', onTooltipLeave)

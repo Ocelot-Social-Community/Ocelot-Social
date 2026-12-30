@@ -27,7 +27,15 @@ function mountPopover(
 }
 
 const content = () => document.querySelector<HTMLElement>('.os-popover__content')
-const isOpen = () => content()?.classList.contains('os-popover__content--open') ?? false
+// Open is both: the class to find it by, and the attribute its utilities show it by.
+const isOpen = () => {
+  const element = content()
+  const byClass = element?.classList.contains('os-popover__content--open') ?? false
+  if (byClass !== (element?.hasAttribute('data-open') ?? false)) {
+    throw new Error('os-popover__content--open and data-open disagree')
+  }
+  return byClass
+}
 const closeRequests = (wrapper: VueWrapper) => wrapper.emitted('update:open') ?? []
 // The outside-click listener comes after the click that opened the popover: a tick later.
 const outsideClickReady = async () => vi.advanceTimersByTimeAsync(1)
@@ -177,7 +185,7 @@ describe('osPopover', () => {
       const hydrated = app()
       hydrated.mount(container)
 
-      expect(html).not.toContain('os-popover-')
+      expect(html).not.toMatch(/os-popover-\d/)
       expect(content()?.id).toMatch(/^os-popover-\d+$/)
       expect(container.querySelector('button')?.getAttribute('aria-controls')).toBe(content()?.id)
 

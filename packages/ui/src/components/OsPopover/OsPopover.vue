@@ -17,8 +17,51 @@
   import type { PopoverPlacement, PopoverStrategy } from './types'
   import type { PropType } from 'vue-demi'
 
-  /** Half the arrow's base; keep in step with `--os-popover-arrow-size` in the styles. */
+  /** Half the arrow's base; keep in step with `--os-popover-arrow-size` in POPOVER_CONTENT_CLASS. */
   const ARROW_SIZE = 7
+
+  /*
+   * The popover's look. Its content moves under <body> while open, so nothing around it styles it:
+   * each value reads a per-use override (`--os-popover-*`), then the app's token, then a literal,
+   * so it works without branding. Open, the script sets `os-popover__content--open` (a name to
+   * find it by) and `data-open`, which the utilities read: an underscore in an arbitrary variant
+   * would be read as a space.
+   */
+  const POPOVER_CONTENT_CLASS = [
+    'os-popover__content absolute top-0 left-0',
+    'z-[var(--os-popover-z-index,9997)]',
+    'invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease]',
+    'data-open:visible data-open:opacity-100 data-open:pointer-events-auto',
+    '[--os-popover-arrow-size:7px]',
+    '[--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]',
+  ]
+
+  const POPOVER_INNER_CLASS = [
+    'os-popover__inner box-border',
+    'px-[var(--space-small,16px)] py-[var(--space-x-small,8px)]',
+    'rounded-[var(--os-popover-radius,var(--border-radius-base,4px))]',
+    'bg-[var(--os-popover-background,var(--background-color-soft,#faf9fa))]',
+    'text-(--os-popover-color,var(--text-color-base,#4b4554))',
+    'shadow-[var(--os-popover-shadow,var(--box-shadow-x-large,0_15px_30px_0_rgba(0,0,0,0.11),0_5px_15px_0_rgba(0,0,0,0.08)))]',
+  ]
+
+  // A border triangle; Floating UI sets its offset along the edge, the side (`data-placement`) the rest.
+  const POPOVER_ARROW_CLASS = [
+    'os-popover__arrow absolute size-0 border-solid border-transparent',
+    'border-(length:--os-popover-arrow-size)',
+    '[[data-placement^=top]>&]:-bottom-[var(--os-popover-arrow-size)]',
+    '[[data-placement^=top]>&]:border-t-(--os-popover-arrow-color)',
+    '[[data-placement^=top]>&]:border-b-0',
+    '[[data-placement^=bottom]>&]:-top-[var(--os-popover-arrow-size)]',
+    '[[data-placement^=bottom]>&]:border-b-(--os-popover-arrow-color)',
+    '[[data-placement^=bottom]>&]:border-t-0',
+    '[[data-placement^=left]>&]:-right-[var(--os-popover-arrow-size)]',
+    '[[data-placement^=left]>&]:border-l-(--os-popover-arrow-color)',
+    '[[data-placement^=left]>&]:border-r-0',
+    '[[data-placement^=right]>&]:-left-[var(--os-popover-arrow-size)]',
+    '[[data-placement^=right]>&]:border-r-(--os-popover-arrow-color)',
+    '[[data-placement^=right]>&]:border-l-0',
+  ]
 
   /** The bit of a component instance read here, the same in Vue 2 and Vue 3. */
   interface ComponentProxy {
@@ -164,6 +207,7 @@
         document.body.append(placed)
         placed.style.position = props.strategy
         placed.classList.add('os-popover__content--open')
+        placed.setAttribute('data-open', '')
         // Floating UI follows the trigger while open: scrolling, resizing, layout shifts.
         stopAutoUpdate = autoUpdate(reference, placed, () => {
           void position(placed, placedArrow, reference)
@@ -190,6 +234,7 @@
         }
         shown = false
         content?.classList.remove('os-popover__content--open')
+        content?.removeAttribute('data-open')
         stopAutoUpdate?.()
         stopAutoUpdate = undefined
         listening?.abort()
@@ -246,9 +291,9 @@
           h('div', { class: 'os-popover__trigger inline-block' }, slots.default?.()),
           // The content's place before it is first shown; it moves under <body> then.
           h('div', { class: 'os-popover__holder' }, [
-            h('div', { class: 'os-popover__content' }, [
-              h('div', { class: 'os-popover__inner' }, slots.content?.()),
-              h('div', { class: 'os-popover__arrow' }),
+            h('div', { class: POPOVER_CONTENT_CLASS }, [
+              h('div', { class: POPOVER_INNER_CLASS }, slots.content?.()),
+              h('div', { class: POPOVER_ARROW_CLASS }),
             ]),
           ]),
         ])

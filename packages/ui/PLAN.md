@@ -57,6 +57,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
     - [x] OsCounterIcon
       - [x] Decision: the count is `text-2xs` (new theme value, 10px as before) in a pill 14px high (`h-3.5`, was 16px). Fixed, not `em` like OsActionButton: in the small text of the search results it would become unreadable
     - [x] OsRibbon
+  - [x] OsTooltip and OsPopover styled with Tailwind, their rules removed from `src/styles/index.css`
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow
@@ -112,8 +113,8 @@ is done when its outcome is recorded here or in [ARCHITECTURE.md](./ARCHITECTURE
 
 Generic components, into `@ocelot-social/ui`:
 
-- [ ] OsDropdown (positioning, click and hover mode) replaces `Dropdown` and the hover popovers
-  - [ ] Decision: OsDropdown builds on floating-vue (a dependency of the library), on `@floating-ui/dom` or positions itself
+- [x] OsDropdown (positioning, click and hover mode) replaces `Dropdown` and the hover popovers (#11726, #11742)
+  - [x] Decision: OsDropdown builds on `@floating-ui/dom`, through OsPopover (#11695), as OsTooltip does (#10613); not on floating-vue, which ships a different major version per Vue version
 - [ ] OsDropdownMenu (trigger slot, items, `@select`, closes itself) replaces the six hand-built menus (LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants)
 - [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
