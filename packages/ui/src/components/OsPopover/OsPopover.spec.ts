@@ -29,8 +29,6 @@ function mountPopover(
 const content = () => document.querySelector<HTMLElement>('.os-popover__content')
 const isOpen = () => content()?.hasAttribute('data-open') ?? false
 const closeRequests = (wrapper: VueWrapper) => wrapper.emitted('update:open') ?? []
-// The outside-click listener comes after the click that opened the popover: a tick later.
-const outsideClickReady = async () => vi.advanceTimersByTimeAsync(1)
 
 describe('osPopover', () => {
   afterEach(() => {
@@ -223,7 +221,7 @@ describe('osPopover', () => {
 
     it('asks to close on a click outside', async () => {
       const wrapper = mountPopover({ open: true })
-      await outsideClickReady()
+      await nextTick()
 
       document.body.click()
 
@@ -232,7 +230,7 @@ describe('osPopover', () => {
 
     it('stays open on a click on the trigger or in the content', async () => {
       const wrapper = mountPopover({ open: true })
-      await outsideClickReady()
+      await nextTick()
 
       wrapper.find('button').element.click()
       content()?.querySelector('a')?.click()
@@ -240,18 +238,30 @@ describe('osPopover', () => {
       expect(closeRequests(wrapper)).toStrictEqual([])
     })
 
-    it('is not closed by the click that opened it', async () => {
+    it('is not closed by the click that opened it, but by the next one at once', async () => {
       const wrapper = mountPopover()
+      const opener = document.createElement('button')
+      opener.addEventListener('click', () => {
+        void wrapper.setProps({ open: true })
+      })
+      document.body.append(opener)
 
-      await wrapper.setProps({ open: true })
+      opener.click()
+      await nextTick()
+
+      expect(isOpen()).toBe(true)
+      expect(closeRequests(wrapper)).toStrictEqual([])
+
       document.body.click()
 
-      expect(closeRequests(wrapper)).toStrictEqual([])
+      expect(closeRequests(wrapper)).toStrictEqual([[false]])
+
+      opener.remove()
     })
 
     it('leaves a click outside alone with closeOnOutsideClick off', async () => {
       const wrapper = mountPopover({ open: true, closeOnOutsideClick: false })
-      await outsideClickReady()
+      await nextTick()
 
       document.body.click()
 
@@ -260,7 +270,7 @@ describe('osPopover', () => {
 
     it('listens no more once closed', async () => {
       const wrapper = mountPopover({ open: true })
-      await outsideClickReady()
+      await nextTick()
       await wrapper.setProps({ open: false })
 
       document.body.click()

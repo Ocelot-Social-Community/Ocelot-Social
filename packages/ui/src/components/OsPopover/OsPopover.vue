@@ -134,7 +134,6 @@
       let stopAutoUpdate: (() => void) | undefined
       // The document's listeners while open; aborting removes them.
       let listening: AbortController | undefined
-      let outsideTimer: ReturnType<typeof setTimeout> | undefined
 
       function close() {
         emit('update:open', false)
@@ -217,15 +216,13 @@
         })
         if (props.closeOnOutsideClick) {
           const { signal } = listening
-          // After the click that opened it, which must not close it again.
-          outsideTimer = setTimeout(() => {
-            document.addEventListener('click', onOutsideClick, { capture: true, signal })
-          })
+          // At once: the click that opened it has already passed the document's capture phase,
+          // so it cannot close it again.
+          document.addEventListener('click', onOutsideClick, { capture: true, signal })
         }
       }
 
       function hide() {
-        clearTimeout(outsideTimer)
         if (!shown) {
           return
         }

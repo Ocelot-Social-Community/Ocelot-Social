@@ -49,8 +49,6 @@ const focusFrom = (element: HTMLElement, keyboard: boolean) => {
 const focusLeaves = (element: HTMLElement, to: Element | null) => {
   element.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to }))
 }
-// The outside-click listener comes after the click that opened it: a tick later.
-const outsideClickReady = async () => vi.advanceTimersByTimeAsync(1)
 // The slot's listeners the Vue 3 way, as `v-on` does in a template.
 const on = ({ hoverListeners }: DropdownSlotProps) => ({
   onMouseenter: hoverListeners.mouseenter,
@@ -346,7 +344,7 @@ describe('osDropdown', () => {
       outside.addEventListener('click', below)
       document.body.append(outside)
       scope.openMenu()
-      await outsideClickReady()
+      await nextTick()
 
       const click = new MouseEvent('click', { bubbles: true, cancelable: true })
       outside.dispatchEvent(click)
@@ -361,7 +359,7 @@ describe('osDropdown', () => {
     it('leaves clicks on the trigger and in the content alone', async () => {
       mountDropdown()
       scope.openMenu()
-      await outsideClickReady()
+      await nextTick()
 
       const inContent = new MouseEvent('click', { bubbles: true, cancelable: true })
       content()?.querySelector('a')?.dispatchEvent(inContent)
@@ -371,16 +369,31 @@ describe('osDropdown', () => {
       expect(inContent.defaultPrevented).toBe(false)
     })
 
-    it('is not taken for the click that opened it, and is not listened to once closed', async () => {
-      const wrapper = mountDropdown()
-      scope.openMenu()
-      await nextTick()
+    it('is not taken for the click that opened it, but the next one closes it at once', async () => {
+      mountDropdown()
+      const opener = document.createElement('button')
+      opener.addEventListener('click', () => {
+        scope.openMenu()
+      })
+      document.body.append(opener)
 
-      document.body.click()
+      opener.click()
+      await nextTick()
 
       expect(isOpen()).toBe(true)
 
-      await outsideClickReady()
+      document.body.click()
+      await nextTick()
+
+      expect(isOpen()).toBe(false)
+
+      opener.remove()
+    })
+
+    it('is not listened to once closed', async () => {
+      const wrapper = mountDropdown()
+      scope.openMenu()
+      await nextTick()
       scope.closeMenu()
       await nextTick()
       const click = new MouseEvent('click', { bubbles: true, cancelable: true })
@@ -643,7 +656,7 @@ describe('osDropdown', () => {
       }
       const wrapper = mount(Host, { attachTo: document.body })
       wrappers.push(wrapper)
-      await outsideClickReady()
+      await nextTick()
       const clickOutside = () => {
         const click = new MouseEvent('click', { bubbles: true, cancelable: true })
         document.body.dispatchEvent(click)
@@ -657,7 +670,7 @@ describe('osDropdown', () => {
 
       shown.value = true
       await nextTick()
-      await outsideClickReady()
+      await nextTick()
 
       expect(clickOutside()).toBe(true)
     })
@@ -700,7 +713,7 @@ describe('osDropdown', () => {
       agree(true)
       // The hook's answer first, then the tick after which a listener would come.
       await vi.advanceTimersByTimeAsync(0)
-      await outsideClickReady()
+      await nextTick()
       const click = new MouseEvent('click', { bubbles: true, cancelable: true })
       document.body.dispatchEvent(click)
 
