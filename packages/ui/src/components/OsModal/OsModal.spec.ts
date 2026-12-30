@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import { takeVueWarnings } from '#src/test/vueWarnings'
+import { takeVueWarnings, vueWarnings } from '#src/test/vueWarnings'
 
 import OsModal from './OsModal.vue'
 
@@ -391,9 +391,16 @@ describe('osModal', () => {
       const app = () =>
         createSSRApp({ render: () => h(OsModal, { ...TEXTS, open: true, title: 'My Title' }) })
       const container = document.createElement('div')
-      container.innerHTML = await renderToString(app())
+      // As on a server, where there is no page to hold still: the modal would never release it.
+      vi.stubGlobal('document', undefined)
+      const html = await renderToString(app()).finally(() => vi.unstubAllGlobals())
+      container.innerHTML = html
       document.body.append(container)
       const hydrated = app()
+      // The collector of src/test/setup.ts only knows what Vue Test Utils mounts.
+      hydrated.config.warnHandler = (msg) => {
+        vueWarnings.push(msg)
+      }
       hydrated.mount(container)
       await nextTick()
 
@@ -406,6 +413,8 @@ describe('osModal', () => {
 
       hydrated.unmount()
       container.remove()
+
+      expect(document.body.style.overflow).toBe('')
     })
 
     it('has aria-label fallback when no title', () => {
