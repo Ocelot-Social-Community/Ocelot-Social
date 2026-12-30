@@ -28,7 +28,7 @@ const BRANDS = join(REPO, 'deployment/configurations')
 const DYNAMIC_PREFIXES = ['page-name-']
 
 /** Third-party class families the app renders through a library, not from its own templates. */
-const VENDOR_PREFIXES = ['vac-', 'iziToast', 'v-popover', 'tooltip', 'trigger', 'popover']
+const VENDOR_PREFIXES = ['vac-', 'iziToast']
 
 function walk(dir, exts, out = []) {
   for (const entry of readdirSync(dir)) {

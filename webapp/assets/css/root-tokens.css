@@ -455,7 +455,7 @@
  */
 
   /* Read by OsTooltip / v-os-tooltip from @ocelot-social/ui; a brand can recolour its tooltips here. */
-  /* The same as the app's other tooltips (--tooltip-*, tooltip.css): inverse in light, dark in dark. */
+  /* From --tooltip-* below: inverse in light, dark in dark. */
   --color-tooltip-background: var(--tooltip-background);
   --color-tooltip-text: var(--tooltip-color);
   /**
@@ -491,7 +491,7 @@
   --chat-room-color-username: var(--text-color-base);
   /* The hint floating above a chat's messages (Chat.vue renderHint). Dark like the app's
      tooltips, which carry the same text on the chat's tab: their background and text colour
-     (so it follows them into the dark theme), their shadow (tooltip.css), and a hover for its
+     (so it follows them into the dark theme), their shadow, and a hover for its
      close button that stays on the dark side. */
   --chat-hint-background: var(--tooltip-background);
   --chat-hint-color: var(--tooltip-color);
@@ -527,7 +527,7 @@
   --text-color-muted: light-dark(var(--color-neutral-50), var(--color-neutral-53));
   --text-color-on-primary: var(--color-neutral-100);
   --shadow-ink: var(--color-neutral-0);
-  /* Tooltips (tooltip.css): inverse in light, so they stand off the page; dark in dark too. */
+  /* Tooltips (OsTooltip, through --color-tooltip-*): inverse in light, so they stand off the page; dark in dark too. */
   --tooltip-background: light-dark(var(--background-color-inverse-soft), var(--color-neutral-15));
   --tooltip-color: light-dark(var(--text-color-inverse), var(--color-neutral-80));
   --chat-sidemenu-bg: light-dark(var(--color-neutral-100), var(--color-neutral-5));
