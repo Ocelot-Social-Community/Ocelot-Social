@@ -37,7 +37,7 @@ function mountDropdown(
 
 const popover = () => document.querySelector<HTMLElement>('.os-popover__content')
 const content = () => document.querySelector<HTMLElement>('.os-dropdown__content')
-const isOpen = () => popover()?.classList.contains('os-popover__content--open') ?? false
+const isOpen = () => popover()?.hasAttribute('data-open') ?? false
 const changes = (wrapper: VueWrapper) => wrapper.emitted('update:open') ?? []
 const trigger = () => document.querySelector<HTMLElement>('.os-popover__trigger') as HTMLElement
 const fire = (target: EventTarget, type: string) => target.dispatchEvent(new Event(type))

@@ -27,7 +27,7 @@ describe('GroupContentMenu', () => {
     return wrapper
   }
   const openMenu = () =>
-    document.body.querySelector('.os-popover__content--open .group-menu-popover')
+    document.body.querySelector('.os-popover__content[data-open] .group-menu-popover')
 
   it('renders as groupTeaser', async () => {
     await Wrapper({ usage: 'groupTeaser', group: { id: 'groupid' } })
