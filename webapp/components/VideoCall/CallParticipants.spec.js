@@ -260,6 +260,7 @@ describe('CallParticipants', () => {
       const closeChipsMenu = async () => {
         document.body.click()
         await wrapper.vm.$nextTick()
+        expect(find('filter-menu').exists()).toBe(false)
       }
       const people = [
         person('me', { isMe: true, micOn: false, cameraOn: true }),
