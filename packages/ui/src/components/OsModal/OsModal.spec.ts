@@ -1,8 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { createSSRApp, h, nextTick } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
-import { takeVueWarnings } from '#src/test/vueWarnings'
+import { takeVueWarnings, vueWarnings } from '#src/test/vueWarnings'
 
 import OsModal from './OsModal.vue'
 
@@ -365,15 +366,57 @@ describe('osModal', () => {
       expect(wrapper.find('[data-testid="os-modal-panel"]').attributes('aria-modal')).toBe('true')
     })
 
-    it('has aria-labelledby linking to title', () => {
+    it('has aria-labelledby linking to title', async () => {
       const wrapper = mountModal({
         props: { open: true, title: 'My Title' },
       })
+      await nextTick()
 
       const panel = wrapper.find('[data-testid="os-modal-panel"]')
       const titleEl = wrapper.find('.os-modal__title')
 
+      expect(titleEl.attributes('id')).toMatch(/^os-modal-title-\d+$/)
       expect(panel.attributes('aria-labelledby')).toBe(titleEl.attributes('id'))
+    })
+
+    it('gives every modal a title id of its own', async () => {
+      const ids = [1, 2].map(() => mountModal({ props: { open: true, title: 'My Title' } }))
+      await nextTick()
+      const [first, second] = ids.map((modal) => modal.find('.os-modal__title').attributes('id'))
+
+      expect(first).not.toBe(second)
+    })
+
+    it('hydrates an open modal without a mismatch, and links the title then', async () => {
+      const app = () =>
+        createSSRApp({ render: () => h(OsModal, { ...TEXTS, open: true, title: 'My Title' }) })
+      const container = document.createElement('div')
+      // As on a server, where there is no page to hold still: the modal would never release it.
+      vi.stubGlobal('document', undefined)
+      const html = await renderToString(app()).finally(() => vi.unstubAllGlobals())
+      container.innerHTML = html
+      document.body.append(container)
+      const hydrated = app()
+      // The collector of src/test/setup.ts only knows what Vue Test Utils mounts.
+      hydrated.config.warnHandler = (msg) => {
+        vueWarnings.push(msg)
+      }
+      try {
+        hydrated.mount(container)
+        await nextTick()
+
+        expect(takeVueWarnings()).toStrictEqual([])
+
+        const id = container.querySelector('.os-modal__title')?.id
+
+        expect(id).toMatch(/^os-modal-title-\d+$/)
+        expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe(id)
+      } finally {
+        hydrated.unmount()
+        container.remove()
+      }
+
+      expect(document.body.style.overflow).toBe('')
     })
 
     it('has aria-label fallback when no title', () => {

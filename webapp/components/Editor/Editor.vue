@@ -778,7 +778,7 @@ export default {
     // the app's tooltip (OsTooltip) like every other, with the delay the others have.
     //
     // It is not put on the frame itself: a tooltip writes onto its target (OsTooltip its
-    // `aria-describedby`, v-tooltip before it a class), ProseMirror
+    // `aria-describedby`), ProseMirror
     // notices the change in its DOM, draws the frame anew and the target is gone: the tooltip
     // stood in the corner of the page and opened again and again. It is put on an anchor next to
     // the editor instead, which is laid over the frame while the pointer is on it.

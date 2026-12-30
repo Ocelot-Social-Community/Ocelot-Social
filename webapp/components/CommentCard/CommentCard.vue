@@ -50,7 +50,7 @@
         :disabled="isAuthor"
         :count="shoutedCount"
         :aria-label="$t('shoutButton.shouted', { count: shoutedCount })"
-        :filled="shouted"
+        :pressed="shouted"
         :icon="icons.heartO"
         :loading="shoutLoading"
         size="sm"

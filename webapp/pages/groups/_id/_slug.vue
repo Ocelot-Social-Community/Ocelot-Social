@@ -103,7 +103,11 @@
               @click="showOrChangeGroupChat(group.id)"
             >
               <template #icon>
-                <os-counter-icon :icon="icons.chatBubble" :count="chatRoomUnreadCount" danger />
+                <os-counter-icon
+                  :icon="icons.chatBubble"
+                  :count="chatRoomUnreadCount"
+                  variant="danger"
+                />
               </template>
               {{ $t('chat.groupChatButton.label') }}
             </os-button>

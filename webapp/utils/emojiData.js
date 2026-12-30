@@ -5,8 +5,11 @@ const { version } = require('emoji-picker-element-data/package.json')
 
 const EMOJI_DATA_PATH = '/emoji-data'
 
-module.exports = {
-  EMOJI_DATA_PATH,
-  EMOJI_DATA_URL: `${EMOJI_DATA_PATH}/${version}/en.json`,
-  version,
-}
+// The app's languages `emoji-picker-element-data` has names and search words for. Any other one gets
+// the English emojis (Albanian, so far).
+const EMOJI_LANGUAGES = ['en', 'de', 'nl', 'fr', 'it', 'es', 'pt', 'pl', 'ru', 'uk']
+
+const emojiDataUrl = (language) =>
+  `${EMOJI_DATA_PATH}/${version}/${EMOJI_LANGUAGES.includes(language) ? language : 'en'}.json`
+
+module.exports = { EMOJI_DATA_PATH, EMOJI_LANGUAGES, emojiDataUrl, version }

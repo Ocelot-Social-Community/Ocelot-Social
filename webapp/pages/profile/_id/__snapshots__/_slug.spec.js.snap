@@ -35,149 +35,66 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
             <div
               class="content-menu user-content-menu"
             >
-              <v-popover-stub
-                autohide="true"
-                boundarieselement="viewport"
-                container="body"
-                delay="0"
-                handleresize="true"
-                offset="5"
-                openclass="open"
-                opengroup="0"
-                placement="bottom-end"
-                popoverarrowclass="tooltip-arrow popover-arrow"
-                popoverbaseclass="tooltip popover"
-                popoverclass="vue-popover-theme"
-                popoverinnerclass="tooltip-inner popover-inner"
-                popoverwrapperclass="wrapper"
-                popperoptions="[object Object]"
-                trigger="manual"
+              <div
+                class="os-popover os-dropdown"
               >
-                <button
-                  aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
-                  data-appearance="outline"
-                  data-test="content-menu-button"
-                  data-variant="primary"
-                  type="button"
+                <div
+                  class="os-popover__trigger inline-block"
                 >
-                  <span
-                    class="inline-flex items-center"
+                  <button
+                    aria-controls="os-popover-2"
+                    aria-expanded="false"
+                    aria-label="actions.menu"
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
+                    data-appearance="outline"
+                    data-test="content-menu-button"
+                    data-variant="primary"
+                    type="button"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
+                      class="inline-flex items-center"
                     >
                       <span
-                        aria-hidden="true"
-                        class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                        class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                       >
-                        <svg
-                          fill="currentColor"
-                          viewBox="0 0 32 32"
-                          xmlns="http://www.w3.org/2000/svg"
+                        <span
+                          aria-hidden="true"
+                          class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
                         >
-                          <path
-                            d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
-                          />
-                        </svg>
+                          <svg
+                            fill="currentColor"
+                            viewBox="0 0 32 32"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
+                            />
+                          </svg>
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </button>
-                 
-                <div>
+                  </button>
+                </div>
+                <div
+                  class="os-popover__holder"
+                >
                   <div
-                    class="content-menu-popover"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    id="os-popover-2"
                   >
-                    <nav
-                      class="os-menu os-menu--dropdown"
+                    <div
+                      class="os-popover__inner box-border px-[var(--space-small,16px)] py-[var(--space-x-small,8px)] rounded-[var(--os-popover-radius,var(--border-radius-base,4px))] bg-[var(--os-popover-background,var(--background-color-soft,#faf9fa))] text-(--os-popover-color,var(--text-color-base,#4b4554)) shadow-[var(--os-popover-shadow,var(--box-shadow-x-large,0_15px_30px_0_rgba(0,0,0,0.11),0_5px_15px_0_rgba(0,0,0,0.08)))]"
                     >
-                      <ul
-                        class="os-menu-list"
-                      >
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M5 5h12v14h-10v10h-2v-24zM18 8h9v14h-9v-14z"
-                                />
-                              </svg>
-                            </span>
-                            
-              report.user.title
-            
-                          </a>
-                        </li>
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M3.719 2.281l7.281 7.281v-3.563c0-1.103 0.897-2 2-2h6c1.103 0 2 0.897 2 2v12c0 0.438-0.135 0.858-0.375 1.188l1.406 1.406c0.604-0.697 0.969-1.6 0.969-2.594v-4h2v4c0 1.544-0.601 2.936-1.563 4l6.281 6.281-1.438 1.438-26-26zM13 6v5.563l6 6v-11.563h-6zM7 14h2v4c0 2.206 1.794 4 4 4h4.813l1.938 1.938c-0.245 0.031-0.496 0.063-0.75 0.063h-2v2h4v2h-10v-2h4v-2h-2c-3.309 0-6-2.691-6-6v-4zM11 15.188l2 2v0.813h0.813l2 2h-2.813c-1.103 0-2-0.897-2-2v-2.813z"
-                                />
-                              </svg>
-                            </span>
-                            
-              settings.muted-users.mute
-            
-                          </a>
-                        </li>
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M12 2c3.854 0 7 3.146 7 7 0 2.409-1.231 4.552-3.094 5.813 0.486 0.208 0.964 0.441 1.406 0.719 1.318-0.957 2.94-1.531 4.688-1.531 4.406 0 8 3.594 8 8s-3.594 8-8 8-8-3.594-8-8c0-1.897 0.671-3.657 1.781-5.031-1.127-0.611-2.405-0.969-3.781-0.969-4.431 0-8 3.569-8 8h-2c0-4.119 2.527-7.658 6.094-9.188-1.863-1.26-3.094-3.404-3.094-5.813 0-3.854 3.146-7 7-7zM12 4c-2.773 0-5 2.227-5 5s2.227 5 5 5 5-2.227 5-5-2.227-5-5-5zM22 16c-3.326 0-6 2.674-6 6s2.674 6 6 6 6-2.674 6-6-2.674-6-6-6zM19.719 18.281l2.281 2.281 2.281-2.281 1.438 1.438-2.281 2.281 2.281 2.281-1.438 1.438-2.281-2.281-2.281 2.281-1.438-1.438 2.281-2.281-2.281-2.281z"
-                                />
-                              </svg>
-                            </span>
-                            
-              settings.blocked-users.block
-            
-                          </a>
-                        </li>
-                      </ul>
-                    </nav>
+                      <div
+                        class="os-dropdown__content"
+                      />
+                    </div>
+                    <div
+                      class="os-popover__arrow absolute size-0 border-solid border-transparent border-(length:--os-popover-arrow-size) [[data-placement^=top]>&]:-bottom-[var(--os-popover-arrow-size)] [[data-placement^=top]>&]:border-t-(--os-popover-arrow-color) [[data-placement^=top]>&]:border-b-0 [[data-placement^=bottom]>&]:-top-[var(--os-popover-arrow-size)] [[data-placement^=bottom]>&]:border-b-(--os-popover-arrow-color) [[data-placement^=bottom]>&]:border-t-0 [[data-placement^=left]>&]:-right-[var(--os-popover-arrow-size)] [[data-placement^=left]>&]:border-l-(--os-popover-arrow-color) [[data-placement^=left]>&]:border-r-0 [[data-placement^=right]>&]:-left-[var(--os-popover-arrow-size)] [[data-placement^=right]>&]:border-r-(--os-popover-arrow-color) [[data-placement^=right]>&]:border-l-0"
+                    />
                   </div>
                 </div>
-              </v-popover-stub>
+              </div>
                
               <!---->
                
@@ -794,149 +711,66 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
             <div
               class="content-menu user-content-menu"
             >
-              <v-popover-stub
-                autohide="true"
-                boundarieselement="viewport"
-                container="body"
-                delay="0"
-                handleresize="true"
-                offset="5"
-                openclass="open"
-                opengroup="0"
-                placement="bottom-end"
-                popoverarrowclass="tooltip-arrow popover-arrow"
-                popoverbaseclass="tooltip popover"
-                popoverclass="vue-popover-theme"
-                popoverinnerclass="tooltip-inner popover-inner"
-                popoverwrapperclass="wrapper"
-                popperoptions="[object Object]"
-                trigger="manual"
+              <div
+                class="os-popover os-dropdown"
               >
-                <button
-                  aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
-                  data-appearance="outline"
-                  data-test="content-menu-button"
-                  data-variant="primary"
-                  type="button"
+                <div
+                  class="os-popover__trigger inline-block"
                 >
-                  <span
-                    class="inline-flex items-center"
+                  <button
+                    aria-controls="os-popover-1"
+                    aria-expanded="false"
+                    aria-label="actions.menu"
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
+                    data-appearance="outline"
+                    data-test="content-menu-button"
+                    data-variant="primary"
+                    type="button"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
+                      class="inline-flex items-center"
                     >
                       <span
-                        aria-hidden="true"
-                        class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                        class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                       >
-                        <svg
-                          fill="currentColor"
-                          viewBox="0 0 32 32"
-                          xmlns="http://www.w3.org/2000/svg"
+                        <span
+                          aria-hidden="true"
+                          class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
                         >
-                          <path
-                            d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
-                          />
-                        </svg>
+                          <svg
+                            fill="currentColor"
+                            viewBox="0 0 32 32"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
+                            />
+                          </svg>
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </button>
-                 
-                <div>
+                  </button>
+                </div>
+                <div
+                  class="os-popover__holder"
+                >
                   <div
-                    class="content-menu-popover"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    id="os-popover-1"
                   >
-                    <nav
-                      class="os-menu os-menu--dropdown"
+                    <div
+                      class="os-popover__inner box-border px-[var(--space-small,16px)] py-[var(--space-x-small,8px)] rounded-[var(--os-popover-radius,var(--border-radius-base,4px))] bg-[var(--os-popover-background,var(--background-color-soft,#faf9fa))] text-(--os-popover-color,var(--text-color-base,#4b4554)) shadow-[var(--os-popover-shadow,var(--box-shadow-x-large,0_15px_30px_0_rgba(0,0,0,0.11),0_5px_15px_0_rgba(0,0,0,0.08)))]"
                     >
-                      <ul
-                        class="os-menu-list"
-                      >
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M5 5h12v14h-10v10h-2v-24zM18 8h9v14h-9v-14z"
-                                />
-                              </svg>
-                            </span>
-                            
-              report.user.title
-            
-                          </a>
-                        </li>
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M3.719 2.281l7.281 7.281v-3.563c0-1.103 0.897-2 2-2h6c1.103 0 2 0.897 2 2v12c0 0.438-0.135 0.858-0.375 1.188l1.406 1.406c0.604-0.697 0.969-1.6 0.969-2.594v-4h2v4c0 1.544-0.601 2.936-1.563 4l6.281 6.281-1.438 1.438-26-26zM13 6v5.563l6 6v-11.563h-6zM7 14h2v4c0 2.206 1.794 4 4 4h4.813l1.938 1.938c-0.245 0.031-0.496 0.063-0.75 0.063h-2v2h4v2h-10v-2h4v-2h-2c-3.309 0-6-2.691-6-6v-4zM11 15.188l2 2v0.813h0.813l2 2h-2.813c-1.103 0-2-0.897-2-2v-2.813z"
-                                />
-                              </svg>
-                            </span>
-                            
-              settings.muted-users.mute
-            
-                          </a>
-                        </li>
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M12 2c3.854 0 7 3.146 7 7 0 2.409-1.231 4.552-3.094 5.813 0.486 0.208 0.964 0.441 1.406 0.719 1.318-0.957 2.94-1.531 4.688-1.531 4.406 0 8 3.594 8 8s-3.594 8-8 8-8-3.594-8-8c0-1.897 0.671-3.657 1.781-5.031-1.127-0.611-2.405-0.969-3.781-0.969-4.431 0-8 3.569-8 8h-2c0-4.119 2.527-7.658 6.094-9.188-1.863-1.26-3.094-3.404-3.094-5.813 0-3.854 3.146-7 7-7zM12 4c-2.773 0-5 2.227-5 5s2.227 5 5 5 5-2.227 5-5-2.227-5-5-5zM22 16c-3.326 0-6 2.674-6 6s2.674 6 6 6 6-2.674 6-6-2.674-6-6-6zM19.719 18.281l2.281 2.281 2.281-2.281 1.438 1.438-2.281 2.281 2.281 2.281-1.438 1.438-2.281-2.281-2.281 2.281-1.438-1.438 2.281-2.281-2.281-2.281z"
-                                />
-                              </svg>
-                            </span>
-                            
-              settings.blocked-users.block
-            
-                          </a>
-                        </li>
-                      </ul>
-                    </nav>
+                      <div
+                        class="os-dropdown__content"
+                      />
+                    </div>
+                    <div
+                      class="os-popover__arrow absolute size-0 border-solid border-transparent border-(length:--os-popover-arrow-size) [[data-placement^=top]>&]:-bottom-[var(--os-popover-arrow-size)] [[data-placement^=top]>&]:border-t-(--os-popover-arrow-color) [[data-placement^=top]>&]:border-b-0 [[data-placement^=bottom]>&]:-top-[var(--os-popover-arrow-size)] [[data-placement^=bottom]>&]:border-b-(--os-popover-arrow-color) [[data-placement^=bottom]>&]:border-t-0 [[data-placement^=left]>&]:-right-[var(--os-popover-arrow-size)] [[data-placement^=left]>&]:border-l-(--os-popover-arrow-color) [[data-placement^=left]>&]:border-r-0 [[data-placement^=right]>&]:-left-[var(--os-popover-arrow-size)] [[data-placement^=right]>&]:border-r-(--os-popover-arrow-color) [[data-placement^=right]>&]:border-l-0"
+                    />
                   </div>
                 </div>
-              </v-popover-stub>
+              </div>
                
               <!---->
                
@@ -1620,97 +1454,66 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
             <div
               class="content-menu user-content-menu"
             >
-              <v-popover-stub
-                autohide="true"
-                boundarieselement="viewport"
-                container="body"
-                delay="0"
-                handleresize="true"
-                offset="5"
-                openclass="open"
-                opengroup="0"
-                placement="bottom-end"
-                popoverarrowclass="tooltip-arrow popover-arrow"
-                popoverbaseclass="tooltip popover"
-                popoverclass="vue-popover-theme"
-                popoverinnerclass="tooltip-inner popover-inner"
-                popoverwrapperclass="wrapper"
-                popperoptions="[object Object]"
-                trigger="manual"
+              <div
+                class="os-popover os-dropdown"
               >
-                <button
-                  aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
-                  data-appearance="outline"
-                  data-test="content-menu-button"
-                  data-variant="primary"
-                  type="button"
+                <div
+                  class="os-popover__trigger inline-block"
                 >
-                  <span
-                    class="inline-flex items-center"
+                  <button
+                    aria-controls="os-popover-18"
+                    aria-expanded="false"
+                    aria-label="actions.menu"
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
+                    data-appearance="outline"
+                    data-test="content-menu-button"
+                    data-variant="primary"
+                    type="button"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
+                      class="inline-flex items-center"
                     >
                       <span
-                        aria-hidden="true"
-                        class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                        class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                       >
-                        <svg
-                          fill="currentColor"
-                          viewBox="0 0 32 32"
-                          xmlns="http://www.w3.org/2000/svg"
+                        <span
+                          aria-hidden="true"
+                          class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
                         >
-                          <path
-                            d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
-                          />
-                        </svg>
+                          <svg
+                            fill="currentColor"
+                            viewBox="0 0 32 32"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
+                            />
+                          </svg>
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </button>
-                 
-                <div>
+                  </button>
+                </div>
+                <div
+                  class="os-popover__holder"
+                >
                   <div
-                    class="content-menu-popover"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    id="os-popover-18"
                   >
-                    <nav
-                      class="os-menu os-menu--dropdown"
+                    <div
+                      class="os-popover__inner box-border px-[var(--space-small,16px)] py-[var(--space-x-small,8px)] rounded-[var(--os-popover-radius,var(--border-radius-base,4px))] bg-[var(--os-popover-background,var(--background-color-soft,#faf9fa))] text-(--os-popover-color,var(--text-color-base,#4b4554)) shadow-[var(--os-popover-shadow,var(--box-shadow-x-large,0_15px_30px_0_rgba(0,0,0,0.11),0_5px_15px_0_rgba(0,0,0,0.08)))]"
                     >
-                      <ul
-                        class="os-menu-list"
-                      >
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/settings"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M25 4.031c0.765 0 1.517 0.298 2.094 0.875 1.154 1.154 1.154 3.034 0 4.188l-10.094 10.125-0.313 0.063-3.5 0.688-1.469 0.313 0.313-1.469 0.688-3.5 0.063-0.313 0.219-0.219 9.906-9.875c0.577-0.577 1.329-0.875 2.094-0.875zM25 5.969c-0.235 0-0.464 0.121-0.688 0.344l-9.688 9.688-0.344 1.719 1.719-0.344 9.688-9.688c0.446-0.446 0.446-0.929 0-1.375-0.223-0.223-0.453-0.344-0.688-0.344zM4 8h13.188l-2 2h-9.188v16h16v-9.188l2-2v13.188h-20v-20z"
-                                />
-                              </svg>
-                            </span>
-                            
-              settings.name
-            
-                          </a>
-                        </li>
-                      </ul>
-                    </nav>
+                      <div
+                        class="os-dropdown__content"
+                      />
+                    </div>
+                    <div
+                      class="os-popover__arrow absolute size-0 border-solid border-transparent border-(length:--os-popover-arrow-size) [[data-placement^=top]>&]:-bottom-[var(--os-popover-arrow-size)] [[data-placement^=top]>&]:border-t-(--os-popover-arrow-color) [[data-placement^=top]>&]:border-b-0 [[data-placement^=bottom]>&]:-top-[var(--os-popover-arrow-size)] [[data-placement^=bottom]>&]:border-b-(--os-popover-arrow-color) [[data-placement^=bottom]>&]:border-t-0 [[data-placement^=left]>&]:-right-[var(--os-popover-arrow-size)] [[data-placement^=left]>&]:border-l-(--os-popover-arrow-color) [[data-placement^=left]>&]:border-r-0 [[data-placement^=right]>&]:-left-[var(--os-popover-arrow-size)] [[data-placement^=right]>&]:border-r-(--os-popover-arrow-color) [[data-placement^=right]>&]:border-l-0"
+                    />
                   </div>
                 </div>
-              </v-popover-stub>
+              </div>
                
               <!---->
                
@@ -2302,97 +2105,66 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
             <div
               class="content-menu user-content-menu"
             >
-              <v-popover-stub
-                autohide="true"
-                boundarieselement="viewport"
-                container="body"
-                delay="0"
-                handleresize="true"
-                offset="5"
-                openclass="open"
-                opengroup="0"
-                placement="bottom-end"
-                popoverarrowclass="tooltip-arrow popover-arrow"
-                popoverbaseclass="tooltip popover"
-                popoverclass="vue-popover-theme"
-                popoverinnerclass="tooltip-inner popover-inner"
-                popoverwrapperclass="wrapper"
-                popperoptions="[object Object]"
-                trigger="manual"
+              <div
+                class="os-popover os-dropdown"
               >
-                <button
-                  aria-label="actions.menu"
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
-                  data-appearance="outline"
-                  data-test="content-menu-button"
-                  data-variant="primary"
-                  type="button"
+                <div
+                  class="os-popover__trigger inline-block"
                 >
-                  <span
-                    class="inline-flex items-center"
+                  <button
+                    aria-controls="os-popover-17"
+                    aria-expanded="false"
+                    aria-label="actions.menu"
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] min-w-6.5 text-xs overflow-hidden whitespace-nowrap align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-6.5 w-6.5"
+                    data-appearance="outline"
+                    data-test="content-menu-button"
+                    data-variant="primary"
+                    type="button"
                   >
                     <span
-                      class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
+                      class="inline-flex items-center"
                     >
                       <span
-                        aria-hidden="true"
-                        class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                        class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-xs"
                       >
-                        <svg
-                          fill="currentColor"
-                          viewBox="0 0 32 32"
-                          xmlns="http://www.w3.org/2000/svg"
+                        <span
+                          aria-hidden="true"
+                          class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
                         >
-                          <path
-                            d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
-                          />
-                        </svg>
+                          <svg
+                            fill="currentColor"
+                            viewBox="0 0 32 32"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M16 6c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 14c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2zM16 22c1.105 0 2 0.895 2 2s-0.895 2-2 2-2-0.895-2-2 0.895-2 2-2z"
+                            />
+                          </svg>
+                        </span>
                       </span>
                     </span>
-                  </span>
-                </button>
-                 
-                <div>
+                  </button>
+                </div>
+                <div
+                  class="os-popover__holder"
+                >
                   <div
-                    class="content-menu-popover"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    id="os-popover-17"
                   >
-                    <nav
-                      class="os-menu os-menu--dropdown"
+                    <div
+                      class="os-popover__inner box-border px-[var(--space-small,16px)] py-[var(--space-x-small,8px)] rounded-[var(--os-popover-radius,var(--border-radius-base,4px))] bg-[var(--os-popover-background,var(--background-color-soft,#faf9fa))] text-(--os-popover-color,var(--text-color-base,#4b4554)) shadow-[var(--os-popover-shadow,var(--box-shadow-x-large,0_15px_30px_0_rgba(0,0,0,0.11),0_5px_15px_0_rgba(0,0,0,0.08)))]"
                     >
-                      <ul
-                        class="os-menu-list"
-                      >
-                        <li
-                          class="os-menu-item os-menu-item-level-0"
-                        >
-                          <a
-                            class="os-menu-item-link"
-                            href="/settings"
-                          >
-                            <span
-                              aria-hidden="true"
-                              class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
-                            >
-                              <svg
-                                fill="currentColor"
-                                viewBox="0 0 32 32"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M25 4.031c0.765 0 1.517 0.298 2.094 0.875 1.154 1.154 1.154 3.034 0 4.188l-10.094 10.125-0.313 0.063-3.5 0.688-1.469 0.313 0.313-1.469 0.688-3.5 0.063-0.313 0.219-0.219 9.906-9.875c0.577-0.577 1.329-0.875 2.094-0.875zM25 5.969c-0.235 0-0.464 0.121-0.688 0.344l-9.688 9.688-0.344 1.719 1.719-0.344 9.688-9.688c0.446-0.446 0.446-0.929 0-1.375-0.223-0.223-0.453-0.344-0.688-0.344zM4 8h13.188l-2 2h-9.188v16h16v-9.188l2-2v13.188h-20v-20z"
-                                />
-                              </svg>
-                            </span>
-                            
-              settings.name
-            
-                          </a>
-                        </li>
-                      </ul>
-                    </nav>
+                      <div
+                        class="os-dropdown__content"
+                      />
+                    </div>
+                    <div
+                      class="os-popover__arrow absolute size-0 border-solid border-transparent border-(length:--os-popover-arrow-size) [[data-placement^=top]>&]:-bottom-[var(--os-popover-arrow-size)] [[data-placement^=top]>&]:border-t-(--os-popover-arrow-color) [[data-placement^=top]>&]:border-b-0 [[data-placement^=bottom]>&]:-top-[var(--os-popover-arrow-size)] [[data-placement^=bottom]>&]:border-b-(--os-popover-arrow-color) [[data-placement^=bottom]>&]:border-t-0 [[data-placement^=left]>&]:-right-[var(--os-popover-arrow-size)] [[data-placement^=left]>&]:border-l-(--os-popover-arrow-color) [[data-placement^=left]>&]:border-r-0 [[data-placement^=right]>&]:-left-[var(--os-popover-arrow-size)] [[data-placement^=right]>&]:border-r-(--os-popover-arrow-color) [[data-placement^=right]>&]:border-l-0"
+                    />
                   </div>
                 </div>
-              </v-popover-stub>
+              </div>
                
               <!---->
                

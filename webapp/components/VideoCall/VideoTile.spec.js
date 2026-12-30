@@ -13,9 +13,9 @@ const stubs = {
   OsSpinner: Stub('OsSpinner'),
   AvatarImage: Stub('AvatarImage'),
   // The menu behind the three dots, opened: its trigger and its entries side by side.
-  Dropdown: {
-    name: 'Dropdown',
-    props: { positionFixed: Boolean },
+  OsDropdown: {
+    name: 'OsDropdown',
+    props: { strategy: String },
     // Open and closed as the real one: the popover is there only while open.
     data: () => ({ open: false }),
     methods: {
@@ -24,7 +24,7 @@ const stubs = {
       },
     },
     template:
-      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot v-if="open" name="popover" :toggleMenu="toggle" /></div>',
+      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot v-if="open" name="content" :toggleMenu="toggle" /></div>',
   },
   OsMenu: {
     name: 'OsMenu',
@@ -692,7 +692,7 @@ describe('VideoTile', () => {
     // call over it with it, for a moment.
     it('hold the menu fixed, so that it does not widen the page', () => {
       const wrapper = factory({ controls: true, canMirror: true, tile: camera() })
-      expect(wrapper.findComponent({ name: 'Dropdown' }).props('positionFixed')).toBe(true)
+      expect(wrapper.findComponent({ name: 'OsDropdown' }).props('strategy')).toBe('fixed')
     })
 
     it('offer mirroring in the menu behind three dots too', async () => {
@@ -846,8 +846,8 @@ describe('VideoTile', () => {
           localVue,
           stubs: {
             ...stubs,
-            Dropdown: {
-              name: 'Dropdown',
+            OsDropdown: {
+              name: 'OsDropdown',
               data: () => ({ open: false }),
               methods: {
                 toggle() {
@@ -855,7 +855,7 @@ describe('VideoTile', () => {
                 },
               },
               template:
-                '<div class="dropdown"><slot :toggleMenu="toggle" /><div v-show="open"><slot name="popover" :toggleMenu="toggle" /></div></div>',
+                '<div class="dropdown"><slot :toggleMenu="toggle" /><div v-show="open"><slot name="content" :toggleMenu="toggle" /></div></div>',
             },
           },
           mocks: { $t: (k) => k },

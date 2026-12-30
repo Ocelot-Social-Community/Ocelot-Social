@@ -5,6 +5,7 @@
     getCurrentInstance,
     h,
     isVue2,
+    onMounted,
     ref,
     warn,
     watch,
@@ -19,6 +20,8 @@
 
   import type { ModalSize } from './modal.variants'
   import type { PropType } from 'vue-demi'
+
+  let lastId = 0
 
   /**
    * Modal dialog component with backdrop, focus trap, and body scroll lock.
@@ -38,6 +41,13 @@
    *
    * @slot default - Modal body content
    * @slot footer - Custom footer (scoped: { confirm, cancel })
+   * @event update:open - With `false` when the modal closes, for `v-model:open` (Vue 2: `:open.sync`)
+   * @event confirm - `confirm()` of the footer slot was called
+   * @event cancel - The modal was cancelled: by `cancel()` of the footer slot, close button, Escape or backdrop
+   * @event close - The modal closes. Payload: what closed it, `'confirm'`, `'cancel'`, `'close'` (button) or
+   *   `'backdrop'` (also Escape)
+   * @event opened - `open` became true, also when mounted open. Fires before the modal is rendered: wait for
+   *   `nextTick` to reach its content
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -76,7 +86,12 @@
 
       const modalRef = ref<HTMLElement | null>(null)
       const isScrolled = ref(false)
-      const titleId = `os-modal-title-${Math.random().toString(36).slice(2, 7)}`
+      // Given once mounted, so only in the browser: the server renders no id, and hydration finds none
+      // that differs. Its counter would run on from request to request.
+      const titleId = ref<string>()
+      onMounted(() => {
+        titleId.value = `os-modal-title-${String(++lastId)}`
+      })
 
       /* v8 ignore start -- Vue 2 only */
       const instance = isVue2 ? getCurrentInstance() : null
@@ -188,7 +203,7 @@
               'h2',
               elementData({
                 class: 'os-modal__title text-2xl font-semibold m-0',
-                id: titleId,
+                id: titleId.value,
               }),
               props.title,
             ),
@@ -260,7 +275,7 @@
           ref: modalRef,
         }
         if (props.title) {
-          panelProps['aria-labelledby'] = titleId
+          panelProps['aria-labelledby'] = titleId.value
         } else {
           if (!props.ariaLabel) {
             warnWithoutName()

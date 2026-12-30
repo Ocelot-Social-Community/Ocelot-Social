@@ -17,7 +17,7 @@
               <locale-switch class="topbar-locale-switch" placement="top" offset="8" />
               <template v-if="!isLoggedIn">
                 <client-only>
-                  <dropdown class="login-button" offset="8" placement="top">
+                  <os-dropdown class="login-button" :offset="8" placement="top">
                     <template #default="{ toggleMenu }">
                       <os-button
                         data-test="login-btn"
@@ -32,7 +32,7 @@
                         </template>
                       </os-button>
                     </template>
-                    <template #popover>
+                    <template #content>
                       <div class="login-button-menu-popover">
                         <nuxt-link class="login-link" :to="{ name: 'login' }">
                           <os-icon :icon="icons.signIn" />
@@ -40,7 +40,7 @@
                         </nuxt-link>
                       </div>
                     </template>
-                  </dropdown>
+                  </os-dropdown>
                 </client-only>
               </template>
             </div>
@@ -59,13 +59,12 @@
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import seo from '~/mixins/seo'
 import Logo from '~/components/Logo/Logo'
 import LocaleSwitch from '~/components/LocaleSwitch/LocaleSwitch'
-import Dropdown from '~/components/Dropdown'
 import PageFooter from '~/components/PageFooter/PageFooter'
 
 export default {
@@ -74,7 +73,7 @@ export default {
     OsIcon,
     Logo,
     LocaleSwitch,
-    Dropdown,
+    OsDropdown,
     PageFooter,
   },
   mixins: [seo],

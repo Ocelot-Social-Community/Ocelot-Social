@@ -8,7 +8,6 @@ import Directives from '~/plugins/vue-directives'
 import IziToast from '~/plugins/izi-toast'
 import layout from './layout.vue'
 import locales from '~/locales/index.js'
-import '~/plugins/v-tooltip'
 import '~/plugins/os-tooltip'
 
 // Local stand-ins for the photos the stories used to pull off the public internet. Served by

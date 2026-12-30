@@ -253,21 +253,30 @@ jobs:
           BRANCH_TAG: ${{ steps.branchtag.outputs.tags }}
           SOURCE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
         run: |
-          # Only a confirmed 404 (branch deleted meanwhile) is a reason to skip quietly.
-          if ! head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq .object.sha 2> "${RUNNER_TEMP}/api-error.txt")"; then
-            if grep -q 'HTTP 404' "${RUNNER_TEMP}/api-error.txt"; then
-              echo "::notice::${GITHUB_REF_NAME} is gone — no branch tag"
+          # Registry paths are lowercase; metadata-action lowercased BRANCH_TAG already.
+          source="$(echo "${SOURCE}" | tr '[:upper:]' '[:lower:]')"
+          # Retried, because the registry has answered "not found" for the sha tag this very job had
+          # just pushed. Each attempt asks for the branch's head again: a newer build may have
+          # written the tag while this one waited.
+          for attempt in 1 2 3 4 5; do
+            # Only a confirmed 404 (branch deleted meanwhile) is a reason to skip quietly.
+            if ! head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq .object.sha 2> "${RUNNER_TEMP}/api-error.txt")"; then
+              if grep -q 'HTTP 404' "${RUNNER_TEMP}/api-error.txt"; then
+                echo "::notice::${GITHUB_REF_NAME} is gone — no branch tag"
+                exit 0
+              fi
+              cat "${RUNNER_TEMP}/api-error.txt" >&2
+              exit 1
+            fi
+            if [ "${head}" != "${GITHUB_SHA}" ]; then
+              echo "::notice::${GITHUB_REF_NAME} is at ${head} now — ${GITHUB_SHA} keeps its sha tags, the branch tag stays with the newer build"
               exit 0
             fi
-            cat "${RUNNER_TEMP}/api-error.txt" >&2
-            exit 1
-          fi
-          if [ "${head}" != "${GITHUB_SHA}" ]; then
-            echo "::notice::${GITHUB_REF_NAME} is at ${head} now — ${GITHUB_SHA} keeps its sha tags, the branch tag stays with the newer build"
-            exit 0
-          fi
-          # Registry paths are lowercase; metadata-action lowercased BRANCH_TAG already.
-          docker buildx imagetools create --tag "${BRANCH_TAG}" "$(echo "${SOURCE}" | tr '[:upper:]' '[:lower:]')"
+            docker buildx imagetools create --tag "${BRANCH_TAG}" "${source}" && exit 0
+            [ "${attempt}" -eq 5 ] || sleep $((attempt * 5))
+          done
+          echo "::error::could not point ${BRANCH_TAG} at ${source} after 5 attempts"
+          exit 1
 
   ##############################################################################
   # JOB: TELL stage.ocelot.social OF A BRANCH'S NEW IMAGES ######################

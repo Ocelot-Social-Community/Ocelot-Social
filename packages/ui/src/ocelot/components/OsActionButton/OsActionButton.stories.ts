@@ -28,7 +28,7 @@ export const Playground: Story = {
     count: 5,
     ariaLabel: 'Like',
     icon: iconMap.heartO,
-    filled: false,
+    pressed: false,
     disabled: false,
     loading: false,
   },
@@ -39,7 +39,7 @@ export const Filled: Story = {
     count: 12,
     ariaLabel: 'Liked',
     icon: iconMap.heartO,
-    filled: true,
+    pressed: true,
   },
 }
 

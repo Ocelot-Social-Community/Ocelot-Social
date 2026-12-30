@@ -73,6 +73,8 @@ module.exports = {
     '^@ocelot-social/ui$': '<rootDir>/test/__mocks__/@ocelot-social/ui.js',
     '^@ocelot-social/ui/ocelot$': '<rootDir>/test/__mocks__/@ocelot-social/ui/ocelot.js',
     '^@ocelot-social/ui/style.css$': 'identity-obj-proxy',
+    // Floating UI, which the UI library places its popovers with: nothing to place in jsdom
+    '^@floating-ui/dom$': '<rootDir>/test/__mocks__/@floating-ui/dom.js',
     // Icon registry - mock to avoid require.context in Jest
     '^~/utils/iconRegistry$': '<rootDir>/test/__mocks__/iconRegistry.js',
     // Other mappings

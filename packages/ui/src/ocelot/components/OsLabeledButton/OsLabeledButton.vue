@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { defineComponent, h, isVue2 } from 'vue-demi'
+  import { computed, defineComponent, h, isVue2 } from 'vue-demi'
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
   import OsIcon from '#src/components/OsIcon/OsIcon.vue'
+  import { elementData } from '#src/utils/elementData'
 
+  import type { ButtonVariants } from '#src/components/OsButton/button.variants'
   import type { Component, PropType } from 'vue-demi'
 
   /**
@@ -11,6 +13,7 @@
    * Used for filter toggles and categorized actions.
    *
    * @slot icon - Custom icon content (overrides the `icon` prop)
+   * @event click - The button was clicked. Payload: the native event
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -20,12 +23,23 @@
       icon: { type: [Object, Function] as PropType<Component>, required: true },
       /** Text label displayed below the button */
       label: { type: String, required: true },
-      /** Whether the button appears filled (active state) */
-      filled: { type: Boolean, default: false },
+      /**
+       * The state of a toggle: announced as `aria-pressed`, and shown as filled or outline. Leave it
+       * out for a button that toggles nothing.
+       */
+      pressed: { type: Boolean, default: undefined },
+      /** Fill style: `filled`, `outline` or `ghost`. Without it, `pressed` decides. */
+      appearance: { type: String as PropType<ButtonVariants['appearance']>, default: undefined },
     },
     // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
     setup(props, { slots, emit }) {
+      const appearance = computed(() => props.appearance ?? (props.pressed ? 'filled' : 'outline'))
+      // As a string: Vue 2 drops an attribute that is `false`, and the button would no longer be a toggle
+      const ariaPressed = computed(() =>
+        typeof props.pressed === 'boolean' ? String(props.pressed) : undefined,
+      )
+
       return () => {
         const iconSlot = slots.icon?.() || [
           h(
@@ -43,18 +57,19 @@
             ? {
                 props: {
                   variant: 'primary',
-                  appearance: props.filled ? 'filled' : 'outline',
+                  appearance: appearance.value,
                   circle: true,
                 },
-                attrs: { 'aria-label': props.label },
+                attrs: { 'aria-label': props.label, 'aria-pressed': ariaPressed.value },
                 // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 on: { click: (e: Event) => emit('click', e) },
               }
             : /* v8 ignore stop */ {
                 variant: 'primary',
-                appearance: props.filled ? 'filled' : 'outline',
+                appearance: appearance.value,
                 circle: true,
                 'aria-label': props.label,
+                'aria-pressed': ariaPressed.value,
                 // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 onClick: (e: Event) => emit('click', e),
               },
@@ -63,7 +78,11 @@
 
         const label = h(
           'span',
-          { class: 'os-labeled-button__label mt-2 text-sm text-center' },
+          // Read once: the button carries the label as its name
+          elementData({
+            class: 'os-labeled-button__label mt-2 text-sm text-center',
+            'aria-hidden': 'true',
+          }),
           /* v8 ignore next -- Vue 2 */ isVue2 ? [props.label] : props.label,
         )
 

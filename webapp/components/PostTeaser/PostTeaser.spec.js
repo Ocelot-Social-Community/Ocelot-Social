@@ -35,10 +35,9 @@ describe('PostTeaser', () => {
     stubs = {
       NuxtLink: RouterLinkStub,
       'client-only': true,
-      'v-popover': true,
     }
     mocks = {
-      $t: jest.fn(),
+      $t: jest.fn((key) => key),
       $toast: {
         success: jest.fn(),
         error: jest.fn(),

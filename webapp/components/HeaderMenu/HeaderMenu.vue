@@ -83,7 +83,7 @@
               <!-- invite button -->
               <div v-if="inviteRegistration" class="invite-button">
                 <client-only>
-                  <dropdown ref="inviteDropdown" offset="8" placement="top" noMouseLeaveClosing>
+                  <os-dropdown ref="inviteDropdown" :offset="8" placement="top" persistent>
                     <template #default="{ toggleMenu }">
                       <os-button
                         variant="primary"
@@ -104,7 +104,7 @@
                         </template>
                       </os-button>
                     </template>
-                    <template #popover>
+                    <template #content>
                       <div class="invite-list">
                         <invite-code-list
                           :inviteCodes="user.inviteCodes"
@@ -112,7 +112,7 @@
                         />
                       </div>
                     </template>
-                  </dropdown>
+                  </os-dropdown>
                 </client-only>
               </div>
               <!-- group button -->
@@ -573,7 +573,7 @@
 </template>
 
 <script>
-import { OsButton, OsIcon, lockBodyScroll } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, lockBodyScroll } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import find from 'lodash/find'
@@ -588,7 +588,6 @@ import ChatNotificationMenu from '~/components/ChatNotificationMenu/ChatNotifica
 import CustomButton from '~/components/CustomButton/CustomButton'
 import FilterMenu from '~/components/FilterMenu/FilterMenu.vue'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
-import Dropdown from '~/components/Dropdown'
 import InviteCodeList from '~/components/_new/features/Invitations/InviteCodeList.vue'
 import LocaleSwitch from '~/components/LocaleSwitch/LocaleSwitch'
 import ThemeSwitch from '~/components/ThemeSwitch/ThemeSwitch'
@@ -612,7 +611,7 @@ export default {
     CustomButton,
     FilterMenu,
     FilterMenuComponent,
-    Dropdown,
+    OsDropdown,
     InviteCodeList,
     LocaleSwitch,
     ThemeSwitch,

@@ -71,7 +71,7 @@ describe('osCounterIcon', () => {
     })
 
     it('applies danger class', () => {
-      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, danger: true } })
+      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, variant: 'danger' } })
 
       const count = wrapper.find('.os-counter-icon__count--danger')
 
@@ -81,19 +81,15 @@ describe('osCounterIcon', () => {
       ])
     })
 
-    it('applies soft class', () => {
-      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, soft: true } })
+    it('is neutral with the default variant', () => {
+      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, variant: 'default' } })
 
-      expect(wrapper.find('.os-counter-icon__count--soft').exists()).toBe(true)
-    })
+      const count = wrapper.find('.os-counter-icon__count--soft')
 
-    it('soft takes precedence over danger', () => {
-      const wrapper = mount(OsCounterIcon, {
-        props: { ...defaultProps, soft: true, danger: true },
-      })
-
-      expect(wrapper.find('.os-counter-icon__count--soft').exists()).toBe(true)
-      expect(wrapper.find('.os-counter-icon__count--danger').exists()).toBe(false)
+      expect(count.exists()).toBe(true)
+      expect(count.classes().filter((name) => name.startsWith('bg-'))).toStrictEqual([
+        'bg-[var(--os-counter-icon-soft-bg,var(--color-default))]',
+      ])
     })
   })
 

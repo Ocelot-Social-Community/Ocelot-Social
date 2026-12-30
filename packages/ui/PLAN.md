@@ -43,9 +43,11 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
 - [ ] `eslint-plugin-vuejs-accessibility` is back in the lint config with the library's first `<template>` (#11539 removed it, because all components render with `h()` and axe covers the rendered result)
 - #11548 lint forbids `dark:` variants and Tailwind palette colours in the library
 - #11550 OsButton shows its focus ring with `focus-visible:` instead of `focus:` (the ring no longer appears on mouse click)
-- [ ] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
+- [x] `verify` checks the prop vocabulary with `vue-component-meta`: values only from the shared scales, no colour booleans, `label` for visible and `*Label` for accessible text, an `update:x` only next to a prop `x`, JSDoc on slots and events
   - [x] Decision: a component offers the subset of a scale it needs, with values of the shared vocabulary only, meaning the same everywhere (ARCHITECTURE §2 and decision 64 corrected)
-  - [ ] `default`, used by OsButton and OsBadge, is part of the variant vocabulary in `src/types.d.ts`
+  - [x] Decision: `appearance` (`filled`, `outline`, `ghost`) is part of the vocabulary; events are documented with `@event` in the component's comment, like `@slot`
+  - [x] The props that differ are listed in `API_EXCEPTIONS`; each change under [API alignment](#api-alignment) removes its entries
+  - [x] `default`, used by OsButton and OsBadge, is part of the variant vocabulary in `src/types.d.ts`
 - [x] Decision: no `<style>` blocks in the library, except for DOM that Tailwind cannot reach (the controls Mapbox creates in OsLocationMap)
   - #11549 `verify` fails on custom CSS outside the listed exceptions
   - [x] OsActionButton, OsRibbon, OsCounterIcon and OsLabeledButton styled with Tailwind, their `<style>` blocks removed
@@ -55,6 +57,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
     - [x] OsCounterIcon
       - [x] Decision: the count is `text-2xs` (new theme value, 10px as before) in a pill 14px high (`h-3.5`, was 16px). Fixed, not `em` like OsActionButton: in the small text of the search results it would become unreadable
     - [x] OsRibbon
+  - [x] OsTooltip and OsPopover styled with Tailwind, their rules removed from `src/styles/index.css`
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow
@@ -66,18 +69,20 @@ at once.
 
 Breaking, each in a small PR per component that also moves the webapp.
 
-- [ ] OsValidationHint: `variant` `error` renamed to `danger`, `text` to `label`
-- [ ] OsCounterIcon: the booleans `danger` and `soft` replaced by `variant` and `appearance`
-- [ ] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
+- [x] OsValidationHint: `variant` `error` renamed to `danger`, `text` to `label`
+- [x] OsCounterIcon: the booleans `danger` and `soft` replaced by `variant`
+  - [x] Decision: `soft` is `variant="default"`, the neutral colour, not an `appearance`; without `variant` the count stays `primary`
+- [x] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
+  - [x] Decision: `pressed` is a prop of its own and sets the look, too (filled or outline); `appearance` overrides it, for a button that toggles nothing
 - [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
 - [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
-- [ ] OsRibbon: `text` renamed to `label`
+- [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
 - [ ] OsBadge: `shape` replaced by `rounded` from the vocabulary, or `rounded` dropped from `types.d.ts`
 - [ ] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
 - [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation
-- [ ] OsModal creates its title id without `Math.random()` (no hydration mismatch)
+- [x] OsModal creates its title id without `Math.random()` (no hydration mismatch)
 - [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
 - [ ] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
 - [ ] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
@@ -109,8 +114,8 @@ is done when its outcome is recorded here or in [ARCHITECTURE.md](./ARCHITECTURE
 
 Generic components, into `@ocelot-social/ui`:
 
-- [ ] OsDropdown (positioning, click and hover mode) replaces `Dropdown` and the hover popovers
-  - [ ] Decision: OsDropdown builds on floating-vue (a dependency of the library), on `@floating-ui/dom` or positions itself
+- [x] OsDropdown (positioning, click and hover mode) replaces `Dropdown` and the hover popovers (#11726, #11742)
+  - [x] Decision: OsDropdown builds on `@floating-ui/dom`, through OsPopover (#11695), as OsTooltip does (#10613); not on floating-vue, which ships a different major version per Vue version
 - [ ] OsDropdownMenu (trigger slot, items, `@select`, closes itself) replaces the six hand-built menus (LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants)
 - [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
