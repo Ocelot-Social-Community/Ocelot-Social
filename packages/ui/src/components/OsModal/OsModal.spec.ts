@@ -401,18 +401,20 @@ describe('osModal', () => {
       hydrated.config.warnHandler = (msg) => {
         vueWarnings.push(msg)
       }
-      hydrated.mount(container)
-      await nextTick()
+      try {
+        hydrated.mount(container)
+        await nextTick()
 
-      expect(takeVueWarnings()).toStrictEqual([])
+        expect(takeVueWarnings()).toStrictEqual([])
 
-      const id = container.querySelector('.os-modal__title')?.id
+        const id = container.querySelector('.os-modal__title')?.id
 
-      expect(id).toMatch(/^os-modal-title-\d+$/)
-      expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe(id)
-
-      hydrated.unmount()
-      container.remove()
+        expect(id).toMatch(/^os-modal-title-\d+$/)
+        expect(container.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe(id)
+      } finally {
+        hydrated.unmount()
+        container.remove()
+      }
 
       expect(document.body.style.overflow).toBe('')
     })
