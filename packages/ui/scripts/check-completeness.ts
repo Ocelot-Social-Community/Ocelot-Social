@@ -385,9 +385,7 @@ if (staleCssExceptions.length > 0) {
 // breaking, so each goes with its component's API PR (PLAN.md, API alignment). An entry that no
 // longer matches fails the check.
 const API_EXCEPTIONS: { component: string; key: string; reason: string }[] = [
-  { component: 'OsActionButton', key: 'filled', reason: 'until: `appearance`' },
   { component: 'OsBadge', key: 'shape', reason: 'until: `rounded`, or no `rounded` at all' },
-  { component: 'OsLabeledButton', key: 'filled', reason: 'until: `appearance`' },
 ]
 
 /** The parts of a prop's type: the members of a union, else the type itself */

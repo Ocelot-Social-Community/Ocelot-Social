@@ -93,6 +93,17 @@ describe('CommentCard.vue', () => {
         expect(wrapper.text()).toMatch('Hello I am comment content')
       })
 
+      it.each([
+        [true, 'true'],
+        [false, 'false'],
+      ])('announces the shout button as pressed when shouted is %s', (shouted, pressed) => {
+        propsData.comment.shoutedByCurrentUser = shouted
+        wrapper = Wrapper()
+        expect(wrapper.find('.shout-button button').attributes('aria-pressed')).toBe(pressed)
+        // The label names the count already
+        expect(wrapper.find('.os-action-button__count').attributes('aria-hidden')).toBe('true')
+      })
+
       describe('which is disabled', () => {
         beforeEach(() => {
           propsData.comment.disabled = true

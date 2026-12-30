@@ -193,7 +193,7 @@
               :disabled="isAuthor"
               :count="shoutedCount"
               :aria-label="$t('shoutButton.shouted', { count: shoutedCount })"
-              :filled="shouted"
+              :pressed="shouted"
               :icon="icons.heartO"
               :loading="shoutLoading"
               @click="toggleShout"
@@ -202,7 +202,7 @@
             <os-action-button
               :count="post.observingUsersCount"
               :aria-label="$t('observeButton.observed', { count: post.observingUsersCount })"
-              :filled="post.isObservedByMe"
+              :pressed="post.isObservedByMe"
               :icon="icons.bell"
               :loading="observeLoading"
               @click="toggleObservePost(post.id, !post.isObservedByMe)"

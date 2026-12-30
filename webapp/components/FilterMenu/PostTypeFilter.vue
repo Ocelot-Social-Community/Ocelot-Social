@@ -9,7 +9,7 @@
         <os-labeled-button
           :icon="icons.check"
           :label="$t('filter-menu.all')"
-          :filled="filteredPostTypes.length === 0"
+          :pressed="filteredPostTypes.length === 0"
           :title="$t('filter-menu.all')"
           @click="togglePostType(null)"
         >
@@ -20,7 +20,7 @@
         <os-labeled-button
           :icon="icons.book"
           :label="$t('filter-menu.article')"
-          :filled="filteredPostTypes.includes('Article')"
+          :pressed="filteredPostTypes.includes('Article')"
           :title="$t('filter-menu.article')"
           @click="togglePostType('Article')"
         />
@@ -29,7 +29,7 @@
         <os-labeled-button
           :icon="icons.calendar"
           :label="$t('filter-menu.event')"
-          :filled="filteredPostTypes.includes('Event')"
+          :pressed="filteredPostTypes.includes('Event')"
           :title="$t('filter-menu.event')"
           @click="togglePostType('Event')"
         />
