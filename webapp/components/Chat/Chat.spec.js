@@ -46,7 +46,7 @@ const mockRoom = (overrides = {}) => ({
   unreadCount: 0,
   messagesUntilOldestUnread: 0,
   groupProfile: null,
-  index: '2026-01-01T00:00:00Z',
+  index: Date.parse('2026-01-01T00:00:00Z'),
   lastMessage: { content: 'hello' },
   users: [
     { _id: 'current-user', id: 'current-user', slug: 'me', username: 'Me', avatar: null },
@@ -513,10 +513,10 @@ describe('Chat.vue', () => {
     })
 
     it('sets index to current timestamp', () => {
-      const before = new Date().toISOString()
+      const before = Date.now()
       const room = wrapper.vm.rooms[1]
       wrapper.vm.bringRoomToTopAndSelect(room)
-      expect(wrapper.vm.rooms[0].index >= before).toBe(true)
+      expect(wrapper.vm.rooms[0].index).toBeGreaterThanOrEqual(before)
     })
 
     it('removes duplicate from original position', () => {
@@ -527,6 +527,19 @@ describe('Chat.vue', () => {
   })
 
   describe('fixRoomObject', () => {
+    // The library compares `index` with < and >. The server leaves out trailing zeros of a date.
+    it.each([
+      ['2026-01-01T10:00:30Z', '2026-01-01T10:00:30.312Z'],
+      ['2026-01-01T10:00:30.1Z', '2026-01-01T10:00:30.154Z'],
+    ])('orders a room last written in at %s before one at %s', (older, newer) => {
+      const index = (room) => wrapper.vm.fixRoomObject({ ...room, users: [] }).index
+      const written = (date) => ({ createdAt: '2025-01-01T00:00:00Z', lastMessage: { date } })
+
+      expect(index(written(newer))).toBeGreaterThan(index(written(older)))
+      // Without a message, the time it was created counts
+      expect(index({ createdAt: newer })).toBeGreaterThan(index({ createdAt: older }))
+    })
+
     beforeEach(() => {
       wrapper = Wrapper()
     })
