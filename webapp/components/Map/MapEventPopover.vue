@@ -12,7 +12,7 @@
         <div class="image-wrapper">
           <responsive-image :image="resolvedPost.image" sizes="280px" class="image" />
         </div>
-        <os-ribbon class="event-ribbon-w-img" :text="$t('post.event')" type="Event" />
+        <os-ribbon class="event-ribbon-w-img" :label="$t('post.event')" type="Event" />
       </div>
       <div class="content">
         <div class="post-user-row">
@@ -20,7 +20,7 @@
           <os-ribbon
             v-if="!resolvedPost.image"
             class="event-ribbon"
-            :text="$t('post.event')"
+            :label="$t('post.event')"
             type="Event"
           />
         </div>

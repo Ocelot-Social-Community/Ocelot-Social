@@ -75,7 +75,7 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [ ] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
 - [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
 - [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
-- [ ] OsRibbon: `text` renamed to `label`
+- [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
 - [ ] OsBadge: `shape` replaced by `rounded` from the vocabulary, or `rounded` dropped from `types.d.ts`
 - [ ] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
