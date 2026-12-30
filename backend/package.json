@@ -54,7 +54,7 @@
     "@ocelot-social/branding": "file:../packages/branding",
     "@sentry/node": "^11.29.0",
     "@types/mime-types": "^3.0.1",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "bcryptjs": "~3.0.3",
     "body-parser": "^2.4.0",
     "cheerio": "~1.2.0",
