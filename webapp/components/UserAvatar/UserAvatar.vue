@@ -170,4 +170,18 @@ export default {
     text-overflow: ellipsis;
   }
 }
+
+/* The name's link is the user's one stop on Tab: its ring goes round the whole avatar, picture
+   and name. Without :has, the link keeps its own ring. */
+@supports selector(:has(a)) {
+  .user-avatar:has(.user-avatar__name-link:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--border-radius-base);
+  }
+
+  .user-avatar__name-link:focus-visible {
+    outline: none;
+  }
+}
 </style>

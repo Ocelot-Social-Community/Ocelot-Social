@@ -6,12 +6,18 @@
     :before-open="prefetchUser"
   >
     <template #default="{ toggleMenu, closeMenu, hoverListeners }">
+      <!--
+        The picture leads to the same profile as the name: one stop on Tab and one link for screen
+        readers, the name's. The picture is for the pointer.
+      -->
       <user-avatar-helper
         v-if="showAvatar"
         :link-to-profile="linkToProfile"
         :show-popover="showPopover"
         :user-link="userLink"
         :hover-listeners="hoverListeners"
+        tabindex="-1"
+        aria-hidden="true"
         @toggle="toggleMenu"
         @close="closeMenu"
         data-test="avatarUserLink"
@@ -21,6 +27,7 @@
       <div class="info flex-direction-column">
         <div :class="wide ? 'flex-direction-row' : 'flex-direction-column'">
           <user-avatar-helper
+            class="user-avatar__name-link"
             :link-to-profile="linkToProfile"
             :show-popover="showPopover"
             :user-link="userLink"
