@@ -207,6 +207,24 @@ describe('osPopover', () => {
       expect(wrapper.find('a').attributes('aria-expanded')).toBe('false')
     })
 
+    it('takes the control the keyboard reaches, not one left out of Tab or hidden', () => {
+      const wrapper = mountPopover(
+        {},
+        {
+          default: () => [
+            h('a', { href: '#picture', tabindex: '-1', 'aria-hidden': 'true' }, 'Picture'),
+            h('button', { type: 'button', 'aria-hidden': 'true' }, 'Hidden'),
+            h('a', { href: '#name' }, 'Name'),
+          ],
+        },
+      )
+      const [picture, hidden, name] = wrapper.findAll('a, button')
+
+      expect(picture.attributes('aria-expanded')).toBeUndefined()
+      expect(hidden.attributes('aria-expanded')).toBeUndefined()
+      expect(name.attributes('aria-expanded')).toBe('false')
+    })
+
     it('leaves a trigger without a control as it is', () => {
       const wrapper = mountPopover({}, { default: () => h('span', 'Text') })
 
@@ -362,6 +380,24 @@ describe('osPopover', () => {
       entry.dispatchEvent(escape())
 
       expect(document.activeElement).toBe(wrapper.find('button').element)
+    })
+
+    it('gives the focus back to the control the keyboard reaches', () => {
+      const wrapper = mountPopover(
+        { open: true },
+        {
+          default: () => [
+            h('a', { href: '#picture', tabindex: '-1', 'aria-hidden': 'true' }, 'Picture'),
+            h('a', { href: '#name' }, 'Name'),
+          ],
+        },
+      )
+      const entry = content()?.querySelector('a') as HTMLElement
+      entry.focus()
+
+      entry.dispatchEvent(escape())
+
+      expect(document.activeElement).toBe(wrapper.find('a[href="#name"]').element)
     })
 
     it('leaves the focus where it is when it was elsewhere', () => {

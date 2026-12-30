@@ -21,7 +21,9 @@ exports[`UserAvatar given an user avatar is disabled does not render the avatar 
             <div
               class="flex-direction-column"
             >
-              <a>
+              <a
+                class="user-avatar__name-link"
+              >
                 <span
                   class="slug"
                 >
@@ -169,7 +171,9 @@ exports[`UserAvatar given an user user is disabled current user is a moderator r
           class="os-popover__trigger inline-block"
         >
           <a
+            aria-hidden="true"
             data-test="avatarUserLink"
+            tabindex="-1"
           >
             <div
               class="avatar-image --small --no-image"
@@ -201,7 +205,9 @@ exports[`UserAvatar given an user user is disabled current user is a moderator r
             <div
               class="flex-direction-column"
             >
-              <a>
+              <a
+                class="user-avatar__name-link"
+              >
                 <span
                   class="slug"
                 >
@@ -308,7 +314,9 @@ exports[`UserAvatar given an user with linkToProfile, on desktop renders 1`] = `
           class="os-popover__trigger inline-block"
         >
           <a
+            aria-hidden="true"
             data-test="avatarUserLink"
+            tabindex="-1"
           >
             <div
               class="avatar-image --small --no-image"
@@ -340,7 +348,9 @@ exports[`UserAvatar given an user with linkToProfile, on desktop renders 1`] = `
             <div
               class="flex-direction-column"
             >
-              <a>
+              <a
+                class="user-avatar__name-link"
+              >
                 <span
                   class="slug"
                 >
@@ -406,7 +416,9 @@ exports[`UserAvatar given an user with linkToProfile, on touch screen renders 1`
           class="os-popover__trigger inline-block"
         >
           <button
+            aria-hidden="true"
             data-test="avatarUserLink"
+            tabindex="-1"
           >
             <div
               class="avatar-image --small --no-image"
@@ -438,7 +450,9 @@ exports[`UserAvatar given an user with linkToProfile, on touch screen renders 1`
             <div
               class="flex-direction-column"
             >
-              <button>
+              <button
+                class="user-avatar__name-link"
+              >
                 <span
                   class="slug"
                 >
@@ -504,7 +518,9 @@ exports[`UserAvatar given an user without linkToProfile, on desktop renders 1`] 
           class="os-popover__trigger inline-block"
         >
           <span
+            aria-hidden="true"
             data-test="avatarUserLink"
+            tabindex="-1"
           >
             <div
               class="avatar-image --small --no-image"
@@ -536,7 +552,9 @@ exports[`UserAvatar given an user without linkToProfile, on desktop renders 1`] 
             <div
               class="flex-direction-column"
             >
-              <span>
+              <span
+                class="user-avatar__name-link"
+              >
                 <span
                   class="slug"
                 >
@@ -602,7 +620,9 @@ exports[`UserAvatar given an user without linkToProfile, on touch screen renders
           class="os-popover__trigger inline-block"
         >
           <button
+            aria-hidden="true"
             data-test="avatarUserLink"
+            tabindex="-1"
           >
             <div
               class="avatar-image --small --no-image"
@@ -634,7 +654,9 @@ exports[`UserAvatar given an user without linkToProfile, on touch screen renders
             <div
               class="flex-direction-column"
             >
-              <button>
+              <button
+                class="user-avatar__name-link"
+              >
                 <span
                   class="slug"
                 >

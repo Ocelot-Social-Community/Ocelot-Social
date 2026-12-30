@@ -77,6 +77,20 @@ export default {
   }
 }
 
+/* The link's own ring would be cut off by overflow: hidden around it: while it has the keyboard's
+   focus, the ring goes round the whole avatar, picture and name. Without :has, as before. */
+@supports selector(:has(a)) {
+  .group-avatar:has(.os-popover__trigger > a:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--border-radius-base);
+  }
+
+  .group-avatar .os-popover__trigger > a:focus-visible {
+    outline: none;
+  }
+}
+
 .group-avatar__avatar {
   flex-shrink: 0;
 }

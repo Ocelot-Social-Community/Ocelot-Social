@@ -66,8 +66,13 @@
     $el?: unknown
   }
 
-  // What is focusable in the trigger: the control that opens the popover.
-  const CONTROL = 'button, a[href], [role="button"], [tabindex]:not([tabindex="-1"])'
+  // What the keyboard reaches in the trigger: the control that opens the popover. Not one left out
+  // of the order of Tab or hidden from screen readers, e.g. a picture next to a name that leads to
+  // the same place: the name is the control.
+  const REACHED = ':not([tabindex="-1"]):not([aria-hidden="true"])'
+  const CONTROL = ['button', 'a[href]', '[role="button"]', '[tabindex]']
+    .map((selector) => selector + REACHED)
+    .join(', ')
 
   let lastId = 0
   // Closes the one popover that is open: opening another one closes it first.
@@ -80,8 +85,9 @@
    * another popover opens, as only one is open at a time.
    *
    * The content lives under `<body>` while it is open, so no ancestor's `overflow` clips it, and is
-   * positioned by Floating UI. Its first focusable control in the trigger gets `aria-expanded`
-   * and `aria-controls`. Focus is not moved into the content.
+   * positioned by Floating UI. The first control in the trigger the keyboard reaches (not one with
+   * `tabindex="-1"` or `aria-hidden="true"`) gets `aria-expanded` and `aria-controls`, and the
+   * focus back on Esc. Focus is not moved into the content.
    *
    * Vue 2: `<os-popover :open.sync="open" />`
    * Vue 3: `<os-popover v-model:open="open" />`

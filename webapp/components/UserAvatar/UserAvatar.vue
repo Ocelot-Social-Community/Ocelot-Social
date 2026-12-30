@@ -118,10 +118,29 @@ export default {
     justify-content: center;
     align-items: flex-start;
 
-    > a,
-    > button,
     > span:not(.group-info):not(.text) {
       display: contents;
+    }
+
+    /* The link (the button on a touch device) lays out its name and slug as the column would:
+       with display: contents it would have no box of its own, and Chrome and Firefox would skip
+       it on Tab. */
+    > a,
+    > button {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: 100%;
+    }
+
+    > button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
     }
   }
 
@@ -160,6 +179,20 @@ export default {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+}
+
+/* The name's link is the user's one stop on Tab: its ring goes round the whole avatar, picture
+   and name. Without :has, the link keeps its own ring. */
+@supports selector(:has(a)) {
+  .user-avatar:has(.user-avatar__name-link:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--border-radius-base);
+  }
+
+  .user-avatar__name-link:focus-visible {
+    outline: none;
   }
 }
 </style>
