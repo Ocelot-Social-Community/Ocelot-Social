@@ -20,8 +20,8 @@
           :count="formData.name.trim().length"
           :min="branding.user.nameLengthMin"
           :max="branding.user.nameLengthMax"
-          :variant="visibleErrors && visibleErrors.name ? 'error' : null"
-          :text="nameErrorText"
+          :variant="visibleErrors && visibleErrors.name ? 'danger' : null"
+          :label="nameErrorText"
         />
         <ocelot-input
           id="slug"
@@ -35,8 +35,8 @@
           :count="formData.slug.length"
           :min="branding.user.slugLengthMin"
           :max="branding.user.slugLengthMax"
-          :variant="visibleErrors && visibleErrors.slug ? 'error' : null"
-          :text="visibleErrors && visibleErrors.slug"
+          :variant="visibleErrors && visibleErrors.slug ? 'danger' : null"
+          :label="visibleErrors && visibleErrors.slug"
         />
         <location-select
           class="location-selet"

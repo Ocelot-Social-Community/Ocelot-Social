@@ -263,8 +263,8 @@ describe('RegistrationSlideCreate', () => {
           count: 2,
           min: 3,
           max: 50,
-          variant: 'error',
-          text: 'common.validations.nameLength',
+          variant: 'danger',
+          label: 'common.validations.nameLength',
         })
       })
 
