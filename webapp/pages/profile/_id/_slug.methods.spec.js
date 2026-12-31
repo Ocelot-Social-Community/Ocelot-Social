@@ -282,6 +282,25 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       await refetching
       expect(ctx.posts).toEqual([{ id: 'p2' }])
     })
+
+    // Another tab while the refetch is on its way: its late answer is not for the new list.
+    it('leaves a list started anew meanwhile to its own answer', async () => {
+      const posts = runningPostsQuery()
+      const ctx = {
+        offset: 12,
+        pageSize: 6,
+        posts: [{ id: 'p1' }],
+        listGeneration: 0,
+        $apollo: { queries: { profilePagePosts: posts.query } },
+        resetPostList: methods.resetPostList,
+      }
+      const refetching = methods.refetchPostList.call(ctx)
+      ctx.resetPostList()
+
+      posts.answer([{ id: 'old' }])
+      await refetching
+      expect(ctx.posts).toBeNull()
+    })
   })
 
   describe('muteUser / unmuteUser', () => {

@@ -389,6 +389,8 @@ export default {
       this.offset = 0
       this.posts = []
       this.hasMore = true
+      // A refetch still on its way is for the list before: no spinner over the new one.
+      this.refetchingPosts = null
     },
     // Started anew, the list is empty until its first page is there: a spinner meanwhile, not
     // "no posts". The answer takes its place here too, as one the same as what the cache had
@@ -398,8 +400,10 @@ export default {
       const refetching = {}
       this.refetchingPosts = refetching
       return refetchFirstPage(this, this.$apollo.queries.Post, 'Post').then((page) => {
+        // The list was started anew meanwhile (another filter): the answer is not for it.
+        if (this.refetchingPosts !== refetching) return
+        this.refetchingPosts = null
         if (page && this.posts.length === 0) this.posts = page
-        if (this.refetchingPosts === refetching) this.refetchingPosts = null
       })
     },
   },

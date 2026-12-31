@@ -587,8 +587,11 @@ export default {
     // place here too, as one the same as what the cache had reaches no update().
     refetchPostList() {
       this.resetPostList()
+      const generation = this.listGeneration
       return refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts').then(
         (page) => {
+          // The list was started anew meanwhile (another tab): the answer is not for it.
+          if (generation !== this.listGeneration) return
           if (page && this.posts === null) this.posts = page
         },
       )
