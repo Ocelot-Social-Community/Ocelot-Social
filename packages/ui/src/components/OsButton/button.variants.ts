@@ -284,7 +284,19 @@ export const buttonVariants = cva(
   },
 )
 
+const DISABLED_LINK_BASE = 'pointer-events-none cursor-default'
+
+/** The look of `disabled:` above for a link, which has no `:disabled` state. */
+export const DISABLED_LINK_CLASSES: Record<ButtonAppearance, string> = {
+  filled: `${DISABLED_LINK_BASE} bg-[var(--color-disabled)] text-[var(--color-disabled-contrast)] border-[var(--color-disabled)] inset-ring-transparent`,
+  outline: `${DISABLED_LINK_BASE} border-[var(--color-disabled)] text-[var(--color-disabled)]`,
+  ghost: `${DISABLED_LINK_BASE} text-[var(--color-disabled)]`,
+}
+
 export type ButtonVariants = VariantProps<typeof buttonVariants>
 
 /** Button-specific size subset: sm | md | lg | xl */
 export type ButtonSize = NonNullable<ButtonVariants['size']>
+
+/** Button appearance: filled | outline | ghost */
+export type ButtonAppearance = NonNullable<ButtonVariants['appearance']>

@@ -331,6 +331,14 @@ export const Disabled: Story = {
             <OsButton disabled appearance="ghost" variant="info">Info</OsButton>
           </div>
         </div>
+        <div>
+          <h3 class="text-sm font-bold mb-2">Link</h3>
+          <div class="flex flex-wrap gap-2">
+            <OsButton as="a" href="#" disabled appearance="filled" variant="primary">Filled</OsButton>
+            <OsButton as="a" href="#" disabled appearance="outline" variant="primary">Outline</OsButton>
+            <OsButton as="a" href="#" disabled appearance="ghost" variant="primary">Ghost</OsButton>
+          </div>
+        </div>
       </div>
     `,
   }),
