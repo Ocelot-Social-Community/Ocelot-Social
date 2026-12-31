@@ -2,7 +2,7 @@
   <transition name="fade" appear>
     <div class="ds-flex ds-flex-gap-small post-detail-layout">
       <div class="post-detail-layout__sidebar">
-        <os-menu :routes="routes" class="post-side-navigation" link-tag="router-link" />
+        <os-menu :routes="routes" class="post-side-navigation" as="router-link" />
       </div>
       <div class="post-detail-layout__main">
         <os-card

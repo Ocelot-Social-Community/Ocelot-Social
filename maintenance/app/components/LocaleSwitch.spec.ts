@@ -54,6 +54,18 @@ describe("LocaleSwitch", () => {
     wrapper.unmount();
   });
 
+  it("renders the locales as buttons, so that picking one does not load a page", async () => {
+    const wrapper = await mountSuspended(LocaleSwitch, {
+      attachTo: document.body,
+    });
+    await openDropdown(wrapper);
+    const items = Array.from(document.querySelectorAll(".os-menu-item-link"));
+    expect(items.map((el) => el.tagName)).toEqual(
+      Array(LOCALE_COUNT).fill("BUTTON"),
+    );
+    wrapper.unmount();
+  });
+
   it("displays sorted locale names", async () => {
     const wrapper = await mountSuspended(LocaleSwitch, {
       attachTo: document.body,

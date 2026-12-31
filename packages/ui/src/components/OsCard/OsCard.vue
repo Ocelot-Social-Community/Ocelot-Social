@@ -4,7 +4,7 @@
   import { cn } from '#src/utils'
 
   import type { ClassValue } from 'clsx'
-  import type { PropType } from 'vue-demi'
+  import type { Component, PropType } from 'vue-demi'
 
   const CARD_BASE =
     'os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))]'
@@ -32,12 +32,12 @@
     inheritAttrs: false,
     props: {
       /**
-       * HTML element to render as. Use `article` for self-contained content
-       * (posts, comments), `section` for thematic groups, or `div` (default)
-       * for generic containers.
+       * Element or component to render as. Use `article` for self-contained content
+       * (posts, comments), `section` for thematic groups, `div` (default) for generic
+       * containers, or a component such as NuxtLink for a card that is a link.
        */
       as: {
-        type: String as PropType<'div' | 'article' | 'section' | 'aside'>,
+        type: [String, Object, Function] as PropType<string | Component>,
         default: 'div',
       },
       /**
@@ -91,14 +91,14 @@
 
         const { class: attrClass, ...restAttrs } = attrs as Record<string, unknown>
 
-        return h(
-          tag,
-          {
-            class: cn(cardClass, attrClass as ClassValue),
-            ...restAttrs,
-          },
-          children,
-        )
+        const cardProps = {
+          class: cn(cardClass, attrClass as ClassValue),
+          ...restAttrs,
+        }
+        // Components expect slot functions; HTML elements accept VNode arrays
+        return typeof tag === 'string'
+          ? h(tag, cardProps, children)
+          : h(tag, cardProps, { default: () => children })
       }
     },
   })

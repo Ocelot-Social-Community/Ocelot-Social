@@ -74,7 +74,8 @@ Breaking, each in a small PR per component that also moves the webapp.
   - [x] Decision: `soft` is `variant="default"`, the neutral colour, not an `appearance`; without `variant` the count stays `primary`
 - [x] OsActionButton and OsLabeledButton: `filled` replaced by `appearance`, the toggle state as `aria-pressed`, OsLabeledButton reads its label once
   - [x] Decision: `pressed` is a prop of its own and sets the look, too (filled or outline); `appearance` overrides it, for a button that toggles nothing
-- [ ] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
+- [x] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
+  - [x] Decision: `as` of OsMenu and OsMenuItem names the element of the links, the menu itself stays a `<nav>`
 - [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
 - [x] OsBadge: `shape` is part of the vocabulary, `rounded` is dropped from `types.d.ts`
