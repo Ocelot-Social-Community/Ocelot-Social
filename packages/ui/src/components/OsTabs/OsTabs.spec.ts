@@ -159,6 +159,18 @@ describe('osTabs', () => {
       expect(posts.attributes('aria-selected')).toBe('true')
     })
 
+    it('leaves a disabled attribute out, which would disable the button', () => {
+      wrapper = mount(OsTabs, {
+        props: {
+          options: [{ value: 'posts', label: 'Posts', attrs: { disabled: 'false' } }],
+          modelValue: 'posts',
+          ariaLabel: 'x',
+        },
+      })
+
+      expect(tab(wrapper, 'posts').attributes('disabled')).toBeUndefined()
+    })
+
     it('passes the caller’s class and attributes on to the row', () => {
       wrapper = mount(OsTabs, {
         props: { options: PAGE, modelValue: 'posts', ariaLabel: 'x' },
@@ -168,6 +180,16 @@ describe('osTabs', () => {
       expect(wrapper.classes()).toContain('mine')
       expect(wrapper.classes()).toContain('os-tabs--lg')
       expect(wrapper.attributes('data-testid')).toBe('row')
+    })
+
+    it('keeps the caller’s style beside its own', () => {
+      wrapper = mount(OsTabs, {
+        props: { options: ROW, modelValue: 'call', size: 'sm', ariaLabel: 'x' },
+        attrs: { style: 'width: 180px' },
+      })
+
+      expect(wrapper.attributes('style')).toContain('width: 180px')
+      expect(wrapper.attributes('style')).toContain('--os-tabs-least')
     })
   })
 
@@ -329,6 +351,23 @@ describe('osTabs', () => {
       await nextTick()
 
       expect(tab(wrapper, 'people').find('.os-tabs__label').classes()).toContain('sr-only')
+    })
+
+    it('keeps the title of a tab without a symbol, cut', async () => {
+      wrapper = mount(OsTabs, {
+        props: {
+          options: [{ value: 'a', label: 'Announcements' }, ROW[1]],
+          modelValue: 'call',
+          size: 'sm',
+          ariaLabel: 'x',
+        },
+      })
+
+      layout(wrapper, { a: [30, 100, 60] })
+      notify()
+      await nextTick()
+
+      expect(tab(wrapper, 'a').find('.os-tabs__label').classes()).not.toContain('sr-only')
     })
 
     it('stops observing when unmounted', () => {
@@ -549,6 +588,17 @@ describe('osTabs', () => {
       wrapper = mounted
 
       await tab(wrapper, 'posts').trigger('keydown', { key: 'Enter' })
+
+      expect(value.value).toBe('posts')
+    })
+
+    it('leaves the arrow keys with a modifier to the browser', async () => {
+      const { value, wrapper: mounted } = host(PAGE.slice(0, 2), 'posts')
+      wrapper = mounted
+
+      await tab(wrapper, 'posts').trigger('keydown', { key: 'ArrowRight', altKey: true })
+      await tab(wrapper, 'posts').trigger('keydown', { key: 'ArrowRight', ctrlKey: true })
+      await tab(wrapper, 'posts').trigger('keydown', { key: 'ArrowRight', metaKey: true })
 
       expect(value.value).toBe('posts')
     })

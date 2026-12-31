@@ -22,7 +22,7 @@
 
   import type { Tooltip } from '#src/components/OsTooltip'
   import type { TabsOption, TabsSize } from './types'
-  import type { Component, PropType, VNode } from 'vue-demi'
+  import type { Component, PropType, StyleValue, VNode } from 'vue-demi'
 
   /** Attributes OsTabs sets on a tab's button itself; `option.attrs` cannot override them. */
   const MANAGED_ATTRS = new Set([
@@ -33,6 +33,8 @@
     'aria-label',
     'aria-description',
     'tabindex',
+    // Present, it would disable the button whatever `option.disabled` says.
+    'disabled',
     'data-os-tab-value',
   ])
 
@@ -163,6 +165,10 @@
       }
 
       function onKeydown(event: KeyboardEvent, option: TabsOption) {
+        // With a modifier the keys are the browser's (Alt+Left: back), not the row's.
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+          return
+        }
         const all = props.options
         const index = all.indexOf(option)
         let target: number
@@ -376,7 +382,8 @@
 
       /** What a compact tab holds: its symbol, its title and its count. */
       function compactContent(option: TabsOption, inSizer: boolean): VNode[] {
-        const hidden = !inSizer && compact.value.includes(option.value)
+        // Only beside a symbol: without one, the title is all there is to see of the tab, cut.
+        const hidden = !inSizer && option.icon !== undefined && compact.value.includes(option.value)
         const children: VNode[] = []
         if (option.icon) {
           children.push(
@@ -494,7 +501,8 @@
             ...attrs,
             ref: root,
             class: cn(rootClass, attrs.class as string),
-            style,
+            // The caller's style too, which the spread above would lose.
+            style: [attrs.style as StyleValue, style],
             role: 'tablist',
             'aria-label': props.ariaLabel,
           },

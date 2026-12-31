@@ -53,14 +53,28 @@ const ROW_TABS: TabsOption[] = [
 ]
 
 /**
- * Below the tabs, what the open one shows: a page has content there. Outside what the visual
- * tests take, so the screenshots show the tabs alone.
+ * Below the tabs, what the open one shows: a page has content there, a `tabpanel` named by its
+ * tab, which says it controls the panel (`attrs`). The ids carry the story's, as the docs page
+ * shows the stories together. Outside what the visual tests take: the screenshots show the tabs.
  */
 const PANEL = `
-  <div style="margin-top: 16px; padding: 24px; border: 1px dashed #b1abba; border-radius: 4px;">
+  <div
+    :id="story + '-panel'"
+    role="tabpanel"
+    :aria-labelledby="story + '-tab-' + value"
+    tabindex="0"
+    style="margin-top: 16px; padding: 24px; border: 1px dashed #b1abba; border-radius: 4px;"
+  >
     Content of: {{ options.find((option) => option.value === value)?.label ?? 'none' }}
   </div>
 `
+
+/** The tabs of a story, each saying it controls the story's panel. */
+const withPanel = (options: TabsOption[], story: string): TabsOption[] =>
+  options.map((option) => ({
+    ...option,
+    attrs: { id: `${story}-tab-${option.value}`, 'aria-controls': `${story}-panel` },
+  }))
 
 /** Tabs that keep their own value, the way a page would. */
 const interactive = (
@@ -73,7 +87,7 @@ const interactive = (
   components: { OsTabs },
   setup() {
     const value = ref(initial)
-    return { options, value, size, testId, width }
+    return { options: withPanel(options, testId), story: testId, value, size, testId, width }
   },
   template: `
     <div :style="{ width: width ?? '480px' }">
@@ -101,7 +115,7 @@ export const Playground: StoryObj<PlaygroundArgs> = {
     components: { OsTabs },
     setup() {
       const value = ref<string | null>('posts')
-      return { args, options: PAGE_TABS, value }
+      return { args, options: withPanel(PAGE_TABS, 'playground'), story: 'playground', value }
     },
     template: `
       <div>
