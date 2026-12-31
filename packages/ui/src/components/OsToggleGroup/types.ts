@@ -1,6 +1,6 @@
 /** One choice of an OsToggleGroup. */
 export interface ToggleGroupOption {
-  /** What `select` reports, and what the group's `value` names. */
+  /** What the group's `modelValue` names, and `update:modelValue` reports. */
   value: string
   /** The text on the button. */
   label: string

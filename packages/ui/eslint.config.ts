@@ -88,6 +88,8 @@ export default [
       'vue/no-unused-properties': ['error', { groups: ['props'] }],
       'vue/require-default-prop': 'error',
       'vue/require-explicit-emits': 'error',
+      // `model` makes Vue 2's v-model use the prop and event of Vue 3's, and nothing else
+      'vue/no-deprecated-model-definition': ['error', { allowVue3Compat: true }],
     },
   },
   {
