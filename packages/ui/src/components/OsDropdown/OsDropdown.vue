@@ -35,7 +35,8 @@
 
   /**
    * A dropdown: a menu, or a popover with details, that opens next to its trigger. Built on
-   * `OsPopover`, whose closing on Esc and one-open-at-a-time it shares.
+   * `OsPopover`, whose closing on Esc and one-open-at-a-time it shares, and its layer: above the
+   * dialog its trigger sits in, below dialogs elsewhere.
    *
    * Both slots get `toggleMenu`, `openMenu`, `closeMenu`, `isOpen` and `hoverListeners`.
    * `openMenu(true)` and `closeMenu(true)` wait for the delay. While the pointer is on the

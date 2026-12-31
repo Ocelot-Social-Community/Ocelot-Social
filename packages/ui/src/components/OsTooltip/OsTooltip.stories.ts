@@ -1,3 +1,5 @@
+import { OsModal } from '#src/components/OsModal'
+
 import OsTooltip from './OsTooltip.vue'
 import { vOsTooltip } from './vOsTooltip'
 
@@ -140,5 +142,26 @@ export const Directive: Story = {
         <button type="button" :style="style" v-os-tooltip="{ content: 'Share the post', placement: 'bottom' }">Share</button>
       `,
     ),
+  }),
+}
+
+/**
+ * In a dialog (OsModal, OsDrawer): shown above it, though dialogs sit above the tooltips' layer.
+ * Elsewhere tooltips stay below dialogs. On the docs page in a frame of its own: an open modal
+ * would cover the docs.
+ */
+export const InDialog: Story = {
+  parameters: { docs: { story: { inline: false, iframeHeight: 320 } } },
+  render: () => ({
+    components: { OsModal },
+    directives: { osTooltip: vOsTooltip },
+    setup: () => ({ style: BUTTON_STYLE }),
+    template: `
+      <OsModal :open="true" title="Delete the post?" close-label="Close">
+        <div data-testid="in-dialog" style="padding-top: 48px; text-align: center;">
+          <button type="button" :style="style" v-os-tooltip="'It cannot be brought back'">Delete</button>
+        </div>
+      </OsModal>
+    `,
   }),
 }

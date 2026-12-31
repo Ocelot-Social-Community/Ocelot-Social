@@ -114,6 +114,33 @@ test.describe('OsTooltip visual regression', () => {
     await checkA11y(page, [TOOLTIP])
   })
 
+  test('in a dialog, shown above it', async ({ page }) => {
+    await page.goto(`${STORY_URL}--in-dialog&viewMode=story`)
+    const panel = page.locator('[data-testid="os-modal-panel"]')
+    await panel.waitFor()
+    await waitForReady(page)
+    // Opening, the modal moves the focus to its panel; from there the keyboard goes on.
+    await expect(panel).toBeFocused()
+    // The close button, the content (focusable, to scroll it by keyboard), then the button.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(panel.getByRole('button', { name: 'Delete' })).toBeFocused()
+    const shown = page.locator(SHOWN)
+    await expect(shown).toHaveText('It cannot be brought back')
+    // Drawn above the dialog: what lies at its middle is the tooltip, not the dialog.
+    const box = await shown.boundingBox()
+    const atMiddle = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="tooltip"]') !== null,
+      { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 },
+    )
+
+    expect(atMiddle).toBe(true)
+    await expect(panel).toHaveScreenshot('in-dialog.png')
+
+    await checkA11y(page, [TOOLTIP])
+  })
+
   test('directive', async ({ page }) => {
     const root = await open(page, `${STORY_URL}--directive`)
     await page.keyboard.press('Tab')

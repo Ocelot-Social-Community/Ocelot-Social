@@ -58,6 +58,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
       - [x] Decision: the count is `text-2xs` (new theme value, 10px as before) in a pill 14px high (`h-3.5`, was 16px). Fixed, not `em` like OsActionButton: in the small text of the search results it would become unreadable
     - [x] OsRibbon
   - [x] OsTooltip and OsPopover styled with Tailwind, their rules removed from `src/styles/index.css`
+  - [x] OsTooltip, OsPopover and OsDropdown show above the dialog (`aria-modal`) their trigger sits in, at `--z-index-modal` + 1; elsewhere they stay below dialogs (#11686)
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow

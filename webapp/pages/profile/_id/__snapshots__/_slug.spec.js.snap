@@ -79,7 +79,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="os-popover__holder"
                 >
                   <div
-                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
                     id="os-popover-2"
                   >
                     <div
@@ -755,7 +755,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="os-popover__holder"
                 >
                   <div
-                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
                     id="os-popover-1"
                   >
                     <div
@@ -1498,7 +1498,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="os-popover__holder"
                 >
                   <div
-                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
                     id="os-popover-18"
                   >
                     <div
@@ -2149,7 +2149,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="os-popover__holder"
                 >
                   <div
-                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+                    class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
                     id="os-popover-17"
                   >
                     <div
