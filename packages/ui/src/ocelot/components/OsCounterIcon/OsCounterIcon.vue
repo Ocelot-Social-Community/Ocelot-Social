@@ -3,6 +3,7 @@
 
   import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import { cn } from '#src/utils'
+  import { cappedCount } from '#src/utils/cappedCount'
 
   import type { Component, PropType } from 'vue-demi'
 
@@ -43,8 +44,6 @@
       variant: { type: String as PropType<CounterIconVariant>, default: 'primary' },
     },
     setup(props) {
-      const cappedCount = computed(() => (props.count <= 99 ? String(props.count) : '99+'))
-
       const countClass = computed(() => cn(COUNT_CLASS, COUNT_COLORS[props.variant]))
 
       return () => {
@@ -58,12 +57,13 @@
         const children = [icon]
 
         if (props.count > 0) {
+          const text = cappedCount(props.count)
           children.push(
             h('span', { class: countClass.value }, [
               h(
                 'span',
                 { class: COUNT_TEXT_CLASS },
-                /* v8 ignore next -- Vue 2 */ isVue2 ? [cappedCount.value] : cappedCount.value,
+                /* v8 ignore next -- Vue 2 */ isVue2 ? [text] : text,
               ),
             ]),
           )

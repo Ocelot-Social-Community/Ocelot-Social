@@ -2,6 +2,7 @@
   import { defineComponent, getCurrentInstance, h, isVue2 } from 'vue-demi'
 
   import { cn } from '#src/utils'
+  import { cappedCount } from '#src/utils/cappedCount'
 
   import { badgeVariants } from './badge.variants'
 
@@ -67,9 +68,7 @@
 
       return () => {
         const isCount = typeof props.count === 'number'
-        const children = isCount
-          ? [(props.count as number) <= 99 ? String(props.count) : '99+']
-          : slots.default?.()
+        const children = isCount ? [cappedCount(props.count as number)] : slots.default?.()
         const badgeClass = cn(
           'os-badge',
           badgeVariants({
