@@ -827,6 +827,72 @@ describe(createTooltip, () => {
     })
   })
 
+  // A dialog (OsModal, OsDrawer) sits above the tooltips' layer; a tooltip in one goes above it.
+  describe('in a dialog', () => {
+    let dialog: HTMLDivElement
+    const isInDialog = () => tooltipElement()?.hasAttribute('data-in-dialog') ?? false
+    const hover = () => {
+      fire(reference, 'mouseenter')
+      vi.advanceTimersByTime(750)
+    }
+    const leave = () => {
+      fire(reference, 'mouseleave')
+      vi.advanceTimersByTime(50)
+    }
+
+    beforeEach(() => {
+      dialog = document.createElement('div')
+      dialog.setAttribute('aria-modal', 'true')
+      document.body.append(dialog)
+    })
+
+    afterEach(() => {
+      dialog.remove()
+    })
+
+    it('goes above the dialog the element sits in, on hover', () => {
+      dialog.append(reference)
+      attach('Delete')
+      hover()
+
+      expect(isShown()).toBe(true)
+      expect(isInDialog()).toBe(true)
+      expect(tooltipElement()?.className).toContain(
+        'data-in-dialog:z-[var(--os-tooltip-z-index,calc(var(--z-index-modal,9999)+1))]',
+      )
+    })
+
+    it('goes above the dialog the element sits in, on keyboard focus', () => {
+      dialog.append(reference)
+      attach('Delete')
+      focusFrom(true)
+      vi.advanceTimersByTime(750)
+
+      expect(isShown()).toBe(true)
+      expect(isInDialog()).toBe(true)
+    })
+
+    it('stays below dialogs when the element is in none', () => {
+      attach('Delete')
+      hover()
+
+      expect(isShown()).toBe(true)
+      expect(isInDialog()).toBe(false)
+    })
+
+    it('goes back below once the element left the dialog', () => {
+      dialog.append(reference)
+      attach('Delete')
+      hover()
+      leave()
+      document.body.append(reference)
+      hover()
+
+      expect(isShown()).toBe(true)
+      expect(isInDialog()).toBe(false)
+    })
+  })
+
   // Floating UI measures again when the element's size changes, which includes being taken out of
   // the document and put back. jsdom has no ResizeObserver: a stand-in, which the test calls.
   describe('an element taken out of the document while shown', () => {

@@ -1,6 +1,6 @@
 import { autoUpdate } from '@floating-ui/dom'
 
-import { applyFloating, computeFloating } from '#src/utils/floating'
+import { applyFloating, computeFloating, markInDialog } from '#src/utils/floating'
 
 import type { TooltipOptions, TooltipValue } from './types'
 
@@ -21,7 +21,10 @@ const TOOLTIP_CLASS = [
   // Never wider than the screen, less the edge kept free (EDGE_PADDING in utils/floating.ts): a
   // long unbroken text (a URL) wraps rather than run off it.
   'max-w-[calc(100vw-10px)]',
+  // Below dialogs (`--z-index-modal`, 9999), as the webapp's layout expects; above the one its
+  // trigger sits in.
   'z-[var(--os-tooltip-z-index,9997)]',
+  'data-in-dialog:z-[var(--os-tooltip-z-index,calc(var(--z-index-modal,9999)+1))]',
   // Its own type, not that of where it sits: in fullscreen it sits inside the fullscreen element,
   // e.g. a map, whose mapbox-gl styles set a smaller font of their own.
   'font-(family-name:--os-tooltip-font-family,var(--font-family-text,inherit))',
@@ -140,7 +143,9 @@ function removeToken(list: string | null, token: string): string {
 /**
  * Attaches a tooltip to `reference`: shown on hover and on keyboard focus after a delay, hidden
  * on leave, blur, click and Esc. The tooltip lives under `<body>` (or the fullscreen element), so
- * no ancestor's `overflow` clips it, and is positioned by Floating UI. It stays in the document while it has content,
+ * no ancestor's `overflow` clips it, and is positioned by Floating UI. Its layer is below dialogs
+ * (`--z-index-modal`); with the element inside one (an `OsModal`, an `OsDrawer`), above that.
+ * `--os-tooltip-z-index` sets it for one use, in both cases. It stays in the document while it has content,
  * hidden, because `aria-describedby` on the element points at it.
  *
  * Framework-free: `v-os-tooltip` and `OsTooltip` are thin layers on top, for Vue 2 and Vue 3.
@@ -326,6 +331,7 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
     if (placed.parentElement !== parent) {
       parent.append(placed)
     }
+    markInDialog(placed, reference)
     placed.setAttribute('data-open', '')
     // Floating UI follows the element while shown: scrolling, resizing, layout shifts.
     followAgain = () => {

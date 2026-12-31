@@ -40,6 +40,8 @@
    * layout stays the same. For library components that show a tooltip on their own parts;
    * on a plain element, `v-os-tooltip` does the same.
    *
+   * Shown below dialogs, and above the one the element sits in (an `OsModal`, an `OsDrawer`).
+   *
    * A `disabled` button takes no focus, and browsers differ on whether it gets mouse events: a
    * tooltip on it (to say why it is disabled, say) reaches neither keyboard users nor every
    * pointer. Put the tooltip on a wrapper around it instead that the keyboard can

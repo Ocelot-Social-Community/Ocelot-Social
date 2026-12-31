@@ -38,6 +38,15 @@ export async function computeFloating(
   })
 }
 
+/**
+ * Marks `floating` as above dialogs when `reference` sits in one (an OsModal, an OsDrawer:
+ * `aria-modal`). It lives under `<body>`, below the dialogs' layer; there it would be hidden
+ * behind the dialog its trigger is in. Elsewhere it stays below dialogs (`data-in-dialog` unset).
+ */
+export function markInDialog(floating: HTMLElement, reference: Element): void {
+  floating.toggleAttribute('data-in-dialog', reference.closest('[aria-modal="true"]') !== null)
+}
+
 const px = (pixels: number) => `${String(pixels)}px`
 
 /** Puts `floating` where `computeFloating` found: its place, its side (`data-placement`), its arrow. */
