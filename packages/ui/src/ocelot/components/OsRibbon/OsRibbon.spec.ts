@@ -22,6 +22,17 @@ describe('osRibbon', () => {
     expect((wrapper.element as HTMLElement).tagName).toBe('DIV')
   })
 
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsRibbon, {
+      props: { label: 'Article' },
+      attrs: { class: 'mine p-2', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(expect.arrayContaining(['os-ribbon', 'mine', 'p-2']))
+    expect(wrapper.classes()).not.toContain('p-[var(--os-ribbon-padding,6px)]')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
+
   describe('keyboard accessibility', () => {
     it('is not focusable and contains no focusable controls (non-interactive element)', () => {
       const wrapper = mount(OsRibbon, { props: { label: 'Article' } })

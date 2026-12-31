@@ -3,6 +3,7 @@
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
   import OsIcon from '#src/components/OsIcon/OsIcon.vue'
+  import { useCallerClass } from '#src/utils/callerClass'
   import { elementData } from '#src/utils/elementData'
 
   import type { ButtonVariants } from '#src/components/OsButton/button.variants'
@@ -18,6 +19,7 @@
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsLabeledButton',
+    inheritAttrs: false,
     props: {
       /** Icon component or render function */
       icon: { type: [Object, Function] as PropType<Component>, required: true },
@@ -33,7 +35,9 @@
     },
     // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
-    setup(props, { slots, emit }) {
+    setup(props, { slots, attrs, emit }) {
+      const callerClass = useCallerClass(attrs)
+
       const appearance = computed(() => props.appearance ?? (props.pressed ? 'filled' : 'outline'))
       // As a string: Vue 2 drops an attribute that is `false`, and the button would no longer be a toggle
       const ariaPressed = computed(() =>
@@ -86,7 +90,14 @@
           /* v8 ignore next -- Vue 2 */ isVue2 ? [props.label] : props.label,
         )
 
-        return h('div', { class: 'os-labeled-button flex flex-col items-center' }, [button, label])
+        return h(
+          'div',
+          elementData({
+            ...attrs,
+            class: callerClass('os-labeled-button flex flex-col items-center'),
+          }),
+          [button, label],
+        )
       }
     },
   })

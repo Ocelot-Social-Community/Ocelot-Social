@@ -88,7 +88,8 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [x] OsModal creates its title id without `Math.random()` (no hydration mismatch)
 - [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
 - [x] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
-- [ ] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
+- [x] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
+  - [x] OsConfirmDialog needs nothing of its own: its root is OsModal, which merges already
 - [ ] ARCHITECTURE decision 34 (`<script setup>`) matches the code
 
 ## Base and Ocelot
