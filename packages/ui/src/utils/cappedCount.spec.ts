@@ -7,6 +7,7 @@ describe(cappedCount, () => {
     [0, '0'],
     [99, '99'],
     [100, '99+'],
+    [Number.NaN, '99+'],
   ])('shows %i as %s', (count, text) => {
     expect(cappedCount(count)).toBe(text)
   })
