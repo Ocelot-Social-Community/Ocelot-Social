@@ -36,12 +36,13 @@ function loadTypeScriptConfig(tsPath: string): ConfigModule {
   const options: TS.CompilerOptions = {
     target: ts.ScriptTarget.ES2019,
     module: ts.ModuleKind.CommonJS,
-    moduleResolution: ts.ModuleResolutionKind.Node10,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
     strict: true,
     esModuleInterop: true,
     skipLibCheck: true,
     noEmit: true,
-    baseUrl: dirname(tsPath),
+    // TypeScript 6 loads no @types on its own; a brand config may use those of Node
+    types: ['*'],
     paths: { '@ocelot-social/branding': [pkgDts] },
   }
 

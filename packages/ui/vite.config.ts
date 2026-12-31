@@ -29,10 +29,16 @@ export default defineConfig({
       rollupTypes: true,
       copyDtsFiles: true,
       afterBuild: async () => {
-        // Generate .d.cts files for CJS compatibility
-        await copyFile('dist/index.d.ts', 'dist/index.d.cts')
-        await copyFile('dist/tailwind.preset.d.ts', 'dist/tailwind.preset.d.cts')
-        await copyFile('dist/ocelot.d.ts', 'dist/ocelot.d.cts')
+        for (const entry of ['index', 'tailwind.preset', 'ocelot']) {
+          const types = `dist/${entry}.d.ts`
+          // The plugin writes `export { }` and reports success when it does not find the sources' types
+          // eslint-disable-next-line security/detect-non-literal-fs-filename -- from the list above
+          if (!/^export declare /m.test(await readFile(types, 'utf8'))) {
+            throw new Error(`${types} declares nothing`)
+          }
+          // Generate .d.cts files for CJS compatibility
+          await copyFile(types, `dist/${entry}.d.cts`)
+        }
       },
     }),
     // Build CSS separately using Tailwind CLI
