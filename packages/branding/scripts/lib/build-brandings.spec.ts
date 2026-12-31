@@ -530,6 +530,21 @@ test('buildBrandArchive type-checks and evaluates a valid .ts config', async () 
   assert.equal(built.label, 'TsAcme')
 })
 
+test('a .ts config may import types from a file next to it, and use those of Node', async () => {
+  const dir = tsBrandDir(
+    `import { defineBranding } from '@ocelot-social/branding'
+     import type { BrandName } from 'brand-types'
+     const name: BrandName = 'TsAcme'
+     export default defineBranding({
+       metadata: { applicationName: process.env.OCELOT_TEST_NO_SUCH_NAME ?? name },
+     })
+`,
+  )
+  writeFileSync(join(dir, 'brand-types.ts'), `export type BrandName = 'TsAcme'\n`)
+  const built = await buildBrandArchive(dir)
+  assert.equal(built.label, 'TsAcme')
+})
+
 test('buildBrandArchive REJECTS a .ts config with a schema type error', async () => {
   await assert.rejects(
     async () =>

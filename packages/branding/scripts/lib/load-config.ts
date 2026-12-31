@@ -5,7 +5,7 @@
 // typescript + the package resolve from wherever the tool runs.
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { compileFunction } from 'node:vm'
 
@@ -33,16 +33,21 @@ function loadTypeScriptConfig(tsPath: string): ConfigModule {
   const ts = require('typescript') as typeof TS
   const source = readFileSync(tsPath, 'utf8')
 
+  // These have to suit TypeScript 5 as well: it is not a dependency of this package, so that it stays
+  // out of the runtime images, and a brand repo may bring its own. Nothing is emitted from here, and
+  // TypeScript 5 takes Bundler with ES modules only.
   const options: TS.CompilerOptions = {
     target: ts.ScriptTarget.ES2019,
-    module: ts.ModuleKind.CommonJS,
-    moduleResolution: ts.ModuleResolutionKind.Node10,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
     strict: true,
     esModuleInterop: true,
     skipLibCheck: true,
     noEmit: true,
-    baseUrl: dirname(tsPath),
-    paths: { '@ocelot-social/branding': [pkgDts] },
+    // TypeScript 6 loads no @types on its own, TypeScript 5 does and does not know the wildcard
+    ...(Number.parseInt(ts.versionMajorMinor, 10) >= 6 && { types: ['*'] }),
+    // The second entry finds a type file next to the config by its bare name
+    paths: { '@ocelot-social/branding': [pkgDts], '*': [join(dirname(tsPath), '*')] },
   }
 
   // Full program → real type-checking of the overrides against BrandingOverrides (transpileModule

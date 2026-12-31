@@ -11,6 +11,8 @@
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
+    /* Without it, TypeScript 6 makes vite-plugin-dts write empty type files */
+    "rootDir": ".",
     "noEmit": true,
     "jsx": "preserve",
 
@@ -22,9 +24,8 @@
     "noUncheckedSideEffectImports": true,
 
     /* Paths */
-    "baseUrl": ".",
     "paths": {
-      "#src/*": ["src/*"]
+      "#src/*": ["./src/*"]
     },
 
     /* Types */
