@@ -126,7 +126,10 @@ Generic components, into `@ocelot-social/ui`:
 - [ ] OsCombobox (`@search`, `loading`, no-results text, option slot) replaces `OcelotSelect`, which is an async search in all four uses
 - [ ] OsSelect, a styled native `<select>`, replaces the 13 native selects and `ActionRadiusSelect`
 - [ ] OsPagination replaces `PaginationButtons`
-- [ ] OsTabs replaces `TabNavigation`
+- [ ] OsTabs replaces `TabNavigation` and the tabs of `CallChatTabs`
+  - [x] OsTabs in the library: large (`size="lg"`, title and count) and compact (`size="sm"`, symbol, title and round count; the title gives way when its tab is too narrow), `v-model`, arrow keys, Home and End
+  - [ ] TabNavigation on OsTabs (search, group list, profile); stays a thin webapp wrapper for the sticky header
+  - [ ] CallChatTabs on OsTabs
 - [ ] OsProgressBar replaces `ProgressBar`
 - [ ] OsAlert replaces `ConflictBanner`, `VideoCall/CallNotice` and the hand-built notices
 - [ ] OsEmptyState replaces `Empty` and the `ds-placeholder` texts

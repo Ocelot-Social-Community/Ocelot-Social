@@ -180,7 +180,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 10 | Badges | `Badges.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 11 | BadgeSelection | `BadgeSelection.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 12 | BadgesSection | `_new/features/Admin/Badges/BadgesSection.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp | Bindung: Store; Tabs → OsTabs (`size="sm"`) |
 | 14 | CallChatToolbar | `VideoCall/CallChatToolbar.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 15 | CallNotice | `VideoCall/CallNotice.vue` | 📦 `ui` | → OsAlert |
 | 16 | CallParticipants | `VideoCall/CallParticipants.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
@@ -420,7 +420,7 @@ Generisch, nach `@ocelot-social/ui`:
 - OsDropdown ← Dropdown, DropdownFilter
 - OsAvatar ← AvatarImage
 - OsInput ← OcelotInput, ShowPassword; OsCombobox ← OcelotSelect
-- OsPagination ← PaginationButtons; OsTabs ← TabNavigation
+- OsPagination ← PaginationButtons; OsTabs ← TabNavigation, CallChatTabs (OsTabs ist da, die Umstellung folgt)
 - OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
 - OsSkeleton ← PostTeaserSkeleton; OsMasonryGrid ← MasonryGrid, MasonryGridItem
 - OsImage ← ResponsiveImage; OsDateTime ← DateTime (DateTimeRange bleibt Ocelot-spezifisch)
@@ -476,6 +476,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-10-15 | Claude | **OsConfirmDialog (#10283)** | packages/ui OsConfirmDialog (i18n-frei) auf OsModal; ConfirmModal → Adapter, ReportModal → `size="lg"`. Status-Widerspruch korrigiert: ConfirmModal/ReportModal/Modal standen in den Tabellen als ausstehend, DeleteUserModal/DisableModal/ReleaseModal als migriert statt gelöscht |
 | 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles, ImageActions die gerahmte. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
 | 2026-12-30 | Claude | **OsTooltip, OsPopover, OsDropdown nachgetragen** | auf `@floating-ui/dom` (#10613, #11695, #11726); Menüs und Avatar-Popover der Webapp auf OsDropdown, `Dropdown.vue` gelöscht (#11742), v-tooltip entfernt (#11745). Tooltip- und Popover-CSS aus `index.css` in Tailwind-Klassen |
+| 2026-12-31 | Claude | **OsTabs** | packages/ui OsTabs: groß (`lg`, Titel und Zähler wie TabNavigation) und kompakt (`sm`, Symbol, Titel und runder Zähler wie CallChatTabs; der Titel weicht, wenn sein Tab zu schmal ist), `v-model`, Tooltip und Beschreibung je Tab, ausgegraute Tabs per Pfeiltaste erreichbar, aber nicht zu öffnen. TabNavigation und CallChatTabs folgen in eigenen PRs |
 
 ---
 
