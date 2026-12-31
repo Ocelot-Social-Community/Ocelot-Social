@@ -145,6 +145,19 @@ describe('osActionButton', () => {
     })
   })
 
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsActionButton, {
+      props: defaultProps,
+      attrs: { class: 'mine flex', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(
+      expect.arrayContaining(['os-action-button', 'mine', 'flex']),
+    )
+    expect(wrapper.classes()).not.toContain('inline-flex')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
+
   describe('keyboard accessibility', () => {
     it('renders a native button element (inherits keyboard support)', () => {
       const wrapper = mount(OsActionButton, { props: defaultProps })

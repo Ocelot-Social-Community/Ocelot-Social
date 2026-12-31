@@ -3,7 +3,9 @@
 
   import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import { cn } from '#src/utils'
+  import { useCallerClass } from '#src/utils/callerClass'
   import { cappedCount } from '#src/utils/cappedCount'
+  import { elementData } from '#src/utils/elementData'
 
   import type { Component, PropType } from 'vue-demi'
 
@@ -35,6 +37,7 @@
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsCounterIcon',
+    inheritAttrs: false,
     props: {
       /** Icon component or render function */
       icon: { type: [Object, Function] as PropType<Component>, required: true },
@@ -43,7 +46,9 @@
       /** Colour of the badge: `primary`, `danger` for what is unread, `default` (neutral) for figures. */
       variant: { type: String as PropType<CounterIconVariant>, default: 'primary' },
     },
-    setup(props) {
+    setup(props, { attrs }) {
+      const callerClass = useCallerClass(attrs)
+
       const countClass = computed(() => cn(COUNT_CLASS, COUNT_COLORS[props.variant]))
 
       return () => {
@@ -69,7 +74,11 @@
           )
         }
 
-        return h('span', { class: 'os-counter-icon relative inline-flex' }, children)
+        return h(
+          'span',
+          elementData({ ...attrs, class: callerClass('os-counter-icon relative inline-flex') }),
+          children,
+        )
       }
     },
   })

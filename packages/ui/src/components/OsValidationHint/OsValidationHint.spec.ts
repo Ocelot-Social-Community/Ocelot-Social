@@ -245,6 +245,19 @@ describe('osValidationHint', () => {
     })
   })
 
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsValidationHint, {
+      props: { label: 'Too short' },
+      attrs: { class: 'mine mt-4', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(
+      expect.arrayContaining(['os-validation-hint', 'mine', 'mt-4']),
+    )
+    expect(wrapper.classes()).not.toContain('mt-1')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
+
   describe('keyboard accessibility', () => {
     it('is not focusable (non-interactive element)', () => {
       const wrapper = mount(OsValidationHint, {
