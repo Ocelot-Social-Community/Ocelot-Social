@@ -31,7 +31,7 @@ const interactive = (options: ToggleGroupOption[], initial: string | null, testI
   },
   template: `
     <div :data-testid="testId">
-      <OsToggleGroup :options="options" :value="value" label="Visibility" @select="value = $event" />
+      <OsToggleGroup :options="options" v-model="value" label="Visibility" />
     </div>
   `,
 })
@@ -54,10 +54,9 @@ export const Playground: StoryObj<PlaygroundArgs> = {
     template: `
       <OsToggleGroup
         :options="options"
-        :value="value"
+        v-model="value"
         :activation="args.activation"
         label="Visibility"
-        @select="value = $event"
       />
     `,
   }),
@@ -107,7 +106,7 @@ export const WithExtraContent: Story = {
     },
     template: `
       <div data-testid="with-extra-content">
-        <OsToggleGroup :options="options" :value="value" label="Role" @select="value = $event">
+        <OsToggleGroup :options="options" v-model="value" label="Role">
           <template #option="{ option }">
             <!-- An icon, not a text glyph: a character like a star is drawn from whatever fallback
                  font the machine has, and the screenshot then differs between machines. -->

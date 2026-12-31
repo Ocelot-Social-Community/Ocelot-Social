@@ -42,37 +42,35 @@ describe('AvatarMenu.vue', () => {
   }
 
   describe('mount', () => {
-    beforeEach(() => {
+    // The menu renders its entries only while open: open it, as a click on the avatar does.
+    beforeEach(async () => {
       wrapper = Wrapper()
+      await wrapper.find('.avatar-menu-trigger').trigger('click')
     })
 
     it('renders the AvatarImage component', () => {
-      wrapper.find('.avatar-menu-trigger').trigger('click')
       expect(wrapper.find('.avatar-image').exists()).toBe(true)
     })
 
     // The owner reads translated, like a group's owner; any other role keeps its title-cased name.
     describe('the role under the name', () => {
-      const roleLine = (roleName) => {
+      const roleLine = async (roleName) => {
         getters['auth/user'] = () => ({ id: 'u343', name: 'Matt', roleName })
         const menu = Wrapper()
-        menu.find('.avatar-menu-trigger').trigger('click')
+        await menu.find('.avatar-menu-trigger').trigger('click')
         return menu.find('.avatar-menu-popover p')
       }
 
       it('names the owner translated', async () => {
-        const line = roleLine('owner')
-        await line.vm?.$nextTick?.()
-
-        expect(line.text()).toBe('networkRoles.owner')
+        expect((await roleLine('owner')).text()).toBe('networkRoles.owner')
       })
 
-      it('names another role by its title-cased name', () => {
-        expect(roleLine('moderator').text()).toBe('Moderator')
+      it('names another role by its title-cased name', async () => {
+        expect((await roleLine('moderator')).text()).toBe('Moderator')
       })
 
-      it('names nothing for the baseline user', () => {
-        expect(roleLine('user').exists()).toBe(false)
+      it('names nothing for the baseline user', async () => {
+        expect((await roleLine('user')).exists()).toBe(false)
       })
     })
 
@@ -83,14 +81,14 @@ describe('AvatarMenu.vue', () => {
     })
 
     describe('no userName', () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         getters = {
           'auth/user': () => {
             return { id: 'u343' }
           },
         }
         wrapper = Wrapper()
-        wrapper.find('.avatar-menu-trigger').trigger('click')
+        await wrapper.find('.avatar-menu-trigger').trigger('click')
       })
 
       it('displays anonymous user', () => {
@@ -99,7 +97,7 @@ describe('AvatarMenu.vue', () => {
     })
 
     describe('menu items', () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         getters = {
           'auth/user': () => {
             return { id: 'u343', slug: 'matt' }
@@ -108,7 +106,7 @@ describe('AvatarMenu.vue', () => {
           'auth/isAdmin': () => false,
         }
         wrapper = Wrapper()
-        wrapper.find('.avatar-menu-trigger').trigger('click')
+        await wrapper.find('.avatar-menu-trigger').trigger('click')
       })
 
       describe('role user', () => {
@@ -146,10 +144,10 @@ describe('AvatarMenu.vue', () => {
         })
 
         describe('when the groups feature is disabled', () => {
-          beforeEach(() => {
+          beforeEach(async () => {
             mocks.$policy = { get: jest.fn(() => false) }
             wrapper = Wrapper()
-            wrapper.find('.avatar-menu-trigger').trigger('click')
+            await wrapper.find('.avatar-menu-trigger').trigger('click')
           })
 
           it('hides the groups link (one fewer)', () => {
@@ -160,7 +158,7 @@ describe('AvatarMenu.vue', () => {
       })
 
       describe('role moderator', () => {
-        beforeEach(() => {
+        beforeEach(async () => {
           getters = {
             'auth/user': () => {
               return { id: 'u343', slug: 'matt' }
@@ -169,7 +167,7 @@ describe('AvatarMenu.vue', () => {
             'auth/isAdmin': () => false,
           }
           wrapper = Wrapper()
-          wrapper.find('.avatar-menu-trigger').trigger('click')
+          await wrapper.find('.avatar-menu-trigger').trigger('click')
         })
 
         it('displays a link to moderation page', () => {
@@ -186,7 +184,7 @@ describe('AvatarMenu.vue', () => {
       })
 
       describe('role admin', () => {
-        beforeEach(() => {
+        beforeEach(async () => {
           getters = {
             'auth/user': () => {
               return { id: 'u343', slug: 'matt' }
@@ -195,7 +193,7 @@ describe('AvatarMenu.vue', () => {
             'auth/isAdmin': () => true,
           }
           wrapper = Wrapper()
-          wrapper.find('.avatar-menu-trigger').trigger('click')
+          await wrapper.find('.avatar-menu-trigger').trigger('click')
         })
 
         it('displays a link to admin page', () => {
@@ -212,33 +210,33 @@ describe('AvatarMenu.vue', () => {
       })
 
       describe('active entry', () => {
-        const activeEntries = (path) => {
+        const activeEntries = async (path) => {
           mocks.$route.path = path
           wrapper = Wrapper()
-          wrapper.find('.avatar-menu-trigger').trigger('click')
+          await wrapper.find('.avatar-menu-trigger').trigger('click')
           return wrapper.findAll('.os-menu-item--active').wrappers.map((link) => link.text())
         }
 
-        it('highlights "Groups" on a group page', () => {
-          expect(activeEntries('/groups/g1/school-for-citizens')).toEqual([
+        it('highlights "Groups" on a group page', async () => {
+          expect(await activeEntries('/groups/g1/school-for-citizens')).toEqual([
             'header.avatarMenu.groups',
           ])
         })
 
-        it('highlights the section of a subpage, e.g. "Settings"', () => {
-          expect(activeEntries('/settings/my-email-address')).toEqual(['settings.name'])
+        it('highlights the section of a subpage, e.g. "Settings"', async () => {
+          expect(await activeEntries('/settings/my-email-address')).toEqual(['settings.name'])
         })
 
-        it('highlights "My profile" on the own profile', () => {
-          expect(activeEntries('/profile/u343/matt')).toEqual(['header.avatarMenu.myProfile'])
+        it('highlights "My profile" on the own profile', async () => {
+          expect(await activeEntries('/profile/u343/matt')).toEqual(['header.avatarMenu.myProfile'])
         })
 
-        it('highlights nothing on someone else’s profile', () => {
-          expect(activeEntries('/profile/u7/jenny')).toEqual([])
+        it('highlights nothing on someone else’s profile', async () => {
+          expect(await activeEntries('/profile/u7/jenny')).toEqual([])
         })
 
-        it('highlights nothing on a page outside the menu', () => {
-          expect(activeEntries('/post/p1/some-post')).toEqual([])
+        it('highlights nothing on a page outside the menu', async () => {
+          expect(await activeEntries('/post/p1/some-post')).toEqual([])
         })
       })
     })

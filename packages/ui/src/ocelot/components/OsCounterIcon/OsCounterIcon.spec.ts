@@ -71,7 +71,7 @@ describe('osCounterIcon', () => {
     })
 
     it('applies danger class', () => {
-      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, danger: true } })
+      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, variant: 'danger' } })
 
       const count = wrapper.find('.os-counter-icon__count--danger')
 
@@ -81,20 +81,39 @@ describe('osCounterIcon', () => {
       ])
     })
 
-    it('applies soft class', () => {
-      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, soft: true } })
+    it('is neutral with the default variant', () => {
+      const wrapper = mount(OsCounterIcon, { props: { ...defaultProps, variant: 'default' } })
 
-      expect(wrapper.find('.os-counter-icon__count--soft').exists()).toBe(true)
+      const count = wrapper.find('.os-counter-icon__count--soft')
+
+      expect(count.exists()).toBe(true)
+      expect(count.classes().filter((name) => name.startsWith('bg-'))).toStrictEqual([
+        'bg-[var(--os-counter-icon-soft-bg,var(--color-default))]',
+      ])
+    })
+  })
+
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsCounterIcon, {
+      props: defaultProps,
+      attrs: { class: 'mine flex', id: 'here' },
     })
 
-    it('soft takes precedence over danger', () => {
-      const wrapper = mount(OsCounterIcon, {
-        props: { ...defaultProps, soft: true, danger: true },
-      })
+    expect(wrapper.classes()).toStrictEqual(
+      expect.arrayContaining(['os-counter-icon', 'mine', 'flex']),
+    )
+    expect(wrapper.classes()).not.toContain('inline-flex')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
 
-      expect(wrapper.find('.os-counter-icon__count--soft').exists()).toBe(true)
-      expect(wrapper.find('.os-counter-icon__count--danger').exists()).toBe(false)
+  it('takes the icon from the slot, before the prop', () => {
+    const wrapper = mount(OsCounterIcon, {
+      props: defaultProps,
+      slots: { icon: '<i class="custom-icon" />' },
     })
+
+    expect(wrapper.find('.custom-icon').exists()).toBe(true)
+    expect(wrapper.find('svg').exists()).toBe(false)
   })
 
   describe('keyboard accessibility', () => {

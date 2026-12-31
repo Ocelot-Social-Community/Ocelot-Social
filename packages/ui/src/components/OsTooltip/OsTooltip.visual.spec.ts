@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test'
 const STORY_URL = '/iframe.html?id=components-ostooltip'
 // The tooltips live under <body>, outside the story's root: axe checks them too.
 const TOOLTIP = '[role="tooltip"]'
-const SHOWN = '.os-tooltip--visible'
+const SHOWN = '.os-tooltip[data-open]'
 
 async function open(page: Page, story: string) {
   await page.goto(`${story}&viewMode=story`)

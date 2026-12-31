@@ -112,7 +112,11 @@
               the rest of what the filter can look for, to tick in a menu: whoever matches all that
               is ticked, and the name, stays. The menu stays open for ticking more than one.
             -->
-            <dropdown class="call-participants__filter-more" placement="bottom-start" offset="5">
+            <os-dropdown
+              class="call-participants__filter-more"
+              placement="bottom-start"
+              :offset="5"
+            >
               <template #default="{ toggleMenu, isOpen }">
                 <button
                   v-os-tooltip="$t('videoCall.participants.filterBy')"
@@ -131,7 +135,7 @@
                   />
                 </button>
               </template>
-              <template #popover>
+              <template #content>
                 <div
                   class="call-participants__filter-menu"
                   role="group"
@@ -154,7 +158,7 @@
                   </label>
                 </div>
               </template>
-            </dropdown>
+            </os-dropdown>
             <!--
               What the filter looks for besides the name, at a glance, each as a badge with a cross:
               a click on it lets go of it.
@@ -360,12 +364,12 @@
               : $t('videoCall.participants.giveFloor')
           }}
         </button>
-        <dropdown
+        <os-dropdown
           v-else
           class="call-participants__menu"
           placement="bottom-end"
-          offset="5"
-          @open-change="holdOrder"
+          :offset="5"
+          @update:open="holdOrder"
         >
           <template #default="{ toggleMenu }">
             <os-button
@@ -382,7 +386,7 @@
               </template>
             </os-button>
           </template>
-          <template #popover="{ toggleMenu }">
+          <template #content="{ toggleMenu }">
             <os-menu dropdown :routes="actionsFor(person)">
               <template #menuitem="item">
                 <os-menu-item
@@ -397,7 +401,7 @@
               </template>
             </os-menu>
           </template>
-        </dropdown>
+        </os-dropdown>
         <!--
           Ticked: muted by "mute all"; whoever is not ticked is spared. A box only for whom "mute
           all" could mute at all (see muteSkip); the others get a mark in its place that says why
@@ -492,11 +496,10 @@
 </template>
 
 <script>
-import { OsBadge, OsButton, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsBadge, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { mapGetters } from 'vuex'
 import { iconRegistry } from '~/utils/iconRegistry'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
-import Dropdown from '~/components/Dropdown'
 import {
   moderateVideoCallParticipantMutation,
   muteAllInVideoCallMutation,
@@ -527,7 +530,7 @@ export const ORDER_REST = 5000
 // which decides it again (backend: videoCallModeration.ts).
 export default {
   name: 'CallParticipants',
-  components: { AvatarImage, Dropdown, OsBadge, OsButton, OsIcon, OsMenu, OsMenuItem },
+  components: { AvatarImage, OsBadge, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem },
   props: {
     // One entry per person: { userId, name, slug, profile, isMe, micOn, cameraOn,
     // screenSharing, speaking, devices }.

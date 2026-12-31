@@ -111,6 +111,17 @@ describe('osFieldset', () => {
     })
   })
 
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsFieldset, {
+      props: { framed: true },
+      attrs: { class: 'mine p-2', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(expect.arrayContaining(['os-fieldset', 'mine', 'p-2']))
+    expect(wrapper.classes()).not.toContain('p-4')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
+
   describe('keyboard accessibility', () => {
     it('is not focusable itself, focus goes to its controls', () => {
       const wrapper = mount(OsFieldset, {

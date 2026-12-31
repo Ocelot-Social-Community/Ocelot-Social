@@ -1,5 +1,5 @@
 <template>
-  <dropdown class="avatar-menu" offset="8" :placement="placement">
+  <os-dropdown class="avatar-menu" :offset="8" :placement="placement">
     <template #default="{ toggleMenu }">
       <a
         class="avatar-menu-trigger"
@@ -23,7 +23,7 @@
         <os-icon class="dropdown-arrow" :icon="icons.angleDown" />
       </a>
     </template>
-    <template #popover="{ closeMenu }">
+    <template #content="{ closeMenu }">
       <div class="avatar-menu-popover">
         {{ $t('login.hello') }}
         <b>{{ userName }}</b>
@@ -33,7 +33,7 @@
           </p>
         </template>
         <hr />
-        <os-menu dropdown :routes="routes" :matcher="matcher" link-tag="router-link">
+        <os-menu dropdown :routes="routes" :matcher="matcher" as="router-link">
           <template #menuitem="item">
             <os-menu-item
               :route="item.route"
@@ -55,20 +55,19 @@
         </nuxt-link>
       </div>
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 
 <script>
-import { OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
-import Dropdown from '~/components/Dropdown'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import networkRoleLabel from '~/mixins/networkRoleLabel'
 
 export default {
   components: {
-    Dropdown,
+    OsDropdown,
     OsIcon,
     OsMenu,
     OsMenuItem,

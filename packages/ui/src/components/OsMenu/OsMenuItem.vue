@@ -10,6 +10,7 @@
    * Injects `$parentMenu` to access menu-level configuration.
    *
    * @slot default - Custom item label content
+   * @event click - The item was clicked. Payload: the native event and the item's `route`
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -31,8 +32,8 @@
         type: Array as PropType<Record<string, unknown>[]>,
         default: () => [],
       },
-      /** Override link component for this item */
-      linkTag: {
+      /** Element or component to render this item's link as; without it, the menu's `as` */
+      as: {
         type: [String, Object, Function] as PropType<string | Component>,
         default: null,
       },
@@ -54,7 +55,7 @@
           return null
         }
 
-        const resolvedLinkTag = vm.resolvedLinkTag as string | Component
+        const resolvedAs = vm.resolvedAs as string | Component
         const matcherResult = vm.matcherResult as boolean
         const isExact = vm.isExact as boolean
         const name = vm.name as string
@@ -73,7 +74,7 @@
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
           linkNode = h(
-            resolvedLinkTag,
+            resolvedAs,
             {
               class: linkClass,
               props: { ...bindings, exact: isExact },
@@ -86,7 +87,7 @@
         } else {
           /* v8 ignore stop */
           linkNode = h(
-            resolvedLinkTag,
+            resolvedAs,
             {
               class: linkClass,
               ...bindings,
@@ -95,7 +96,7 @@
               ref: 'link',
             },
             // A link component (NuxtLink, RouterLink) takes its content as a slot function.
-            typeof resolvedLinkTag === 'string' ? linkChildren : { default: () => linkChildren },
+            typeof resolvedAs === 'string' ? linkChildren : { default: () => linkChildren },
           )
         }
 
@@ -162,12 +163,12 @@
       }
     },
     computed: {
-      resolvedLinkTag(): string | Component {
-        if (this.linkTag) {
-          return this.linkTag
+      resolvedAs(): string | Component {
+        if (this.as) {
+          return this.as
         }
         const menu = this.$parentMenu as Record<string, unknown> | null
-        return (menu?.linkTag as string | Component) || 'a'
+        return (menu?.as as string | Component) || 'a'
       },
       hasSubmenu(): boolean {
         const children = this.route?.children as unknown[] | undefined
@@ -205,7 +206,7 @@
         return this.parents.length
       },
       bindings(): Record<string, unknown> {
-        const tag = this.resolvedLinkTag
+        const tag = this.resolvedAs
         if (tag === 'router-link' || tag === 'nuxt-link') {
           // Support { name, params } objects for vue-router
           if (this.route?.name && this.route?.params && !this.route?.path) {

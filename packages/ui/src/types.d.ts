@@ -14,10 +14,10 @@
 export type Size = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
 /**
- * Border radius scale
- * Maps to Tailwind's rounded-* utilities
+ * Corners: `pill` round, `square` slightly rounded. A name and no radius scale, so a component can
+ * bind its radius to its text and keep wrapping text on the background.
  */
-export type Rounded = 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full'
+export type Shape = 'pill' | 'square'
 
 /**
  * Box shadow scale
@@ -26,6 +26,18 @@ export type Rounded = 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full
 export type Shadow = 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
 /**
- * Semantic color variants for interactive components
+ * Semantic color variants. `default` is the neutral look without a meaning of its own.
  */
-export type Variant = 'primary' | 'secondary' | 'danger' | 'warning' | 'success' | 'info'
+export type Variant =
+  | 'default'
+  | 'primary'
+  | 'secondary'
+  | 'danger'
+  | 'warning'
+  | 'success'
+  | 'info'
+
+/**
+ * Fill styles: solid background, border only, text only
+ */
+export type Appearance = 'filled' | 'outline' | 'ghost'

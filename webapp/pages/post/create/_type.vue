@@ -36,7 +36,7 @@
     <div class="ds-my-large"></div>
     <div class="ds-flex ds-flex-gap-small post-create-layout">
       <div class="post-create-layout__sidebar">
-        <os-menu :routes="routes" link-tag="router-link">
+        <os-menu :routes="routes" as="router-link">
           <os-menu-item
             @click.prevent="switchPostType($event, item)"
             slot="menuitem"

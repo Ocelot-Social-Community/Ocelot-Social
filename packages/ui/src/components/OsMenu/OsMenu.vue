@@ -11,12 +11,14 @@
    * Navigation menu component that renders a list of route items.
    *
    * Use the `menuitem` scoped slot to customize how each item is rendered.
-   * Pass `link-tag` to control which element renders links (e.g. `'nuxt-link'`).
+   * Pass `as` to control which element or component renders the links (e.g. `'nuxt-link'`).
    *
    * Styles are defined in src/styles/index.css and included in the style.css build.
    *
    * @slot default - Override entire menu content
    * @slot menuitem - Custom menu item template (scoped: { route, parents, name })
+   * @event navigate - An OsMenuItem was clicked, e.g. to close the dropdown around the menu. Anything else in a
+   *   slot does not fire it
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -39,8 +41,8 @@
         type: Boolean,
         default: false,
       },
-      /** Component or tag used for links */
-      linkTag: {
+      /** Element or component to render the links as (e.g. 'a', NuxtLink); the menu stays a `<nav>` */
+      as: {
         type: [String, Object, Function] as PropType<string | Component>,
         default: 'a',
       },

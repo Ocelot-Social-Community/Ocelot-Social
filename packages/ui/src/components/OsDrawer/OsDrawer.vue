@@ -5,6 +5,7 @@
   import { renderCloseButton } from '#src/utils/closeButton'
   import { trapFocus, useBodyScrollLock, useDialogFocus, useEscapeKey } from '#src/utils/dialog'
   import { elementData } from '#src/utils/elementData'
+  import { eventProps } from '#src/utils/eventProps'
 
   import { drawerPanelVariants } from './drawer.variants'
 
@@ -24,6 +25,10 @@
    * Vue 3: `<os-drawer v-model:open="show" />`
    *
    * @slot default - Drawer content
+   * @event update:open - With `false` when the drawer closes, for `v-model:open` (Vue 2: `:open.sync`)
+   * @event close - The drawer closes. Payload: what closed it, `'close'` (button), `'backdrop'` or `'escape'`
+   * @event opened - `open` became true, also when mounted open. Fires before the drawer is rendered: wait for
+   *   `nextTick` to reach its content
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -61,22 +66,6 @@
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const createElement = isVue2 ? (instance?.proxy as any)?.$createElement : h
       /* v8 ignore stop */
-
-      // Vue 2's h() does NOT convert onClick → on.click. Helper to build event props.
-      function eventProps(
-        events: Record<string, (...args: unknown[]) => void>,
-      ): Record<string, unknown> {
-        /* v8 ignore start -- Vue 2 branch */
-        if (isVue2) {
-          return { on: events }
-        }
-        /* v8 ignore stop */
-        const result: Record<string, unknown> = {}
-        for (const [name, fn] of Object.entries(events)) {
-          result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
-        }
-        return result
-      }
 
       function close(type: 'close' | 'backdrop' | 'escape') {
         emit('update:open', false)
@@ -136,9 +125,9 @@
           'data-testid': 'os-drawer-panel',
           ref: panelRef,
           ...eventProps({
-            keydown: ((e: KeyboardEvent) => {
+            keydown: (e: KeyboardEvent) => {
               trapFocus(panelRef.value, e)
-            }) as (...args: unknown[]) => void,
+            },
           }),
         }
         return renderRoot(h('div', elementData(panelProps), [closeButton, content]))

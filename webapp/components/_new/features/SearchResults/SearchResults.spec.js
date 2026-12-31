@@ -31,7 +31,7 @@ describe('SearchResults', () => {
 
   beforeEach(() => {
     mocks = {
-      $t: jest.fn(),
+      $t: jest.fn((key) => key),
       $policy: { get: (key) => key === 'groupsEnabled' },
       // Non-moderator viewer (children now gate via $can, not auth/isModerator).
       $can: (permission) =>

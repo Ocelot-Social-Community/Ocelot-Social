@@ -95,7 +95,6 @@ describe('UserAvatar', () => {
       stubs: {
         NuxtLink: RouterLinkStub,
         'user-avatar-popover': true,
-        'v-popover': true,
         'client-only': true,
       },
       mocks: {
@@ -151,7 +150,8 @@ describe('UserAvatar', () => {
         })
 
         it('renders the popover', () => {
-          expect(wrapper.container).toMatchSnapshot()
+          // Its content sits under <body> while open.
+          expect(document.body.querySelector('user-avatar-popover-stub')).not.toBeNull()
         })
       })
 
@@ -163,7 +163,8 @@ describe('UserAvatar', () => {
         })
 
         it('renders the popover', () => {
-          expect(wrapper.container).toMatchSnapshot()
+          // Its content sits under <body> while open.
+          expect(document.body.querySelector('user-avatar-popover-stub')).not.toBeNull()
         })
       })
     })
@@ -185,7 +186,8 @@ describe('UserAvatar', () => {
         })
 
         it('renders the popover', () => {
-          expect(wrapper.container).toMatchSnapshot()
+          // Its content sits under <body> while open.
+          expect(document.body.querySelector('user-avatar-popover-stub')).not.toBeNull()
         })
       })
     })
@@ -203,24 +205,27 @@ describe('UserAvatar', () => {
       describe('when hovering the user name', () => {
         beforeEach(async () => {
           const userName = screen.getByText('Tilda Swinton')
-          await fireEvent.mouseOver(userName)
+          // On the trigger itself: `mouseenter` does not bubble up from the name in it.
+          await fireEvent.mouseEnter(userName.parentElement)
           await waitForPopover()
         })
 
         it('renders the popover', () => {
-          expect(wrapper.container).toMatchSnapshot()
+          // Its content sits under <body> while open.
+          expect(document.body.querySelector('user-avatar-popover-stub')).not.toBeNull()
         })
       })
 
       describe('when hovering the user avatar', () => {
         beforeEach(async () => {
           const userAvatar = screen.getByAltText('Tilda Swinton')
-          await fireEvent.mouseOver(userAvatar)
+          await fireEvent.mouseEnter(userAvatar.closest('[data-test="avatarUserLink"]'))
           await waitForPopover()
         })
 
         it('renders the popover', () => {
-          expect(wrapper.container).toMatchSnapshot()
+          // Its content sits under <body> while open.
+          expect(document.body.querySelector('user-avatar-popover-stub')).not.toBeNull()
         })
       })
     })
@@ -238,12 +243,14 @@ describe('UserAvatar', () => {
       describe('when hovering the user name', () => {
         beforeEach(async () => {
           const userName = screen.getByText('Tilda Swinton')
-          await fireEvent.mouseOver(userName)
+          // On the trigger itself: `mouseenter` does not bubble up from the name in it.
+          await fireEvent.mouseEnter(userName.parentElement)
           await waitForPopover()
         })
 
         it('renders the popover', () => {
-          expect(wrapper.container).toMatchSnapshot()
+          // Its content sits under <body> while open.
+          expect(document.body.querySelector('user-avatar-popover-stub')).not.toBeNull()
         })
       })
     })

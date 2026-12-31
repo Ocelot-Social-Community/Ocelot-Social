@@ -48,6 +48,8 @@
    * content. For a part of the trigger only, bind `hoverListeners` there with `v-on` instead.
    *
    * Its content is wrapped in `.os-dropdown__content`, e.g. for `body:has(…)` while it is open.
+   * The content slot is rendered only while it is open: a page of closed menus holds none of their
+   * entries.
    *
    * @slot default - The trigger
    * @slot content - What the dropdown shows
@@ -117,7 +119,6 @@
       // Raised by every close: an opening that waited for `beforeOpen` sees it was overtaken.
       let attempt = 0
       let listening: AbortController | undefined
-      let outsideTimer: ReturnType<typeof setTimeout> | undefined
 
       const root = () => (instance?.proxy as ComponentProxy | undefined)?.$el as HTMLElement
       // Set on mount; it moves under <body> while open, and is still the same element there.
@@ -280,7 +281,6 @@
       }
 
       function listen(open: boolean) {
-        clearTimeout(outsideTimer)
         listening?.abort()
         listening = undefined
         if (!open) {
@@ -288,11 +288,9 @@
         }
         listening = new AbortController()
         const { signal } = listening
-        // After the click that opened it, which must not close it again; in the capture phase,
-        // before anything under it.
-        outsideTimer = setTimeout(() => {
-          document.addEventListener('click', onOutsideClick, { capture: true, signal })
-        })
+        // In the capture phase, before anything under it. At once: the click that opened it has
+        // already passed the document's capture phase, so it cannot close it again.
+        document.addEventListener('click', onOutsideClick, { capture: true, signal })
       }
 
       watch(isOpen, listen)
@@ -360,7 +358,7 @@
         h(
           'div',
           elementData({ class: 'os-dropdown__content', ref: contentRef }),
-          slots.content?.(scope()),
+          isOpen.value ? slots.content?.(scope()) : undefined,
         ),
       ]
 

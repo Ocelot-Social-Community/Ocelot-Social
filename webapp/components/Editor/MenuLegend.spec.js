@@ -4,8 +4,8 @@ import MenuLegend from './MenuLegend'
 const localVue = global.localVue
 
 // Renders the legend's popover right away instead of on a click.
-const Dropdown = {
-  template: '<div><slot :toggleMenu="() => {}" /><slot name="popover" /></div>',
+const OsDropdown = {
+  template: '<div><slot :toggleMenu="() => {}" /><slot name="content" /></div>',
 }
 
 describe('MenuLegend.vue', () => {
@@ -15,7 +15,7 @@ describe('MenuLegend.vue', () => {
     wrapper = mount(MenuLegend, {
       mocks: { $t: (key) => key },
       localVue,
-      stubs: { Dropdown },
+      stubs: { OsDropdown },
     })
 
     expect(shortcutFor('editor.legend.editHashtagOrMention')).toBe('editor.legend.keys.backspace')
@@ -48,7 +48,7 @@ describe('MenuLegend.vue', () => {
       wrapper = mount(MenuLegend, {
         mocks: { $t: (key) => key },
         localVue,
-        stubs: { Dropdown },
+        stubs: { OsDropdown },
       })
 
       expect(shortcutFor('editor.legend.bold')).toBe(`${modifier} + B`)

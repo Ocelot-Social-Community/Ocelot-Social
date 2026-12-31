@@ -27,10 +27,8 @@ function mountPopover(
 }
 
 const content = () => document.querySelector<HTMLElement>('.os-popover__content')
-const isOpen = () => content()?.classList.contains('os-popover__content--open') ?? false
+const isOpen = () => content()?.hasAttribute('data-open') ?? false
 const closeRequests = (wrapper: VueWrapper) => wrapper.emitted('update:open') ?? []
-// The outside-click listener comes after the click that opened the popover: a tick later.
-const outsideClickReady = async () => vi.advanceTimersByTimeAsync(1)
 
 describe('osPopover', () => {
   afterEach(() => {
@@ -177,7 +175,7 @@ describe('osPopover', () => {
       const hydrated = app()
       hydrated.mount(container)
 
-      expect(html).not.toContain('os-popover-')
+      expect(html).not.toMatch(/os-popover-\d/)
       expect(content()?.id).toMatch(/^os-popover-\d+$/)
       expect(container.querySelector('button')?.getAttribute('aria-controls')).toBe(content()?.id)
 
@@ -209,6 +207,24 @@ describe('osPopover', () => {
       expect(wrapper.find('a').attributes('aria-expanded')).toBe('false')
     })
 
+    it('takes the control the keyboard reaches, not one left out of Tab or hidden', () => {
+      const wrapper = mountPopover(
+        {},
+        {
+          default: () => [
+            h('a', { href: '#picture', tabindex: '-1', 'aria-hidden': 'true' }, 'Picture'),
+            h('button', { type: 'button', 'aria-hidden': 'true' }, 'Hidden'),
+            h('a', { href: '#name' }, 'Name'),
+          ],
+        },
+      )
+      const [picture, hidden, name] = wrapper.findAll('a, button')
+
+      expect(picture.attributes('aria-expanded')).toBeUndefined()
+      expect(hidden.attributes('aria-expanded')).toBeUndefined()
+      expect(name.attributes('aria-expanded')).toBe('false')
+    })
+
     it('leaves a trigger without a control as it is', () => {
       const wrapper = mountPopover({}, { default: () => h('span', 'Text') })
 
@@ -223,7 +239,7 @@ describe('osPopover', () => {
 
     it('asks to close on a click outside', async () => {
       const wrapper = mountPopover({ open: true })
-      await outsideClickReady()
+      await nextTick()
 
       document.body.click()
 
@@ -232,7 +248,7 @@ describe('osPopover', () => {
 
     it('stays open on a click on the trigger or in the content', async () => {
       const wrapper = mountPopover({ open: true })
-      await outsideClickReady()
+      await nextTick()
 
       wrapper.find('button').element.click()
       content()?.querySelector('a')?.click()
@@ -240,18 +256,30 @@ describe('osPopover', () => {
       expect(closeRequests(wrapper)).toStrictEqual([])
     })
 
-    it('is not closed by the click that opened it', async () => {
+    it('is not closed by the click that opened it, but by the next one at once', async () => {
       const wrapper = mountPopover()
+      const opener = document.createElement('button')
+      opener.addEventListener('click', () => {
+        void wrapper.setProps({ open: true })
+      })
+      document.body.append(opener)
 
-      await wrapper.setProps({ open: true })
+      opener.click()
+      await nextTick()
+
+      expect(isOpen()).toBe(true)
+      expect(closeRequests(wrapper)).toStrictEqual([])
+
       document.body.click()
 
-      expect(closeRequests(wrapper)).toStrictEqual([])
+      expect(closeRequests(wrapper)).toStrictEqual([[false]])
+
+      opener.remove()
     })
 
     it('leaves a click outside alone with closeOnOutsideClick off', async () => {
       const wrapper = mountPopover({ open: true, closeOnOutsideClick: false })
-      await outsideClickReady()
+      await nextTick()
 
       document.body.click()
 
@@ -260,7 +288,7 @@ describe('osPopover', () => {
 
     it('listens no more once closed', async () => {
       const wrapper = mountPopover({ open: true })
-      await outsideClickReady()
+      await nextTick()
       await wrapper.setProps({ open: false })
 
       document.body.click()
@@ -352,6 +380,24 @@ describe('osPopover', () => {
       entry.dispatchEvent(escape())
 
       expect(document.activeElement).toBe(wrapper.find('button').element)
+    })
+
+    it('gives the focus back to the control the keyboard reaches', () => {
+      const wrapper = mountPopover(
+        { open: true },
+        {
+          default: () => [
+            h('a', { href: '#picture', tabindex: '-1', 'aria-hidden': 'true' }, 'Picture'),
+            h('a', { href: '#name' }, 'Name'),
+          ],
+        },
+      )
+      const entry = content()?.querySelector('a') as HTMLElement
+      entry.focus()
+
+      entry.dispatchEvent(escape())
+
+      expect(document.activeElement).toBe(wrapper.find('a[href="#name"]').element)
     })
 
     it('leaves the focus where it is when it was elsewhere', () => {

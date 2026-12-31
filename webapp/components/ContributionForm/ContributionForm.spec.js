@@ -24,7 +24,6 @@ const localVue = global.localVue
 const stubs = {
   'client-only': true,
   'nuxt-link': true,
-  'v-popover': true,
   'date-picker': true,
 }
 

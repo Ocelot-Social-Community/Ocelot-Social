@@ -2,8 +2,8 @@
   import { defineComponent, h, isVue2 } from 'vue-demi'
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
-  import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import OsModal from '#src/components/OsModal/OsModal.vue'
+  import { iconNodes } from '#src/utils/iconNodes'
 
   import type { ConfirmDialogVariant } from './types'
   import type { Component, PropType } from 'vue-demi'
@@ -26,6 +26,11 @@
    * Vue 3: `<os-confirm-dialog v-model:open="show" @confirm="remove" />`
    *
    * @slot default - Rich message content, replaces the plain-text `message`
+   * @slot confirmIcon - The icon of the confirm button; replaces the `confirmIcon` prop
+   * @slot cancelIcon - The icon of the cancel button; replaces the `cancelIcon` prop
+   * @event confirm - The confirm button was clicked. The dialog stays open until the parent closes it
+   * @event cancel - The dialog was cancelled: by button, close button, Escape or backdrop
+   * @event update:open - With `false` when cancelled, for `v-model:open` (Vue 2: `:open.sync`)
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -71,12 +76,12 @@
         type: Boolean,
         default: false,
       },
-      /** Icon of the confirm button (same as OsIcon's `icon`) */
+      /** Icon of the confirm button (same as OsIcon's `icon`), a shorthand for the slot `confirmIcon` */
       confirmIcon: {
         type: [Object, Function] as PropType<Component>,
         default: undefined,
       },
-      /** Icon of the cancel button (same as OsIcon's `icon`) */
+      /** Icon of the cancel button (same as OsIcon's `icon`), a shorthand for the slot `cancelIcon` */
       cancelIcon: {
         type: [Object, Function] as PropType<Component>,
         default: undefined,
@@ -106,8 +111,8 @@
         appearance: 'outline' | 'filled'
         /** Whether OsModal moves focus here on open */
         autofocus: boolean
-        /** Optional icon component / render function */
-        icon: Component | undefined
+        /** The icon, empty for none */
+        icon: ReturnType<typeof iconNodes>
         /** Visible label */
         label: string
         /** Click handler */
@@ -127,10 +132,8 @@
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
           const children: (string | ReturnType<typeof h>)[] = [spec.label]
-          if (spec.icon) {
-            children.unshift(
-              h('template', { slot: 'icon' }, [h(OsIcon, { props: { icon: spec.icon } })]),
-            )
+          if (spec.icon.length > 0) {
+            children.unshift(h('template', { slot: 'icon' }, spec.icon))
           }
           return h(
             OsButton,
@@ -149,7 +152,6 @@
         }
         /* v8 ignore stop */
 
-        const icon = spec.icon
         return h(
           OsButton,
           {
@@ -161,7 +163,7 @@
             onClick: spec.onClick,
           },
           {
-            ...(icon ? { icon: () => [h(OsIcon, { icon })] } : {}),
+            icon: () => spec.icon,
             default: () => [spec.label],
           },
         )
@@ -176,7 +178,7 @@
             variant: isDanger ? 'primary' : 'danger',
             appearance: 'outline',
             autofocus: isDanger,
-            icon: props.cancelIcon,
+            icon: iconNodes(slots.cancelIcon, props.cancelIcon),
             label: props.cancelLabel,
             disabled: props.loading,
             onClick: cancel,
@@ -186,7 +188,7 @@
             variant: isDanger ? 'danger' : 'primary',
             appearance: 'filled',
             autofocus: !isDanger,
-            icon: props.confirmIcon,
+            icon: iconNodes(slots.confirmIcon, props.confirmIcon),
             label: props.confirmLabel,
             loading: props.loading,
             onClick: confirm,

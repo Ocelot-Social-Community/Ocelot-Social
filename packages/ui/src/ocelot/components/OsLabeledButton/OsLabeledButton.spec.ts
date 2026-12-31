@@ -35,19 +35,38 @@ describe('osLabeledButton', () => {
     expect(wrapper.find('button').classes()).toContain('rounded-full')
   })
 
-  describe('filled prop', () => {
-    it('renders outline appearance by default', () => {
-      const wrapper = mount(OsLabeledButton, { props: defaultProps })
+  it('has its label read once: as the name of the button, not as text again', () => {
+    const wrapper = mount(OsLabeledButton, { props: defaultProps })
 
-      expect(wrapper.find('button').attributes('data-appearance')).toBe('outline')
+    expect(wrapper.find('.os-labeled-button__label').attributes('aria-hidden')).toBe('true')
+  })
+
+  describe('pressed and appearance', () => {
+    const button = (props: Record<string, unknown>) =>
+      mount(OsLabeledButton, { props: { ...defaultProps, ...props } }).find('button')
+
+    it('is no toggle without pressed', () => {
+      expect(button({}).attributes('aria-pressed')).toBeUndefined()
+      expect(button({}).attributes('data-appearance')).toBe('outline')
     })
 
-    it('renders filled appearance when filled is true', () => {
-      const wrapper = mount(OsLabeledButton, {
-        props: { ...defaultProps, filled: true },
-      })
+    it.each([
+      [true, 'filled'],
+      [false, 'outline'],
+    ])('announces and shows pressed %s', (pressed, appearance) => {
+      expect(button({ pressed }).attributes('aria-pressed')).toBe(String(pressed))
+      expect(button({ pressed }).attributes('data-appearance')).toBe(appearance)
+    })
 
-      expect(wrapper.find('button').attributes('data-appearance')).toBe('filled')
+    it('is filled without being a toggle', () => {
+      expect(button({ appearance: 'filled' }).attributes('aria-pressed')).toBeUndefined()
+      expect(button({ appearance: 'filled' }).attributes('data-appearance')).toBe('filled')
+    })
+
+    it('takes the appearance given over that of the state', () => {
+      expect(button({ pressed: true, appearance: 'ghost' }).attributes('data-appearance')).toBe(
+        'ghost',
+      )
     })
   })
 
@@ -59,6 +78,19 @@ describe('osLabeledButton', () => {
 
       expect(wrapper.emitted('click')).toHaveLength(1)
     })
+  })
+
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsLabeledButton, {
+      props: defaultProps,
+      attrs: { class: 'mine items-start', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(
+      expect.arrayContaining(['os-labeled-button', 'mine', 'items-start']),
+    )
+    expect(wrapper.classes()).not.toContain('items-center')
+    expect(wrapper.attributes('id')).toBe('here')
   })
 
   describe('keyboard accessibility', () => {

@@ -16,8 +16,8 @@
           :count="formData.name.trim().length"
           :min="formSchema.name.min"
           :max="formSchema.name.max"
-          :variant="visibleErrors && visibleErrors.name ? 'error' : null"
-          :text="nameErrorText"
+          :variant="visibleErrors && visibleErrors.name ? 'danger' : null"
+          :label="nameErrorText"
         />
 
         <!-- group Slug -->
@@ -32,8 +32,8 @@
         ></ocelot-input>
         <os-validation-hint
           v-if="update"
-          :variant="visibleErrors && visibleErrors.slug ? 'error' : null"
-          :text="visibleErrors && visibleErrors.slug"
+          :variant="visibleErrors && visibleErrors.slug ? 'danger' : null"
+          :label="visibleErrors && visibleErrors.slug"
         />
 
         <div v-if="update" class="ds-mb-base"></div>
@@ -133,8 +133,8 @@
           </div>
           <os-validation-hint
             v-if="visibleErrors && visibleErrors.template && formData.template === ''"
-            variant="error"
-            :text="$t('group.validations.typeRequired')"
+            variant="danger"
+            :label="$t('group.validations.typeRequired')"
           />
         </template>
 
@@ -173,8 +173,8 @@
           </div>
           <os-validation-hint
             v-if="visibleErrors && visibleErrors.visibility && formData.visibility === ''"
-            variant="error"
-            :text="$t('group.validations.typeRequired')"
+            variant="danger"
+            :label="$t('group.validations.typeRequired')"
           />
         </template>
 
@@ -209,8 +209,8 @@
         </div>
         <os-validation-hint
           :count="descriptionLength"
-          :variant="visibleErrors && visibleErrors.description ? 'error' : null"
-          :text="visibleErrors && visibleErrors.description"
+          :variant="visibleErrors && visibleErrors.description ? 'danger' : null"
+          :label="visibleErrors && visibleErrors.description"
         />
 
         <!-- actionRadius -->
@@ -232,8 +232,8 @@
         </div>
         <os-validation-hint
           v-if="visibleErrors && visibleErrors.actionRadius && formData.actionRadius === ''"
-          variant="error"
-          :text="$t('group.validations.actionRadiusRequired')"
+          variant="danger"
+          :label="$t('group.validations.actionRadiusRequired')"
         />
 
         <!-- location -->
@@ -273,8 +273,8 @@
             :count="formData.categoryIds.length"
             :min="branding.category.min"
             :max="branding.category.max"
-            :variant="visibleErrors && visibleErrors.categoryIds ? 'error' : null"
-            :text="visibleErrors && visibleErrors.categoryIds"
+            :variant="visibleErrors && visibleErrors.categoryIds ? 'danger' : null"
+            :label="visibleErrors && visibleErrors.categoryIds"
           />
         </div>
         <!-- submit -->

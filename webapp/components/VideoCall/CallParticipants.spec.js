@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import Vuex from 'vuex'
 import flushPromises from 'flush-promises'
-import Dropdown from '~/components/Dropdown'
+import { OsDropdown } from '@ocelot-social/ui'
 import CallParticipants, { ORDER_REST } from './CallParticipants.vue'
 
 const localVue = global.localVue
@@ -250,6 +250,18 @@ describe('CallParticipants', () => {
 
     describe('its chips', () => {
       const chip = (key) => find('filter-chip-' + key)
+      // The chips' menu renders them only while open: open it, as a click on its symbol does.
+      const chipsMenu = async () => {
+        if (find('filter-more').exists() && !find('filter-menu').exists()) {
+          await find('filter-more').trigger('click')
+        }
+      }
+      // A click outside the open chips' menu only closes it, as in the browser: one to begin with.
+      const closeChipsMenu = async () => {
+        document.body.click()
+        await wrapper.vm.$nextTick()
+        expect(find('filter-menu').exists()).toBe(false)
+      }
       const people = [
         person('me', { isMe: true, micOn: false, cameraOn: true }),
         person('bob', { speaking: true, screenSharing: true }),
@@ -263,6 +275,8 @@ describe('CallParticipants', () => {
         expect(find('filter-more').exists()).toBe(false)
         await find('filter-toggle').trigger('click')
         expect(find('filter-more').attributes('aria-expanded')).toBe('false')
+        await chipsMenu()
+        expect(find('filter-more').attributes('aria-expanded')).toBe('true')
         expect(wrapper.findAll('[data-test^="call-participants-filter-chip-"]')).toHaveLength(7)
         expect(chip('micOn').element.checked).toBe(false)
         expect(find('filter-chosen-micOn').exists()).toBe(false)
@@ -280,11 +294,14 @@ describe('CallParticipants', () => {
       it('let go of one with a click on its symbol in the field', async () => {
         wrapper = Wrapper({ people })
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         await chip('cameraOn').setChecked(true)
         await chip('micOn').setChecked(true)
         expect(shown()).toEqual(['anna'])
+        await closeChipsMenu()
         await find('filter-chosen-micOn').trigger('click')
         expect(find('filter-chosen-micOn').exists()).toBe(false)
+        await chipsMenu()
         expect(chip('micOn').element.checked).toBe(false)
         expect(shown().sort()).toEqual(['anna', 'me'])
       })
@@ -300,6 +317,7 @@ describe('CallParticipants', () => {
       ])('"%s" keeps only whoever matches it', async (key, expected) => {
         wrapper = Wrapper({ people, moderation, locallyMuted: { anna: true } })
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         await chip(key).setChecked(true)
         expect(chip(key).element.checked).toBe(true)
         expect(shown().sort()).toEqual([...expected].sort())
@@ -308,6 +326,7 @@ describe('CallParticipants', () => {
       it('counts everybody as moderating while everybody moderates', async () => {
         wrapper = Wrapper({ people, moderation: { ...moderation, everyone: true } })
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         await chip('moderator').setChecked(true)
         expect(shown()).toHaveLength(4)
       })
@@ -315,6 +334,7 @@ describe('CallParticipants', () => {
       it('keep only whoever matches all chips chosen, and the name too', async () => {
         wrapper = Wrapper({ people })
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         await chip('cameraOn').setChecked(true)
         expect(shown().sort()).toEqual(['anna', 'me'])
         await chip('micOn').setChecked(true)
@@ -332,11 +352,14 @@ describe('CallParticipants', () => {
       it('filter no more once closed, and are chosen again when it opens', async () => {
         wrapper = Wrapper({ people })
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         await chip('speaking').setChecked(true)
+        await closeChipsMenu()
         await find('filter-toggle').trigger('click')
         expect(wrapper.vm.filtering).toBe(false)
         expect(shown()).toHaveLength(4)
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         expect(chip('speaking').element.checked).toBe(true)
         expect(shown()).toEqual(['bob'])
       })
@@ -344,7 +367,9 @@ describe('CallParticipants', () => {
       it('are left alone by the cross and Esc, and reset with the name', async () => {
         wrapper = Wrapper({ people })
         await find('filter-toggle').trigger('click')
+        await chipsMenu()
         await chip('sharing').setChecked(true)
+        await closeChipsMenu()
         await find('filter-name').setValue('zz')
         await find('filter-clear').trigger('click')
         expect(shown()).toEqual(['bob'])
@@ -947,7 +972,7 @@ describe('CallParticipants', () => {
 
     it('holds it when a row menu opens', async () => {
       wrapper = Wrapper({ people: [person('anna'), person('bob')] })
-      await wrapper.findComponent(Dropdown).vm.$emit('open-change', true)
+      await wrapper.findComponent(OsDropdown).vm.$emit('update:open', true)
       expect(wrapper.vm.heldOrder).toEqual(['anna', 'bob'])
     })
 

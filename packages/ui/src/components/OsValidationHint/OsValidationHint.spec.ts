@@ -13,15 +13,15 @@ describe('osValidationHint', () => {
 
     it('renders nothing when all props are null', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { variant: null, text: null, count: null, max: null, min: null },
+        props: { variant: null, label: null, count: null, max: null, min: null },
       })
 
       expect(wrapper.html()).toBe('')
     })
 
-    it('renders when text is provided', () => {
+    it('renders when a label is provided', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Please fill in this field.' },
+        props: { label: 'Please fill in this field.' },
       })
 
       expect(wrapper.find('.os-validation-hint').exists()).toBe(true)
@@ -39,7 +39,7 @@ describe('osValidationHint', () => {
 
     it('renders when variant is provided', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { variant: 'error' },
+        props: { variant: 'danger' },
       })
 
       expect(wrapper.find('.os-validation-hint').exists()).toBe(true)
@@ -47,9 +47,9 @@ describe('osValidationHint', () => {
   })
 
   describe('layout', () => {
-    it('uses row layout when text is present', () => {
+    it('uses row layout when a label is present', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Some error', count: 5, max: 100 },
+        props: { label: 'Some error', count: 5, max: 100 },
       })
 
       expect(wrapper.classes()).toContain('flex')
@@ -57,7 +57,7 @@ describe('osValidationHint', () => {
       expect(wrapper.classes()).toContain('justify-between')
     })
 
-    it('uses badge-only layout when no text', () => {
+    it('uses badge-only layout without a label', () => {
       const wrapper = mount(OsValidationHint, {
         props: { count: 5 },
       })
@@ -111,10 +111,10 @@ describe('osValidationHint', () => {
     })
   })
 
-  describe('text paragraph', () => {
-    it('renders text in a p element', () => {
+  describe('label paragraph', () => {
+    it('renders the label in a p element', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Validation message' },
+        props: { label: 'Validation message' },
       })
 
       const p = wrapper.find('p.os-validation-hint__text')
@@ -125,7 +125,7 @@ describe('osValidationHint', () => {
 
     it('applies warning text color', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Warning message', variant: 'warning' },
+        props: { label: 'Warning message', variant: 'warning' },
       })
 
       const p = wrapper.find('p.os-validation-hint__text')
@@ -133,9 +133,9 @@ describe('osValidationHint', () => {
       expect(p.classes()).toContain('text-[var(--color-warning)]')
     })
 
-    it('applies error text color', () => {
+    it('applies danger text color', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Error message', variant: 'error' },
+        props: { label: 'Error message', variant: 'danger' },
       })
 
       const p = wrapper.find('p.os-validation-hint__text')
@@ -145,9 +145,9 @@ describe('osValidationHint', () => {
   })
 
   describe('variant', () => {
-    it('renders badge with danger variant for error', () => {
+    it('renders the badge in danger as well', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { variant: 'error' },
+        props: { variant: 'danger' },
       })
 
       const badge = wrapper.find('.os-badge')
@@ -179,9 +179,9 @@ describe('osValidationHint', () => {
       )
     })
 
-    it('renders icon for error variant', () => {
+    it('renders icon for danger variant', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { variant: 'error' },
+        props: { variant: 'danger' },
       })
 
       expect(wrapper.find('.os-icon').exists()).toBe(true)
@@ -207,16 +207,16 @@ describe('osValidationHint', () => {
   describe('aria attributes', () => {
     it('has aria-live="polite" when no variant', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Some text' },
+        props: { label: 'Some text' },
       })
 
       expect(wrapper.attributes('aria-live')).toBe('polite')
       expect(wrapper.attributes('role')).toBeUndefined()
     })
 
-    it('has role="alert" and aria-live="assertive" for error variant', () => {
+    it('has role="alert" and aria-live="assertive" for danger variant', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { variant: 'error', text: 'Error' },
+        props: { variant: 'danger', label: 'Error' },
       })
 
       expect(wrapper.attributes('role')).toBe('alert')
@@ -225,7 +225,7 @@ describe('osValidationHint', () => {
 
     it('has role="alert" and aria-live="assertive" for warning variant', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { variant: 'warning', text: 'Warning' },
+        props: { variant: 'warning', label: 'Warning' },
       })
 
       expect(wrapper.attributes('role')).toBe('alert')
@@ -234,9 +234,9 @@ describe('osValidationHint', () => {
   })
 
   describe('combined props', () => {
-    it('renders text and count together', () => {
+    it('renders label and count together', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Too long', count: 120, max: 100, variant: 'error' },
+        props: { label: 'Too long', count: 120, max: 100, variant: 'danger' },
       })
 
       expect(wrapper.find('p.os-validation-hint__text').text()).toBe('Too long')
@@ -245,10 +245,23 @@ describe('osValidationHint', () => {
     })
   })
 
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsValidationHint, {
+      props: { label: 'Too short' },
+      attrs: { class: 'mine mt-4', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(
+      expect.arrayContaining(['os-validation-hint', 'mine', 'mt-4']),
+    )
+    expect(wrapper.classes()).not.toContain('mt-1')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
+
   describe('keyboard accessibility', () => {
     it('is not focusable (non-interactive element)', () => {
       const wrapper = mount(OsValidationHint, {
-        props: { text: 'Validation message', variant: 'error' },
+        props: { label: 'Validation message', variant: 'danger' },
       })
 
       expect(wrapper.attributes('tabindex')).toBeUndefined()

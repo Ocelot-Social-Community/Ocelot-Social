@@ -1,5 +1,5 @@
 <template>
-  <dropdown ref="menu" :placement="placement" :offset="offset" class="filter-menu">
+  <os-dropdown ref="menu" :placement="placement" :offset="Number(offset)" class="filter-menu">
     <template #default="{ toggleMenu }">
       <os-button
         variant="primary"
@@ -17,22 +17,21 @@
         </template>
       </os-button>
     </template>
-    <template #popover>
+    <template #content>
       <filter-menu-component />
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import Dropdown from '~/components/Dropdown'
 import { mapGetters } from 'vuex'
 import FilterMenuComponent from './FilterMenuComponent'
 
 export default {
   components: {
-    Dropdown,
+    OsDropdown,
     FilterMenuComponent,
     OsButton,
     OsIcon,

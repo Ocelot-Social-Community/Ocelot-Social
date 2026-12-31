@@ -69,8 +69,8 @@
           :count="nameLength"
           :min="branding.user.nameLengthMin"
           :max="branding.user.nameLengthMax"
-          variant="error"
-          :text="nameErrorText"
+          variant="danger"
+          :label="nameErrorText"
         />
         <div class="password-wrapper">
           <ocelot-input

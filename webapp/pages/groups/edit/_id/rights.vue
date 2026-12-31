@@ -33,9 +33,9 @@
             <os-toggle-group
               :options="templateOptions"
               activation="manual"
-              :value="currentTemplate"
+              :model-value="currentTemplate"
               :label="$t('admin.groupRoles.templateLabel')"
-              @select="confirmApplyTemplate"
+              @update:modelValue="confirmApplyTemplate"
               @hover="hoveredTemplateName = $event"
             />
           </div>

@@ -31,7 +31,7 @@ describe(createTooltip, () => {
     return tooltip
   }
   const tooltipElement = () => document.body.querySelector<HTMLElement>('[role="tooltip"]')
-  const isShown = () => tooltipElement()?.classList.contains('os-tooltip--visible') ?? false
+  const isShown = () => tooltipElement()?.hasAttribute('data-open') ?? false
   const fire = (target: EventTarget, type: string) => target.dispatchEvent(new Event(type))
   // Focus as the keyboard gives it (`:focus-visible`), or as a click does.
   const focusFrom = (keyboard: boolean) => {

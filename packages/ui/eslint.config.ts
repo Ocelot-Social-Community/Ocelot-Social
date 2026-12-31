@@ -34,6 +34,12 @@ const ARBITRARY_CLASSES = [
   String.raw`w-\[90vw\]`,
   String.raw`max-h-\[50vh\]`,
   String.raw`max-w-\[85vw\]`,
+  // the tooltip keeps clear of the screen's edges (EDGE_PADDING) and stays visible on a phone
+  String.raw`max-w-\[calc\(100vw-10px\)\]`,
+  String.raw`max-h-\[73\.5vh\]`,
+  // tooltip and popover fade in and out, visibility with them, at CSS's default `ease`
+  String.raw`transition-\[opacity,visibility\]`,
+  String.raw`ease-\[ease\]`,
 ]
 
 const NO_APP = {
@@ -82,6 +88,8 @@ export default [
       'vue/no-unused-properties': ['error', { groups: ['props'] }],
       'vue/require-default-prop': 'error',
       'vue/require-explicit-emits': 'error',
+      // `model` makes Vue 2's v-model use the prop and event of Vue 3's, and nothing else
+      'vue/no-deprecated-model-definition': ['error', { allowVue3Compat: true }],
     },
   },
   {

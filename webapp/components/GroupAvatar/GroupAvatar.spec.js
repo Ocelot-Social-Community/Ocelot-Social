@@ -4,8 +4,9 @@ import GroupAvatar from './GroupAvatar.vue'
 const localVue = global.localVue
 
 const stubs = {
-  dropdown: {
-    template: '<div><slot :open-menu="() => {}" :close-menu="() => {}" /></div>',
+  'os-dropdown': {
+    template:
+      '<div><slot :toggleMenu="() => {}" :closeMenu="() => {}" :hoverListeners="{}" /></div>',
   },
   'user-avatar-helper': true,
   'avatar-image': true,

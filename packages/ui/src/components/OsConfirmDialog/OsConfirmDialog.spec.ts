@@ -150,6 +150,17 @@ describe('osConfirmDialog', () => {
       expect(wrapper.find(`${CONFIRM} .os-button__icon svg`).exists()).toBe(true)
       expect(wrapper.find(`${CANCEL} .os-button__icon svg`).exists()).toBe(true)
     })
+
+    it('takes the icons from the slots, before the props', () => {
+      const wrapper = mountDialog({
+        props: { open: true, confirmIcon: IconCheck },
+        slots: { confirmIcon: '<i class="yes" />', cancelIcon: '<i class="no" />' },
+      })
+
+      expect(wrapper.find(`${CONFIRM} .os-button__icon .yes`).exists()).toBe(true)
+      expect(wrapper.find(`${CONFIRM} svg`).exists()).toBe(false)
+      expect(wrapper.find(`${CANCEL} .os-button__icon .no`).exists()).toBe(true)
+    })
   })
 
   describe('events', () => {

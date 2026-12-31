@@ -5,7 +5,7 @@
         <h2 class="title">{{ $t('filter-menu.filter-by') }}</h2>
         <div v-if="categoriesActive" class="item-save-topics">
           <os-labeled-button
-            filled
+            appearance="filled"
             :label="$t('actions.saveCategories')"
             :icon="icons.save"
             @click="saveCategories"

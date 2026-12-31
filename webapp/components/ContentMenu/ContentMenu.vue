@@ -1,6 +1,6 @@
 <template>
   <div class="content-menu" @click.stop.prevent>
-    <dropdown :placement="placement" offset="5">
+    <os-dropdown :placement="placement" :offset="5">
       <template #default="{ toggleMenu }">
         <slot name="button" :toggleMenu="toggleMenu">
           <os-button
@@ -18,7 +18,7 @@
           </os-button>
         </slot>
       </template>
-      <template #popover="{ toggleMenu }">
+      <template #content="{ toggleMenu }">
         <div class="content-menu-popover">
           <os-menu dropdown :routes="routes">
             <template #menuitem="item">
@@ -34,7 +34,7 @@
           </os-menu>
         </div>
       </template>
-    </dropdown>
+    </os-dropdown>
     <confirm-modal
       v-if="showConfirmModal"
       :modalData="currentModalData"
@@ -51,9 +51,8 @@
 </template>
 
 <script>
-import { OsButton, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import Dropdown from '~/components/Dropdown'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import ReportModal from '~/components/Modal/ReportModal'
 import { reviewMutation } from '~/graphql/Moderation.js'
@@ -65,7 +64,7 @@ export default {
   name: 'ContentMenu',
   components: {
     ConfirmModal,
-    Dropdown,
+    OsDropdown,
     OsButton,
     OsIcon,
     OsMenu,
@@ -444,7 +443,7 @@ export default {
 </script>
 
 <style>
-.tooltip-inner.popover-inner .os-menu {
+.os-popover__inner .os-menu {
   margin: calc(-1 * var(--space-xx-small)) calc(-1 * var(--space-small));
 }
 </style>

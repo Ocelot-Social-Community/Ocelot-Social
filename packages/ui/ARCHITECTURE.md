@@ -46,10 +46,11 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
   controls their labels). Lint (`ui/no-library-text`) rejects a default on a text prop and a literal
   text in `h()`, as a child or a text attribute. Controls mapbox-gl builds outside the render follow
   their label props by hand.
-- Prop scales follow Tailwind (`size`, `rounded`, `shadow`, breakpoints) and the semantic variants
-  `primary`, `secondary`, `danger`, `warning`, `success`, `info`. A component offers the subset of a
-  scale it needs, but only values of the shared vocabulary, and a value means the same in every
-  component.
+- Prop scales follow Tailwind (`size`, `shadow`, breakpoints), corners are named by `shape` (`pill`,
+  `square`), the semantic variants are `default`, `primary`, `secondary`, `danger`, `warning`,
+  `success`, `info`, the fill styles (`appearance`) `filled`, `outline`, `ghost`. A component offers
+  the subset of a scale it needs, but only values of the shared vocabulary (`src/types.d.ts`), and a
+  value means the same in every component. `npm run verify` checks it.
 - 100 % unit test coverage; every component has stories, visual tests with an a11y check and a
   keyboard test. `npm run verify` checks that these files and checks exist; it runs no test. The
   tests and the coverage threshold run in `npm run test:coverage`, the visual tests in
@@ -61,7 +62,7 @@ Conventions (details and examples in [CONTRIBUTING.md](./CONTRIBUTING.md)):
 
 | Export                              | Content                                                                                                                                                                                                                                                        |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ocelot-social/ui`                 | The generic components (`OsButton`, `OsIcon`, `OsSpinner`, `OsCard`, `OsBadge`, `OsNumber`, `OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsMenu`/`OsMenuItem`, `OsValidationHint`, `OsToggleGroup`, `OsFieldset`), their CVA variants and types, `cn()`, the `OcelotUI` plugin |
+| `@ocelot-social/ui`                 | The generic components (`OsButton`, `OsIcon`, `OsSpinner`, `OsCard`, `OsBadge`, `OsNumber`, `OsModal`, `OsConfirmDialog`, `OsDrawer`, `OsMenu`/`OsMenuItem`, `OsValidationHint`, `OsToggleGroup`, `OsFieldset`, `OsTooltip`/`v-os-tooltip`, `OsPopover`, `OsDropdown`), their CVA variants and types, `cn()`, the `OcelotUI` plugin |
 | `@ocelot-social/ui/ocelot`          | ocelot.social-specific parts, moved from the webapp for its Vue 3 migration (§6.1): `ocelotIcons` and components built from `Os*` primitives (`OsActionButton`, `OsCounterIcon`, `OsLabeledButton`, `OsLocationMap`, `OsRibbon`)                               |
 | `@ocelot-social/ui/style.css`       | Precompiled utilities plus the styles that are no utilities (spinner keyframes, OsMenu)                                                                                                                                                                        |
 | `@ocelot-social/ui/tailwind.preset` | `requiredCssVariables`, `validateCssVariables()`; `ocelotPreset` is deprecated and empty                                                                                                                                                                       |
@@ -412,7 +413,7 @@ what holds now.
 | 29, 63 | Dark mode                      | ~~`dark:` classes~~ → tokens carry light and dark                              | Components follow the theme without knowing it (§5) |
 | 30, 51 | Icons                          | Hybrid: system icons in the library, the rest in the app or the `ocelot` entry | §4                                                  |
 | 59     | Size props                     | Tailwind scale, per component                                                  |                                                     |
-| 60     | Rounded props                  | `none` … `full`                                                                | Consistent with Tailwind                            |
+| 60     | Rounded props                  | ~~`none` … `full`~~ → `shape`: `pill`, `square`                                | The radius follows the component's text             |
 | 61     | Shadow props                   | `none` … `2xl`                                                                 | Consistent with Tailwind                            |
 | 62     | Variant props                  | Semantic                                                                       | Common UI colour variants                           |
 | 64     | Prop completeness              | A subset of the shared vocabulary, same meaning everywhere                     | Consistent API without unused variants              |

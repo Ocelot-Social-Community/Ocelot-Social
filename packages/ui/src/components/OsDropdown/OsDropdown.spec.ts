@@ -37,7 +37,7 @@ function mountDropdown(
 
 const popover = () => document.querySelector<HTMLElement>('.os-popover__content')
 const content = () => document.querySelector<HTMLElement>('.os-dropdown__content')
-const isOpen = () => popover()?.classList.contains('os-popover__content--open') ?? false
+const isOpen = () => popover()?.hasAttribute('data-open') ?? false
 const changes = (wrapper: VueWrapper) => wrapper.emitted('update:open') ?? []
 const trigger = () => document.querySelector<HTMLElement>('.os-popover__trigger') as HTMLElement
 const fire = (target: EventTarget, type: string) => target.dispatchEvent(new Event(type))
@@ -49,8 +49,6 @@ const focusFrom = (element: HTMLElement, keyboard: boolean) => {
 const focusLeaves = (element: HTMLElement, to: Element | null) => {
   element.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to }))
 }
-// The outside-click listener comes after the click that opened it: a tick later.
-const outsideClickReady = async () => vi.advanceTimersByTimeAsync(1)
 // The slot's listeners the Vue 3 way, as `v-on` does in a template.
 const on = ({ hoverListeners }: DropdownSlotProps) => ({
   onMouseenter: hoverListeners.mouseenter,
@@ -73,24 +71,38 @@ describe('osDropdown', () => {
   })
 
   describe('rendering', () => {
-    it('renders the trigger, and its content wrapped and closed', () => {
+    it('renders the trigger, and closed, its content wrapper without the content', () => {
       mountDropdown()
 
       expect(trigger().textContent).toBe('Menu')
-      expect(content()?.textContent).toBe('Entry')
+      expect(content()?.textContent).toBe('')
       expect(content()?.parentElement?.classList).toContain('os-popover__inner')
       expect(isOpen()).toBe(false)
+    })
+
+    it('renders its content while open, and takes it down again once closed', async () => {
+      mountDropdown()
+
+      scope.openMenu()
+      await nextTick()
+
+      expect(content()?.textContent).toBe('Entry')
+
+      scope.closeMenu()
+      await nextTick()
+
+      expect(content()?.textContent).toBe('')
     })
 
     it('gives both slots the same functions, and whether it is open', async () => {
       mountDropdown()
 
       expect(scope.isOpen).toBe(false)
-      expect(contentScope.toggleMenu).toBe(scope.toggleMenu)
 
       scope.openMenu()
       await nextTick()
 
+      expect(contentScope.toggleMenu).toBe(scope.toggleMenu)
       expect(scope.isOpen).toBe(true)
       expect(contentScope.isOpen).toBe(true)
     })
@@ -332,7 +344,7 @@ describe('osDropdown', () => {
       outside.addEventListener('click', below)
       document.body.append(outside)
       scope.openMenu()
-      await outsideClickReady()
+      await nextTick()
 
       const click = new MouseEvent('click', { bubbles: true, cancelable: true })
       outside.dispatchEvent(click)
@@ -347,7 +359,7 @@ describe('osDropdown', () => {
     it('leaves clicks on the trigger and in the content alone', async () => {
       mountDropdown()
       scope.openMenu()
-      await outsideClickReady()
+      await nextTick()
 
       const inContent = new MouseEvent('click', { bubbles: true, cancelable: true })
       content()?.querySelector('a')?.dispatchEvent(inContent)
@@ -357,16 +369,31 @@ describe('osDropdown', () => {
       expect(inContent.defaultPrevented).toBe(false)
     })
 
-    it('is not taken for the click that opened it, and is not listened to once closed', async () => {
-      const wrapper = mountDropdown()
-      scope.openMenu()
-      await nextTick()
+    it('is not taken for the click that opened it, but the next one closes it at once', async () => {
+      mountDropdown()
+      const opener = document.createElement('button')
+      opener.addEventListener('click', () => {
+        scope.openMenu()
+      })
+      document.body.append(opener)
 
-      document.body.click()
+      opener.click()
+      await nextTick()
 
       expect(isOpen()).toBe(true)
 
-      await outsideClickReady()
+      document.body.click()
+      await nextTick()
+
+      expect(isOpen()).toBe(false)
+
+      opener.remove()
+    })
+
+    it('is not listened to once closed', async () => {
+      const wrapper = mountDropdown()
+      scope.openMenu()
+      await nextTick()
       scope.closeMenu()
       await nextTick()
       const click = new MouseEvent('click', { bubbles: true, cancelable: true })
@@ -629,7 +656,7 @@ describe('osDropdown', () => {
       }
       const wrapper = mount(Host, { attachTo: document.body })
       wrappers.push(wrapper)
-      await outsideClickReady()
+      await nextTick()
       const clickOutside = () => {
         const click = new MouseEvent('click', { bubbles: true, cancelable: true })
         document.body.dispatchEvent(click)
@@ -643,7 +670,7 @@ describe('osDropdown', () => {
 
       shown.value = true
       await nextTick()
-      await outsideClickReady()
+      await nextTick()
 
       expect(clickOutside()).toBe(true)
     })
@@ -686,7 +713,7 @@ describe('osDropdown', () => {
       agree(true)
       // The hook's answer first, then the tick after which a listener would come.
       await vi.advanceTimersByTimeAsync(0)
-      await outsideClickReady()
+      await nextTick()
       const click = new MouseEvent('click', { bubbles: true, cancelable: true })
       document.body.dispatchEvent(click)
 
@@ -740,9 +767,9 @@ describe('osDropdown', () => {
     it('stays open while the focus moves on to the content, and closes once it left both', async () => {
       mountDropdown({ trigger: 'hover' })
       const button = trigger().querySelector('button') as HTMLElement
-      const entry = content()?.querySelector('a') as HTMLElement
       focusFrom(button, true)
       await vi.advanceTimersByTimeAsync(500)
+      const entry = content()?.querySelector('a') as HTMLElement
 
       focusLeaves(button, entry)
       await vi.advanceTimersByTimeAsync(1000)

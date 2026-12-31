@@ -39,8 +39,8 @@
          place at all then (e.g. an online event). -->
     <os-validation-hint
       v-if="!disabled && unpickedText && !selectOpen"
-      variant="error"
-      :text="$t('common.validations.locationNotPicked')"
+      variant="danger"
+      :label="$t('common.validations.locationNotPicked')"
     />
   </div>
 </template>

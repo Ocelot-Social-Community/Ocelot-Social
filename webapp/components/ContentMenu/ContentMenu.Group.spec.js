@@ -1,12 +1,10 @@
 import { mount, createLocalVue } from '@vue/test-utils'
 import Vuex from 'vuex'
-import VTooltip from 'v-tooltip'
 import ContentMenu from './ContentMenu.vue'
 import { groupRights } from '~/test/groupRightsFixture'
 
 const localVue = createLocalVue()
 
-localVue.use(VTooltip)
 localVue.use(Vuex)
 
 let mocks

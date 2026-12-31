@@ -1,4 +1,4 @@
-import { render, waitFor, fireEvent } from '@testing-library/vue'
+import { render, fireEvent } from '@testing-library/vue'
 import { createLocalVue, RouterLinkStub } from '@vue/test-utils'
 import Vue from 'vue'
 import { renderAndHydrate } from '~/test/hydration'
@@ -26,7 +26,7 @@ describe('UserAvatarHelper', () => {
     withLinkToProfile = true,
     onTouchScreen = false,
     withPopoverEnabled = true,
-    hoverDelay = 500,
+    hoverListeners = null,
   }) => {
     mockMatchMediaMatches = onTouchScreen
 
@@ -36,7 +36,7 @@ describe('UserAvatarHelper', () => {
         userLink,
         linkToProfile: withLinkToProfile,
         showPopover: withPopoverEnabled,
-        hoverDelay: hoverDelay,
+        hoverListeners,
       },
       stubs: {
         NuxtLink: RouterLinkStub,
@@ -47,97 +47,61 @@ describe('UserAvatarHelper', () => {
     })
   }
 
-  // Helper function for tests that need timers
-  const withFakeTimers = (testFn) => {
-    return async () => {
-      jest.useFakeTimers()
-      try {
-        await testFn()
-      } finally {
-        jest.runOnlyPendingTimers()
-        jest.useRealTimers()
-      }
-    }
-  }
+  const listeners = () => ({
+    mouseenter: jest.fn(),
+    mouseleave: jest.fn(),
+    focusin: jest.fn(),
+    focusout: jest.fn(),
+  })
 
-  describe('hover delay functionality', () => {
-    it(
-      'should emit open-menu after hover delay on desktop',
-      withFakeTimers(async () => {
-        const wrapper = Wrapper({
-          withLinkToProfile: true,
-          onTouchScreen: false,
-          withPopoverEnabled: true,
-          hoverDelay: 1000,
-        })
+  describe('hover and focus', () => {
+    it.each([
+      ['a link', true],
+      ['a span', false],
+    ])('passes them on to the dropdown, as %s', async (_, withLinkToProfile) => {
+      const hoverListeners = listeners()
+      const wrapper = Wrapper({ withLinkToProfile, hoverListeners })
+      const trigger = wrapper.container.firstChild
 
-        // Find the NuxtLink stub element
-        const link = wrapper.container.firstChild
-        expect(link).toBeTruthy()
+      await fireEvent.mouseEnter(trigger)
+      await fireEvent.mouseLeave(trigger)
+      await fireEvent.focusIn(trigger)
+      await fireEvent.focusOut(trigger)
 
-        // Trigger mouseenter
-        fireEvent.mouseEnter(link)
-
-        // Menu should not be opened yet
-        expect(wrapper.emitted()['open-menu']).toBeFalsy()
-
-        // Advance time
-        jest.advanceTimersByTime(1000)
-
-        // Now open-menu should have been emitted
-        await waitFor(() => {
-          expect(wrapper.emitted()['open-menu']).toBeTruthy()
-          expect(wrapper.emitted()['open-menu']).toHaveLength(1)
-        })
-      }),
-    )
-
-    it(
-      'should not emit open-menu if mouse leaves before delay',
-      withFakeTimers(async () => {
-        const wrapper = Wrapper({
-          withLinkToProfile: true,
-          onTouchScreen: false,
-          withPopoverEnabled: true,
-          hoverDelay: 1000,
-        })
-
-        const link = wrapper.container.firstChild
-
-        // Mouseenter + mouseleave
-        fireEvent.mouseEnter(link)
-        jest.advanceTimersByTime(500)
-        fireEvent.mouseLeave(link)
-
-        // Let the rest of the time pass
-        jest.advanceTimersByTime(500)
-
-        // open-menu should not have been emitted
-        expect(wrapper.emitted()['open-menu']).toBeFalsy()
-        // But close-menu should have been emitted
-        expect(wrapper.emitted()['close-menu']).toBeTruthy()
-        expect(wrapper.emitted()['close-menu']).toHaveLength(1)
-      }),
-    )
-
-    it('should emit open-menu immediately on touch device button click', async () => {
-      const wrapper = Wrapper({
-        withLinkToProfile: true,
-        onTouchScreen: true,
-        withPopoverEnabled: true,
+      Object.values(hoverListeners).forEach((listener) => {
+        expect(listener).toHaveBeenCalledTimes(1)
       })
+    })
 
+    it('passes nothing on without the popover', async () => {
+      const hoverListeners = listeners()
+      const wrapper = Wrapper({ withPopoverEnabled: false, hoverListeners })
+      const link = wrapper.container.firstChild
+
+      await fireEvent.mouseEnter(link)
+      await fireEvent.focusIn(link)
+
+      Object.values(hoverListeners).forEach((listener) => {
+        expect(listener).not.toHaveBeenCalled()
+      })
+    })
+
+    it('asks for its toggling on a tap on a touch screen', async () => {
+      const wrapper = Wrapper({ onTouchScreen: true, hoverListeners: listeners() })
       // The pointer is only known once mounted.
       await Vue.nextTick()
-      const button = wrapper.container.querySelector('button')
-      expect(button).toBeTruthy()
 
-      // Click on button
-      fireEvent.click(button)
+      await fireEvent.click(wrapper.container.querySelector('button'))
 
-      // Should be emitted immediately, without timer
-      expect(wrapper.emitted()['open-menu']).toBeTruthy()
-      expect(wrapper.emitted()['open-menu']).toHaveLength(1)
+      expect(wrapper.emitted().toggle).toHaveLength(1)
+    })
+
+    it('asks for closing when the popover is switched off', async () => {
+      const wrapper = Wrapper({})
+
+      await wrapper.updateProps({ showPopover: false })
+
+      expect(wrapper.emitted().close).toHaveLength(1)
     })
   })
 
@@ -177,51 +141,6 @@ describe('UserAvatarHelper', () => {
       expect(routerLinkStub).toBeTruthy()
       expect(routerLinkStub.tagName).toBeTruthy()
       expect(wrapper.container).toMatchSnapshot()
-    })
-  })
-
-  describe('timer cleanup', () => {
-    it(
-      'should clear timer on component unmount',
-      withFakeTimers(async () => {
-        const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout')
-
-        const wrapper = Wrapper({
-          withLinkToProfile: true,
-          onTouchScreen: false,
-          withPopoverEnabled: true,
-          hoverDelay: 5000,
-        })
-
-        // Start hover timer
-        fireEvent.mouseEnter(wrapper.container.firstChild)
-
-        // Unmount while timer is running
-        wrapper.unmount()
-
-        // clearTimeout should have been called
-        expect(clearTimeoutSpy).toHaveBeenCalled()
-
-        clearTimeoutSpy.mockRestore()
-      }),
-    )
-  })
-
-  describe('popover behavior without showPopover', () => {
-    it('should not emit events when showPopover is false', () => {
-      const wrapper = Wrapper({
-        withLinkToProfile: true,
-        onTouchScreen: false,
-        withPopoverEnabled: false,
-      })
-
-      const link = wrapper.container.firstChild
-
-      fireEvent.mouseEnter(link)
-      fireEvent.mouseLeave(link)
-
-      expect(wrapper.emitted()['open-menu']).toBeUndefined()
-      expect(wrapper.emitted()['close-menu']).toBeUndefined()
     })
   })
 

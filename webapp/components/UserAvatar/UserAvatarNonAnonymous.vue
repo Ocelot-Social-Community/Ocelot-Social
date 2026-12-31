@@ -1,14 +1,25 @@
 <template>
-  <dropdown class="user-avatar">
-    <template #default="{ openMenu, closeMenu }">
+  <os-dropdown
+    class="user-avatar"
+    :offset="16"
+    :delay="{ open: hoverDelay, close: 300 }"
+    :before-open="prefetchUser"
+  >
+    <template #default="{ toggleMenu, closeMenu, hoverListeners }">
+      <!--
+        The picture leads to the same profile as the name: one stop on Tab and one link for screen
+        readers, the name's. The picture is for the pointer.
+      -->
       <user-avatar-helper
         v-if="showAvatar"
         :link-to-profile="linkToProfile"
         :show-popover="showPopover"
         :user-link="userLink"
-        :hover-delay="hoverDelay"
-        @open-menu="loadPopover(openMenu)"
-        @close-menu="cancelAndClose(closeMenu)"
+        :hover-listeners="hoverListeners"
+        tabindex="-1"
+        aria-hidden="true"
+        @toggle="toggleMenu"
+        @close="closeMenu"
         data-test="avatarUserLink"
       >
         <avatar-image :profile="user" size="small" :show-profile-name-title="false" />
@@ -16,12 +27,13 @@
       <div class="info flex-direction-column">
         <div :class="wide ? 'flex-direction-row' : 'flex-direction-column'">
           <user-avatar-helper
+            class="user-avatar__name-link"
             :link-to-profile="linkToProfile"
             :show-popover="showPopover"
             :user-link="userLink"
-            :hover-delay="hoverDelay"
-            @open-menu="loadPopover(openMenu)"
-            @close-menu="cancelAndClose(closeMenu)"
+            :hover-listeners="hoverListeners"
+            @toggle="toggleMenu"
+            @close="closeMenu"
           >
             <span v-if="showSlug" class="slug">{{ nameFirst ? userName : userSlug }}</span>
             <span class="name">{{ nameFirst && showSlug ? userSlug : userName }}</span>
@@ -29,23 +41,27 @@
           <span v-if="wide">&nbsp;</span>
           <span v-if="group" class="group-info">
             <span class="text">{{ $t('group.in') }}</span>
-            <dropdown placement="top-start">
-              <template #default="{ openMenu, closeMenu }">
+            <os-dropdown
+              placement="top-start"
+              :offset="16"
+              :delay="{ open: hoverDelay, close: 300 }"
+              :before-open="prefetchGroup"
+            >
+              <template #default="{ toggleMenu: toggleGroup, hoverListeners: groupListeners }">
                 <user-avatar-helper
                   :link-to-profile="true"
                   :user-link="groupLink"
                   :show-popover="true"
-                  :hover-delay="hoverDelay"
-                  @open-menu="loadGroupPopover(openMenu)"
-                  @close-menu="cancelAndCloseGroup(closeMenu)"
+                  :hover-listeners="groupListeners"
+                  @toggle="toggleGroup"
                 >
                   <span class="group-link">{{ groupName }}</span>
                 </user-avatar-helper>
               </template>
-              <template #popover="{ isOpen }">
+              <template #content="{ isOpen }">
                 <group-avatar-popover v-if="isOpen" :group-id="group.id" :group-link="groupLink" />
               </template>
-            </dropdown>
+            </os-dropdown>
           </span>
           <!-- eslint-disable-next-line prettier/prettier -->
           <span>{{ injectedText }}<span v-if="injectedText && injectedDate && !userOnly && dateTime"> {{$t('notifications.reason.on_date')}} <date-time :date-time="dateTime" /></span></span>
@@ -57,24 +73,23 @@
         </span>
       </div>
     </template>
-    <template #popover="{ isOpen }" v-if="showPopover">
+    <template #content="{ isOpen }" v-if="showPopover">
       <user-avatar-popover
         v-if="isOpen"
         :user-id="user.id"
         :user-link="linkToProfile ? userLink : null"
       />
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 
 <script>
-import { OsIcon } from '@ocelot-social/ui'
+import { OsDropdown, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 
 import { userTeaserQuery } from '~/graphql/User.js'
 import { groupTeaserQuery } from '~/graphql/groups'
 import DateTime from '~/components/DateTime'
-import Dropdown from '~/components/Dropdown'
 import GroupAvatarPopover from '~/components/GroupAvatar/GroupAvatarPopover'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import UserAvatarPopover from './UserAvatarPopover'
@@ -84,7 +99,7 @@ export default {
   name: 'UserAvatarNonAnonymous',
   components: {
     DateTime,
-    Dropdown,
+    OsDropdown,
     GroupAvatarPopover,
     OsIcon,
     AvatarImage,
@@ -146,51 +161,20 @@ export default {
         .catch(() => {})
     }
   },
-  data() {
-    return {
-      popoverPending: false,
-      groupPopoverPending: false,
-    }
-  },
   methods: {
-    async loadPopover(openMenu) {
-      this.popoverPending = true
-      try {
-        // Pre-fetch user data to avoid flickering on first open
-        await this.$apollo.query({
-          query: userTeaserQuery(this.$i18n),
-          variables: { id: this.user.id },
-        })
-      } catch {
-        this.popoverPending = false
-        return
-      }
-      if (this.popoverPending) {
-        openMenu(false)
-      }
+    // Loaded before it opens, so it does not flicker: OsDropdown opens it once this is done,
+    // and not at all if it failed or the pointer left meanwhile.
+    prefetchUser() {
+      return this.$apollo.query({
+        query: userTeaserQuery(this.$i18n),
+        variables: { id: this.user.id },
+      })
     },
-    cancelAndClose(closeMenu) {
-      this.popoverPending = false
-      closeMenu(false)
-    },
-    async loadGroupPopover(openMenu) {
-      this.groupPopoverPending = true
-      try {
-        await this.$apollo.query({
-          query: groupTeaserQuery(this.$i18n),
-          variables: { id: this.group.id },
-        })
-      } catch {
-        this.groupPopoverPending = false
-        return
-      }
-      if (this.groupPopoverPending) {
-        openMenu(false)
-      }
-    },
-    cancelAndCloseGroup(closeMenu) {
-      this.groupPopoverPending = false
-      closeMenu(false)
+    prefetchGroup() {
+      return this.$apollo.query({
+        query: groupTeaserQuery(this.$i18n),
+        variables: { id: this.group.id },
+      })
     },
   },
 }

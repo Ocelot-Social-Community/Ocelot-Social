@@ -3,6 +3,7 @@
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
   import { cn } from '#src/utils'
+  import { eventProps } from '#src/utils/eventProps'
 
   import type { ToggleGroupActivation, ToggleGroupOption } from './types'
   import type { Component, PropType } from 'vue-demi'
@@ -30,13 +31,21 @@
    * Each button sits in a wrapper carrying the option's `title`: a disabled OsButton takes no
    * pointer events, which would swallow the very tooltip that says why it is disabled.
    *
+   * `<os-toggle-group v-model="current" :options="options" />`, in Vue 2 and Vue 3. Where a pick is not
+   * final, e.g. because a dialog asks first, pass `modelValue` and listen to `update:modelValue`:
+   * the group shows what `modelValue` says, not what was clicked.
+   *
    * @slot option - Extra content after an option's label, e.g. an icon. Props: `{ option, selected }`.
    *   Rendered in the button's `suffix` slot, so it keeps the button's gap to the label.
+   * @event update:modelValue - An option was picked, for `v-model`. Payload: its `value`
+   * @event hover - The pointer is over an option. Payload: its `value`, `null` when the pointer leaves
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsToggleGroup',
     inheritAttrs: false,
+    // Vue 2 only: its v-model would use `value` and `input`. Vue 3 ignores the option.
+    model: { prop: 'modelValue', event: 'update:modelValue' },
     props: {
       /** The choices, in order. */
       options: {
@@ -44,7 +53,7 @@
         required: true,
       },
       /** The `value` of the current option, or null when none is. */
-      value: {
+      modelValue: {
         type: String as PropType<string | null>,
         default: null,
       },
@@ -63,8 +72,7 @@
         default: 'auto',
       },
     },
-    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
-    emits: ['select', 'hover'],
+    emits: ['update:modelValue', 'hover'],
     setup(props, { slots, attrs, emit }) {
       const root = ref<HTMLElement | null>(null)
 
@@ -77,7 +85,7 @@
       /** The one option in the tab order: the current one, else the first that can be picked. */
       function tabStop(): string | undefined {
         const current = props.options.find(
-          (option) => option.value === props.value && !option.disabled,
+          (option) => option.value === props.modelValue && !option.disabled,
         )
         return (current ?? enabled()[0])?.value
       }
@@ -106,8 +114,7 @@
 
       // A disabled option never gets here: its button takes no click, and the arrow keys skip it.
       function pick(option: ToggleGroupOption) {
-        // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
-        emit('select', option.value)
+        emit('update:modelValue', option.value)
       }
 
       function onKeydown(event: KeyboardEvent, option: ToggleGroupOption) {
@@ -140,26 +147,10 @@
         }
       }
 
-      // Vue 2's h() does NOT convert onClick → on.click.
-      function eventProps(
-        events: Record<string, (...args: never[]) => void>,
-      ): Record<string, unknown> {
-        /* v8 ignore start -- Vue 2 branch */
-        if (isVue2) {
-          return { on: events }
-        }
-        /* v8 ignore stop */
-        const result: Record<string, unknown> = {}
-        for (const [name, fn] of Object.entries(events)) {
-          result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
-        }
-        return result
-      }
-
       return () => {
         const stop = tabStop()
         const items = props.options.map((option) => {
-          const selected = option.value === props.value
+          const selected = option.value === props.modelValue
           const buttonClass = cn(
             'os-toggle-group__option',
             selected && 'os-toggle-group__option--selected',

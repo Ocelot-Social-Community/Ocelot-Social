@@ -1,26 +1,31 @@
 <template>
-  <dropdown class="group-avatar" placement="top-start">
-    <template #default="{ openMenu, closeMenu }">
+  <os-dropdown
+    class="group-avatar"
+    placement="top-start"
+    :offset="16"
+    :delay="{ open: hoverDelay, close: 300 }"
+  >
+    <template #default="{ toggleMenu, closeMenu, hoverListeners }">
       <user-avatar-helper
         :link-to-profile="true"
         :user-link="groupLink"
         :show-popover="showPopover"
-        :hover-delay="hoverDelay"
-        @open-menu="openMenu(false)"
-        @close-menu="closeMenu(false)"
+        :hover-listeners="hoverListeners"
+        @toggle="toggleMenu"
+        @close="closeMenu"
       >
         <avatar-image :profile="group" size="small" class="group-avatar__avatar" />
         <span class="group-avatar__name">{{ group.name }}</span>
       </user-avatar-helper>
     </template>
-    <template #popover>
+    <template #content>
       <group-avatar-popover :group="group" :group-link="groupLink" />
     </template>
-  </dropdown>
+  </os-dropdown>
 </template>
 
 <script>
-import Dropdown from '~/components/Dropdown'
+import { OsDropdown } from '@ocelot-social/ui'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import UserAvatarHelper from '~/components/UserAvatar/UserAvatarHelper'
 import GroupAvatarPopover from './GroupAvatarPopover'
@@ -28,7 +33,7 @@ import GroupAvatarPopover from './GroupAvatarPopover'
 export default {
   name: 'GroupAvatar',
   components: {
-    Dropdown,
+    OsDropdown,
     GroupAvatarPopover,
     AvatarImage,
     UserAvatarHelper,
@@ -54,7 +59,7 @@ export default {
   align-items: center;
   min-width: 0;
 
-  .trigger {
+  .os-popover__trigger {
     display: flex !important;
     align-items: center;
     min-width: 0;
@@ -69,6 +74,20 @@ export default {
       min-width: 0;
       overflow: hidden;
     }
+  }
+}
+
+/* The link's own ring would be cut off by overflow: hidden around it: while it has the keyboard's
+   focus, the ring goes round the whole avatar, picture and name. Without :has, as before. */
+@supports selector(:has(a)) {
+  .group-avatar:has(.os-popover__trigger > a:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--border-radius-base);
+  }
+
+  .group-avatar .os-popover__trigger > a:focus-visible {
+    outline: none;
   }
 }
 

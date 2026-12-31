@@ -1,6 +1,9 @@
 <script lang="ts">
   import { defineComponent, h, isVue2 } from 'vue-demi'
 
+  import { useCallerClass } from '#src/utils/callerClass'
+  import { elementData } from '#src/utils/elementData'
+
   // `[:where(&)]:relative` has no specificity: a consumer that positions the ribbon itself (e.g. the
   // webapp's `.post-detail-ribbon { position: absolute }`) always wins. It is only the fallback that
   // anchors the fold below to the ribbon.
@@ -51,15 +54,18 @@
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsRibbon',
+    inheritAttrs: false,
     props: {
-      /** Text displayed inside the ribbon */
-      text: { type: String, default: '' },
+      /** The word on the ribbon */
+      label: { type: String, required: true },
       /** Post type driving the ribbon's background color (e.g. 'Event') */
       type: { type: String, default: '' },
       /** Pinned/announcement styling — takes precedence over `type` */
       pinned: { type: Boolean, default: false },
     },
-    setup(props) {
+    setup(props, { attrs }) {
+      const callerClass = useCallerClass(attrs)
+
       return () =>
         h(
           // Not <aside> — that carries an implicit "complementary" landmark
@@ -67,24 +73,25 @@
           // dozens of meaningless landmarks to screen-reader landmark
           // navigation. This is a purely decorative type badge, not a region.
           'div',
-          {
+          elementData({
+            ...attrs,
             // `ribbon`, `--pinned` and `eventBg` are what the webapp's own Ribbon carried before this
             // component replaced it. A brand stylesheet written against them (`.ribbon.--pinned`,
             // `.ribbon.eventBg`) keeps working; new styling belongs in the --color-ribbon-* tokens.
-            class: [
+            class: callerClass(
               RIBBON_CLASS,
               FOLD_CLASS,
               colorsOf(props),
               'ribbon',
               props.type === 'Event' && 'os-ribbon--event eventBg',
               props.pinned && 'os-ribbon--pinned --pinned',
-            ],
-          },
+            ),
+          }),
           [
             h(
               'p',
               { class: 'os-ribbon__text m-0' },
-              /* v8 ignore next -- Vue 2 */ isVue2 ? [props.text] : props.text,
+              /* v8 ignore next -- Vue 2 */ isVue2 ? [props.label] : props.label,
             ),
           ],
         )
