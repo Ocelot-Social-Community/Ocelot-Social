@@ -238,7 +238,10 @@
           cellObserver = null
           return
         }
-        cellObserver ??= new ResizeObserver(fitTitles)
+        // Not `??=`: the webapp's Babel leaves it as it is, and Nuxt 2's webpack cannot read it.
+        if (!cellObserver) {
+          cellObserver = new ResizeObserver(fitTitles)
+        }
         cellObserver.disconnect()
         for (const sizer of sizers()) {
           cellObserver.observe(sizer.parentElement as HTMLElement)

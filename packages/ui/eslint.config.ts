@@ -75,6 +75,13 @@ export default [
   // eslint-disable-next-line import-x/no-named-as-default-member -- flat config access pattern
   ...storybookPlugin.configs['flat/recommended'],
   {
+    // What ships in dist: no `??=`, `||=`, `&&=`. The webapp's Babel leaves them as they are, and
+    // Nuxt 2's webpack cannot read them, so its build fails (#11768).
+    files: ['src/**/*.ts', 'src/**/*.vue'],
+    ignores: ['**/*.spec.ts', '**/*.stories.ts'],
+    rules: { 'logical-assignment-operators': ['error', 'never'] },
+  },
+  {
     // Library components, both entry points. They are render functions (`h()`), so template-based
     // rules (vuejs-accessibility, vue/no-bare-strings-in-template) have nothing to inspect; the
     // accessibility checks live in the axe run of the visual tests. eslint-plugin-vue only sees a
