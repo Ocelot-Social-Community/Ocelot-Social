@@ -18,12 +18,18 @@ interface Vue2Instance {
  * `h('div', elementData({ ...attrs, class: callerClass('os-x p-4') }))`.
  */
 export function useCallerClass(attrs: Record<string, unknown>): (...own: ClassValue[]) => string {
-  /* v8 ignore start -- Vue 2 keeps the caller's class on the component's node, not in `attrs` */
+  /* v8 ignore start -- Vue 2 keeps the caller's class on the component's node, not in `attrs`. It
+     also puts it on the root element itself, and updates it there without rendering this component
+     again. So only the own classes that remain are returned: a copy of the caller's would go stale */
   if (isVue2) {
     const proxy = getCurrentInstance()?.proxy as Vue2Instance | null | undefined
     return (...own) => {
       const data = proxy?.$vnode?.data
-      return cn(own, data?.staticClass, data?.class)
+      const merged = new Set(cn(own, data?.staticClass, data?.class).split(' '))
+      return cn(own)
+        .split(' ')
+        .filter((name) => merged.has(name))
+        .join(' ')
     }
   }
   /* v8 ignore stop */

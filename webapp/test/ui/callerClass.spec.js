@@ -12,7 +12,7 @@ import {
 describe('the class a caller sets, under Vue 2', () => {
   const icon = { render: (h) => h('svg') }
 
-  it.each([
+  const components = [
     [
       'OsActionButton',
       OsActionButton,
@@ -25,7 +25,9 @@ describe('the class a caller sets, under Vue 2', () => {
     ['OsLabeledButton', OsLabeledButton, { icon, label: 'All' }, 'items-start', 'items-center'],
     ['OsRibbon', OsRibbon, { label: 'Event' }, 'p-2', 'p-[var(--os-ribbon-padding,6px)]'],
     ['OsValidationHint', OsValidationHint, { label: 'Too short' }, 'mt-4', 'mt-1'],
-  ])('wins over the one of %s', (_name, component, props, own, replaced) => {
+  ]
+
+  it.each(components)('wins over the one of %s', (_name, component, props, own, replaced) => {
     const wrapper = mount({
       render: (h) =>
         h(component, { staticClass: 'mine', class: { [own]: true }, attrs: { id: 'here' }, props }),
@@ -35,4 +37,21 @@ describe('the class a caller sets, under Vue 2', () => {
     expect(wrapper.classes()).not.toContain(replaced)
     expect(wrapper.attributes('id')).toBe('here')
   })
+
+  it.each(components)(
+    'is gone from %s when the caller replaces it',
+    async (_name, component, props) => {
+      const wrapper = mount({
+        data: () => ({ name: 'before' }),
+        render(h) {
+          return h(component, { class: this.name, props })
+        },
+      })
+
+      await wrapper.setData({ name: 'after' })
+
+      expect(wrapper.classes()).toContain('after')
+      expect(wrapper.classes()).not.toContain('before')
+    },
+  )
 })
