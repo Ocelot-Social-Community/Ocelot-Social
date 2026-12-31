@@ -2,9 +2,9 @@
   import { computed, defineComponent, h, isVue2 } from 'vue-demi'
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
-  import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import { useCallerClass } from '#src/utils/callerClass'
   import { elementData } from '#src/utils/elementData'
+  import { useRequiredIcon } from '#src/utils/iconNodes'
 
   import type { ButtonVariants } from '#src/components/OsButton/button.variants'
   import type { Component, PropType } from 'vue-demi'
@@ -13,7 +13,7 @@
    * Circular button with a label below it.
    * Used for filter toggles and categorized actions.
    *
-   * @slot icon - Custom icon content (overrides the `icon` prop)
+   * @slot icon - The icon; replaces the `icon` prop. One of the two is needed
    * @event click - The button was clicked. Payload: the native event
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
@@ -21,8 +21,8 @@
     name: 'OsLabeledButton',
     inheritAttrs: false,
     props: {
-      /** Icon component or render function */
-      icon: { type: [Object, Function] as PropType<Component>, required: true },
+      /** Icon component or render function, a shorthand for the slot `icon` */
+      icon: { type: [Object, Function] as PropType<Component>, default: undefined },
       /** Text label displayed below the button */
       label: { type: String, required: true },
       /**
@@ -37,6 +37,7 @@
     emits: ['click'],
     setup(props, { slots, attrs, emit }) {
       const callerClass = useCallerClass(attrs)
+      const requiredIcon = useRequiredIcon('OsLabeledButton')
 
       const appearance = computed(() => props.appearance ?? (props.pressed ? 'filled' : 'outline'))
       // As a string: Vue 2 drops an attribute that is `false`, and the button would no longer be a toggle
@@ -45,14 +46,7 @@
       )
 
       return () => {
-        const iconSlot = slots.icon?.() || [
-          h(
-            OsIcon,
-            /* v8 ignore next -- Vue 2 */ isVue2
-              ? { props: { icon: props.icon } }
-              : { icon: props.icon },
-          ),
-        ]
+        const icon = requiredIcon(slots.icon, props.icon)
 
         const button = h(
           OsButton,
@@ -77,7 +71,7 @@
                 // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 onClick: (e: Event) => emit('click', e),
               },
-          /* v8 ignore next -- Vue 2 */ isVue2 ? iconSlot : { icon: () => iconSlot },
+          /* v8 ignore next -- Vue 2 */ isVue2 ? icon : { icon: () => icon },
         )
 
         const label = h(

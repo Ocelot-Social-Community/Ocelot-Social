@@ -81,7 +81,8 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
 - [x] OsBadge: `shape` is part of the vocabulary, `rounded` is dropped from `types.d.ts`
   - [x] Decision: `shape`, not `rounded`: the badge's radius follows its font size, so wrapping text stays on the background; no component used the scale
-- [ ] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
+- [x] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
+  - [x] Decision: OsConfirmDialog has two buttons, so its slots are `confirmIcon` and `cancelIcon`, named like the props
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
 - [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation

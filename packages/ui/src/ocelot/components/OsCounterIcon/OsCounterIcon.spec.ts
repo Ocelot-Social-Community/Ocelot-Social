@@ -106,6 +106,16 @@ describe('osCounterIcon', () => {
     expect(wrapper.attributes('id')).toBe('here')
   })
 
+  it('takes the icon from the slot, before the prop', () => {
+    const wrapper = mount(OsCounterIcon, {
+      props: defaultProps,
+      slots: { icon: '<i class="custom-icon" />' },
+    })
+
+    expect(wrapper.find('.custom-icon').exists()).toBe(true)
+    expect(wrapper.find('svg').exists()).toBe(false)
+  })
+
   describe('keyboard accessibility', () => {
     it('renders as non-interactive span (decorative element)', () => {
       const wrapper = mount(OsCounterIcon, { props: defaultProps })

@@ -1,11 +1,11 @@
 <script lang="ts">
   import { computed, defineComponent, h, isVue2 } from 'vue-demi'
 
-  import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import { cn } from '#src/utils'
   import { useCallerClass } from '#src/utils/callerClass'
   import { cappedCount } from '#src/utils/cappedCount'
   import { elementData } from '#src/utils/elementData'
+  import { useRequiredIcon } from '#src/utils/iconNodes'
 
   import type { Component, PropType } from 'vue-demi'
 
@@ -33,33 +33,29 @@
    * Icon with a positioned counter badge.
    * Used for notification counts, comment counts, and similar indicators.
    * The badge appears only when count > 0 and caps at 99+.
+   *
+   * @slot icon - The icon; replaces the `icon` prop. One of the two is needed
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsCounterIcon',
     inheritAttrs: false,
     props: {
-      /** Icon component or render function */
-      icon: { type: [Object, Function] as PropType<Component>, required: true },
+      /** Icon component or render function, a shorthand for the slot `icon` */
+      icon: { type: [Object, Function] as PropType<Component>, default: undefined },
       /** Number to display in the badge */
       count: { type: Number, required: true },
       /** Colour of the badge: `primary`, `danger` for what is unread, `default` (neutral) for figures. */
       variant: { type: String as PropType<CounterIconVariant>, default: 'primary' },
     },
-    setup(props, { attrs }) {
+    setup(props, { slots, attrs }) {
       const callerClass = useCallerClass(attrs)
+      const requiredIcon = useRequiredIcon('OsCounterIcon')
 
       const countClass = computed(() => cn(COUNT_CLASS, COUNT_COLORS[props.variant]))
 
       return () => {
-        const icon = h(
-          OsIcon,
-          /* v8 ignore next -- Vue 2 */ isVue2
-            ? { props: { icon: props.icon } }
-            : { icon: props.icon },
-        )
-
-        const children = [icon]
+        const children = [...requiredIcon(slots.icon, props.icon)]
 
         if (props.count > 0) {
           const text = cappedCount(props.count)
