@@ -315,6 +315,9 @@ export function createTooltip(reference: Element, value: TooltipValue): Tooltip 
       }
       return
     }
+    // A manual tooltip back after its element was away may be back elsewhere: in a dialog, or
+    // out of one.
+    markInDialog(placed, reference)
     placed.setAttribute('data-open', '')
     applyFloating(placed, placedArrow, result)
   }

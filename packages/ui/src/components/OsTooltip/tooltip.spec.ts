@@ -997,6 +997,27 @@ describe(createTooltip, () => {
       expect(isShown()).toBe(true)
     })
 
+    it('takes the layer of where the element of a manual tooltip is back', async () => {
+      const dialog = document.createElement('div')
+      dialog.setAttribute('aria-modal', 'true')
+      document.body.append(dialog)
+      dialog.append(reference)
+      attach({ content: 'Delete', trigger: 'manual', show: true })
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(tooltipElement()?.hasAttribute('data-in-dialog')).toBe(true)
+
+      reference.remove()
+      remeasure()
+      await vi.advanceTimersByTimeAsync(0)
+      document.body.append(reference)
+      await vi.advanceTimersByTimeAsync(0)
+      dialog.remove()
+
+      expect(isShown()).toBe(true)
+      expect(tooltipElement()?.hasAttribute('data-in-dialog')).toBe(false)
+    })
+
     it('stops waiting for the element when the manual tooltip goes', async () => {
       const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
       const instance = attach({ content: 'Delete', trigger: 'manual', show: true })
