@@ -263,6 +263,44 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       expect(posts.query.observer.fetchMore).toHaveBeenCalledTimes(1)
       expect(posts.query.observer.fetchMore.mock.calls[0][0].variables).toMatchObject({ offset: 6 })
     })
+
+    // An answer the same as what the cache had reaches no update(): the spinner would stay.
+    it('takes the first page from the answer, when the query brought it no more', async () => {
+      const posts = runningPostsQuery()
+      const ctx = {
+        offset: 12,
+        pageSize: 6,
+        posts: [{ id: 'p1' }],
+        listGeneration: 0,
+        $apollo: { queries: { profilePagePosts: posts.query } },
+        resetPostList: methods.resetPostList,
+      }
+      const refetching = methods.refetchPostList.call(ctx)
+      expect(ctx.posts).toBeNull()
+
+      posts.answer([{ id: 'p2' }])
+      await refetching
+      expect(ctx.posts).toEqual([{ id: 'p2' }])
+    })
+
+    // Another tab while the refetch is on its way: its late answer is not for the new list.
+    it('leaves a list started anew meanwhile to its own answer', async () => {
+      const posts = runningPostsQuery()
+      const ctx = {
+        offset: 12,
+        pageSize: 6,
+        posts: [{ id: 'p1' }],
+        listGeneration: 0,
+        $apollo: { queries: { profilePagePosts: posts.query } },
+        resetPostList: methods.resetPostList,
+      }
+      const refetching = methods.refetchPostList.call(ctx)
+      ctx.resetPostList()
+
+      posts.answer([{ id: 'old' }])
+      await refetching
+      expect(ctx.posts).toBeNull()
+    })
   })
 
   describe('muteUser / unmuteUser', () => {
@@ -283,6 +321,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
       posts: [{ id: 'p1' }],
       hasMore: false,
       resetPostList: methods.resetPostList,
+      refetchPostList: methods.refetchPostList,
       reloadConnections: jest.fn(),
     })
 
@@ -351,6 +390,7 @@ describe('pages/profile/_id/_slug.vue — methods', () => {
         this.$toast.error(error.message)
       },
       resetPostList: jest.fn(),
+      refetchPostList: jest.fn(() => Promise.resolve()),
       reloadConnections: jest.fn(),
     })
 

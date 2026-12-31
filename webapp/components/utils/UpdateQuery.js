@@ -103,6 +103,10 @@ const refetching = (component) =>
 // the old list, when a page of the old list arrives meanwhile. Taken for the first page, the next
 // page was asked for along with it, and when that arrived first, the first page replaced it, with
 // the offset already past it: up to a page of posts was skipped (#11418).
+//
+// It settles with that first page, when it is the list's that is shown, and with nothing otherwise.
+// Its list takes it from there when it still waits: an answer the same as what the cache had reaches
+// no update() of the query, and the list would wait, spinning, for good.
 export function refetchFirstPage(component, query, pageKey) {
   const pending = { generation: component.listGeneration }
   component._refetching = pending
@@ -120,10 +124,14 @@ export function refetchFirstPage(component, query, pageKey) {
   }
   return request.then(
     ({ data }) => {
-      if (done()) noteFirstPage(component, { data, loading: false }, pageKey)
+      if (!done()) return undefined
+      noteFirstPage(component, { data, loading: false }, pageKey)
+      return (data && data[pageKey]) || undefined
     },
     // A failed first page reaches the query's error hook, and with it noteFirstPageFailed.
-    done,
+    () => {
+      done()
+    },
   )
 }
 
