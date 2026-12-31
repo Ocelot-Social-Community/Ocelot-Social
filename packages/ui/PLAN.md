@@ -76,7 +76,8 @@ Breaking, each in a small PR per component that also moves the webapp.
   - [x] Decision: `pressed` is a prop of its own and sets the look, too (filled or outline); `appearance` overrides it, for a button that toggles nothing
 - [x] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
   - [x] Decision: `as` of OsMenu and OsMenuItem names the element of the links, the menu itself stays a `<nav>`
-- [ ] OsToggleGroup works with v-model (`modelValue`/`update:modelValue`, Vue 2 `value`/`input`)
+- [x] OsToggleGroup works with v-model
+  - [x] Decision: `modelValue`/`update:modelValue` in Vue 2 as well, through the component option `model`, not `value`/`input`: one API for both; it replaces `value` and `select`
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
 - [x] OsBadge: `shape` is part of the vocabulary, `rounded` is dropped from `types.d.ts`
   - [x] Decision: `shape`, not `rounded`: the badge's radius follows its font size, so wrapping text stays on the background; no component used the scale

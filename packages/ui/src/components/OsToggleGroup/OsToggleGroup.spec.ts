@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Comment, Text, h } from 'vue'
+import { Comment, Text, h, nextTick, ref } from 'vue'
 
 import OsToggleGroup from './OsToggleGroup.vue'
 
@@ -26,7 +26,7 @@ describe('osToggleGroup', () => {
   describe('rendering', () => {
     it('is a radio group with an accessible name', () => {
       wrapper = mount(OsToggleGroup, {
-        props: { options: OPTIONS, value: 'public', label: 'Template' },
+        props: { options: OPTIONS, modelValue: 'public', label: 'Template' },
       })
 
       expect(wrapper.attributes('role')).toBe('radiogroup')
@@ -34,7 +34,7 @@ describe('osToggleGroup', () => {
     })
 
     it('checks the current option and fills it, the rest outlined', () => {
-      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, value: 'closed' } })
+      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, modelValue: 'closed' } })
 
       expect(at(wrapper, 'option-closed').attributes('aria-checked')).toBe('true')
       expect(at(wrapper, 'option-closed').attributes('data-appearance')).toBe('filled')
@@ -61,7 +61,7 @@ describe('osToggleGroup', () => {
             },
             OPTIONS[1],
           ],
-          value: 'public',
+          modelValue: 'public',
         },
       })
 
@@ -75,7 +75,7 @@ describe('osToggleGroup', () => {
 
     it('is primary throughout, like a choice row in the app', () => {
       // Not a row of default buttons: those outline in the text colour and hover dark grey.
-      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, value: 'closed' } })
+      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, modelValue: 'closed' } })
 
       for (const testId of ['option-public', 'option-closed', 'option-hidden']) {
         expect(at(wrapper, testId).attributes('data-variant')).toBe('primary')
@@ -84,14 +84,14 @@ describe('osToggleGroup', () => {
 
     it('renders an option that brings no attributes of its own', () => {
       wrapper = mount(OsToggleGroup, {
-        props: { options: [{ value: 'plain', label: 'Plain' }], value: 'plain' },
+        props: { options: [{ value: 'plain', label: 'Plain' }], modelValue: 'plain' },
       })
 
       expect(wrapper.find('[role="radio"]').text()).toBe('Plain')
     })
 
     it('renders every option as a button with its label', () => {
-      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, value: null } })
+      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, modelValue: null } })
 
       const radios = wrapper.findAll('[role="radio"]')
 
@@ -106,7 +106,7 @@ describe('osToggleGroup', () => {
       wrapper = mount(OsToggleGroup, {
         props: {
           options: [OPTIONS[0], { ...OPTIONS[1], highlighted: true }],
-          value: 'public',
+          modelValue: 'public',
         },
       })
 
@@ -123,7 +123,7 @@ describe('osToggleGroup', () => {
       wrapper = mount(OsToggleGroup, {
         props: {
           options: [OPTIONS[0], { ...OPTIONS[1], disabled: true, title: 'Not yours' }],
-          value: 'public',
+          modelValue: 'public',
         },
       })
 
@@ -135,7 +135,7 @@ describe('osToggleGroup', () => {
 
     it('adds what the option slot renders after the label', () => {
       wrapper = mount(OsToggleGroup, {
-        props: { options: OPTIONS, value: 'public' },
+        props: { options: OPTIONS, modelValue: 'public' },
         slots: {
           option: ({ option, selected }: { option: ToggleGroupOption; selected: boolean }) =>
             h('em', { class: 'extra' }, `${option.value}:${String(selected)}`),
@@ -151,7 +151,7 @@ describe('osToggleGroup', () => {
 
     it('puts what the option slot renders into the button suffix, apart from the label', () => {
       wrapper = mount(OsToggleGroup, {
-        props: { options: OPTIONS, value: 'public' },
+        props: { options: OPTIONS, modelValue: 'public' },
         slots: { option: () => h('em', { class: 'extra' }, 'x') },
       })
 
@@ -160,7 +160,7 @@ describe('osToggleGroup', () => {
 
     it('leaves the suffix out where the option slot renders nothing to show', () => {
       wrapper = mount(OsToggleGroup, {
-        props: { options: OPTIONS, value: 'public' },
+        props: { options: OPTIONS, modelValue: 'public' },
         slots: {
           option: ({ option }: { option: ToggleGroupOption }) =>
             option.value === 'closed'
@@ -175,7 +175,7 @@ describe('osToggleGroup', () => {
 
     it('passes a class through to the group', () => {
       wrapper = mount(OsToggleGroup, {
-        props: { options: OPTIONS, value: null },
+        props: { options: OPTIONS, modelValue: null },
         attrs: { class: 'my-row' },
       })
 
@@ -185,15 +185,43 @@ describe('osToggleGroup', () => {
 
   describe('events', () => {
     it('reports a pick', async () => {
-      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, value: 'public' } })
+      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, modelValue: 'public' } })
 
       await at(wrapper, 'option-hidden').trigger('click')
 
-      expect(wrapper.emitted('select')).toStrictEqual([['hidden']])
+      expect(wrapper.emitted('update:modelValue')).toStrictEqual([['hidden']])
+    })
+
+    it('follows v-model both ways', async () => {
+      const current = ref('public')
+      wrapper = mount({
+        components: { OsToggleGroup },
+        setup: () => ({ current, options: OPTIONS }),
+        template: '<OsToggleGroup v-model="current" :options="options" />',
+      })
+
+      await at(wrapper, 'option-hidden').trigger('click')
+
+      expect(current.value).toBe('hidden')
+      expect(at(wrapper, 'option-hidden').attributes('aria-checked')).toBe('true')
+
+      current.value = 'closed'
+      await nextTick()
+
+      expect(at(wrapper, 'option-closed').attributes('aria-checked')).toBe('true')
+    })
+
+    it('shows what the caller says, not what was clicked', async () => {
+      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, modelValue: 'public' } })
+
+      await at(wrapper, 'option-hidden').trigger('click')
+
+      expect(at(wrapper, 'option-public').attributes('aria-checked')).toBe('true')
+      expect(at(wrapper, 'option-hidden').attributes('aria-checked')).toBe('false')
     })
 
     it('reports the option under the cursor, and null when it leaves', async () => {
-      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, value: 'public' } })
+      wrapper = mount(OsToggleGroup, { props: { options: OPTIONS, modelValue: 'public' } })
 
       await at(wrapper, 'option-closed').trigger('mouseenter')
       await at(wrapper, 'option-closed').trigger('mouseleave')
@@ -205,12 +233,12 @@ describe('osToggleGroup', () => {
   describe('keyboard accessibility', () => {
     const mountAttached = (props: Record<string, unknown>) =>
       mount(OsToggleGroup, {
-        props: { options: OPTIONS, value: 'public', ...props },
+        props: { options: OPTIONS, modelValue: 'public', ...props },
         attachTo: document.body,
       })
 
     it('is one tab stop: the current option', () => {
-      wrapper = mountAttached({ value: 'closed' })
+      wrapper = mountAttached({ modelValue: 'closed' })
 
       expect(at(wrapper, 'option-closed').attributes('tabindex')).toBe('0')
       expect(at(wrapper, 'option-public').attributes('tabindex')).toBe('-1')
@@ -219,7 +247,7 @@ describe('osToggleGroup', () => {
 
     it('makes the first enabled option the tab stop when none is current', () => {
       wrapper = mountAttached({
-        value: null,
+        modelValue: null,
         options: [{ ...OPTIONS[0], disabled: true }, OPTIONS[1], OPTIONS[2]],
       })
 
@@ -227,7 +255,7 @@ describe('osToggleGroup', () => {
     })
 
     it('moves and picks with the arrow keys, wrapping around', async () => {
-      wrapper = mountAttached({ value: 'public' })
+      wrapper = mountAttached({ modelValue: 'public' })
 
       await at(wrapper, 'option-public').trigger('keydown', { key: 'ArrowRight' })
 
@@ -240,7 +268,7 @@ describe('osToggleGroup', () => {
       await at(wrapper, 'option-hidden').trigger('keydown', { key: 'ArrowDown' })
       await at(wrapper, 'option-public').trigger('keydown', { key: 'ArrowUp' })
 
-      expect(wrapper.emitted('select')).toStrictEqual([
+      expect(wrapper.emitted('update:modelValue')).toStrictEqual([
         ['closed'],
         ['hidden'],
         ['public'],
@@ -249,7 +277,7 @@ describe('osToggleGroup', () => {
     })
 
     it('jumps to the first and last option with Home and End', async () => {
-      wrapper = mountAttached({ value: 'closed' })
+      wrapper = mountAttached({ modelValue: 'closed' })
 
       await at(wrapper, 'option-closed').trigger('keydown', { key: 'End' })
 
@@ -267,7 +295,7 @@ describe('osToggleGroup', () => {
 
       await at(wrapper, 'option-public').trigger('keydown', { key: 'ArrowRight' })
 
-      expect(wrapper.emitted('select')).toStrictEqual([['hidden']])
+      expect(wrapper.emitted('update:modelValue')).toStrictEqual([['hidden']])
     })
 
     it('only moves focus with manual activation — Enter or Space pick', async () => {
@@ -278,7 +306,7 @@ describe('osToggleGroup', () => {
       await at(wrapper, 'option-public').trigger('keydown', { key: 'ArrowRight' })
 
       expect(document.activeElement).toBe(at(wrapper, 'option-closed').element)
-      expect(wrapper.emitted('select')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     })
 
     it('ignores keys that are not navigation', async () => {
@@ -286,7 +314,7 @@ describe('osToggleGroup', () => {
 
       await at(wrapper, 'option-public').trigger('keydown', { key: 'a' })
 
-      expect(wrapper.emitted('select')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     })
 
     it('does not pick a disabled option on click', async () => {
@@ -297,7 +325,7 @@ describe('osToggleGroup', () => {
       // A disabled native button takes no click — that, not a check of its own, is the guard.
       await at(wrapper, 'option-closed').trigger('click')
 
-      expect(wrapper.emitted('select')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     })
   })
 })

@@ -8,9 +8,9 @@
   <div class="role-tabs" data-test="role-tabs">
     <os-toggle-group
       :options="options"
-      :value="activeName"
+      :model-value="activeName"
       :label="label"
-      @select="$emit('select', $event)"
+      @update:modelValue="$emit('select', $event)"
       @hover="$emit('hover', $event)"
     >
       <template #option="{ option }">

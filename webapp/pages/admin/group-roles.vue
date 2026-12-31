@@ -25,9 +25,9 @@
           <os-toggle-group
             :options="templateOptions"
             activation="manual"
-            :value="activeTemplateName"
+            :model-value="activeTemplateName"
             :label="$t('admin.groupRoles.templateLabel')"
-            @select="openTemplate"
+            @update:modelValue="openTemplate"
             @hover="hoveredTemplateName = $event"
           />
         </template>

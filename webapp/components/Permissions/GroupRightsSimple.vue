@@ -37,9 +37,9 @@
         <span class="control-label">{{ $t('group.admission.label') }}</span>
         <os-toggle-group
           :options="admissionOptions"
-          :value="admission"
+          :model-value="admission"
           :label="$t('group.admission.label')"
-          @select="setAdmission"
+          @update:modelValue="setAdmission"
           @hover="$event ? previewAdmission($event) : clearPreview()"
         />
       </div>
