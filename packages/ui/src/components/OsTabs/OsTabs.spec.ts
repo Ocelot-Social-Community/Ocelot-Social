@@ -354,6 +354,38 @@ describe('osTabs', () => {
       expect(tab(wrapper, 'people').find('.os-tabs__label').classes()).toContain('sr-only')
     })
 
+    it('tells apart sets of hidden titles whose values join alike', async () => {
+      wrapper = mount(OsTabs, {
+        props: {
+          options: [
+            { value: 'a,b', label: 'Both', icon: IconCheck },
+            { value: 'a', label: 'First', icon: IconCheck },
+            { value: 'b', label: 'Second', icon: IconCheck },
+          ],
+          modelValue: 'a',
+          size: 'sm',
+          ariaLabel: 'x',
+        },
+      })
+      const hidden = (value: string) =>
+        tab(wrapper as Wrapper, value)
+          .find('.os-tabs__label')
+          .classes()
+          .includes('sr-only')
+
+      layout(wrapper, { 'a,b': [60, 100, 60] })
+      notify()
+      await nextTick()
+
+      expect([hidden('a,b'), hidden('a'), hidden('b')]).toStrictEqual([true, false, false])
+
+      layout(wrapper, { 'a,b': [500, 100, 50], a: [60, 100, 60], b: [60, 100, 60] })
+      notify()
+      await nextTick()
+
+      expect([hidden('a,b'), hidden('a'), hidden('b')]).toStrictEqual([false, true, true])
+    })
+
     it('keeps the title of a tab without a symbol, cut', async () => {
       wrapper = mount(OsTabs, {
         props: {

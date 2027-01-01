@@ -225,7 +225,12 @@
             tooNarrow.push(sizer.dataset.osTabsSizer as string)
           }
         }
-        if (tooNarrow.join() !== compact.value.join()) {
+        // Value by value, not joined: a value may itself hold the joining comma. Values are unique.
+        const current = compact.value
+        if (
+          tooNarrow.length !== current.length ||
+          tooNarrow.some((value) => !current.includes(value))
+        ) {
           compact.value = tooNarrow
         }
       }
