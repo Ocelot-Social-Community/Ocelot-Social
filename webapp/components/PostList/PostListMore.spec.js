@@ -61,6 +61,13 @@ describe('PostListMore', () => {
 
   afterEach(() => jest.useRealTimers())
 
+  it('says what failed to load, when its list names it', async () => {
+    wrapper = Wrapper({ message: 'No more entries.' })
+    ask().error(offline)
+    await wrapper.vm.$nextTick()
+    expect(shown().message).toBe('No more entries.')
+  })
+
   it('passes on when the next page is due, with a state that settles the loader', () => {
     wrapper = Wrapper()
     const state = ask()

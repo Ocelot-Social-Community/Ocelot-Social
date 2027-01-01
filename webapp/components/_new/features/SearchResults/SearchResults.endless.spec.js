@@ -1,0 +1,330 @@
+// The endless lists of the search, against vue-apollo and a server with more than one page.
+import { createLocalVue, shallowMount } from '@vue/test-utils'
+import { ApolloClient } from 'apollo-client'
+import { InMemoryCache } from 'apollo-cache-inmemory'
+import { ApolloLink, Observable } from 'apollo-link'
+import VueApollo from 'vue-apollo'
+import Vuex from 'vuex'
+import SearchResults from './SearchResults'
+import PostListMore from '~/components/PostList/PostListMore'
+
+// Cut down to what the lists need: whole posts would need every field of the real queries.
+jest.mock('~/graphql/Search.js', () => {
+  const gql = jest.requireActual('graphql-tag')
+  return {
+    searchPosts: gql`
+      query ($query: String!, $firstPosts: Int, $postsOffset: Int) {
+        searchPosts(query: $query, firstPosts: $firstPosts, postsOffset: $postsOffset) {
+          postCount
+          posts {
+            id
+          }
+        }
+      }
+    `,
+    searchUsers: gql`
+      query ($query: String!, $firstUsers: Int, $usersOffset: Int) {
+        searchUsers(query: $query, firstUsers: $firstUsers, usersOffset: $usersOffset) {
+          userCount
+          users {
+            id
+          }
+        }
+      }
+    `,
+    searchGroups: () => gql`
+      query ($query: String!, $firstGroups: Int, $groupsOffset: Int) {
+        searchGroups(query: $query, firstGroups: $firstGroups, groupsOffset: $groupsOffset) {
+          groupCount
+          groups {
+            id
+          }
+        }
+      }
+    `,
+    searchHashtags: gql`
+      query ($query: String!, $firstHashtags: Int, $hashtagsOffset: Int) {
+        searchHashtags(
+          query: $query
+          firstHashtags: $firstHashtags
+          hashtagsOffset: $hashtagsOffset
+        ) {
+          hashtagCount
+          hashtags {
+            id
+          }
+        }
+      }
+    `,
+  }
+})
+
+const localVue = createLocalVue()
+localVue.use(Vuex)
+localVue.use(VueApollo)
+
+const KINDS = {
+  searchPosts: ['posts', 'postCount', 'firstPosts', 'postsOffset', 'Post'],
+  searchUsers: ['users', 'userCount', 'firstUsers', 'usersOffset', 'User'],
+  searchGroups: ['groups', 'groupCount', 'firstGroups', 'groupsOffset', 'Group'],
+  searchHashtags: ['hashtags', 'hashtagCount', 'firstHashtags', 'hashtagsOffset', 'Tag'],
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+const ids = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${i}`)
+
+describe('SearchResults, endless', () => {
+  let wrapper, server, asked, failNext, hold
+
+  const answer = (operation) => {
+    const field = operation.query.definitions[0].selectionSet.selections[0].name.value
+    const [items, count, first, offset, typename] = KINDS[field]
+    const { variables } = operation
+    asked.push([field, variables.query, variables[offset]])
+    const all = server[field]
+    const page = all.slice(variables[offset], variables[offset] + variables[first])
+    return {
+      [field]: {
+        __typename: `${typename}Results`,
+        [count]: all.length,
+        [items]: page.map((id) => ({ __typename: typename, id })),
+      },
+    }
+  }
+
+  beforeEach(async () => {
+    asked = []
+    failNext = false
+    hold = null
+    server = {
+      searchPosts: ids('p', 5),
+      searchUsers: ids('u', 3),
+      searchGroups: [],
+      searchHashtags: [],
+    }
+    const link = new ApolloLink(
+      (operation) =>
+        new Observable((observer) => {
+          const data = answer(operation)
+          const fail = failNext
+          failNext = false
+          const send = () => {
+            if (fail) return observer.error(new Error('offline'))
+            observer.next({ data })
+            observer.complete()
+          }
+          if (hold) hold.push(send)
+          else send()
+        }),
+    )
+    wrapper = shallowMount(SearchResults, {
+      localVue,
+      store: new Vuex.Store({}),
+      apolloProvider: new VueApollo({
+        defaultClient: new ApolloClient({ link, cache: new InMemoryCache() }),
+      }),
+      propsData: { search: 'find', pageSize: 2 },
+      mocks: {
+        $t: (key) => key,
+        $policy: { get: () => true },
+        $i18n: { locale: () => 'en' },
+      },
+      stubs: { 'client-only': { render: (h) => h('div') }, MasonryGrid: true },
+    })
+    await settle()
+    asked = []
+  })
+
+  afterEach(() => wrapper.destroy())
+
+  const loaderState = () => ({ loaded: jest.fn(), complete: jest.fn(), error: jest.fn() })
+  const more = async (tab = 'Post', $state = loaderState()) => {
+    wrapper.vm.showMore(tab, $state)
+    await settle()
+    return $state
+  }
+  const shown = (items = 'posts') => wrapper.vm[items].map(({ id }) => id)
+
+  it('starts with one page, and knows there is more', () => {
+    expect(shown()).toEqual(['p0', 'p1'])
+    expect(wrapper.vm.lists.Post.hasMore).toBe(true)
+  })
+
+  it('appends page after page, up to the end', async () => {
+    await more()
+    expect(shown()).toEqual(['p0', 'p1', 'p2', 'p3'])
+    const $state = await more()
+    expect(shown()).toEqual(ids('p', 5))
+    expect($state.complete).toHaveBeenCalled()
+    expect(wrapper.vm.lists.Post.hasMore).toBe(false)
+    expect(wrapper.vm.postCount).toBe(5)
+  })
+
+  it('pages each tab on its own', async () => {
+    await more('User')
+    expect(shown('users')).toEqual(ids('u', 3))
+    expect(wrapper.vm.lists.User.hasMore).toBe(false)
+    expect(shown()).toEqual(['p0', 'p1'])
+    expect(wrapper.vm.lists.Post.hasMore).toBe(true)
+  })
+
+  it.each([
+    ['Group', 'searchGroups', 'group-teaser-stub'],
+    ['Hashtag', 'searchHashtags', 'hc-hashtag-stub'],
+  ])('pages the %s tab too', async (tab, field, teaser) => {
+    server = { ...server, searchPosts: [], searchUsers: [], [field]: ids('x', 3) }
+    await wrapper.setProps({ search: 'other' })
+    await settle()
+    expect(wrapper.vm.activeTab).toBe(tab)
+    await more(tab)
+    expect(wrapper.vm.activeResources.map(({ id }) => id)).toEqual(ids('x', 3))
+    expect(wrapper.findAll(teaser)).toHaveLength(3)
+  })
+
+  it('offers a failed page again', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    failNext = true
+    const $state = await more()
+    expect($state.error).toHaveBeenCalled()
+    expect(shown()).toEqual(['p0', 'p1'])
+    await more()
+    expect(shown()).toEqual(['p0', 'p1', 'p2', 'p3'])
+    warn.mockRestore()
+  })
+
+  it('starts all lists anew for another search', async () => {
+    await more()
+    await wrapper.setProps({ search: '#other' })
+    await settle()
+    expect(shown()).toEqual(['p0', 'p1'])
+    expect(wrapper.vm.lists.Post).toMatchObject({ offset: 0, hasMore: true })
+    await more()
+    expect(asked).toContainEqual(['searchPosts', 'other', 2])
+  })
+
+  describe('left for another tab and back while a page is on its way', () => {
+    beforeEach(() => (hold = []))
+
+    it('asks for the page after it only once it is there', async () => {
+      await more()
+      const second = await more()
+      expect(asked).toEqual([['searchPosts', 'find', 2]])
+      hold.shift()()
+      await settle()
+      expect(asked).toEqual([
+        ['searchPosts', 'find', 2],
+        ['searchPosts', 'find', 4],
+      ])
+      hold.shift()()
+      await settle()
+      expect(shown()).toEqual(ids('p', 5))
+      expect(second.complete).toHaveBeenCalled()
+    })
+
+    it('asks for no more when it was the last', async () => {
+      await more('User')
+      const second = await more('User')
+      hold.shift()()
+      await settle()
+      expect(asked).toHaveLength(1)
+      expect(second.complete).toHaveBeenCalled()
+    })
+
+    it('drops the waiting ask when another search starts', async () => {
+      await more()
+      const second = await more()
+      await wrapper.setProps({ search: 'other' })
+      hold.splice(0).forEach((send) => send())
+      await settle()
+      expect(asked).not.toContainEqual(['searchPosts', 'find', 4])
+      expect(second.loaded).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('removePost', () => {
+    it('keeps a deleted post away when the next page comes, and skips none', async () => {
+      server.searchPosts.splice(0, 1)
+      await wrapper.vm.removePost({ id: 'p0' })
+      expect(shown()).toEqual(['p1'])
+      await more()
+      expect(shown()).toEqual(['p1', 'p2', 'p3'])
+    })
+
+    it('leaves the offset of another search alone', async () => {
+      hold = []
+      await more()
+      const removing = wrapper.vm.removePost({ id: 'p0' })
+      await wrapper.setProps({ search: 'other' })
+      hold.splice(0).forEach((send) => send())
+      await removing
+      expect(wrapper.vm.lists.Post.offset).toBe(0)
+    })
+  })
+
+  describe('refetchPostList', () => {
+    it('reads the posts from their start again', async () => {
+      await more()
+      server.searchPosts.unshift('pinned')
+      await wrapper.vm.refetchPostList()
+      expect(shown()).toEqual(['pinned', 'p0'])
+      await more()
+      expect(shown()).toEqual(['pinned', 'p0', 'p1', 'p2'])
+    })
+
+    it('shows them when the answer is the same as before', async () => {
+      await wrapper.vm.refetchPostList()
+      expect(shown()).toEqual(['p0', 'p1'])
+    })
+
+    it('leaves the posts of a search started meanwhile alone', async () => {
+      const refetching = wrapper.vm.refetchPostList()
+      server.searchPosts = ['q0']
+      await wrapper.setProps({ search: 'other' })
+      await refetching
+      await settle()
+      expect(shown()).toEqual(['q0'])
+    })
+
+    it('tells the waiting loader when it failed', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+      hold = []
+      failNext = true
+      const refetching = wrapper.vm.refetchPostList()
+      const $state = await more()
+      hold.shift()()
+      await refetching
+      await settle()
+      expect($state.error).toHaveBeenCalled()
+      consoleError.mockRestore()
+    })
+  })
+
+  it('marks its lists when it is left, so a late page is dropped', () => {
+    const { lists } = wrapper.vm
+    wrapper.destroy()
+    expect(Object.values(lists).every((list) => list._isDestroyed)).toBe(true)
+  })
+
+  it('has the loader ask for the active tab', async () => {
+    wrapper.destroy()
+    const showMore = jest.fn()
+    wrapper = shallowMount(
+      { ...SearchResults, methods: { ...SearchResults.methods, showMore }, apollo: {} },
+      {
+        localVue,
+        store: new Vuex.Store({}),
+        propsData: { search: 'find' },
+        mocks: { $t: (key) => key, $policy: { get: () => true } },
+        stubs: {
+          'client-only': {
+            render(h) {
+              return h('div', this.$slots.default)
+            },
+          },
+        },
+      },
+    )
+    await wrapper.setData({ users: [{ id: 'u1' }], userCount: 1, activeTab: 'User' })
+    wrapper.findComponent(PostListMore).vm.$emit('infinite', 'state')
+    expect(showMore).toHaveBeenCalledWith('User', 'state')
+  })
+})

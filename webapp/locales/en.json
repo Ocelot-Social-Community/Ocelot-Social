@@ -1603,6 +1603,7 @@
     }
   },
   "postList": {
+    "loadMoreEntriesFailed": "Could not load more entries.",
     "loadMoreFailed": "Could not load more contributions.",
     "retry": "Try again"
   },
