@@ -72,7 +72,7 @@
   const SM_CONTENT_CLASS = 'flex items-center gap-1 px-2 py-0.5'
   const SM_SIZER_CLASS = 'os-tabs__sizer invisible flex-none font-semibold'
   const SM_TAB_CLASS =
-    'os-tabs__tab absolute inset-0 cursor-pointer justify-center border-0 bg-transparent text-(--text-color-base) [font:inherit]'
+    'os-tabs__tab absolute inset-0 cursor-pointer justify-center border-0 bg-transparent text-(--text-color-base) font-[inherit] [font-size:inherit] [font-style:inherit] leading-[inherit]'
   const SM_DISABLED_CLASS = 'cursor-not-allowed text-(--text-color-disabled)'
   const SM_LABEL_CLASS = 'os-tabs__label min-w-0 truncate  '
 
@@ -450,7 +450,8 @@
               SM_CONTENT_CLASS,
               SM_TAB_CLASS,
               FOCUS_CLASS,
-              selected && 'font-semibold',
+              // Not the `font` shorthand, which would reset the weight after font-semibold.
+              selected ? 'font-semibold' : '[font-weight:inherit]',
               option.disabled && SM_DISABLED_CLASS,
             ),
           ),

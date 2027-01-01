@@ -220,6 +220,18 @@ describe('osTabs', () => {
       expect(people.find('.os-tabs__label').text()).toBe('People')
     })
 
+    it('sets the open tab bold and lets the others inherit the weight, never the font shorthand', () => {
+      wrapper = mount(OsTabs, {
+        props: { options: ROW, modelValue: 'call', size: 'sm', ariaLabel: 'x' },
+      })
+
+      // The shorthand would reset the weight wherever the stylesheet puts it after font-semibold.
+      expect(tab(wrapper, 'call').classes()).toContain('font-semibold')
+      expect(tab(wrapper, 'call').classes()).not.toContain('[font:inherit]')
+      expect(tab(wrapper, 'people').classes()).toContain('[font-weight:inherit]')
+      expect(tab(wrapper, 'people').classes()).not.toContain('font-semibold')
+    })
+
     it('shows the round count, in its colour', () => {
       wrapper = mount(OsTabs, {
         props: { options: ROW, modelValue: 'call', size: 'sm', ariaLabel: 'x' },
