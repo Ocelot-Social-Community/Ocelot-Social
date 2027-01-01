@@ -1,7 +1,12 @@
 <template>
   <div>
     <div class="ds-my-small">
-      <tab-navigation :tabs="tabOptions" :activeTab="tabActive" @switch-tab="handleTab" />
+      <tab-navigation
+        :tabs="tabOptions"
+        :activeTab="tabActive"
+        :aria-label="$t('group.tabsLabel')"
+        @switch-tab="handleTab"
+      />
     </div>
     <div class="ds-my-large"></div>
     <div class="ds-mb-large">

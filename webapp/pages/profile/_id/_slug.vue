@@ -193,6 +193,7 @@
         <tab-navigation
           :tabs="tabOptions"
           :activeTab="tabActive"
+          :aria-label="$t('profile.tabsLabel')"
           class="ds-mb-large"
           @switch-tab="handleTab"
         />
