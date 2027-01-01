@@ -77,6 +77,8 @@ Breaking, each in a small PR per component that also moves the webapp.
   - [x] Decision: `pressed` is a prop of its own and sets the look, too (filled or outline); `appearance` overrides it, for a button that toggles nothing
 - [x] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
   - [x] Decision: `as` of OsMenu and OsMenuItem names the element of the links, the menu itself stays a `<nav>`
+- [x] OsMenuItem: `variant` colours an item by what it does (`warning`, `danger`), as OsButton's; also as the route's `variant`
+  - [x] Decision: text and icon take the colour and keep it on hover, where the line at the left edge comes in it: a darker shade would lose contrast in the dark theme. The colours are custom properties the menu's own rules read, so the variant never competes with them
 - [x] OsToggleGroup works with v-model
   - [x] Decision: `modelValue`/`update:modelValue` in Vue 2 as well, through the component option `model`, not `value`/`input`: one API for both; it replaces `value` and `select`
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it

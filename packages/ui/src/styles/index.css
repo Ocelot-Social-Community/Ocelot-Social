@@ -46,7 +46,8 @@ ul.os-menu-list {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  color: var(--text-color-base, #4b4554);
+  /* An item's variant sets these two (OsMenuItem, MENU_ITEM_VARIANT_CLASSES). */
+  color: var(--os-menu-item-color, var(--text-color-base, #4b4554));
   line-height: 1.3;
   text-decoration: none;
   text-align: start;
@@ -62,12 +63,12 @@ ul.os-menu-list {
 }
 
 .os-menu-item-link:hover {
-  color: var(--color-primary, #17b53f);
+  color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
 }
 
 .os-menu-item-link:focus-visible {
-  color: var(--color-primary, #17b53f);
-  outline: 1px dashed var(--color-primary, #17b53f);
+  color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
+  outline: 1px dashed var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
   outline-offset: -1px;
 }
 
@@ -95,7 +96,7 @@ ul.os-menu-list {
 }
 
 .os-menu--dropdown .os-menu-item-link:hover {
-  border-left-color: var(--color-primary, #17b53f);
+  border-left-color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
 }
 
 /* Nesting levels */

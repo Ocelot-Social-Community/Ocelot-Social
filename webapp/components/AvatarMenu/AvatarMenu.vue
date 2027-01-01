@@ -49,10 +49,22 @@
           </template>
         </os-menu>
         <hr />
-        <nuxt-link class="logout-link" :to="{ name: 'logout' }">
-          <os-icon :icon="icons.signOut" />
-          {{ $t('login.logout') }}
-        </nuxt-link>
+        <!-- Its own menu below the line, in the danger colour: it ends the session. -->
+        <os-menu dropdown :routes="logoutRoutes" as="router-link">
+          <template #menuitem="item">
+            <os-menu-item
+              :route="item.route"
+              :parents="item.parents"
+              @click.native="
+                closeMenu(false)
+                $emit('toggle-Mobile-Menu-view')
+              "
+            >
+              <os-icon :icon="item.route.icon" />
+              {{ item.route.name }}
+            </os-menu-item>
+          </template>
+        </os-menu>
       </div>
     </template>
   </os-dropdown>
@@ -140,6 +152,16 @@ export default {
       }
       return routes
     },
+    logoutRoutes() {
+      return [
+        {
+          name: this.$t('login.logout'),
+          path: '/logout',
+          icon: this.icons.signOut,
+          variant: 'danger',
+        },
+      ]
+    },
     userName() {
       const { name } = this.user || {}
       return name || this.$t('profile.userAnonym')
@@ -180,13 +202,6 @@ export default {
   hr {
     color: var(--background-color-softer);
     background-color: var(--background-color-softer);
-  }
-  .logout-link {
-    color: var(--text-color-danger);
-    padding-top: var(--space-xx-small);
-    &:hover {
-      color: color-mix(in srgb, var(--color-danger), black 10%);
-    }
   }
 }
 </style>
