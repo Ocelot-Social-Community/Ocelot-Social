@@ -137,14 +137,20 @@ describe('osAvatar', () => {
       expect(wrapper.classes()).not.toContain(LOADED_GROUND)
     })
 
-    it('ignores a late event of the previous picture', async () => {
+    it.each(['load', 'error'])('ignores a late %s event of the previous picture', async (event) => {
       const wrapper = mountWithPicture()
       const previous = wrapper.find('img').element
       await wrapper.setProps({ src: 'other.jpg' })
-      previous.dispatchEvent(new Event('load'))
+      previous.dispatchEvent(new Event(event))
       await wrapper.vm.$nextTick()
 
       expect(wrapper.find('img').classes()).toContain('opacity-0')
+
+      await wrapper.find('img').trigger('load')
+      previous.dispatchEvent(new Event(event))
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('img').classes()).toContain('opacity-100')
     })
 
     it('tries a failed picture again after another one', async () => {

@@ -13,7 +13,7 @@ and nothing reports it. Replace in the brand's own CSS (`branding.css`):
 | `.avatar-image.--no-image`          | `.os-avatar.os-avatar--no-image`      |
 | `.avatar-image .initials`           | `.os-avatar__initials`                |
 | `.avatar-image .image`              | `.os-avatar__image`                   |
-| `.avatar-image > .os-icon`          | `.os-avatar__icon`                    |
+| `.avatar-image > .os-icon`          | `.os-avatar__icon > .os-icon`         |
 | `.--small`, `.--medium`, `.--large` | no class; the sizes are the library's |
 
 Keep the other classes of a selector: `.profile-page-avatar.avatar-image.--no-image .initials`

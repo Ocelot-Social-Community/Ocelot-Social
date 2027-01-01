@@ -169,8 +169,8 @@ export default {
 .group-teaser,
 .group-teaser:hover,
 .group-teaser:active {
-  /* OsAvatar's size `lg` */
-  --group-teaser-avatar-size: 4.25rem;
+  /* OsAvatar's size `lg`, size-17 */
+  --group-teaser-avatar-size: calc(var(--spacing) * 17);
 
   position: relative;
   display: block;

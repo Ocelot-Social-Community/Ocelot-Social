@@ -19,12 +19,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
         >
           <span
             aria-label="Bob the builder"
-            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
             role="img"
           >
             <span
               aria-hidden="true"
-              class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               BTB
             </span>
@@ -694,12 +694,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
         >
           <span
             aria-label="Bob the builder"
-            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
             role="img"
           >
             <span
               aria-hidden="true"
-              class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               BTB
             </span>
@@ -1422,12 +1422,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 >
                   <span
                     aria-label="Bob the builder"
-                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
                     role="img"
                   >
                     <span
                       aria-hidden="true"
-                      class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                      class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
                     >
                       BTB
                     </span>
@@ -2072,12 +2072,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 >
                   <span
                     aria-label="Bob the builder"
-                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
                     role="img"
                   >
                     <span
                       aria-hidden="true"
-                      class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                      class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
                     >
                       BTB
                     </span>

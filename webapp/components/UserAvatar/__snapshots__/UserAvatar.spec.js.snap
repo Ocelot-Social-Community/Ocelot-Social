@@ -81,10 +81,10 @@ exports[`UserAvatar given an user user is deleted even if the current user is a 
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
-        class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
+        class="os-avatar__icon inline-flex"
       >
         <span
           aria-hidden="true"
@@ -118,10 +118,10 @@ exports[`UserAvatar given an user user is deleted renders anonymous user 1`] = `
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
-        class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
+        class="os-avatar__icon inline-flex"
       >
         <span
           aria-hidden="true"
@@ -169,18 +169,18 @@ exports[`UserAvatar given an user user is disabled current user is a moderator r
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
                 aria-hidden="true"
-                class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
               >
                 TS
               </span>
               <img
                 alt=""
-                class="os-avatar__image relative block size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
+                class="os-avatar__image absolute inset-0 size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
                 fetchpriority="low"
                 loading="lazy"
                 sizes="36px"
@@ -256,10 +256,10 @@ exports[`UserAvatar given an user user is disabled renders anonymous user 1`] = 
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
-        class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
+        class="os-avatar__icon inline-flex"
       >
         <span
           aria-hidden="true"
@@ -307,18 +307,18 @@ exports[`UserAvatar given an user with linkToProfile, on desktop renders 1`] = `
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
                 aria-hidden="true"
-                class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
               >
                 TS
               </span>
               <img
                 alt=""
-                class="os-avatar__image relative block size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
+                class="os-avatar__image absolute inset-0 size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
                 fetchpriority="low"
                 loading="lazy"
                 sizes="36px"
@@ -408,18 +408,18 @@ exports[`UserAvatar given an user with linkToProfile, on touch screen renders 1`
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
                 aria-hidden="true"
-                class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
               >
                 TS
               </span>
               <img
                 alt=""
-                class="os-avatar__image relative block size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
+                class="os-avatar__image absolute inset-0 size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
                 fetchpriority="low"
                 loading="lazy"
                 sizes="36px"
@@ -509,18 +509,18 @@ exports[`UserAvatar given an user without linkToProfile, on desktop renders 1`] 
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
                 aria-hidden="true"
-                class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
               >
                 TS
               </span>
               <img
                 alt=""
-                class="os-avatar__image relative block size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
+                class="os-avatar__image absolute inset-0 size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
                 fetchpriority="low"
                 loading="lazy"
                 sizes="36px"
@@ -610,18 +610,18 @@ exports[`UserAvatar given an user without linkToProfile, on touch screen renders
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
                 aria-hidden="true"
-                class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
+                class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
               >
                 TS
               </span>
               <img
                 alt=""
-                class="os-avatar__image relative block size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
+                class="os-avatar__image absolute inset-0 size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300 opacity-0"
                 fetchpriority="low"
                 loading="lazy"
                 sizes="36px"
@@ -697,10 +697,10 @@ exports[`UserAvatar renders anonymous user 1`] = `
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
-        class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
+        class="os-avatar__icon inline-flex"
       >
         <span
           aria-hidden="true"

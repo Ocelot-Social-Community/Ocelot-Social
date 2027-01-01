@@ -13,9 +13,11 @@
   import type { AvatarSize } from './avatar.variants'
   import type { PropType } from 'vue-demi'
 
-  const CENTERED_CLASS = 'absolute top-1/2 left-1/2 -translate-1/2'
+  // Centred by the height of the capitals, not by the font's ascent and descent. The avatar centres
+  // it as a flexbox: moved by half its size (`-translate-1/2`), it was rounded up to a pixel too low
+  const INITIALS_CLASS = 'os-avatar__initials [text-box:trim-both_cap_alphabetic]'
   const IMAGE_CLASS =
-    'os-avatar__image relative block size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300'
+    'os-avatar__image absolute inset-0 size-full object-cover object-center bg-[var(--background-color-base,white)] transition-opacity duration-300'
 
   /**
    * Round picture of a person or a group. Without a picture, and until it has loaded, it shows
@@ -48,7 +50,6 @@
     setup(props, { slots, attrs }) {
       const callerClass = useCallerClass(attrs)
       const image = ref<HTMLImageElement | null>(null)
-      // URLs, not flags: a late event of the previous picture says nothing about the current one
       const loadedSrc = ref<string>()
       const failedSrc = ref<string>()
 
@@ -89,11 +90,16 @@
             loading: props.loading,
             fetchpriority: 'low',
             ...eventProps({
+              // Only for the current picture: a replaced one may still report late
               load: () => {
-                loadedSrc.value = src
+                if (props.src === src) {
+                  loadedSrc.value = src
+                }
               },
               error: () => {
-                failedSrc.value = src
+                if (props.src === src) {
+                  failedSrc.value = src
+                }
               },
             }),
           }),
@@ -105,16 +111,12 @@
           ? h(
               'span',
               elementData({
-                class: `os-avatar__initials ${CENTERED_CLASS}`,
+                class: INITIALS_CLASS,
                 'aria-hidden': 'true',
               }),
               [initials(props.name)],
             )
-          : h(
-              'span',
-              { class: `os-avatar__icon inline-flex ${CENTERED_CLASS}` },
-              iconNodes(slots.icon, IconEyeSlash),
-            )
+          : h('span', { class: 'os-avatar__icon inline-flex' }, iconNodes(slots.icon, IconEyeSlash))
 
       return () => {
         const label = (attrs['aria-label'] as string | undefined) ?? props.name

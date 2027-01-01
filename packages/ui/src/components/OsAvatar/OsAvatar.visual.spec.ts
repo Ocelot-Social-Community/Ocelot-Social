@@ -32,6 +32,37 @@ test.describe('OsAvatar keyboard accessibility', () => {
   })
 })
 
+test.describe('OsAvatar centring', () => {
+  test('the capitals and the icon sit in the middle of every size', async ({ page }) => {
+    const content = await openStory(page, `${STORY_URL}--all-sizes&viewMode=story`)
+
+    const offsets = await content
+      .locator('.os-avatar__initials, .os-avatar__icon')
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const inner = element.getBoundingClientRect()
+          const outer = (element.closest('.os-avatar') as HTMLElement).getBoundingClientRect()
+          return {
+            x: Math.abs(inner.x + inner.width / 2 - (outer.x + outer.width / 2)),
+            y: Math.abs(inner.y + inner.height / 2 - (outer.y + outer.height / 2)),
+            // Trimmed to the capitals, or the box is centred and the letters in it are not
+            trimmed:
+              element.matches('.os-avatar__icon') ||
+              inner.height < parseFloat(getComputedStyle(element).fontSize) * 0.8,
+          }
+        }),
+      )
+
+    expect(offsets).toHaveLength(12)
+
+    for (const { x, y, trimmed } of offsets) {
+      expect(x).toBeLessThan(0.1)
+      expect(y).toBeLessThan(0.1)
+      expect(trimmed).toBe(true)
+    }
+  })
+})
+
 test.describe('OsAvatar visual regression', () => {
   test('all sizes', async ({ page }) => {
     const content = await openStory(page, `${STORY_URL}--all-sizes&viewMode=story`)

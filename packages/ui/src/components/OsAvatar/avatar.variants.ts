@@ -9,7 +9,7 @@ import type { VariantProps } from 'class-variance-authority'
  * the icon.
  */
 export const avatarVariants = cva(
-  'relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)]',
+  'relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)]',
   {
     variants: {
       size: {
