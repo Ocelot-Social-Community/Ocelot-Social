@@ -160,6 +160,19 @@ describe('osTabs', () => {
       expect(posts.attributes('aria-selected')).toBe('true')
     })
 
+    it('adds the class of the caller to its own', () => {
+      wrapper = mount(OsTabs, {
+        props: {
+          options: [{ value: 'posts', label: 'Posts', attrs: { class: 'custom-tab' } }],
+          modelValue: 'posts',
+          ariaLabel: 'x',
+        },
+      })
+
+      expect(tab(wrapper, 'posts').classes()).toContain('custom-tab')
+      expect(tab(wrapper, 'posts').classes()).toContain('os-tabs__tab')
+    })
+
     it('leaves a disabled attribute out, which would disable the button', () => {
       wrapper = mount(OsTabs, {
         props: {
@@ -443,18 +456,24 @@ describe('osTabs', () => {
         .mockReturnValue({ fontSize: '' } as CSSStyleDeclaration)
       wrapper = mount(OsTabs, {
         props: {
-          options: [{ value: 'a', label: 'A' }],
+          options: [{ value: 'a', label: 'A', icon: IconCheck }],
           modelValue: 'a',
           size: 'sm',
           ariaLabel: 'x',
         },
       })
-      // 48px for the least of the title: 100 - 50 + 48 = 98 fits in 98.
+      // 48px for the least of the title: 100 - 50 + 48 = 98 fits in 98, not in 97.
       layout(wrapper, { a: [98, 100, 50] })
       notify()
       await nextTick()
 
       expect(tab(wrapper, 'a').find('.os-tabs__label').classes()).not.toContain('sr-only')
+
+      layout(wrapper, { a: [97, 100, 50] })
+      notify()
+      await nextTick()
+
+      expect(tab(wrapper, 'a').find('.os-tabs__label').classes()).toContain('sr-only')
 
       spy.mockRestore()
     })
