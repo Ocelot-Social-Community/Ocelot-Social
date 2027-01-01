@@ -1,4 +1,10 @@
-import { currentEntry, recallPosition, rememberPosition } from '~/utils/listPosition'
+import {
+  currentEntry,
+  recallLeft,
+  recallPosition,
+  rememberLeft,
+  rememberPosition,
+} from '~/utils/listPosition'
 
 // What a reader does to go on from where the list was brought back to.
 const HANDS_ON = ['wheel', 'touchstart', 'pointerdown', 'keydown']
@@ -12,7 +18,7 @@ const pageTop = (element) => {
 }
 
 /**
- * Brings the back button to the post a list of posts was left for (#8710): at the same height on
+ * Brings the back button (and a link with the post as its param `returnTo`) to the post a list of posts was left for (#8710): at the same height on
  * the screen as before, and marked for a moment. Held by the post and not by pixels, as posts can
  * have come and gone above it meanwhile.
  *
@@ -46,11 +52,13 @@ export default {
   beforeRouteLeave(to, from, next) {
     const position = this.positionFor(to)
     if (position) rememberPosition(this.historyEntry, position)
+    if (position && position.opened) rememberLeft(position)
     next()
   },
   methods: {
     recallReturn(listKey) {
-      const position = recallPosition(this)
+      const { returnTo } = this.$route.params || {}
+      const position = recallPosition(this) || (returnTo ? recallLeft(returnTo) : null)
       return position && position.list === listKey ? position : null
     },
     postElements() {

@@ -6,6 +6,7 @@ import { ApolloLink, Observable } from 'apollo-link'
 import VueApollo from 'vue-apollo'
 import Vuex from 'vuex'
 import Feed from './index.vue'
+import { REFRESH_FEED } from '~/constants/feed'
 import returnToPost from '~/mixins/returnToPost'
 import PostListMore from '~/components/PostList/PostListMore'
 
@@ -84,9 +85,9 @@ describe('the feed, left and come back to', () => {
   }
 
   // A page opened by navigation: its root is mounted already, unlike that of a test's wrapper.
-  const comeBack = async () => {
-    const recallReturn = (key) =>
-      returnToPost.methods.recallReturn.call({ $root: { _isMounted: true } }, key)
+  const comeBack = async (params) => {
+    const page = { $root: { _isMounted: true }, $route: { params } }
+    const recallReturn = (key) => returnToPost.methods.recallReturn.call(page, key)
     wrapper = Wrapper({ ...Feed, methods: { ...Feed.methods, recallReturn } })
     await localVue.nextTick()
   }
@@ -321,6 +322,39 @@ describe('the feed, left and come back to', () => {
       expect(asked).toEqual([{ first: 48, offset: 0 }])
       expect(shown()).toEqual(range(0, 48))
     })
+  })
+
+  describe('opened by the logo', () => {
+    const open = async (returnTo) => {
+      window.history.pushState({ key: 'opened by the logo' }, '')
+      await comeBack({ returnTo })
+      await settle()
+      laidOut()
+      await settle()
+    }
+
+    it('from the post, is back at it', async () => {
+      leave()
+      await open('p30')
+      expect(topOf('p30')).toBe(120)
+      expect(marked()).toEqual(['p30'])
+    })
+
+    it('from another post, starts at its top', async () => {
+      leave()
+      await open('p31')
+      expect(asked).toEqual([{ first: 12, offset: 0 }])
+      expect(window.scrollTo).not.toHaveBeenCalled()
+    })
+  })
+
+  it('reads what is new when the logo is clicked on it', async () => {
+    server = ['new', ...server]
+    asked = []
+    wrapper.vm.$root.$emit(REFRESH_FEED)
+    await settle()
+    expect(asked).toEqual([{ first: 12, offset: 0 }])
+    expect(shown()).toEqual(['new', ...range(0, 11)])
   })
 
   it('belongs to another entry of the history with another query', async () => {

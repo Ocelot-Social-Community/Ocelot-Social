@@ -1,4 +1,10 @@
-import { currentEntry, recallPosition, rememberPosition } from './listPosition'
+import {
+  currentEntry,
+  recallLeft,
+  recallPosition,
+  rememberLeft,
+  rememberPosition,
+} from './listPosition'
 
 const navigated = { $root: { _isMounted: true } }
 
@@ -40,6 +46,24 @@ describe('listPosition', () => {
   it('has none for a page the server rendered', () => {
     rememberPosition(currentEntry(), { loaded: 24 })
     expect(recallPosition({ $root: { _isMounted: false } })).toBeNull()
+  })
+
+  describe('for a link', () => {
+    afterEach(() => jest.restoreAllMocks())
+
+    it('has none before a list was left for a post', () => {
+      expect(recallLeft('p1')).toBeNull()
+    })
+
+    it('gives the position back for the post the list was left for, for half an hour', () => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(0)
+      const position = { post: 'p1', top: 100 }
+      rememberLeft(position)
+      expect(recallLeft('p1')).toEqual(position)
+      expect(recallLeft('p2')).toBeNull()
+      now.mockReturnValue(30 * 60 * 1000 + 1)
+      expect(recallLeft('p1')).toBeNull()
+    })
   })
 
   it('has none on the server', () => {

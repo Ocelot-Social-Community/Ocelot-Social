@@ -2,6 +2,7 @@ import Vuex from 'vuex'
 import { shallowMount } from '@vue/test-utils'
 import { lockBodyScroll } from '@ocelot-social/ui'
 import HeaderMenu from './HeaderMenu.vue'
+import { REFRESH_FEED } from '~/constants/feed'
 import { defineBranding, setBranding } from '@ocelot-social/branding'
 
 const localVue = global.localVue
@@ -50,7 +51,6 @@ describe('HeaderMenu', () => {
       },
     })
 
-  const directives = { 'scroll-to': {} }
   let wrappers
   const Wrapper = () => {
     const wrapper = shallowMount(HeaderMenu, {
@@ -58,7 +58,6 @@ describe('HeaderMenu', () => {
       mocks,
       localVue,
       stubs,
-      directives,
     })
     wrappers.push(wrapper)
     return wrapper
@@ -84,6 +83,7 @@ describe('HeaderMenu', () => {
       $i18n: { locale: () => 'en', set: jest.fn() },
       $apollo: { mutate: jest.fn().mockResolvedValue({ data: { UpdateUser: { locale: 'de' } } }) },
       $toast: { success: jest.fn(), error: jest.fn() },
+      $scrollTo: jest.fn(),
     }
   })
 
@@ -179,6 +179,70 @@ describe('HeaderMenu', () => {
       // Without a toggle, a clearly-unrelated (non-footer) path stays closed.
       mocks.$route.path = '/definitely-not-a-footer-page'
       expect(Wrapper().vm.mobileMoreMenuOpen).toBe(false)
+    })
+  })
+
+  describe('logo', () => {
+    const logoLink = (wrapper) => wrapper.find('.logo-wrapper nuxt-link-stub')
+    const click = (route, event) => {
+      mocks.$route = { ...mocks.$route, query: {}, ...route }
+      const wrapper = Wrapper()
+      const refresh = jest.fn()
+      wrapper.vm.$root.$on(REFRESH_FEED, refresh)
+      logoLink(wrapper).trigger('click', event)
+      return refresh
+    }
+
+    it('leads back to the post in the feed, without scrolling up', () => {
+      const route = { name: 'post-id-slug', params: { id: 'p1', slug: 's' } }
+      expect(click(route)).not.toHaveBeenCalled()
+      expect(mocks.$scrollTo).not.toHaveBeenCalled()
+      expect(Wrapper().vm.logoTarget).toEqual({ name: 'index', params: { returnTo: 'p1' } })
+    })
+
+    it('on the feed, scrolls up and has the feed read what is new', () => {
+      expect(click({ name: 'index' })).toHaveBeenCalledTimes(1)
+      expect(mocks.$scrollTo).toHaveBeenCalledWith('.main-navigation')
+    })
+
+    it.each([
+      ['another page', { name: 'settings' }],
+      ['the feed of a hashtag, which it leaves', { name: 'index', query: { hashtag: 'a' } }],
+    ])('on %s, leads to the top of the feed', (_, route) => {
+      expect(click(route)).not.toHaveBeenCalled()
+      expect(mocks.$scrollTo).toHaveBeenCalledWith('.main-navigation')
+      expect(Wrapper().vm.logoTarget).toEqual({ name: 'index' })
+    })
+
+    it.each(['ctrlKey', 'metaKey', 'shiftKey'])(
+      'opened elsewhere (%s), does nothing here',
+      (key) => {
+        expect(click({ name: 'index' }, { [key]: true })).not.toHaveBeenCalled()
+        expect(mocks.$scrollTo).not.toHaveBeenCalled()
+      },
+    )
+
+    // The navigation can be over before a later listener of the same click is called.
+    it('decides before the link navigates', () => {
+      const add = jest.spyOn(HTMLElement.prototype, 'addEventListener')
+      const link = logoLink(Wrapper()).element
+      const clicks = add.mock.calls.filter(
+        ([name], i) => name === 'click' && add.mock.instances[i] === link,
+      )
+      add.mockRestore()
+      expect(clicks.map(([, , options]) => options.capture ?? options)).toEqual([true])
+    })
+
+    it('of a brand that leads elsewhere is a plain link', () => {
+      setBranding(
+        defineBranding({
+          logos: { headerClick: { internalPath: { to: { name: 'groups' }, scrollTo: '#x' } } },
+        }),
+      )
+      expect(click({ name: 'post-id-slug', params: { id: 'p1' } })).not.toHaveBeenCalled()
+      expect(Wrapper().vm.logoTarget).toEqual({ name: 'groups' })
+      setBranding(undefined)
+      expect(mocks.$scrollTo).toHaveBeenCalledWith('#x')
     })
   })
 

@@ -222,6 +222,7 @@ import {
 import PostListMore from '~/components/PostList/PostListMore'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
+import { REFRESH_FEED } from '~/constants/feed'
 
 const PAGE_SIZE = 12
 
@@ -357,10 +358,12 @@ export default {
       this.resetCategories()
       this.toggleCategory(this.categoryId)
     }
+    this.$root.$on(REFRESH_FEED, this.refetchPostList)
     document.addEventListener('click', this.showFilterMenu)
     window.addEventListener('scroll', this.handleScroll)
   },
   beforeDestroy() {
+    this.$root.$off(REFRESH_FEED, this.refetchPostList)
     document.removeEventListener('click', this.showFilterMenu)
     window.removeEventListener('scroll', this.handleScroll)
   },

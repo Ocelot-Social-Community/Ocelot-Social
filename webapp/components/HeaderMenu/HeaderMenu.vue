@@ -21,11 +21,7 @@
           >
             <logo logoType="header" />
           </a>
-          <nuxt-link
-            v-else
-            :to="LOGOS.LOGO_HEADER_CLICK.internalPath.to"
-            v-scroll-to="LOGOS.LOGO_HEADER_CLICK.internalPath.scrollTo"
-          >
+          <nuxt-link v-else :to="logoTarget" @click.native.capture="onLogoClick">
             <logo logoType="header" />
           </nuxt-link>
         </div>
@@ -193,11 +189,7 @@
             >
               <logo logoType="header" />
             </a>
-            <nuxt-link
-              v-else
-              :to="LOGOS.LOGO_HEADER_CLICK.internalPath.to"
-              v-scroll-to="LOGOS.LOGO_HEADER_CLICK.internalPath.scrollTo"
-            >
+            <nuxt-link v-else :to="logoTarget" @click.native.capture="onLogoClick">
               <logo logoType="header" />
             </nuxt-link>
           </div>
@@ -594,6 +586,7 @@ import ThemeSwitch from '~/components/ThemeSwitch/ThemeSwitch'
 import Logo from '~/components/Logo/Logo'
 import SearchField from '~/components/features/SearchField/SearchField.vue'
 import NotificationMenu from '~/components/NotificationMenu/NotificationMenu'
+import { REFRESH_FEED } from '~/constants/feed'
 import links from '~/constants/links.js'
 import metadata from '~/constants/metadata.js'
 import PageParamsLink from '~/components/_new/features/PageParamsLink/PageParamsLink.vue'
@@ -655,6 +648,17 @@ export default {
       isAdmin: 'auth/isAdmin',
       filterActive: 'posts/isActive',
     }),
+    logoLeadsToFeed() {
+      return this.LOGOS.LOGO_HEADER_CLICK.internalPath?.to.name === 'index'
+    },
+    // From a post, the logo leads back to it in the feed, if it was opened there (returnToPost).
+    logoReturns() {
+      return this.logoLeadsToFeed && this.$route.name === 'post-id-slug'
+    },
+    logoTarget() {
+      const { to } = this.LOGOS.LOGO_HEADER_CLICK.internalPath
+      return this.logoReturns ? { ...to, params: { returnTo: this.$route.params.id } } : to
+    },
     inviteRegistration() {
       return this.$policy.get('inviteRegistration') === true
     },
@@ -743,6 +747,20 @@ export default {
     this.throttledMouseMove = throttle(this.handleMouseMove, 100)
   },
   methods: {
+    // Before the link navigates (capture), as by the route it is known what the click is for.
+    onLogoClick({ ctrlKey, metaKey, shiftKey }) {
+      // Opened in a tab or a window of its own, nothing happens here.
+      if (ctrlKey || metaKey || shiftKey) return
+      // Scrolling up would work against going back to the post.
+      if (this.logoReturns) return
+      this.$scrollTo(this.LOGOS.LOGO_HEADER_CLICK.internalPath.scrollTo)
+      // On the feed already, the logo leads nowhere: it shows what is new. With a query it does
+      // lead somewhere, to the feed without it.
+      const { name, query } = this.$route
+      if (this.logoLeadsToFeed && name === 'index' && isEmpty(query)) {
+        this.$root.$emit(REFRESH_FEED)
+      }
+    },
     handleScroll() {
       if (this.toggleMobileMenu) return
       const currentScrollPos = window.pageYOffset
