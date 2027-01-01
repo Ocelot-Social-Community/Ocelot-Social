@@ -24,11 +24,21 @@ describe('listPosition', () => {
     expect(recallPosition(navigated)).toBeNull()
   })
 
-  it('leaves the entry of another page alone, which is there already when going back', () => {
+  it('left by the back or forward button, leaves the entry of the other page alone', () => {
     const entry = currentEntry()
-    window.history.replaceState({ key: 'page before' }, '')
     rememberPosition(entry, { loaded: 24 })
-    expect(window.history.state).toEqual({ key: 'page before' })
+    window.history.replaceState({ key: 'other page' }, '')
+    rememberPosition(entry, { loaded: 36 })
+    expect(window.history.state).toEqual({ key: 'other page' })
+    expect(recallPosition(navigated)).toBeNull()
+    // Come back to, the list is as it was left last.
+    window.history.replaceState({ key: 'list', listPosition: { loaded: 24 } }, '')
+    expect(recallPosition(navigated)).toEqual({ loaded: 36 })
+  })
+
+  it('takes what the entry keeps after a reload', () => {
+    window.history.replaceState({ key: 'before', listPosition: { loaded: 24 } }, '')
+    expect(recallPosition(navigated)).toEqual({ loaded: 24 })
   })
 
   it('keeps nothing when the page knew no entry', () => {
