@@ -230,6 +230,17 @@ describe('osTabs', () => {
       expect(tab(wrapper, 'call').classes()).not.toContain('[font:inherit]')
       expect(tab(wrapper, 'people').classes()).toContain('[font-weight:inherit]')
       expect(tab(wrapper, 'people').classes()).not.toContain('font-semibold')
+
+      // What the shorthand inherited besides the weight, one by one, as the sizer measures it.
+      for (const inherited of [
+        'font-[inherit]',
+        '[font-size:inherit]',
+        '[font-style:inherit]',
+        '[font-variant:inherit]',
+        'leading-[inherit]',
+      ]) {
+        expect(tab(wrapper, 'people').classes()).toContain(inherited)
+      }
     })
 
     it('shows the round count, in its colour', () => {
