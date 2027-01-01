@@ -22,6 +22,8 @@ const PAGE_TABS: TabsOption[] = [
   { value: 'shouts', label: 'Shouted', count: 0, disabled: true },
 ]
 
+// Each tooltip is also what a screen reader hears after the name, so it spells out the longer
+// name and what the tab is for.
 const ROW_TABS: TabsOption[] = [
   {
     value: 'people',
@@ -30,24 +32,19 @@ const ROW_TABS: TabsOption[] = [
     count: 4,
     countVariant: 'default',
     tooltip: 'People – who is in the call',
-    description: 'who is in the call',
   },
   {
     value: 'call',
     label: 'Call',
-    ariaLabel: 'Call chat',
     icon: IconCheck,
     count: 2,
     tooltip: 'Call chat – only the call’s participants read it',
-    description: 'only the call’s participants read it',
   },
   {
     value: 'group',
     label: 'Group',
-    ariaLabel: 'Group chat',
     icon: IconQuestionCircle,
     tooltip: 'Group chat – you may not read it',
-    description: 'you may not read it',
     disabled: true,
   },
 ]

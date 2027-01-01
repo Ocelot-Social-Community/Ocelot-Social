@@ -225,11 +225,12 @@ describe('osTabs', () => {
         props: { options: ROW, modelValue: 'call', size: 'sm', ariaLabel: 'x' },
       })
 
-      // Named by what it shows; the longer name first in the description.
+      // Named by what it shows; with a tooltip, the tooltip is its description, nothing else.
       expect(tab(wrapper, 'call').attributes('aria-label')).toBeUndefined()
       expect(tab(wrapper, 'call').text()).toBe('Call2')
-      expect(tab(wrapper, 'call').attributes('aria-description')).toBe('Call chat')
-      expect(tab(wrapper, 'people').attributes('aria-description')).toBe('who is in the call')
+      expect(tab(wrapper, 'call').attributes('aria-description')).toBeUndefined()
+      expect(tab(wrapper, 'people').attributes('aria-description')).toBeUndefined()
+      expect(tab(wrapper, 'people').attributes('aria-describedby')).toMatch(/^os-tooltip-/)
     })
 
     it('reads the longer name before the description', () => {

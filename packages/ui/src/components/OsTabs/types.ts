@@ -9,7 +9,8 @@ export interface TabsOption {
   label: string
   /**
    * The longer name, where the title is short (`Call chat` for `Call`): read out first in the
-   * description. The tab's accessible name stays what it shows, its title and count.
+   * description. The tab's accessible name stays what it shows, its title and count. Not with a
+   * `tooltip`, which is the description then: put the longer name in it.
    */
   ariaLabel?: string
   /** A symbol before the title; `sm` only. */
@@ -18,9 +19,12 @@ export interface TabsOption {
   count?: number
   /** The colour of the round count (`sm`): `danger` for what is unread (default), `default` for a calm one. */
   countVariant?: Extract<BadgeVariant, 'danger' | 'default'>
-  /** Shown as the tab's tooltip. */
+  /**
+   * Shown as the tab's tooltip, and read out as its description (`aria-describedby`), in place of
+   * `ariaLabel` and `description`: all that is to be heard goes in it.
+   */
   tooltip?: string
-  /** Read out after the tab's name (`aria-description`, after `ariaLabel`), e.g. what it is for or why it is disabled. */
+  /** Read out after the tab's name (`aria-description`, after `ariaLabel`), e.g. what it is for or why it is disabled. Not with a `tooltip`. */
   description?: string
   /** Not openable: greyed, but still reached by the arrow keys, so its description is heard. */
   disabled?: boolean

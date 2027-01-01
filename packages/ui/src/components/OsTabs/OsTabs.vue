@@ -335,8 +335,11 @@
           'aria-disabled': option.disabled ? 'true' : undefined,
           // Named by what it shows, title and count, so a screen reader hears the count and voice
           // control finds the tab by the word on it; the longer name comes first in its description.
-          'aria-description':
-            [option.ariaLabel, option.description].filter(Boolean).join(': ') || undefined,
+          // With a tooltip, the tooltip is the description: its `aria-describedby` would win over
+          // `aria-description` anyway, and both would read out the same twice.
+          'aria-description': option.tooltip
+            ? undefined
+            : [option.ariaLabel, option.description].filter(Boolean).join(': ') || undefined,
           tabindex: option.value === tabStop() ? 0 : -1,
           'data-os-tab-value': option.value,
           ...listeners({
