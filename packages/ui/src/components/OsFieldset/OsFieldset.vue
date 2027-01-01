@@ -2,6 +2,8 @@
   import { defineComponent, h } from 'vue-demi'
 
   import { cn, shownNodes } from '#src/utils'
+  import { useCallerClass } from '#src/utils/callerClass'
+  import { elementData } from '#src/utils/elementData'
 
   const FIELDSET_BASE = 'os-fieldset min-w-0 p-0 border-0'
 
@@ -31,6 +33,7 @@
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsFieldset',
+    inheritAttrs: false,
     props: {
       /**
        * The heading of the group. Use the `legend` slot for richer content such as an icon.
@@ -47,7 +50,9 @@
         default: false,
       },
     },
-    setup(props, { slots }) {
+    setup(props, { slots, attrs }) {
+      const callerClass = useCallerClass(attrs)
+
       return () => {
         // A legend slot that renders nothing (e.g. a false v-if) falls back to the prop
         const legendSlot = shownNodes(slots.legend?.())
@@ -60,7 +65,10 @@
 
         return h(
           'fieldset',
-          { class: cn(FIELDSET_BASE, props.framed && FIELDSET_FRAMED) },
+          elementData({
+            ...attrs,
+            class: callerClass(FIELDSET_BASE, props.framed && FIELDSET_FRAMED),
+          }),
           children,
         )
       }

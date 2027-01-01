@@ -49,13 +49,13 @@
     "dotenv": "^18.0.10",
     "graphql-request": "^7.4.0",
     "mock-socket": "^9.0.3",
-    "multiple-cucumber-html-reporter": "^4.7.1",
+    "multiple-cucumber-html-reporter": "^4.8.0",
     "node-polyfill-webpack-plugin": "^4.1.0",
     "sass-embedded": "^1.109.0",
     "vuepress": "2.0.0-rc.18",
     "vuepress-plugin-search-pro": "2.0.0-rc.59",
     "vuepress-theme-hope": "2.0.0-rc.59",
-    "webpack": "^5.114.4"
+    "webpack": "^5.114.5"
   },
   "resolutions": {
     "set-value": "^2.0.1",

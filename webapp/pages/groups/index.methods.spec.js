@@ -9,12 +9,13 @@ const apollo = Groups.apollo
 describe('pages/groups/index.vue — methods', () => {
   describe('handleTab', () => {
     it('does nothing when the tab does not change', () => {
-      const refetch = jest.fn()
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
       const ctx = {
         tabActive: 'myGroups',
         activePage: 4,
         groupFilter: { isMember: true },
         $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
       }
       methods.handleTab.call(ctx, 'myGroups')
       expect(refetch).not.toHaveBeenCalled()
@@ -22,12 +23,13 @@ describe('pages/groups/index.vue — methods', () => {
     })
 
     it('switches to allGroups, clears the filter and resets pagination', () => {
-      const refetch = jest.fn()
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
       const ctx = {
         tabActive: 'myGroups',
         activePage: 2,
         groupFilter: { isMember: true },
         $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
       }
       methods.handleTab.call(ctx, 'allGroups')
       expect(ctx.tabActive).toBe('allGroups')
@@ -37,12 +39,13 @@ describe('pages/groups/index.vue — methods', () => {
     })
 
     it('switches back to myGroups and restores the isMember filter', () => {
-      const refetch = jest.fn()
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
       const ctx = {
         tabActive: 'allGroups',
         activePage: 3,
         groupFilter: {},
         $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
       }
       methods.handleTab.call(ctx, 'myGroups')
       expect(ctx.groupFilter).toEqual({ isMember: true })
@@ -50,10 +53,70 @@ describe('pages/groups/index.vue — methods', () => {
     })
   })
 
+  describe('loadGroups', () => {
+    const deferred = () => {
+      let resolve
+      const promise = new Promise((r) => (resolve = r))
+      return { promise, resolve }
+    }
+
+    it('empties the list for a spinner, and takes the answer when the query brought none', async () => {
+      const answer = deferred()
+      const ctx = {
+        Group: [{ id: 'old' }],
+        $apollo: { queries: { Group: { refetch: () => answer.promise } } },
+      }
+      const loading = methods.loadGroups.call(ctx)
+      expect(ctx.Group).toBeNull()
+
+      answer.resolve({ data: { Group: [{ id: 'g1' }] } })
+      await loading
+      expect(ctx.Group).toEqual([{ id: 'g1' }])
+    })
+
+    it('keeps what the query brought', async () => {
+      const ctx = { $apollo: { queries: { Group: {} } } }
+      ctx.$apollo.queries.Group.refetch = () => {
+        ctx.Group = [{ id: 'from-query' }]
+        return Promise.resolve({ data: { Group: [{ id: 'answer' }] } })
+      }
+      await methods.loadGroups.call(ctx)
+      expect(ctx.Group).toEqual([{ id: 'from-query' }])
+    })
+
+    it('takes no answer of a tab or page left meanwhile', async () => {
+      const first = deferred()
+      const second = deferred()
+      const answers = [first.promise, second.promise]
+      const ctx = { $apollo: { queries: { Group: { refetch: () => answers.shift() } } } }
+      const leaving = methods.loadGroups.call(ctx)
+      const staying = methods.loadGroups.call(ctx)
+
+      first.resolve({ data: { Group: [{ id: 'left' }] } })
+      await leaving
+      expect(ctx.Group).toBeNull()
+      second.resolve({ data: { Group: [{ id: 'shown' }] } })
+      await staying
+      expect(ctx.Group).toEqual([{ id: 'shown' }])
+    })
+
+    it('leaves a failed one to the query, which empties the list', async () => {
+      const ctx = {
+        $apollo: { queries: { Group: { refetch: () => Promise.reject(new Error('x')) } } },
+      }
+      await methods.loadGroups.call(ctx)
+      expect(ctx.Group).toBeNull()
+    })
+  })
+
   describe('previousResults', () => {
     it('decrements activePage and refetches', () => {
-      const refetch = jest.fn()
-      const ctx = { activePage: 3, $apollo: { queries: { Group: { refetch } } } }
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
+      const ctx = {
+        activePage: 3,
+        $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
+      }
       methods.previousResults.call(ctx)
       expect(ctx.activePage).toBe(2)
       expect(refetch).toHaveBeenCalled()
@@ -63,8 +126,12 @@ describe('pages/groups/index.vue — methods', () => {
     // Pinning that contract makes a regression visible if the method is ever wired
     // up without the guard (it would page into a negative offset).
     it('decrements past the first page when called without the hasPrevious guard', () => {
-      const refetch = jest.fn()
-      const ctx = { activePage: 0, $apollo: { queries: { Group: { refetch } } } }
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
+      const ctx = {
+        activePage: 0,
+        $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
+      }
       methods.previousResults.call(ctx)
       expect(ctx.activePage).toBe(-1)
       expect(refetch).toHaveBeenCalled()
@@ -73,8 +140,12 @@ describe('pages/groups/index.vue — methods', () => {
 
   describe('nextResults', () => {
     it('increments activePage and refetches', () => {
-      const refetch = jest.fn()
-      const ctx = { activePage: 0, $apollo: { queries: { Group: { refetch } } } }
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
+      const ctx = {
+        activePage: 0,
+        $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
+      }
       methods.nextResults.call(ctx)
       expect(ctx.activePage).toBe(1)
       expect(refetch).toHaveBeenCalled()
@@ -82,8 +153,12 @@ describe('pages/groups/index.vue — methods', () => {
 
     // Like previousResults, nextResults has no upper bound and depends on `hasNext`.
     it('increments past the last page when called without the hasNext guard', () => {
-      const refetch = jest.fn()
-      const ctx = { activePage: 5, $apollo: { queries: { Group: { refetch } } } }
+      const refetch = jest.fn(() => Promise.resolve({ data: { Group: [] } }))
+      const ctx = {
+        activePage: 5,
+        $apollo: { queries: { Group: { refetch } } },
+        loadGroups: methods.loadGroups,
+      }
       methods.nextResults.call(ctx)
       expect(ctx.activePage).toBe(6)
       expect(refetch).toHaveBeenCalled()

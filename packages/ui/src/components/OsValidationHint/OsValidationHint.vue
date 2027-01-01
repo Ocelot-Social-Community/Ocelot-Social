@@ -5,6 +5,8 @@
   import { IconQuestionCircle, IconWarning } from '#src/components/OsIcon/icons'
   import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import { cn } from '#src/utils'
+  import { useCallerClass } from '#src/utils/callerClass'
+  import { elementData } from '#src/utils/elementData'
 
   import type { Component, PropType } from 'vue-demi'
 
@@ -14,6 +16,7 @@
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsValidationHint',
+    inheritAttrs: false,
     props: {
       /** `warning` or `danger`: sets the icon and the colour of badge and text. */
       variant: {
@@ -42,7 +45,9 @@
         default: null,
       },
     },
-    setup(props) {
+    setup(props, { attrs }) {
+      const callerClass = useCallerClass(attrs)
+
       const hasCount = computed(() => props.count != null)
       const hasContent = computed(() => !!(props.label || hasCount.value || props.variant))
       const resolvedIcon = computed<Component>(() =>
@@ -55,7 +60,7 @@
           return null
         }
 
-        const rootClasses = cn(
+        const rootClasses = callerClass(
           'os-validation-hint mt-1',
           props.label ? 'flex items-center justify-between w-full' : 'flex justify-end',
         )
@@ -119,29 +124,14 @@
           children.push(badgeNode)
         }
 
-        /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
-        if (isVue2) {
-          return h(
-            'div',
-            {
-              class: rootClasses,
-              attrs: {
-                role: props.variant ? 'alert' : null,
-                'aria-live': props.variant ? 'assertive' : 'polite',
-              },
-            },
-            children,
-          )
-        }
-        /* v8 ignore stop */
-
         return h(
           'div',
-          {
-            class: rootClasses,
+          elementData({
             role: props.variant ? 'alert' : undefined,
             'aria-live': props.variant ? 'assertive' : 'polite',
-          },
+            ...attrs,
+            class: rootClasses,
+          }),
           children,
         )
       }

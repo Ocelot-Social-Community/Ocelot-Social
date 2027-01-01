@@ -17,6 +17,7 @@
   import { createTooltip, tooltipsFromTitles } from '#src/components/OsTooltip'
   import { cn } from '#src/utils'
   import { elementData } from '#src/utils/elementData'
+  import { eventProps } from '#src/utils/eventProps'
 
   import { setMapboxLocale } from './mapboxLocale'
 
@@ -282,21 +283,6 @@
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const createElement = isVue2 ? (instance?.proxy as any)?.$createElement : h
       /* v8 ignore stop */
-
-      function eventProps(
-        events: Record<string, (...args: unknown[]) => void>,
-      ): Record<string, unknown> {
-        /* v8 ignore start -- Vue 2 branch */
-        if (isVue2) {
-          return { on: events }
-        }
-        /* v8 ignore stop */
-        const result: Record<string, unknown> = {}
-        for (const [name, fn] of Object.entries(events)) {
-          result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
-        }
-        return result
-      }
 
       // An input's live value is a DOM property: Vue 2 takes it under `domProps`, as its template
       // compiler does for `:value` — as an attribute it would only set the default value.
@@ -1098,7 +1084,7 @@
                     searchInputRef.value = el
                   },
                   ...eventProps({
-                    input: onSearchInput as (...args: unknown[]) => void,
+                    input: onSearchInput,
                     focus: () => {
                       if (props.searchResults.length) {
                         showResults.value = true

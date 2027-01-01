@@ -49,7 +49,12 @@
           @next="nextResults"
         />
       </div>
-      <group-list :groups="myGroups" />
+      <!-- Not there yet: the first load on the client, or another tab or page asked for. The
+           server renders the list it has, so hydrating finds no spinner there (#6442). -->
+      <div v-if="Group === null" style="text-align: center; padding: 48px 0">
+        <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
+      </div>
+      <group-list v-else :groups="myGroups" />
       <div class="ds-mb-large ds-space-centered" v-if="showPagination">
         <pagination-buttons
           :hasNext="hasNext"
@@ -68,7 +73,7 @@
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import GroupList from '~/components/Group/GroupList'
 import { groupQuery, groupCountQuery } from '~/graphql/groups.js'
@@ -88,16 +93,20 @@ export default {
   components: {
     OsButton,
     OsIcon,
+    OsSpinner,
     GroupList,
     TabNavigation,
     PaginationButtons,
   },
   created() {
     this.icons = iconRegistry
+    // What loadGroups waits for, while it does.
+    this.groupsLoading = null
   },
   data() {
     return {
-      Group: [],
+      // null until its answer is there: a spinner meanwhile, not an empty list or the one before.
+      Group: null,
       groupFilter: { isMember: true },
       tabActive: 'myGroups',
       pageSize: 6,
@@ -107,21 +116,37 @@ export default {
     }
   },
   methods: {
+    // Another tab or page: a spinner until its groups are there. They come through the query, and
+    // from here too, when the answer is the same as what the cache had and reaches it no more.
+    loadGroups() {
+      const loading = {}
+      this.groupsLoading = loading
+      this.Group = null
+      return this.$apollo.queries.Group.refetch().then(
+        ({ data } = {}) => {
+          if (this.groupsLoading !== loading) return
+          this.groupsLoading = null
+          if (this.Group === null) this.Group = (data && data.Group) || []
+        },
+        // A failed one reaches the query's error hook, which empties the list.
+        () => {},
+      )
+    },
     handleTab(tab) {
       if (this.tabActive !== tab) {
         this.tabActive = tab
         this.activePage = 0
         this.groupFilter = tabToFilterMapping(tab)
-        this.$apollo.queries.Group.refetch()
+        this.loadGroups()
       }
     },
     previousResults() {
       this.activePage--
-      this.$apollo.queries.Group.refetch()
+      this.loadGroups()
     },
     nextResults() {
       this.activePage++
-      this.$apollo.queries.Group.refetch()
+      this.loadGroups()
     },
   },
   computed: {

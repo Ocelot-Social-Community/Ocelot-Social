@@ -12,7 +12,7 @@
     watch,
   } from 'vue-demi'
 
-  import { applyFloating, computeFloating } from '#src/utils/floating'
+  import { applyFloating, computeFloating, markInDialog } from '#src/utils/floating'
 
   import type { PopoverPlacement, PopoverStrategy } from './types'
   import type { PropType } from 'vue-demi'
@@ -27,7 +27,10 @@
    */
   const POPOVER_CONTENT_CLASS = [
     'os-popover__content absolute top-0 left-0',
+    // Below dialogs (`--z-index-modal`, 9999), as the webapp's layout expects; above the one its
+    // trigger sits in.
     'z-[var(--os-popover-z-index,9997)]',
+    'data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))]',
     'invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease]',
     'data-open:visible data-open:opacity-100 data-open:pointer-events-auto',
     '[--os-popover-arrow-size:7px]',
@@ -88,6 +91,9 @@
    * positioned by Floating UI. The first control in the trigger the keyboard reaches (not one with
    * `tabindex="-1"` or `aria-hidden="true"`) gets `aria-expanded` and `aria-controls`, and the
    * focus back on Esc. Focus is not moved into the content.
+   *
+   * Its layer is below dialogs (`--z-index-modal`); with its trigger inside one (an `OsModal`, an
+   * `OsDrawer`), above that. `--os-popover-z-index` sets it for one use, in both cases.
    *
    * Vue 2: `<os-popover :open.sync="open" />`
    * Vue 3: `<os-popover v-model:open="open" />`
@@ -208,6 +214,7 @@
         const placedArrow = arrowElement as HTMLElement
         const reference = trigger as HTMLElement
         document.body.append(placed)
+        markInDialog(placed, reference)
         placed.style.position = props.strategy
         placed.setAttribute('data-open', '')
         // Floating UI follows the trigger while open: scrolling, resizing, layout shifts.

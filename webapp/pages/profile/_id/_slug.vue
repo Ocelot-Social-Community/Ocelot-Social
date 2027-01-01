@@ -588,9 +588,18 @@ export default {
       this.posts = this.removePostFromList(post, this.posts)
       this.$apollo.queries.User.refetch()
     },
+    // Started anew, the list waits (`null`, a spinner) for its first page; the answer takes its
+    // place here too, as one the same as what the cache had reaches no update().
     refetchPostList() {
       this.resetPostList()
-      refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
+      const generation = this.listGeneration
+      return refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts').then(
+        (page) => {
+          // The list was started anew meanwhile (another tab): the answer is not for it.
+          if (generation !== this.listGeneration) return
+          if (page && this.posts === null) this.posts = page
+        },
+      )
     },
     // Each confirms itself (#10520), like unmuting/unblocking in the settings and muting a group:
     // the profile changes as well, but a toast says what happened, and to whom — by the name
@@ -605,8 +614,7 @@ export default {
         this.$toastBackendError(error)
       } finally {
         this.$apollo.queries.User.refetch()
-        this.resetPostList()
-        refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
+        this.refetchPostList()
       }
     },
     async unmuteUser(user) {
@@ -617,8 +625,7 @@ export default {
         this.$toastBackendError(error)
       } finally {
         this.$apollo.queries.User.refetch()
-        this.resetPostList()
-        refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
+        this.refetchPostList()
       }
     },
     async blockUser(user) {

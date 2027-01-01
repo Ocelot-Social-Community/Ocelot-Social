@@ -143,6 +143,40 @@ describe('osPopover', () => {
     })
   })
 
+  // A dialog (OsModal, OsDrawer) sits above the popovers' layer; a popover in one goes above it.
+  describe('in a dialog', () => {
+    const isInDialog = () => content()?.hasAttribute('data-in-dialog') ?? false
+    const mountInDialog = (props: Record<string, unknown>) => {
+      const dialog = document.createElement('div')
+      dialog.setAttribute('aria-modal', 'true')
+      document.body.append(dialog)
+      const wrapper = mount(OsPopover, {
+        props,
+        slots: { default: () => h('button', { type: 'button' }, 'Menu'), content: () => 'Entry' },
+        attachTo: dialog,
+      })
+      wrappers.push(wrapper)
+      return wrapper
+    }
+
+    it('goes above the dialog its trigger sits in', () => {
+      mountInDialog({ open: true })
+
+      expect(isOpen()).toBe(true)
+      expect(isInDialog()).toBe(true)
+      expect(content()?.className).toContain(
+        'data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))]',
+      )
+    })
+
+    it('stays below dialogs when its trigger is in none', () => {
+      mountPopover({ open: true })
+
+      expect(isOpen()).toBe(true)
+      expect(isInDialog()).toBe(false)
+    })
+  })
+
   describe('trigger', () => {
     it('tells the control whether the popover is open, and which it is', async () => {
       const wrapper = mountPopover()

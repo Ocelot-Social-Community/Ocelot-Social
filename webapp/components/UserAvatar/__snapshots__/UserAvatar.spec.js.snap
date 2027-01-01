@@ -54,7 +54,7 @@ exports[`UserAvatar given an user avatar is disabled does not render the avatar 
           class="os-popover__holder"
         >
           <div
-            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
             id="os-popover-13"
           >
             <div
@@ -238,7 +238,7 @@ exports[`UserAvatar given an user user is disabled current user is a moderator r
           class="os-popover__holder"
         >
           <div
-            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
             id="os-popover-14"
           >
             <div
@@ -381,7 +381,7 @@ exports[`UserAvatar given an user with linkToProfile, on desktop renders 1`] = `
           class="os-popover__holder"
         >
           <div
-            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
             id="os-popover-11"
           >
             <div
@@ -483,7 +483,7 @@ exports[`UserAvatar given an user with linkToProfile, on touch screen renders 1`
           class="os-popover__holder"
         >
           <div
-            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
             id="os-popover-6"
           >
             <div
@@ -585,7 +585,7 @@ exports[`UserAvatar given an user without linkToProfile, on desktop renders 1`] 
           class="os-popover__holder"
         >
           <div
-            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
             id="os-popover-8"
           >
             <div
@@ -687,7 +687,7 @@ exports[`UserAvatar given an user without linkToProfile, on touch screen renders
           class="os-popover__holder"
         >
           <div
-            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
+            class="os-popover__content absolute top-0 left-0 z-[var(--os-popover-z-index,9997)] data-in-dialog:z-[var(--os-popover-z-index,calc(var(--z-index-modal,9999)+1))] invisible opacity-0 pointer-events-none transition-[opacity,visibility] duration-60 ease-[ease] data-open:visible data-open:opacity-100 data-open:pointer-events-auto [--os-popover-arrow-size:7px] [--os-popover-arrow-color:var(--os-popover-background,var(--background-color-soft,#faf9fa))]"
             id="os-popover-3"
           >
             <div

@@ -2,8 +2,9 @@
   import { computed, defineComponent, h, isVue2 } from 'vue-demi'
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
-  import OsIcon from '#src/components/OsIcon/OsIcon.vue'
+  import { useCallerClass } from '#src/utils/callerClass'
   import { elementData } from '#src/utils/elementData'
+  import { useRequiredIcon } from '#src/utils/iconNodes'
 
   import type { ButtonSize, ButtonVariants } from '#src/components/OsButton/button.variants'
   import type { Component, PropType } from 'vue-demi'
@@ -31,19 +32,20 @@
    * Circular icon button with a count badge.
    * Used for actions like "shout" or "observe" where a count is displayed.
    *
-   * @slot icon - Custom icon content (overrides the `icon` prop)
+   * @slot icon - The icon; replaces the `icon` prop. One of the two is needed
    * @event click - The button was clicked. No payload
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
     name: 'OsActionButton',
+    inheritAttrs: false,
     props: {
       /** Number displayed in the badge */
       count: { type: Number, required: true },
       /** Accessible label for screen readers (icon-only button) */
       ariaLabel: { type: String, required: true },
-      /** Icon component or render function */
-      icon: { type: [Object, Function] as PropType<Component>, required: true },
+      /** Icon component or render function, a shorthand for the slot `icon` */
+      icon: { type: [Object, Function] as PropType<Component>, default: undefined },
       /** Button size, same scale as OsButton's own `size` prop */
       size: { type: String as PropType<ButtonVariants['size']>, default: 'md' },
       /**
@@ -60,7 +62,10 @@
     },
     // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
     emits: ['click'],
-    setup(props, { slots, emit }) {
+    setup(props, { slots, attrs, emit }) {
+      const callerClass = useCallerClass(attrs)
+      const requiredIcon = useRequiredIcon('OsActionButton')
+
       const appearance = computed(() => props.appearance ?? (props.pressed ? 'filled' : 'outline'))
       // As a string: Vue 2 drops an attribute that is `false`, and the button would no longer be a toggle
       const ariaPressed = computed(() =>
@@ -68,14 +73,7 @@
       )
 
       return () => {
-        const iconSlot = slots.icon?.() || [
-          h(
-            OsIcon,
-            /* v8 ignore next -- Vue 2 */ isVue2
-              ? { props: { icon: props.icon } }
-              : { icon: props.icon },
-          ),
-        ]
+        const icon = requiredIcon(slots.icon, props.icon)
 
         const button = h(
           OsButton,
@@ -106,7 +104,7 @@
                 // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
                 onClick: () => emit('click'),
               },
-          /* v8 ignore next -- Vue 2 */ isVue2 ? iconSlot : { icon: () => iconSlot },
+          /* v8 ignore next -- Vue 2 */ isVue2 ? icon : { icon: () => icon },
         )
 
         const badge = h(
@@ -118,12 +116,13 @@
 
         return h(
           'div',
-          {
-            class: [
+          elementData({
+            ...attrs,
+            class: callerClass(
               'os-action-button relative inline-flex items-center justify-center',
               WRAPPER_TEXT[props.size as ButtonSize],
-            ],
-          },
+            ),
+          }),
           [button, badge],
         )
       }

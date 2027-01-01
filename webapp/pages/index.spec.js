@@ -193,6 +193,70 @@ describe('PostIndex', () => {
       )
     })
 
+    // A post pinned, …: the list starts anew and waits for its first page. vue-apollo has it in
+    // the cache and says it is not loading, so the list showed "no posts" meanwhile.
+    it('shows a spinner, not "no posts", while its first page is refetched', async () => {
+      let answer
+      mocks.$apollo.queries.Post.observer = {
+        options: { fetchPolicy: 'cache-and-network' },
+        setOptions: ({ fetchPolicy }) =>
+          fetchPolicy === 'network-only'
+            ? new Promise((resolve) => (answer = resolve))
+            : Promise.resolve(),
+      }
+      wrapper = mount(PostIndex, {
+        store,
+        mocks,
+        localVue,
+        stubs: { ...stubs, 'post-teaser': true },
+      })
+      await wrapper.setData({ posts: [{ id: 'p1' }] })
+
+      const refetching = wrapper.vm.refetchPostList()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.os-spinner').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('index.no-results')
+
+      // The same as the cache had: no update() takes it, the list does.
+      answer({ data: { Post: [{ id: 'p1' }] } })
+      await refetching
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.posts).toEqual([{ id: 'p1' }])
+      expect(wrapper.find('.os-spinner').exists()).toBe(false)
+    })
+
+    // Another filter while the refetch is on its way: the new list is not held behind its
+    // spinner, nor given the old list's page when that comes late.
+    it('leaves a list started anew meanwhile to its own answer', async () => {
+      let answer
+      mocks.$apollo.queries.Post.observer = {
+        options: { fetchPolicy: 'cache-and-network' },
+        setOptions: ({ fetchPolicy }) =>
+          fetchPolicy === 'network-only'
+            ? new Promise((resolve) => (answer = resolve))
+            : Promise.resolve(),
+      }
+      wrapper = mount(PostIndex, {
+        store,
+        mocks,
+        localVue,
+        stubs: { ...stubs, 'post-teaser': true },
+      })
+      await wrapper.setData({ posts: [{ id: 'p1' }] })
+
+      const refetching = wrapper.vm.refetchPostList()
+      await wrapper.vm.$nextTick()
+      // The list's spinner, beside the one of the loader for further pages.
+      const spinners = wrapper.findAll('.os-spinner').length
+      wrapper.vm.resetPostList()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.findAll('.os-spinner')).toHaveLength(spinners - 1)
+
+      answer({ data: { Post: [{ id: 'old' }] } })
+      await refetching
+      expect(wrapper.vm.posts).toEqual([])
+    })
+
     describe('donation-info', () => {
       it('hides donation-info on default', () => {
         wrapper = Wrapper()

@@ -135,6 +135,16 @@
           <post-teaser-skeleton />
         </masonry-grid-item>
       </template>
+      <!-- Started anew on the client (a post pinned, …): its first page is on the way. Not on the
+           server, which renders the list it has, and a spinner there made Vue throw the page
+           away when it hydrates (#6442). -->
+      <template v-else-if="refetchingPosts">
+        <div style="grid-row-end: span 2; grid-column: 1 / -1">
+          <div style="text-align: center; padding: 48px 0">
+            <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
+          </div>
+        </div>
+      </template>
       <!-- news feed -->
       <template v-else-if="hasResults">
         <masonry-grid-item
@@ -182,7 +192,7 @@
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import postListActions from '~/mixins/postListActions'
 import mobile from '~/mixins/mobile'
@@ -216,6 +226,7 @@ export default {
     HashtagsFilter,
     OsButton,
     OsIcon,
+    OsSpinner,
     PostTeaser,
     PostTeaserSkeleton,
     HcEmpty,
@@ -237,6 +248,8 @@ export default {
       goal: 15000,
       progress: 7000,
       posts: [],
+      // What refetchPostList waits for, while it does: its first page, with a spinner meanwhile.
+      refetchingPosts: null,
       hasMore: true,
       // initialize your apollo data
       offset: 0,
@@ -376,10 +389,22 @@ export default {
       this.offset = 0
       this.posts = []
       this.hasMore = true
+      // A refetch still on its way is for the list before: no spinner over the new one.
+      this.refetchingPosts = null
     },
+    // Started anew, the list is empty until its first page is there: a spinner meanwhile, not
+    // "no posts". The answer takes its place here too, as one the same as what the cache had
+    // reaches no update().
     refetchPostList() {
       this.resetPostList()
-      refetchFirstPage(this, this.$apollo.queries.Post, 'Post')
+      const refetching = {}
+      this.refetchingPosts = refetching
+      return refetchFirstPage(this, this.$apollo.queries.Post, 'Post').then((page) => {
+        // The list was started anew meanwhile (another filter): the answer is not for it.
+        if (this.refetchingPosts !== refetching) return
+        this.refetchingPosts = null
+        if (page && this.posts.length === 0) this.posts = page
+      })
     },
   },
   apollo: {

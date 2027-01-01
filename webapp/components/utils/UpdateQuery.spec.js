@@ -626,6 +626,28 @@ describe('refetchFirstPage', () => {
     expect(retry).not.toHaveBeenCalled()
   })
 
+  // Its list takes it from there: an answer the same as the cache had reaches no update().
+  it('settles with the first page of the list that is shown', async () => {
+    const refetching = refetch()
+    answers[0].resolve(page(2))
+    expect(await refetching).toHaveLength(2)
+  })
+
+  it('settles with nothing for a list left, overtaken or failed', async () => {
+    const left = refetch()
+    component.listGeneration = 2
+    answers[0].resolve(page(2))
+    expect(await left).toBeUndefined()
+
+    const overtaken = refetch()
+    const last = refetch()
+    answers[1].resolve(page(2))
+    expect(await overtaken).toBeUndefined()
+
+    answers[2].reject(new Error('offline'))
+    expect(await last).toBeUndefined()
+  })
+
   // vue-apollo has no observer for a query not running (skipped, or its page left).
   it('has nothing to wait for without a running query', async () => {
     await refetchFirstPage(component, {}, 'Post')

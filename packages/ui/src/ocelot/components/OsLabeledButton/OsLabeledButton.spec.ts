@@ -80,6 +80,19 @@ describe('osLabeledButton', () => {
     })
   })
 
+  it('lets the classes of the caller win over its own, and passes attributes on', () => {
+    const wrapper = mount(OsLabeledButton, {
+      props: defaultProps,
+      attrs: { class: 'mine items-start', id: 'here' },
+    })
+
+    expect(wrapper.classes()).toStrictEqual(
+      expect.arrayContaining(['os-labeled-button', 'mine', 'items-start']),
+    )
+    expect(wrapper.classes()).not.toContain('items-center')
+    expect(wrapper.attributes('id')).toBe('here')
+  })
+
   describe('keyboard accessibility', () => {
     it('renders a native button element (inherits keyboard support)', () => {
       const wrapper = mount(OsLabeledButton, { props: defaultProps })

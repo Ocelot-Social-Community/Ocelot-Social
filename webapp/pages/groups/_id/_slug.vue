@@ -939,9 +939,15 @@ export default {
       this.posts = null
       this.hasMore = true
     },
+    // Started anew, the list waits (`null`, a spinner) for its first page; the answer takes its
+    // place here too, as one the same as what the cache had reaches no update().
     refetchPostList() {
       this.resetPostList()
-      refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts')
+      return refetchFirstPage(this, this.$apollo.queries.profilePagePosts, 'profilePagePosts').then(
+        (page) => {
+          if (page && this.posts === null) this.posts = page
+        },
+      )
     },
     // async muteUser(user) {
     //   try {

@@ -3,6 +3,7 @@
 
   import OsButton from '#src/components/OsButton/OsButton.vue'
   import { cn } from '#src/utils'
+  import { eventProps } from '#src/utils/eventProps'
 
   import type { ToggleGroupActivation, ToggleGroupOption } from './types'
   import type { Component, PropType } from 'vue-demi'
@@ -144,22 +145,6 @@
         if (props.activation === 'auto') {
           pick(target as ToggleGroupOption)
         }
-      }
-
-      // Vue 2's h() does NOT convert onClick → on.click.
-      function eventProps(
-        events: Record<string, (...args: never[]) => void>,
-      ): Record<string, unknown> {
-        /* v8 ignore start -- Vue 2 branch */
-        if (isVue2) {
-          return { on: events }
-        }
-        /* v8 ignore stop */
-        const result: Record<string, unknown> = {}
-        for (const [name, fn] of Object.entries(events)) {
-          result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
-        }
-        return result
       }
 
       return () => {

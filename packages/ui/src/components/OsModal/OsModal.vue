@@ -15,6 +15,7 @@
   import { renderCloseButton } from '#src/utils/closeButton'
   import { trapFocus, useBodyScrollLock, useDialogFocus, useEscapeKey } from '#src/utils/dialog'
   import { elementData } from '#src/utils/elementData'
+  import { eventProps } from '#src/utils/eventProps'
 
   import { modalPanelVariants } from './modal.variants'
 
@@ -99,22 +100,6 @@
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const createElement = isVue2 ? (instance?.proxy as any)?.$createElement : h
       /* v8 ignore stop */
-
-      // Vue 2's h() does NOT convert onClick → on.click. Helper to build event props.
-      function eventProps(
-        events: Record<string, (...args: unknown[]) => void>,
-      ): Record<string, unknown> {
-        /* v8 ignore start -- Vue 2 branch */
-        if (isVue2) {
-          return { on: events }
-        }
-        /* v8 ignore stop */
-        const result: Record<string, unknown> = {}
-        for (const [name, fn] of Object.entries(events)) {
-          result[`on${name.charAt(0).toUpperCase()}${name.slice(1)}`] = fn
-        }
-        return result
-      }
 
       let warned = false
       function warnWithoutName() {
@@ -233,7 +218,7 @@
           elementData({
             class: 'os-modal__content px-6 pt-4 pb-6 overflow-y-auto max-h-[50vh]',
             tabindex: '0',
-            ...eventProps({ scroll: onContentScroll as (...args: unknown[]) => void }),
+            ...eventProps({ scroll: onContentScroll }),
           }),
           slots.default?.(),
         )
@@ -269,7 +254,7 @@
           // Focusable by script only: the fallback target when nothing inside asks for focus
           tabindex: '-1',
           ...eventProps({
-            keydown: onFocusTrap as (...args: unknown[]) => void,
+            keydown: onFocusTrap,
             click: (e: unknown) => (e as Event).stopPropagation(),
           }),
           ref: modalRef,
