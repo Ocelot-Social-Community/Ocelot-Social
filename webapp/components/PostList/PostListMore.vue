@@ -13,7 +13,7 @@
         class="post-list-more__error"
         margin="large"
         :icon="failure.icon"
-        :message="$t('postList.loadMoreFailed')"
+        :message="failedMessage"
       >
         <p v-if="failure.cause" class="ds-text ds-text-soft ds-text-size-small">
           {{ failure.cause }}
@@ -30,7 +30,7 @@
         data-test="post-list-more-error"
         margin="large"
         :icon="failure.icon"
-        :message="$t('postList.loadMoreFailed')"
+        :message="failedMessage"
       >
         <p v-if="failure.cause" class="ds-text ds-text-soft ds-text-size-small">
           {{ failure.cause }}
@@ -56,8 +56,15 @@ export default {
   components: { HcEmpty, OsButton, OsSpinner },
   props: {
     spinnerClass: { type: String, default: null },
+    // What failed to load, for a list of something else than posts.
+    message: { type: String, default: null },
   },
   data: () => ({ retrying: false, failure: { icon: 'docs', cause: null } }),
+  computed: {
+    failedMessage() {
+      return this.message || this.$t('postList.loadMoreFailed')
+    },
+  },
   beforeDestroy() {
     clearTimeout(this.failTimer)
   },
