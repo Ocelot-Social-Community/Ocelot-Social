@@ -16,98 +16,106 @@
         :tabs="tabOptions"
         :activeTab="activeTab"
         :aria-label="$t('search.tabsLabel')"
+        panel-id="search-results-panel"
         @switch-tab="switchTab"
       />
 
-      <!-- search results -->
-      <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">
-        <!-- pagination buttons -->
-        <div v-if="activeResourceCount > pageSize" class="search-results-pagination">
-          <pagination-buttons
-            :hasNext="hasNext"
-            :showPageCounter="true"
-            :hasPrevious="hasPrevious"
-            :activePage="activePage"
-            :activeResourceCount="activeResourceCount"
-            :key="'Top'"
-            :pageSize="pageSize"
-            @back="previousResults"
-            @next="nextResults"
-          />
-        </div>
-
-        <!-- posts -->
-        <masonry-grid v-if="activeTab === 'Post'">
-          <masonry-grid-item
-            v-for="post in activeResources"
-            :key="post.id"
-            :imageAspectRatio="post.image && post.image.aspectRatio"
-          >
-            <post-teaser
-              :post="post"
-              :width="{ base: '100%', md: '100%', xl: '50%' }"
-              :showGroupPinned="true"
-              @removePostFromList="posts = removePostFromList(post, posts)"
-              @pinPost="pinPost(post, refetchPostList)"
-              @unpinPost="unpinPost(post, refetchPostList)"
-              @pinGroupPost="pinGroupPost(post, refetchPostList)"
-              @unpinGroupPost="unpinGroupPost(post, refetchPostList)"
-              @pushPost="pushPost(post, refetchPostList)"
-              @unpushPost="unpushPost(post, refetchPostList)"
-              @toggleObservePost="
-                (postId, value) => toggleObservePost(postId, value, refetchPostList)
-              "
+      <!-- what the open tab shows: always there, so that the tabs never control nothing -->
+      <div
+        id="search-results-panel"
+        role="tabpanel"
+        :aria-labelledby="activeTab ? tabId('search-results-panel', activeTab) : null"
+      >
+        <!-- search results -->
+        <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">
+          <!-- pagination buttons -->
+          <div v-if="activeResourceCount > pageSize" class="search-results-pagination">
+            <pagination-buttons
+              :hasNext="hasNext"
+              :showPageCounter="true"
+              :hasPrevious="hasPrevious"
+              :activePage="activePage"
+              :activeResourceCount="activeResourceCount"
+              :key="'Top'"
+              :pageSize="pageSize"
+              @back="previousResults"
+              @next="nextResults"
             />
-          </masonry-grid-item>
-        </masonry-grid>
-        <!-- users -->
-        <div v-if="activeTab === 'User'" class="search-results-list">
-          <div v-for="user in activeResources" :key="user.id" class="search-results-list__item">
-            <os-card>
-              <user-avatar :user="user" />
-            </os-card>
           </div>
-        </div>
-        <!-- groups -->
-        <div v-if="activeTab === 'Group'" class="search-results-list">
-          <div v-for="group in activeResources" :key="group.id" class="search-results-list__item">
-            <group-teaser :group="{ ...group, name: group.groupName }" />
+
+          <!-- posts -->
+          <masonry-grid v-if="activeTab === 'Post'">
+            <masonry-grid-item
+              v-for="post in activeResources"
+              :key="post.id"
+              :imageAspectRatio="post.image && post.image.aspectRatio"
+            >
+              <post-teaser
+                :post="post"
+                :width="{ base: '100%', md: '100%', xl: '50%' }"
+                :showGroupPinned="true"
+                @removePostFromList="posts = removePostFromList(post, posts)"
+                @pinPost="pinPost(post, refetchPostList)"
+                @unpinPost="unpinPost(post, refetchPostList)"
+                @pinGroupPost="pinGroupPost(post, refetchPostList)"
+                @unpinGroupPost="unpinGroupPost(post, refetchPostList)"
+                @pushPost="pushPost(post, refetchPostList)"
+                @unpushPost="unpushPost(post, refetchPostList)"
+                @toggleObservePost="
+                  (postId, value) => toggleObservePost(postId, value, refetchPostList)
+                "
+              />
+            </masonry-grid-item>
+          </masonry-grid>
+          <!-- users -->
+          <div v-if="activeTab === 'User'" class="search-results-list">
+            <div v-for="user in activeResources" :key="user.id" class="search-results-list__item">
+              <os-card>
+                <user-avatar :user="user" />
+              </os-card>
+            </div>
           </div>
-        </div>
-        <!-- hashtags -->
-        <div v-if="activeTab === 'Hashtag'" class="search-results-list">
-          <div
-            v-for="hashtag in activeResources"
-            :key="hashtag.id"
-            class="search-results-list__item"
-          >
-            <os-card>
-              <hc-hashtag :id="hashtag.id" />
-            </os-card>
+          <!-- groups -->
+          <div v-if="activeTab === 'Group'" class="search-results-list">
+            <div v-for="group in activeResources" :key="group.id" class="search-results-list__item">
+              <group-teaser :group="{ ...group, name: group.groupName }" />
+            </div>
+          </div>
+          <!-- hashtags -->
+          <div v-if="activeTab === 'Hashtag'" class="search-results-list">
+            <div
+              v-for="hashtag in activeResources"
+              :key="hashtag.id"
+              class="search-results-list__item"
+            >
+              <os-card>
+                <hc-hashtag :id="hashtag.id" />
+              </os-card>
+            </div>
+          </div>
+
+          <!-- pagination buttons -->
+          <div v-if="activeResourceCount > pageSize" class="search-results-pagination">
+            <pagination-buttons
+              :hasNext="hasNext"
+              :hasPrevious="hasPrevious"
+              :activePage="activePage"
+              :showPageCounter="true"
+              :activeResourceCount="activeResourceCount"
+              :key="'Bottom'"
+              :pageSize="pageSize"
+              :srollTo="'#search-results'"
+              @back="previousResults"
+              @next="nextResults"
+            />
           </div>
         </div>
 
-        <!-- pagination buttons -->
-        <div v-if="activeResourceCount > pageSize" class="search-results-pagination">
-          <pagination-buttons
-            :hasNext="hasNext"
-            :hasPrevious="hasPrevious"
-            :activePage="activePage"
-            :showPageCounter="true"
-            :activeResourceCount="activeResourceCount"
-            :key="'Bottom'"
-            :pageSize="pageSize"
-            :srollTo="'#search-results'"
-            @back="previousResults"
-            @next="nextResults"
-          />
-        </div>
-      </div>
-
-      <!-- no results -->
-      <div v-else class="search-results-empty">
-        <div class="ds-space-centered">
-          <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+        <!-- no results -->
+        <div v-else class="search-results-empty">
+          <div class="ds-space-centered">
+            <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+          </div>
         </div>
       </div>
     </div>
@@ -123,6 +131,7 @@ import MasonryGrid from '~/components/MasonryGrid/MasonryGrid'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem'
 import PostTeaser from '~/components/PostTeaser/PostTeaser'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
+import { tabId } from '~/components/_new/generic/TabNavigation/tabIds'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import GroupTeaser from '~/components/Group/GroupTeaser'
 import PaginationButtons from '~/components/_new/generic/PaginationButtons/PaginationButtons'
@@ -273,6 +282,7 @@ export default {
     },
   },
   methods: {
+    tabId,
     clearPage() {
       this.postPage = 0
       this.userPage = 0
