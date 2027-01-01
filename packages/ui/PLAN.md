@@ -58,6 +58,7 @@ again (`npm run test:visual:docker` in `webapp/`), because the library's sizes c
       - [x] Decision: the count is `text-2xs` (new theme value, 10px as before) in a pill 14px high (`h-3.5`, was 16px). Fixed, not `em` like OsActionButton: in the small text of the search results it would become unreadable
     - [x] OsRibbon
   - [x] OsTooltip and OsPopover styled with Tailwind, their rules removed from `src/styles/index.css`
+  - [x] OsTooltip, OsPopover and OsDropdown show above the dialog (`aria-modal`) their trigger sits in, at `--z-index-modal` + 1; elsewhere they stay below dialogs (#11686)
 
 Kept as an option, not planned: component tokens such as `--button-radius`. They would make single
 components brandable, but contradict §5 (the library defines no values), grow
@@ -81,14 +82,16 @@ Breaking, each in a small PR per component that also moves the webapp.
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
 - [x] OsBadge: `shape` is part of the vocabulary, `rounded` is dropped from `types.d.ts`
   - [x] Decision: `shape`, not `rounded`: the badge's radius follows its font size, so wrapping text stays on the background; no component used the scale
-- [ ] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
+- [x] Icons go in through the slot `#icon` everywhere, a prop only as a shorthand (OsConfirmDialog, OsActionButton, OsLabeledButton, OsCounterIcon)
+  - [x] Decision: OsConfirmDialog has two buttons, so its slots are `confirmIcon` and `cancelIcon`, named like the props
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
 - [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation
 - [x] OsModal creates its title id without `Math.random()` (no hydration mismatch)
 - [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
-- [ ] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
-- [ ] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
+- [x] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
+- [x] Fieldset, ValidationHint, ConfirmDialog and the Ocelot components merge classes with `cn()`
+  - [x] OsConfirmDialog needs nothing of its own: its root is OsModal, which merges already
 - [ ] ARCHITECTURE decision 34 (`<script setup>`) matches the code
 
 ## Base and Ocelot
