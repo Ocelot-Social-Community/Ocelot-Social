@@ -257,7 +257,7 @@ describe('the feed, left and come back to', () => {
     wrapper.vm.resetPostList()
     await localVue.nextTick()
     leave({ name: 'settings', params: {} })
-    expect(window.history.state).toEqual({ key: 'feed' })
+    expect(window.history.state).toEqual({ key: 'feed', listPosition: null })
   })
 
   it('starts anew when another filter was set meanwhile', async () => {
@@ -304,6 +304,14 @@ describe('the feed, left and come back to', () => {
       await comeBack()
       await settle()
       expect(asked).toEqual([{ first: 48, offset: 0 }])
+    })
+
+    it('and left from its top, forgets where it was before', async () => {
+      scrollY = 0
+      leave({ name: 'settings', params: {} })
+      await comeBack()
+      await settle()
+      expect(asked).toEqual([{ first: 12, offset: 0 }])
     })
 
     it('starts anew with another filter: a first page, no mark, no scrolling', async () => {

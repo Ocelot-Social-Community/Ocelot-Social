@@ -44,8 +44,8 @@ export default {
     HANDS_ON.forEach((name) => window.removeEventListener(name, this.goOn))
   },
   beforeRouteLeave(to, from, next) {
-    const position = this.positionFor(to)
-    if (position) rememberPosition(this.historyEntry, position)
+    // None, too: it takes the place of one kept before.
+    rememberPosition(this.historyEntry, this.positionFor(to))
     next()
   },
   methods: {
