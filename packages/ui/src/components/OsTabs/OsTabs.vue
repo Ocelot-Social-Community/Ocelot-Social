@@ -369,13 +369,12 @@
         const content =
           option.count === undefined
             ? h('span', option.label)
-            : component(OsNumber as Component, {
+            : component(
+                OsNumber as Component,
+                { count: option.count, label: option.label, animated: props.animated },
                 // The number in the primary colour, as a link's; its title stays soft.
-                class: LG_COUNT_CLASS,
-                count: option.count,
-                label: option.label,
-                animated: props.animated,
-              })
+                LG_COUNT_CLASS,
+              )
         return h(
           'button',
           {
