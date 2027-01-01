@@ -28,7 +28,7 @@ export interface TabsOption {
   description?: string
   /** Not openable: greyed, but still reached by the arrow keys, so its description is heard. */
   disabled?: boolean
-  /** Further attributes for the tab's button, e.g. a test id. */
+  /** Further attributes for the tab's button, e.g. a test id. A `class` joins the tab's own, as a hook (for tests or an app's stylesheet), not for the tab's size or spacing: the compact tabs measure their room without it. */
   attrs?: Record<string, string>
 }
 
