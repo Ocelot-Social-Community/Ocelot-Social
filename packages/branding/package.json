@@ -42,7 +42,7 @@
     "eslint": "^10.17.0",
     "eslint-config-it4c": "^0.17.0",
     "publint": "^0.3.25",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
