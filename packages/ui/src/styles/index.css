@@ -72,22 +72,22 @@ ul.os-menu-list {
   outline-offset: -1px;
 }
 
-/* Active state via vue-router */
+/* Active state via vue-router — an item with a variant keeps its colour there, as on hover */
 .os-menu-item-link.router-link-active {
-  color: var(--color-primary, #17b53f);
+  color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
 }
 
 .os-menu-item-link.router-link-exact-active {
-  color: var(--color-primary, #17b53f);
+  color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
   background-color: var(--background-color-soft, #faf9fa);
-  border-left-color: var(--color-primary, #17b53f);
+  border-left-color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
 }
 
 /* Active state via matcher prop */
 .os-menu-item-link.os-menu-item--active {
-  color: var(--color-primary, #17b53f);
+  color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
   background-color: var(--background-color-soft, #faf9fa);
-  border-left-color: var(--color-primary, #17b53f);
+  border-left-color: var(--os-menu-item-hover-color, var(--color-primary, #17b53f));
 }
 
 /* Dropdown variant — compact padding, hover with border accent */
