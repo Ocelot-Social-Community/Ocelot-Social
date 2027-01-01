@@ -75,6 +75,12 @@ describe('TabNavigation', () => {
         expect(wrapper.find('[data-test="User-tab"]').text()).toContain('9')
       })
 
+      it('shows the numbers in the primary colour', () => {
+        expect(wrapper.find('[data-test="Post-tab"] .os-number').classes()).toContain(
+          'text-(--color-primary)',
+        )
+      })
+
       it('shows tab with 0 hashtags', () => {
         expect(wrapper.find('[data-test="Hashtag-tab"]').text()).toContain('0')
       })

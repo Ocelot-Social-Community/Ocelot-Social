@@ -423,7 +423,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -457,7 +457,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -491,7 +491,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -1131,7 +1131,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -1165,7 +1165,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -1199,7 +1199,7 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -1741,7 +1741,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -1775,7 +1775,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -1809,7 +1809,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -2429,7 +2429,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -2463,7 +2463,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
@@ -2497,7 +2497,7 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                   class="my-4"
                 >
                   <div
-                    class="os-number flex flex-col items-center text-center"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
                     <span
                       class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
