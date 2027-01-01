@@ -51,7 +51,8 @@ export default {
   },
   beforeRouteLeave(to, from, next) {
     const position = this.positionFor(to)
-    if (position) rememberPosition(this.historyEntry, position)
+    // None, too: it takes the place of one kept before.
+    rememberPosition(this.historyEntry, position)
     if (position && position.opened) rememberLeft(position)
     next()
   },

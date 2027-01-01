@@ -8,10 +8,16 @@ const entryKey = () => (window.history.state || {}).key
 // The entry a page is opened with, to know it again when the page is left.
 export const currentEntry = () => entryKey()
 
-// Called when the page is left. Only its own entry takes the position: going back, the browser is
-// on the entry before already, which belongs to another page.
+// The positions by their entry, for a page left by the back or forward button: the browser is on
+// the other page's entry by then, and only the one it is on can be written to. What an entry keeps
+// itself outlasts a reload, which these do not.
+const kept = new Map()
+
+// Called when the page is left.
 export const rememberPosition = (entry, position) => {
-  if (!entry || entryKey() !== entry) return
+  if (!entry) return
+  kept.set(entry, position)
+  if (entryKey() !== entry) return
   window.history.replaceState({ ...window.history.state, listPosition: position }, '')
 }
 
@@ -33,5 +39,6 @@ export const recallLeft = (post) => {
 // rendered (its root is not mounted yet): that one starts with the list the server read.
 export const recallPosition = (component) => {
   if (process.server || !component.$root._isMounted) return null
-  return (window.history.state || {}).listPosition || null
+  const { key, listPosition = null } = window.history.state || {}
+  return kept.has(key) ? kept.get(key) : listPosition
 }
