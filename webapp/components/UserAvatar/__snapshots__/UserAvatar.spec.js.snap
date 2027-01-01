@@ -81,7 +81,7 @@ exports[`UserAvatar given an user user is deleted even if the current user is a 
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
         class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
@@ -118,7 +118,7 @@ exports[`UserAvatar given an user user is deleted renders anonymous user 1`] = `
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
         class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
@@ -169,7 +169,7 @@ exports[`UserAvatar given an user user is disabled current user is a moderator r
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
@@ -256,7 +256,7 @@ exports[`UserAvatar given an user user is disabled renders anonymous user 1`] = 
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
         class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"
@@ -307,7 +307,7 @@ exports[`UserAvatar given an user with linkToProfile, on desktop renders 1`] = `
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
@@ -408,7 +408,7 @@ exports[`UserAvatar given an user with linkToProfile, on touch screen renders 1`
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
@@ -509,7 +509,7 @@ exports[`UserAvatar given an user without linkToProfile, on desktop renders 1`] 
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
@@ -610,7 +610,7 @@ exports[`UserAvatar given an user without linkToProfile, on touch screen renders
           >
             <span
               aria-label="Tilda Swinton"
-              class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+              class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
               role="img"
             >
               <span
@@ -697,7 +697,7 @@ exports[`UserAvatar renders anonymous user 1`] = `
     class="user-avatar"
   >
     <span
-      class="avatar-image os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+      class="avatar-image os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-9 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
     >
       <span
         class="os-avatar__icon inline-flex absolute top-1/2 left-1/2 -translate-1/2"

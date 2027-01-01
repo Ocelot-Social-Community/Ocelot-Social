@@ -125,6 +125,8 @@
             ...attrs,
             class: callerClass(
               'os-avatar',
+              // For brands, as are the classes of the initials and the icon
+              !loaded.value && 'os-avatar--no-image',
               avatarVariants({ size: props.size, loaded: loaded.value }),
             ),
           }),

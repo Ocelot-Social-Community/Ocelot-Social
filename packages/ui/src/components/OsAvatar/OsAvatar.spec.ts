@@ -107,6 +107,16 @@ describe('osAvatar', () => {
       expect(wrapper.find('img').classes()).toContain('opacity-100')
     })
 
+    it('tells brands by a class whether it shows a picture', async () => {
+      const wrapper = mountWithPicture()
+
+      expect(wrapper.classes()).toContain('os-avatar--no-image')
+
+      await wrapper.find('img').trigger('load')
+
+      expect(wrapper.classes()).not.toContain('os-avatar--no-image')
+    })
+
     it('falls back to the initials when it cannot be loaded', async () => {
       const wrapper = mountWithPicture()
       await wrapper.find('img').trigger('error')

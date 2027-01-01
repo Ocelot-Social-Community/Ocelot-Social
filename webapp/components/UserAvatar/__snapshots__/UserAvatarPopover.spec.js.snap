@@ -10,7 +10,7 @@ exports[`UserAvatarPopover does not show badges when disabled 1`] = `
     >
       <span
         aria-label="Tilda Swinton"
-        class="avatar-image popover-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+        class="avatar-image popover-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
         role="img"
       >
         <span
@@ -117,7 +117,7 @@ exports[`UserAvatarPopover renders correctly for a fresh user with zero counts 1
     >
       <span
         aria-label="Tilda Swinton"
-        class="avatar-image popover-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+        class="avatar-image popover-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
         role="img"
       >
         <span
@@ -267,7 +267,7 @@ exports[`UserAvatarPopover shows badges when enabled 1`] = `
     >
       <span
         aria-label="Tilda Swinton"
-        class="avatar-image popover-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+        class="avatar-image popover-avatar os-avatar os-avatar--no-image relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
         role="img"
       >
         <span
