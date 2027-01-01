@@ -132,6 +132,7 @@ describe('osTabs', () => {
       })
 
       expect(tab(wrapper, 'posts').find('.os-number').exists()).toBe(true)
+      expect(tab(wrapper, 'posts').find('.os-number').classes()).toContain('text-(--color-primary)')
       expect(tab(wrapper, 'posts').text()).toContain('12')
       expect(tab(wrapper, 'plain').find('.os-number').exists()).toBe(false)
       expect(tab(wrapper, 'plain').text()).toBe('Plain')
