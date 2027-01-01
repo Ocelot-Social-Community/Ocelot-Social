@@ -72,7 +72,7 @@
   const SM_CONTENT_CLASS = 'flex items-center gap-1 px-2 py-0.5'
   const SM_SIZER_CLASS = 'os-tabs__sizer invisible flex-none font-semibold'
   const SM_TAB_CLASS =
-    'os-tabs__tab absolute inset-0 cursor-pointer justify-center bg-transparent text-(--text-color-base) [font:inherit]'
+    'os-tabs__tab absolute inset-0 cursor-pointer justify-center border-0 bg-transparent text-(--text-color-base) [font:inherit]'
   const SM_DISABLED_CLASS = 'cursor-not-allowed text-(--text-color-disabled)'
   const SM_LABEL_CLASS = 'os-tabs__label min-w-0 truncate  '
 
@@ -337,7 +337,8 @@
           ...ownAttrs(option),
           type: 'button',
           role: 'tab',
-          class: className,
+          // The caller's class joins the tab's own, as its other attributes do.
+          class: cn(className, option.attrs?.class),
           'aria-selected': String(selected),
           'aria-disabled': option.disabled ? 'true' : undefined,
           // Named by what it shows, title and count, so a screen reader hears the count and voice
