@@ -1,0 +1,23 @@
+// Where a reader was in an endless list, kept with the browser history entry of its page: the
+// back button brings the list back as it was left (#8848), while a link to the page starts anew.
+//
+// vue-router gives each entry a `key` in its state and leaves other things in there alone.
+
+const entryKey = () => (window.history.state || {}).key
+
+// The entry a page is opened with, to know it again when the page is left.
+export const currentEntry = () => entryKey()
+
+// Called when the page is left. Only its own entry takes the position: going back, the browser is
+// on the entry before already, which belongs to another page.
+export const rememberPosition = (entry, position) => {
+  if (!entry || entryKey() !== entry) return
+  window.history.replaceState({ ...window.history.state, listPosition: position }, '')
+}
+
+// What was kept for the entry the page is opened with, or null. Not for a page the server has
+// rendered (its root is not mounted yet): that one starts with the list the server read.
+export const recallPosition = (component) => {
+  if (process.server || !component.$root._isMounted) return null
+  return (window.history.state || {}).listPosition || null
+}

@@ -1603,6 +1603,7 @@
     }
   },
   "postList": {
+    "loadMoreEntriesFailed": "Weitere Einträge konnten nicht geladen werden.",
     "loadMoreFailed": "Weitere Beiträge konnten nicht geladen werden.",
     "retry": "Erneut versuchen"
   },

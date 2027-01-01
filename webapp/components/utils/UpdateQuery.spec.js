@@ -268,6 +268,16 @@ describe('fetchMorePage', () => {
         expect(warn).toHaveBeenCalledWith('Loading the next page failed:', expect.any(Error))
       })
 
+      it('goes back a page by the offset it is told, whatever the variables say', async () => {
+        await fetchMorePage(component, failing(), {
+          variables: { postsOffset: 11 },
+          offset: 12,
+          $state,
+          pageKey: 'Post',
+        })
+        expect(component.offset).toBe(6)
+      })
+
       it('leaves the offset of a list started anew meanwhile alone', async () => {
         component.offset = 0
         await fetchMorePage(component, failing(), {

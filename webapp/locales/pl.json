@@ -1603,6 +1603,7 @@
     }
   },
   "postList": {
+    "loadMoreEntriesFailed": "Nie udało się wczytać kolejnych wpisów.",
     "loadMoreFailed": "Nie udało się wczytać kolejnych wpisów.",
     "retry": "Spróbuj ponownie"
   },
