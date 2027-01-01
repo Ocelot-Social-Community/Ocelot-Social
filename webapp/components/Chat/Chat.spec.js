@@ -32,7 +32,7 @@ const stubs = {
   'nuxt-link': { template: '<a><slot /></a>', props: ['to'] },
   'os-button': { template: '<button><slot /><slot name="icon" /></button>' },
   'os-icon': { template: '<span />' },
-  'avatar-image': { template: '<div />' },
+  'os-avatar': { template: '<div />' },
 }
 
 const mockRoom = (overrides = {}) => ({

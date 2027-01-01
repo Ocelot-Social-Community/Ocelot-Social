@@ -20,9 +20,16 @@ describe('avatarProps', () => {
     const avatar = { url: 'a.jpg', w320: 'a-320.jpg', w640: 'a-640.jpg', w1024: 'a-1024.jpg' }
     expect(avatarProps({ name: 'Matt Rider', avatar })).toEqual({
       name: 'Matt Rider',
+      title: 'Matt Rider',
       src: 'a.jpg',
       srcset: 'a-320.jpg 320w, a-640.jpg 640w, a-1024.jpg 1024w',
     })
+  })
+
+  it('has no title without a picture, nor when told so', () => {
+    const profile = { name: 'Matt Rider', avatar: { url: 'a.jpg' } }
+    expect(avatarProps({ name: 'Matt Rider' })).not.toHaveProperty('title')
+    expect(avatarProps(profile, { title: false })).not.toHaveProperty('title')
   })
 
   it('leaves out the sizes a picture does not have', () => {

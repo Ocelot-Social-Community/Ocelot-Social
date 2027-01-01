@@ -18,7 +18,7 @@ const stubs = {
   }),
   OsIcon: Stub('OsIcon'),
   OsSpinner: Stub('OsSpinner'),
-  AvatarImage: Stub('AvatarImage'),
+  OsAvatar: Stub('OsAvatar'),
 }
 
 // jsdom has no MediaStream. Tracks are plain objects carrying a `kind`.
@@ -1013,7 +1013,7 @@ describe('PreJoin', () => {
       const starting = wrapper.vm.acquireStream()
       await wrapper.vm.$nextTick()
       expect(wrapper.find(STARTING).exists()).toBe(true)
-      expect(wrapper.find('.stub-avatarimage').exists()).toBe(false)
+      expect(wrapper.find('.stub-osavatar').exists()).toBe(false)
       expect(placeholder(wrapper)).toBe('videoCall.prejoin.cameraStarting')
 
       grant({ getTracks: () => [], getAudioTracks: () => [], getVideoTracks: () => [{}] })

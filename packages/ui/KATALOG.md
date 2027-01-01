@@ -174,7 +174,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 4 | AddChatRoomByUserSearch | `Chat/AddChatRoomByUserSearch.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Chat-spezifisch |
 | 5 | AddGroupMember | `Group/AddGroupMember.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL; Group-spezifisch |
 | 6 | AreaMenu | `_new/generic/AreaMenu/AreaMenu.vue` | 📦 `ui/ocelot` | Links → `as`, Router → Props/Events; nutzt OsMenu |
-| 7 | AvatarImage | `_new/generic/AvatarImage/AvatarImage.vue` | 📦 `ui` | → OsAvatar (vorhanden; `AvatarImage` ist nur noch die Hülle) |
+| 7 | ~~AvatarImage~~ | gelöscht | ✅ UI-Library | → OsAvatar |
 | 8 | AvatarMenu | `AvatarMenu/AvatarMenu.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 9 | AvatarUploader | `Uploader/AvatarUploader.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL |
 | 10 | Badges | `Badges.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
@@ -418,7 +418,7 @@ Siehe Status 📦 in der Webapp-Tabelle; Aufgaben in [PLAN.md](./PLAN.md).
 
 Generisch, nach `@ocelot-social/ui`:
 - OsDropdown ← Dropdown, DropdownFilter
-- OsAvatar ← AvatarImage
+- ~~OsAvatar ← AvatarImage~~ ✅
 - OsInput ← OcelotInput, ShowPassword; OsCombobox ← OcelotSelect
 - OsPagination ← PaginationButtons; OsTabs ← TabNavigation
 - OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
@@ -476,7 +476,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-10-15 | Claude | **OsConfirmDialog (#10283)** | packages/ui OsConfirmDialog (i18n-frei) auf OsModal; ConfirmModal → Adapter, ReportModal → `size="lg"`. Status-Widerspruch korrigiert: ConfirmModal/ReportModal/Modal standen in den Tabellen als ausstehend, DeleteUserModal/DisableModal/ReleaseModal als migriert statt gelöscht |
 | 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles, ImageActions die gerahmte. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
 | 2026-12-30 | Claude | **OsTooltip, OsPopover, OsDropdown nachgetragen** | auf `@floating-ui/dom` (#10613, #11695, #11726); Menüs und Avatar-Popover der Webapp auf OsDropdown, `Dropdown.vue` gelöscht (#11742), v-tooltip entfernt (#11745). Tooltip- und Popover-CSS aus `index.css` in Tailwind-Klassen |
-| 2027-01-01 | Claude | **OsAvatar** | packages/ui OsAvatar (Bild, Initialen, Anonym-Icon; Größen auf der Tailwind-Skala); `AvatarImage` bildet nur noch das Profil auf die Props ab (`utils/avatarProps.js`) |
+| 2027-01-01 | Claude | **OsAvatar** | packages/ui OsAvatar (Bild, Initialen, Anonym-Icon; Größen auf der Tailwind-Skala); `utils/avatarProps.js` bildet das Profil auf die Props ab, `AvatarImage` gelöscht |
 
 ---
 

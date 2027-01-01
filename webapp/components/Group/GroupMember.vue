@@ -34,7 +34,7 @@
                   params: { id: member.user.id, slug: member.user.slug },
                 }"
               >
-                <avatar-image :profile="member.user" size="small" />
+                <os-avatar v-bind="avatarProps(member.user)" size="sm" />
               </nuxt-link>
             </td>
             <td class="ds-table-col">
@@ -131,12 +131,12 @@
 <script>
 import { escape } from 'lodash'
 import { mapGetters } from 'vuex'
-import { OsBadge, OsButton, OsConfirmDialog, OsIcon } from '@ocelot-social/ui'
+import { OsAvatar, OsBadge, OsButton, OsConfirmDialog, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { removeUserFromGroupMutation } from '~/graphql/groups.js'
 import { setGroupMemberRoleMutation } from '~/graphql/groupRoles.js'
 import { mayAssignGroupRole } from '~/utils/groupRoleRights'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import groupRights from '~/mixins/groupRights'
 
 // Fallback for a viewer who may manage members but not read the role definitions: render the
@@ -155,7 +155,7 @@ export default {
     OsButton,
     OsConfirmDialog,
     OsIcon,
-    AvatarImage,
+    OsAvatar,
   },
   props: {
     groupId: {
@@ -243,6 +243,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     mayActOnRole(member) {
       return member.membership.role !== 'owner' || this.outranksMembers
     },

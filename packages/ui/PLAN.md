@@ -124,10 +124,10 @@ Generic components, into `@ocelot-social/ui`:
   - [x] Decision: OsDropdown builds on `@floating-ui/dom`, through OsPopover (#11695), as OsTooltip does (#10613); not on floating-vue, which ships a different major version per Vue version
 - [ ] OsDropdownMenu (trigger slot, items, `@select`, closes itself) replaces the six hand-built menus (LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants)
 - [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
-- [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
-  - [x] OsAvatar exists, `AvatarImage` only maps the profile to its props
+- [x] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
+  - [x] OsAvatar exists; the webapp maps its profiles to the props with `utils/avatarProps.js`
     - [x] Decision: the sizes are on the Tailwind scale (36/48/68/120px, at the webapp's 15px root 33.75/45/63.75/112.5px), not the webapp's tokens `--size-avatar-*` (34/44/64/114px): they follow the user's font size, and no app has to define them
-  - [ ] The webapp uses OsAvatar directly, `AvatarImage` is deleted
+  - [x] The webapp uses OsAvatar directly, `AvatarImage` is deleted
 - [ ] OsInput replaces `OcelotInput`, including the password toggle of `ShowPassword`
 - [ ] OsCombobox (`@search`, `loading`, no-results text, option slot) replaces `OcelotSelect`, which is an async search in all four uses
 - [ ] OsSelect, a styled native `<select>`, replaces the 13 native selects and `ActionRadiusSelect`

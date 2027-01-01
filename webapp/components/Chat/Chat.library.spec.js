@@ -131,7 +131,7 @@ describe('Chat.vue on the real vue-advanced-chat', () => {
       // Only the app's own pieces are stubbed; the library is not.
       stubs: {
         'nuxt-link': { template: '<a><slot /></a>' },
-        'avatar-image': { template: '<span />' },
+        'os-avatar': { template: '<span />' },
       },
       propsData: { singleRoom: true, roomId: 'room-1', ...propsData },
       mocks: {

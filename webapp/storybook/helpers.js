@@ -213,7 +213,7 @@ const helpers = {
       </layout>`,
     }
   },
-  // ResponsiveImage.vue (used by AvatarImage, PostTeaser, ...) builds its `srcset` from
+  // ResponsiveImage.vue (used by PostTeaser, ...) builds its `srcset` from
   // image.w320/w640/w1024 — a bare `{ url }` fixture renders `srcset="undefined 320w, ..."`, which
   // the browser prefers over `src` and then 404s. None of the fixed test images below are served in
   // multiple sizes, so every breakpoint just points at the same url.

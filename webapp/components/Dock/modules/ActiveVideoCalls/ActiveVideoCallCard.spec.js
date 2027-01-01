@@ -38,7 +38,7 @@ describe('ActiveVideoCallCard.vue', () => {
         $t: (key, args) => (args ? `${key} ${JSON.stringify(args)}` : key),
         $toast: { error: toastError },
       },
-      stubs: { NuxtLink: RouterLinkStub, 'avatar-image': true },
+      stubs: { NuxtLink: RouterLinkStub, 'os-avatar': true },
     })
   }
 

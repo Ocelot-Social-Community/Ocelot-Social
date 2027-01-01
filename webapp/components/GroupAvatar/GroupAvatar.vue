@@ -14,7 +14,7 @@
         @toggle="toggleMenu"
         @close="closeMenu"
       >
-        <avatar-image :profile="group" size="small" class="group-avatar__avatar" />
+        <os-avatar v-bind="avatarProps(group)" size="sm" class="group-avatar__avatar" />
         <span class="group-avatar__name">{{ group.name }}</span>
       </user-avatar-helper>
     </template>
@@ -25,8 +25,8 @@
 </template>
 
 <script>
-import { OsDropdown } from '@ocelot-social/ui'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { OsAvatar, OsDropdown } from '@ocelot-social/ui'
+import { avatarProps } from '~/utils/avatarProps'
 import UserAvatarHelper from '~/components/UserAvatar/UserAvatarHelper'
 import GroupAvatarPopover from './GroupAvatarPopover'
 
@@ -35,7 +35,7 @@ export default {
   components: {
     OsDropdown,
     GroupAvatarPopover,
-    AvatarImage,
+    OsAvatar,
     UserAvatarHelper,
   },
   props: {
@@ -50,6 +50,7 @@ export default {
       return { name: 'groups-id-slug', params: { id, slug } }
     },
   },
+  methods: { avatarProps },
 }
 </script>
 

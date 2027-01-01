@@ -5,7 +5,7 @@ defineStep('I should see my comment', () => {
     .should('contain', 'Ocelot.social rocks')
     .get('.user-avatar span.name')
     .should('contain', 'Peter Pan') // specific enough
-    .get('.avatar-image img')
+    .get('.os-avatar img')
     .should('have.attr', 'src')
     .and('contain', 'https://') // some url
     .get('.user-avatar .info > .text')
