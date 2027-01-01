@@ -17,19 +17,18 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="Bob the builder"
+            class="avatar-image profile-page-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
             >
               BTB
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <div
@@ -693,19 +692,18 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="Bob the builder"
+            class="avatar-image profile-page-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
             >
               BTB
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <div
@@ -1422,19 +1420,18 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 <div
                   class="dz-message"
                 >
-                  <div
-                    class="profile-page-avatar avatar-image --large --no-image"
+                  <span
+                    aria-label="Bob the builder"
+                    class="avatar-image profile-page-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    role="img"
                   >
                     <span
-                      class="initials"
+                      aria-hidden="true"
+                      class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
                     >
                       BTB
                     </span>
-                     
-                    <!---->
-                     
-                    <!---->
-                  </div>
+                  </span>
                    
                   <div
                     class="avatar-attachments-upload-area"
@@ -2073,19 +2070,18 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 <div
                   class="dz-message"
                 >
-                  <div
-                    class="profile-page-avatar avatar-image --large --no-image"
+                  <span
+                    aria-label="Bob the builder"
+                    class="avatar-image profile-page-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    role="img"
                   >
                     <span
-                      class="initials"
+                      aria-hidden="true"
+                      class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
                     >
                       BTB
                     </span>
-                     
-                    <!---->
-                     
-                    <!---->
-                  </div>
+                  </span>
                    
                   <div
                     class="avatar-attachments-upload-area"

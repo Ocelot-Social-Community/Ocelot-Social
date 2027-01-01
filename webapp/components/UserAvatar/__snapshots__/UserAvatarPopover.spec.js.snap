@@ -8,19 +8,18 @@ exports[`UserAvatarPopover does not show badges when disabled 1`] = `
     <div
       class="user-header"
     >
-      <div
-        class="popover-avatar avatar-image --no-image"
+      <span
+        aria-label="Tilda Swinton"
+        class="avatar-image popover-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+        role="img"
       >
         <span
-          class="initials"
+          aria-hidden="true"
+          class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
         >
           TS
         </span>
-         
-        <!---->
-         
-        <!---->
-      </div>
+      </span>
        
       <div
         class="user-names"
@@ -116,19 +115,18 @@ exports[`UserAvatarPopover renders correctly for a fresh user with zero counts 1
     <div
       class="user-header"
     >
-      <div
-        class="popover-avatar avatar-image --no-image"
+      <span
+        aria-label="Tilda Swinton"
+        class="avatar-image popover-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+        role="img"
       >
         <span
-          class="initials"
+          aria-hidden="true"
+          class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
         >
           TS
         </span>
-         
-        <!---->
-         
-        <!---->
-      </div>
+      </span>
        
       <div
         class="user-names"
@@ -267,19 +265,18 @@ exports[`UserAvatarPopover shows badges when enabled 1`] = `
     <div
       class="user-header"
     >
-      <div
-        class="popover-avatar avatar-image --no-image"
+      <span
+        aria-label="Tilda Swinton"
+        class="avatar-image popover-avatar os-avatar relative block shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-12 text-base/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+        role="img"
       >
         <span
-          class="initials"
+          aria-hidden="true"
+          class="os-avatar__initials absolute top-1/2 left-1/2 -translate-1/2"
         >
           TS
         </span>
-         
-        <!---->
-         
-        <!---->
-      </div>
+      </span>
        
       <div
         class="user-names"

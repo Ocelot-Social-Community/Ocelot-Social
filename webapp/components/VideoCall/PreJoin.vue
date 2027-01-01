@@ -709,6 +709,7 @@ export default {
   pointer-events: auto;
   /*  Shrinks with a short preview (a phone turned sideways) and stays round: the height gives way */
   /*  in the column, the width follows it. Its own fixed width made it an oval there. */
+  flex-shrink: 1;
   min-height: 0;
   width: auto;
   aspect-ratio: 1;

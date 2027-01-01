@@ -157,7 +157,7 @@ describe('UserAvatar', () => {
 
       describe('when clicking the user avatar', () => {
         beforeEach(async () => {
-          const userAvatar = screen.getByAltText('Tilda Swinton')
+          const userAvatar = screen.getByLabelText('Tilda Swinton')
           await fireEvent.click(userAvatar)
           await waitForPopover()
         })
@@ -218,7 +218,7 @@ describe('UserAvatar', () => {
 
       describe('when hovering the user avatar', () => {
         beforeEach(async () => {
-          const userAvatar = screen.getByAltText('Tilda Swinton')
+          const userAvatar = screen.getByLabelText('Tilda Swinton')
           await fireEvent.mouseEnter(userAvatar.closest('[data-test="avatarUserLink"]'))
           await waitForPopover()
         })
