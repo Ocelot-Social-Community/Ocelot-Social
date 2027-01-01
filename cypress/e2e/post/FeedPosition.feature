@@ -17,3 +17,13 @@ Feature: Coming back to the newsfeed
     And I go back in the browser
     Then the post 20 is where it was in the newsfeed
     And the post 20 is marked
+
+  Scenario: The logo leads to the post, and from the newsfeed to its start
+    When I navigate to page "/"
+    And I scroll the newsfeed to the post 20
+    And I open the post 20 from the newsfeed
+    And I click on the logo
+    Then the post 20 is where it was in the newsfeed
+    And the post 20 is marked
+    When I click on the logo
+    Then the newsfeed is at its start
