@@ -40,6 +40,10 @@ const ARBITRARY_CLASSES = [
   // tooltip and popover fade in and out, visibility with them, at CSS's default `ease`
   String.raw`transition-\[opacity,visibility\]`,
   String.raw`ease-\[ease\]`,
+  // a button takes the text's font (buttons do not inherit it), but not by the `font` shorthand,
+  // which would reset a weight set beside it: family and line height one by one
+  String.raw`font-\[inherit\]`,
+  String.raw`leading-\[inherit\]`,
 ]
 
 const NO_APP = {
