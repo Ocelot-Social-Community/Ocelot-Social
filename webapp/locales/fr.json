@@ -1215,6 +1215,7 @@
     },
     "save": "Créer un nouveau groupe",
     "slugPlaceholder": "jardin-partage-belleville",
+    "tabsLabel": "Choisir les groupes",
     "teaser": {
       "notReadable": "Vous ne pouvez pas encore ouvrir ce groupe — votre demande est en attente",
       "openGroup": "Ouvrir le groupe",
@@ -1641,6 +1642,7 @@
     },
     "shouted": "Recommandé",
     "socialMedia": "Où d'autre puis-je trouver",
+    "tabsLabel": "Choisir le contenu",
     "userAnonym": "Anonyme"
   },
   "quotes": {
@@ -1722,6 +1724,7 @@
     "no-results": "Aucun résultat trouvé pour « {search} ». Essaie un autre terme de recherche !",
     "page": "Page",
     "placeholder": "Rechercher",
+    "tabsLabel": "Choisir le type de résultats",
     "title": "Résultats de recherche"
   },
   "settings": {

@@ -1215,6 +1215,7 @@
     },
     "save": "Krijo grup të ri",
     "slugPlaceholder": "kopshti-i-lagjes-blloku",
+    "tabsLabel": "Zgjidh grupet",
     "teaser": {
       "notReadable": "Këtë grup nuk mund ta hapësh ende — kërkesa jote është në pritje",
       "openGroup": "Hap grupin",
@@ -1641,6 +1642,7 @@
     },
     "shouted": "Rekomanduar",
     "socialMedia": "Ku tjetër mund ta gjej",
+    "tabsLabel": "Zgjidh përmbajtjen",
     "userAnonym": "Anonim"
   },
   "quotes": {
@@ -1722,6 +1724,7 @@
     "no-results": "Nuk u gjetën rezultate për „{search}“. Provo një term tjetër kërkimi!",
     "page": "Faqja",
     "placeholder": "Kërko",
+    "tabsLabel": "Zgjidh llojin e rezultateve",
     "title": "Rezultatet e kërkimit"
   },
   "settings": {

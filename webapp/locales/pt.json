@@ -1215,6 +1215,7 @@
     },
     "save": "Criar novo grupo",
     "slugPlaceholder": "horta-comunitaria-alfama",
+    "tabsLabel": "Escolher grupos",
     "teaser": {
       "notReadable": "Ainda não podes abrir este grupo — o teu pedido está pendente",
       "openGroup": "Abrir grupo",
@@ -1641,6 +1642,7 @@
     },
     "shouted": "Aclamou",
     "socialMedia": "Onde mais posso encontrar",
+    "tabsLabel": "Escolher conteúdo",
     "userAnonym": "Anônimo"
   },
   "quotes": {
@@ -1722,6 +1724,7 @@
     "no-results": "Nenhum resultado encontrado para “{search}”. Tente um termo de busca diferente!",
     "page": "Página",
     "placeholder": "Buscar",
+    "tabsLabel": "Escolher tipo de resultados",
     "title": "Resultados da busca"
   },
   "settings": {
