@@ -59,6 +59,7 @@
   const LG_TAB_CLASS =
     'os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit]'
   const LG_DISABLED_CLASS = 'cursor-not-allowed opacity-50'
+  const LG_COUNT_CLASS = 'text-(--color-primary)'
 
   const SM_ROOT_CLASS = 'os-tabs os-tabs--sm flex min-w-0 flex-auto self-stretch'
   const SM_CELL_CLASS =
@@ -77,7 +78,8 @@
 
   /**
    * A row of tabs, one of them open. Two sizes:
-   * - `lg`: the tabs of a page, sharing the width, a large number above each title (OsNumber)
+   * - `lg`: the tabs of a page, sharing the width, a large number in the primary colour above
+   *   each title (OsNumber)
    * - `sm`: one line high, for a narrow row; a symbol, the title and a round count (OsBadge). Each
    *   tab is as wide as it asks, room beyond that shared out. Short of room the open tab comes
    *   first: the others give way down to their symbol (and count) before its title is cut. A title
@@ -368,6 +370,8 @@
           option.count === undefined
             ? h('span', option.label)
             : component(OsNumber as Component, {
+                // The number in the primary colour, as a link's; its title stays soft.
+                class: LG_COUNT_CLASS,
                 count: option.count,
                 label: option.label,
                 animated: props.animated,
