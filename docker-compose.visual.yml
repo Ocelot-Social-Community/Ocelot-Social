@@ -101,6 +101,9 @@ services:
     volumes:
       - ./packages/ui:/app
       - ui_visual_node_modules:/app/node_modules
+      # For a Storybook built in here: the webapp's tokens and fonts of its ocelot.social scheme
+      - ./webapp/assets/css:/webapp/assets/css:ro
+      - ./webapp/static/fonts:/webapp/static/fonts:ro
     command: >
       /bin/bash -c "
         npm install &&
@@ -113,6 +116,9 @@ services:
     volumes:
       - ./packages/ui:/app
       - ui_visual_node_modules:/app/node_modules
+      # For a Storybook built in here: the webapp's tokens and fonts of its ocelot.social scheme
+      - ./webapp/assets/css:/webapp/assets/css:ro
+      - ./webapp/static/fonts:/webapp/static/fonts:ro
     command: >
       /bin/bash -c "
         npm install &&
