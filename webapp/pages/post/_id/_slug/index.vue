@@ -231,16 +231,19 @@
               @createComment="createComment"
             />
             <!-- commenting disabled -->
-            <div class="ds-placeholder" v-else>
-              <hc-empty margin="xxx-small" icon="messages" :message="commentingDisabledMessage">
-                <cta-unblock-author v-if="blockingAuthor" :author="post.author" />
-                <cta-join-leave-group
-                  v-else-if="!blockedEitherWay && group && !commentingAllowedByGroupRole"
-                  :group="group"
-                  @update="updateJoinLeave"
-                />
-              </hc-empty>
-            </div>
+            <os-empty-state
+              v-else
+              appearance="outline"
+              src="/img/empty/messages.svg"
+              :message="commentingDisabledMessage"
+            >
+              <cta-unblock-author v-if="blockingAuthor" :author="post.author" />
+              <cta-join-leave-group
+                v-else-if="!blockedEitherWay && group && !commentingAllowedByGroupRole"
+                :group="group"
+                @update="updateJoinLeave"
+              />
+            </os-empty-state>
           </section>
         </os-card>
       </div>
@@ -260,6 +263,7 @@ import {
   OsCard,
   OsCounterIcon,
   OsDropdown,
+  OsEmptyState,
   OsIcon,
   OsMenu,
   OsRibbon,
@@ -276,7 +280,6 @@ import CtaJoinLeaveGroup from '~/components/Empty/CallToAction/CtaJoinLeaveGroup
 import DateTimeRange from '~/components/DateTimeRange/DateTimeRange'
 import GroupAvatarPopover from '~/components/GroupAvatar/GroupAvatarPopover'
 import HcCategory from '~/components/Category'
-import HcEmpty from '~/components/Empty/Empty'
 import HcHashtag from '~/components/Hashtag/Hashtag'
 import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import LocationTeaser from '~/components/LocationTeaser/LocationTeaser'
@@ -308,6 +311,7 @@ export default {
     mode: 'out-in',
   },
   components: {
+    OsEmptyState,
     OsCard,
     OsButton,
     OsCounterIcon,
@@ -324,7 +328,6 @@ export default {
     OsDropdown,
     GroupAvatarPopover,
     HcCategory,
-    HcEmpty,
     HcHashtag,
     LocationPickerMap,
     LocationTeaser,

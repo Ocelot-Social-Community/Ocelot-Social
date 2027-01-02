@@ -40,7 +40,7 @@ describe('categories.vue', () => {
     })
 
     it('does not show the empty placeholder', () => {
-      expect(wrapper.find('.ds-placeholder').exists()).toBe(false)
+      expect(wrapper.find('.os-empty-state').exists()).toBe(false)
     })
   })
 
@@ -54,7 +54,7 @@ describe('categories.vue', () => {
     })
 
     it('shows the empty placeholder', () => {
-      expect(wrapper.find('.ds-placeholder').exists()).toBe(true)
+      expect(wrapper.find('.os-empty-state').exists()).toBe(true)
       expect(mocks.$t).toHaveBeenCalledWith('admin.categories.empty')
     })
   })

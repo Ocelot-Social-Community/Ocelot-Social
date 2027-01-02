@@ -105,13 +105,12 @@
       </div>
     </div>
   </div>
-  <hc-empty v-else icon="alert" :message="$t('notifications.empty')" />
+  <os-empty-state v-else src="/img/empty/alert.svg" :message="$t('notifications.empty')" />
 </template>
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsEmptyState, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
-import HcEmpty from '~/components/Empty/Empty'
 import mobile from '~/mixins/mobile'
 
 const maxMobileWidth = 768 // at this point the table breaks down
@@ -119,10 +118,10 @@ const maxMobileWidth = 768 // at this point the table breaks down
 export default {
   mixins: [mobile(maxMobileWidth)],
   components: {
+    OsEmptyState,
     OsButton,
     OsIcon,
     UserAvatar,
-    HcEmpty,
   },
   props: {
     notifications: { type: Array, default: () => [] },

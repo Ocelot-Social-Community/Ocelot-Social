@@ -208,7 +208,7 @@
       <pagination-buttons :hasNext="hasNext" :hasPrevious="hasPrevious" @next="next" @back="back" />
     </os-card>
     <os-card v-else>
-      <div class="ds-placeholder">{{ $t('admin.users.empty') }}</div>
+      <os-empty-state appearance="outline" :message="$t('admin.users.empty')" />
     </os-card>
 
     <confirm-modal
@@ -220,7 +220,7 @@
 </template>
 
 <script>
-import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsCard, OsEmptyState, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
@@ -255,6 +255,7 @@ const COMMENTS_COUNT_PERMISSIONS = ['user.delete.any', 'user.disable', 'badge.ma
 export default {
   mixins: [formValidation, networkRoleLabel],
   components: {
+    OsEmptyState,
     ConfirmModal,
     OsButton,
     OsCard,

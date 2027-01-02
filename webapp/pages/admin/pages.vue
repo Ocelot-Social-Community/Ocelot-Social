@@ -1,18 +1,17 @@
 <template>
   <os-card>
     <h2 class="title">{{ $t('admin.pages.name') }}</h2>
-    <hc-empty icon="tasks" message="Coming Soon…" />
+    <os-empty-state src="/img/empty/tasks.svg" message="Coming Soon…" />
   </os-card>
 </template>
 
 <script>
-import { OsCard } from '@ocelot-social/ui'
-import HcEmpty from '~/components/Empty/Empty'
+import { OsCard, OsEmptyState } from '@ocelot-social/ui'
 
 export default {
   components: {
+    OsEmptyState,
     OsCard,
-    HcEmpty,
   },
 }
 </script>

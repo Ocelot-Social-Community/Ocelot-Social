@@ -29,18 +29,18 @@
     </os-card>
     <os-card v-else>
       <h2 class="title">{{ $t('admin.categories.name') }}</h2>
-      <div class="ds-placeholder">{{ $t('admin.categories.empty') }}</div>
+      <os-empty-state appearance="outline" :message="$t('admin.categories.empty')" />
     </os-card>
   </div>
 </template>
 
 <script>
-import { OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsCard, OsEmptyState, OsIcon } from '@ocelot-social/ui'
 import { resolveIcon } from '~/utils/iconRegistry'
 import gql from 'graphql-tag'
 
 export default {
-  components: { OsCard, OsIcon },
+  components: { OsCard, OsEmptyState, OsIcon },
   data() {
     return {
       Category: [],

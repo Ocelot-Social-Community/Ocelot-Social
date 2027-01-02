@@ -89,9 +89,7 @@
     </os-card>
     <os-card v-else>
       <div class="ds-mb-large">
-        <div class="ds-placeholder">
-          {{ $t('settings.blocked-users.empty') }}
-        </div>
+        <os-empty-state appearance="outline" :message="$t('settings.blocked-users.empty')" />
       </div>
       <p class="ds-text ds-text-center">
         {{ $t('settings.blocked-users.how-to') }}
@@ -101,7 +99,7 @@
 </template>
 
 <script>
-import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsCard, OsEmptyState, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { blockedUsers, unblockUser } from '~/graphql/settings/BlockedUsers'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
@@ -110,6 +108,7 @@ import scrollToContent from './scroll-to-content.js'
 export default {
   mixins: [scrollToContent],
   components: {
+    OsEmptyState,
     OsButton,
     OsCard,
     OsIcon,

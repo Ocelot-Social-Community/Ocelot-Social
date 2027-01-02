@@ -32,14 +32,14 @@ describe('LocationPickerMap', () => {
     mocks.$env = { MAPBOX_TOKEN: '' }
     wrapper = Wrapper()
 
-    expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'OsEmptyState' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(false)
   })
 
   it('renders the location map when a MAPBOX_TOKEN is configured', () => {
     wrapper = Wrapper()
 
-    expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'OsEmptyState' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(true)
   })
 
@@ -53,7 +53,7 @@ describe('LocationPickerMap', () => {
       wrapper = Wrapper()
       await new Promise((resolve) => setTimeout(resolve))
 
-      expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'OsEmptyState' }).exists()).toBe(true)
       expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(false)
       expect(mocks.$t).toHaveBeenCalledWith('map.blockedMessage', { domain: 'api.mapbox.com' })
     })
@@ -64,7 +64,7 @@ describe('LocationPickerMap', () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
 
       expect(wrapper.findComponent({ name: 'OsLocationMap' }).exists()).toBe(true)
-      expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(false)
+      expect(wrapper.findComponent({ name: 'OsEmptyState' }).exists()).toBe(false)
     })
 
     it('keeps the map when Mapbox answers', async () => {

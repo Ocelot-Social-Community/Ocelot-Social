@@ -265,7 +265,7 @@
             </template>
             <template v-else>
               <div style="grid-row-end: span 4; grid-column: 1 / -1">
-                <hc-empty margin="xx-large" icon="file" />
+                <os-empty-state size="xl" src="/img/empty/file.svg" />
               </div>
             </template>
           </masonry-grid>
@@ -328,9 +328,10 @@
 import {
   OsButton,
   OsCard,
-  OsCounterIcon,
-  OsIcon,
   OsConfirmDialog,
+  OsCounterIcon,
+  OsEmptyState,
+  OsIcon,
   OsNumber,
   OsSpinner,
 } from '@ocelot-social/ui'
@@ -344,7 +345,6 @@ import { useFollowUser } from '~/composables/useFollowUser'
 import HcBadges from '~/components/Badges.vue'
 import FollowList from '~/components/features/ProfileList/FollowList'
 import GroupMemberList from '~/components/features/ProfileList/GroupMemberList'
-import HcEmpty from '~/components/Empty/Empty'
 import ContentMenu from '~/components/ContentMenu/ContentMenu'
 import AvatarUploader from '~/components/Uploader/AvatarUploader'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
@@ -381,6 +381,7 @@ const tabToFilterMapping = ({ tab, id }) => {
 
 export default {
   components: {
+    OsEmptyState,
     OsCard,
     PostListMore,
     OsButton,
@@ -392,7 +393,6 @@ export default {
     SocialMedia,
     PostTeaser,
     HcBadges,
-    HcEmpty,
     AvatarImage,
     ContentMenu,
     AvatarUploader,

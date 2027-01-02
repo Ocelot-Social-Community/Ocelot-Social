@@ -65,14 +65,14 @@ describe('SearchResults', () => {
 
     describe('searchResults', () => {
       describe('contains no results', () => {
-        it('renders hc-empty component', () => {
-          expect(wrapper.find('.hc-empty').exists()).toBe(true)
+        it('says that there are no results', () => {
+          expect(wrapper.find('.os-empty-state').exists()).toBe(true)
         })
 
         it('keeps the tab panel, so that the tabs control something', () => {
-          expect(wrapper.find('#search-results-panel[role="tabpanel"] .hc-empty').exists()).toBe(
-            true,
-          )
+          expect(
+            wrapper.find('#search-results-panel[role="tabpanel"] .os-empty-state').exists(),
+          ).toBe(true)
         })
 
         it('names the panel as the search results, as no tab is open', () => {

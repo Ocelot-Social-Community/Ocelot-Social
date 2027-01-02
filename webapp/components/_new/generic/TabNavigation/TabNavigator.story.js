@@ -1,7 +1,6 @@
 import { faker } from '@faker-js/faker'
 import { storiesOf } from '@storybook/vue'
-import { OsCard } from '@ocelot-social/ui'
-import HcEmpty from '~/components/Empty/Empty'
+import { OsCard, OsEmptyState } from '@ocelot-social/ui'
 import MasonryGrid from '~/components/MasonryGrid/MasonryGrid'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem'
 import PostTeaser from '~/components/PostTeaser/PostTeaser'
@@ -82,8 +81,8 @@ storiesOf('TabNavigator', module)
   .addDecorator(helpers.layout)
   .add('given search results of posts, users, groups, hashtags', () => ({
     components: {
+      OsEmptyState,
       TabNavigation,
-      HcEmpty,
       MasonryGrid,
       MasonryGridItem,
       PostTeaser,
@@ -236,7 +235,7 @@ storiesOf('TabNavigator', module)
           <!-- no results -->
           <div v-else>
             <div class="ds-mb-large ds-space-centered">
-              <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+              <os-empty-state src="/img/empty/tasks.svg" :message="$t('search.no-results', { search })" />
             </div>
           </div>
         </div>

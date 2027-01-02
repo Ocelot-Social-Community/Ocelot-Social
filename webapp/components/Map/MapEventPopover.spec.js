@@ -134,7 +134,7 @@ describe('MapEventPopover', () => {
       await wrapper.vm.$nextTick()
 
       expect(wrapper.find('.unavailable-state').exists()).toBe(true)
-      expect(wrapper.findComponent({ name: 'HcEmpty' }).exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'OsEmptyState' }).exists()).toBe(true)
       jest.useRealTimers()
     })
   })

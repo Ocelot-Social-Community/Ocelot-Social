@@ -95,7 +95,10 @@
         <!-- no results -->
         <div v-else class="search-results-empty">
           <div class="ds-space-centered">
-            <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+            <os-empty-state
+              src="/img/empty/tasks.svg"
+              :message="$t('search.no-results', { search })"
+            />
           </div>
         </div>
       </div>
@@ -104,10 +107,9 @@
 </template>
 
 <script>
-import { OsCard } from '@ocelot-social/ui'
+import { OsCard, OsEmptyState } from '@ocelot-social/ui'
 import postListActions from '~/mixins/postListActions'
 import { searchPosts, searchUsers, searchGroups, searchHashtags } from '~/graphql/Search.js'
-import HcEmpty from '~/components/Empty/Empty'
 import MasonryGrid from '~/components/MasonryGrid/MasonryGrid'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem'
 import PostTeaser from '~/components/PostTeaser/PostTeaser'
@@ -155,9 +157,9 @@ const firstPageHooks = (tab) => ({
 export default {
   name: 'SearchResults',
   components: {
+    OsEmptyState,
     OsCard,
     TabNavigation,
-    HcEmpty,
     MasonryGrid,
     MasonryGridItem,
     PostTeaser,

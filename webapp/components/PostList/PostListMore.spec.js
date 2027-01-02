@@ -35,7 +35,7 @@ describe('PostListMore', () => {
   const clickRetry = () => errorSlot().find('button').trigger('click')
   // What the error slot says: its message, its cause, and the icon it shows.
   const shown = (slot = errorSlot()) => ({
-    message: slot.find('.hc-empty-message').text(),
+    message: slot.find('.os-empty-state__message').text(),
     cause: slot.find('.ds-text-size-small').exists()
       ? slot.find('.ds-text-size-small').text()
       : null,

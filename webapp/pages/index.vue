@@ -175,9 +175,9 @@
       </template>
       <template v-else>
         <div style="grid-row-end: span 2; grid-column: 1 / -1">
-          <hc-empty icon="docs" />
-          <p class="ds-text ds-text-center">{{ $t('index.no-results') }}</p>
-          <p class="ds-text ds-text-center">{{ $t('index.change-filter-settings') }}</p>
+          <os-empty-state src="/img/empty/docs.svg" :message="$t('index.no-results')">
+            <p class="ds-text">{{ $t('index.change-filter-settings') }}</p>
+          </os-empty-state>
         </div>
       </template>
     </masonry-grid>
@@ -195,14 +195,13 @@
 </template>
 
 <script>
-import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsButton, OsEmptyState, OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import postListActions from '~/mixins/postListActions'
 import mobile from '~/mixins/mobile'
 import returnToPost from '~/mixins/returnToPost'
 import DonationInfo from '~/components/DonationInfo/DonationInfo.vue'
 import HashtagsFilter from '~/components/HashtagsFilter/HashtagsFilter.vue'
-import HcEmpty from '~/components/Empty/Empty'
 import PostTeaser from '~/components/PostTeaser/PostTeaser.vue'
 import PostTeaserSkeleton from '~/components/PostTeaser/PostTeaserSkeleton.vue'
 import MasonryGrid from '~/components/MasonryGrid/MasonryGrid.vue'
@@ -256,6 +255,7 @@ const feedKey = (filter, orderBy) => JSON.stringify([filter, orderBy])
 
 export default {
   components: {
+    OsEmptyState,
     DonationInfo,
     PostListMore,
     HashtagsFilter,
@@ -264,7 +264,6 @@ export default {
     OsSpinner,
     PostTeaser,
     PostTeaserSkeleton,
-    HcEmpty,
     MasonryGrid,
     MasonryGridItem,
     FilterMenuComponent,

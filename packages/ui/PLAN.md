@@ -141,9 +141,9 @@ Generic components, into `@ocelot-social/ui`:
   - [ ] CallChatTabs on OsTabs
 - [ ] OsProgressBar replaces `ProgressBar`
 - [ ] OsAlert replaces `ConflictBanner`, `VideoCall/CallNotice` and the hand-built notices
-- [ ] OsEmptyState replaces `Empty` and the `ds-placeholder` texts
+- [x] OsEmptyState replaces `Empty` and the `ds-placeholder` texts
   - [x] OsEmptyState in the library: picture (`src`, or the slot `image` inline), message, actions in the default slot, `appearance="outline"` for the dashed frame; the pictures stay files of the webapp
-  - [ ] The webapp uses it, `Empty` and `ds-placeholder` are deleted
+  - [x] The webapp uses it, `Empty` and `ds-placeholder` are deleted
 - [ ] OsSkeleton, a primitive (line, circle, rectangle); `PostTeaserSkeleton` stays an Ocelot composition
 - [ ] OsMasonryGrid replaces `MasonryGrid` and `MasonryGridItem`
 - [ ] OsImage replaces `ResponsiveImage`, with a ViewModel instead of the API image object

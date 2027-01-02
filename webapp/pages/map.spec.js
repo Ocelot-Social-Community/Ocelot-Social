@@ -140,7 +140,7 @@ const stubs = {
   MglNavigationControl: true,
   MglGeolocateControl: true,
   MglScaleControl: true,
-  empty: true,
+  'os-empty-state': true,
 }
 
 const currentUser = {
@@ -255,7 +255,7 @@ describe('map', () => {
     })
 
     it('shows empty alert', () => {
-      expect(wrapper.find('empty-stub').exists()).toBe(true)
+      expect(wrapper.find('os-empty-state-stub').exists()).toBe(true)
     })
 
     it('does not render map', () => {
@@ -272,7 +272,7 @@ describe('map', () => {
     })
 
     it('says so instead of the map', () => {
-      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('os-empty-state-stub').attributes('message')).toBe('map.unavailable')
       expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
     })
   })
@@ -298,7 +298,7 @@ describe('map', () => {
 
       expect(build).not.toThrow()
       await wrapper.vm.$nextTick()
-      expect(wrapper.find('empty-stub').attributes('message')).toBe('map.unavailable')
+      expect(wrapper.find('os-empty-state-stub').attributes('message')).toBe('map.unavailable')
       expect(wrapper.find('.mgl-map-stub').exists()).toBe(false)
     })
 
@@ -335,7 +335,7 @@ describe('map', () => {
 
     it('draws the map in a browser that can, and no word against it', () => {
       expect(wrapper.find('.mgl-map-stub').exists()).toBe(true)
-      expect(wrapper.find('empty-stub').exists()).toBe(false)
+      expect(wrapper.find('os-empty-state-stub').exists()).toBe(false)
     })
 
     it('renders map page', () => {

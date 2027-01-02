@@ -61,13 +61,16 @@
         {{ $t('group.teaser.openGroup') }}
       </os-button>
     </template>
-    <empty v-else-if="showContent" icon="alert" :message="$t('group.teaser.unavailable')" />
+    <os-empty-state
+      v-else-if="showContent"
+      src="/img/empty/alert.svg"
+      :message="$t('group.teaser.unavailable')"
+    />
   </component>
 </template>
 
 <script>
-import { OsBadge, OsButton, OsNumber, OsSpinner } from '@ocelot-social/ui'
-import Empty from '~/components/Empty/Empty'
+import { OsBadge, OsButton, OsEmptyState, OsNumber, OsSpinner } from '@ocelot-social/ui'
 import LocationInfo from '~/components/LocationInfo/LocationInfo'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import { groupTeaserQuery } from '~/graphql/groups'
@@ -77,7 +80,7 @@ export default {
   name: 'GroupAvatarPopover',
   mixins: [groupRights],
   components: {
-    Empty,
+    OsEmptyState,
     LocationInfo,
     OsBadge,
     OsButton,

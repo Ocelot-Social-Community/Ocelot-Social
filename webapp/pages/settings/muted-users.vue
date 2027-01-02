@@ -86,9 +86,7 @@
     </os-card>
     <os-card v-else>
       <div class="ds-mb-large">
-        <div class="ds-placeholder">
-          {{ $t('settings.muted-users.empty') }}
-        </div>
+        <os-empty-state appearance="outline" :message="$t('settings.muted-users.empty')" />
       </div>
       <div class="ds-mb-large">
         <p class="ds-text ds-text-center">
@@ -100,7 +98,7 @@
 </template>
 
 <script>
-import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsCard, OsEmptyState, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mutedUsers, unmuteUser } from '~/graphql/settings/MutedUsers'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
@@ -109,6 +107,7 @@ import scrollToContent from './scroll-to-content.js'
 export default {
   mixins: [scrollToContent],
   components: {
+    OsEmptyState,
     OsButton,
     OsCard,
     OsIcon,

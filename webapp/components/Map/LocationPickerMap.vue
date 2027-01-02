@@ -23,23 +23,23 @@
         @view-on-map="onViewOnMap"
       />
     </client-only>
-    <empty
+    <os-empty-state
       v-else-if="mapboxBlocked"
       class="location-picker-map__blocked"
-      icon="alert"
+      src="/img/empty/alert.svg"
       :message="mapboxBlockedMessage"
-      margin="small"
+      size="sm"
     />
-    <empty v-else icon="alert" :message="$t('map.alertMessage')" margin="small" />
+    <os-empty-state v-else src="/img/empty/alert.svg" :message="$t('map.alertMessage')" size="sm" />
   </div>
 </template>
 
 <script>
+import { OsEmptyState } from '@ocelot-social/ui'
 import { isEmpty } from 'lodash'
 import mapboxgl from 'mapbox-gl'
 import { mapboxLocale } from '~/utils/mapboxLocale'
 import { OsLocationMap } from '@ocelot-social/ui/ocelot'
-import Empty from '~/components/Empty/Empty'
 import mapboxBlocked from '~/mixins/mapboxBlocked'
 import { queryLocations } from '~/graphql/location'
 import { backendErrorCode } from '~/plugins/backend-error'
@@ -68,7 +68,7 @@ function formatCoordinates(lat, lng) {
 
 export default {
   name: 'LocationPickerMap',
-  components: { OsLocationMap, Empty },
+  components: { OsEmptyState, OsLocationMap },
   mixins: [mapboxBlocked],
   props: {
     // Either a plain string (not yet geocoded) or an object as produced by
@@ -313,7 +313,7 @@ export default {
   justify-content: center;
 }
 
-.location-picker-map__blocked .hc-empty-message {
+.location-picker-map__blocked .os-empty-state__message {
   display: inline-block;
   max-width: 28em;
 }
