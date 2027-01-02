@@ -305,26 +305,42 @@ export default {
     async readPage(tab, query, $state) {
       const list = this.lists[tab]
       const { offset, listGeneration } = list
+      const isCurrent = () => list.listGeneration === listGeneration
+      // The loader hears how the page went only when nothing is missing before it.
+      const answers = []
       await fetchMorePage(list, query, {
         variables: this.searchVariables(tab, offset),
         offset,
-        $state,
+        $state: {
+          loaded: () => answers.push('loaded'),
+          complete: () => answers.push('complete'),
+          error: (error) => $state.error(error),
+        },
         pageKey: pageKey(tab),
       })
       // Started anew, or failed and to be asked for again: there is no page to complete.
-      const arrived = list.listGeneration === listGeneration && list.offset === offset
-      if (!arrived) return this.applyRemoved(list)
-      while (list.removed && list.listGeneration === listGeneration) {
+      if (!isCurrent() || list.offset !== offset) return this.applyRemoved(list)
+      while (list.removed && isCurrent()) {
         this.applyRemoved(list)
-        await this.readMovedUp(tab, query, offset)
+        const error = await this.readMovedUp(tab, query, offset)
+        if (error) {
+          // The next try starts with them, also after what was the last page.
+          list.offset -= list.pageSize
+          list.hasMore = true
+          this.applyRemoved(list)
+          return $state.error(error)
+        }
       }
+      answers.forEach((answer) => $state[answer]())
     },
     // Posts were deleted while the page at `pageOffset` was on its way. If the server read that page
     // after the deletion, as many posts had moved up before it and are in no page: they are read
-    // here. If it read it before, these are posts the list has already.
+    // here. If it read it before, these are posts the list has already. Settles with the error, if
+    // it fails.
     async readMovedUp(tab, query, pageOffset) {
       const list = this.lists[tab]
       const { offset } = list
+      let failure = null
       // Not the list itself: these few posts are no page, and say nothing about its end.
       const posts = {
         pageSize: 0,
@@ -343,14 +359,14 @@ export default {
         $state: {
           loaded: () => {},
           complete: () => {},
-          // The next page then starts with them.
-          error: () => {
-            list.offset -= list.pageSize
+          error: (error) => {
+            failure = error
           },
         },
         offset,
         pageKey: pageKey(tab),
       })
+      return failure
     },
     applyRemoved(list) {
       list.offset -= list.removed

@@ -339,8 +339,9 @@ describe('SearchResults, endless', () => {
     it('does so when that page was the last', async () => {
       const $state = await asksAndRemoves('p0', 'p1')
       await arrives()
-      expect($state.complete).toHaveBeenCalled()
+      expect($state.complete).not.toHaveBeenCalled()
       await arrives()
+      expect($state.complete).toHaveBeenCalled()
       expect(shown().sort()).toEqual(['p2', 'p3', 'p4'])
       expect(wrapper.vm.lists.Post.hasMore).toBe(false)
     })
@@ -371,6 +372,24 @@ describe('SearchResults, endless', () => {
       hold = null
       await more()
       expect(shown().sort()).toEqual(['p1', 'p2', 'p3', 'p4'])
+      warn.mockRestore()
+    })
+
+    it('offers it again when that fails after the last page', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const $state = await asksAndRemoves('p0', 'p1')
+      await arrives()
+      const offline = new Error('offline')
+      hold.shift()(offline)
+      await settle()
+      expect($state.error).toHaveBeenCalledWith(expect.objectContaining({ networkError: offline }))
+      expect($state.complete).not.toHaveBeenCalled()
+      expect(wrapper.vm.lists.Post.hasMore).toBe(true)
+      hold = null
+      await more()
+      await more()
+      expect(shown().sort()).toEqual(['p2', 'p3', 'p4'])
+      expect(wrapper.vm.lists.Post.hasMore).toBe(false)
       warn.mockRestore()
     })
 
