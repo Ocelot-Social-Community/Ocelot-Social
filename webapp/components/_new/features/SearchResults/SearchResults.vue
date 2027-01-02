@@ -127,6 +127,8 @@ const LISTS = {
   },
 }
 const TABS = Object.keys(LISTS)
+// The search without the symbol in front of it, which the server does not get.
+const searchText = (search) => (search || '').replace(/^([!@#&])/, '')
 const pageKey = (tab) => `${LISTS[tab].query}.${LISTS[tab].items}`
 
 // The hooks that tell a tab's list how its first page went.
@@ -190,7 +192,9 @@ export default {
     }
   },
   watch: {
-    search() {
+    search(search, previous) {
+      // The same for the server, the queries do not run again and would not fill emptied lists.
+      if (searchText(search) === searchText(previous) && !search === !previous) return
       this.activeTab = null
       this.tabManuallySet = false
       TABS.forEach(this.resetList)
@@ -266,7 +270,7 @@ export default {
     },
     searchVariables(tab, offset = 0) {
       return {
-        query: this.search.replace(/^([!@#&])/, ''),
+        query: searchText(this.search),
         [LISTS[tab].first]: this.pageSize,
         [LISTS[tab].offset]: offset,
       }
@@ -294,14 +298,59 @@ export default {
         return retry()
       }
       list.offset += list.pageSize
-      list.nextPage = fetchMorePage(list, query, {
-        variables: this.searchVariables(tab, list.offset),
-        offset: list.offset,
-        $state,
-        pageKey: pageKey(tab),
-      }).then(() => this.applyRemoved(list))
+      list.nextPage = this.readPage(tab, query, $state)
       await list.nextPage
       list.nextPage = null
+    },
+    async readPage(tab, query, $state) {
+      const list = this.lists[tab]
+      const { offset, listGeneration } = list
+      await fetchMorePage(list, query, {
+        variables: this.searchVariables(tab, offset),
+        offset,
+        $state,
+        pageKey: pageKey(tab),
+      })
+      // Started anew, or failed and to be asked for again: there is no page to complete.
+      const arrived = list.listGeneration === listGeneration && list.offset === offset
+      if (!arrived) return this.applyRemoved(list)
+      while (list.removed && list.listGeneration === listGeneration) {
+        this.applyRemoved(list)
+        await this.readMovedUp(tab, query, offset)
+      }
+    },
+    // Posts were deleted while the page at `pageOffset` was on its way. If the server read that page
+    // after the deletion, as many posts had moved up before it and are in no page: they are read
+    // here. If it read it before, these are posts the list has already.
+    async readMovedUp(tab, query, pageOffset) {
+      const list = this.lists[tab]
+      const { offset } = list
+      // Not the list itself: these few posts are no page, and say nothing about its end.
+      const posts = {
+        pageSize: 0,
+        get listGeneration() {
+          return list.listGeneration
+        },
+        get _isDestroyed() {
+          return list._isDestroyed
+        },
+      }
+      await fetchMorePage(posts, query, {
+        variables: {
+          ...this.searchVariables(tab, offset),
+          [LISTS[tab].first]: pageOffset - offset,
+        },
+        $state: {
+          loaded: () => {},
+          complete: () => {},
+          // The next page then starts with them.
+          error: () => {
+            list.offset -= list.pageSize
+          },
+        },
+        offset,
+        pageKey: pageKey(tab),
+      })
     },
     applyRemoved(list) {
       list.offset -= list.removed

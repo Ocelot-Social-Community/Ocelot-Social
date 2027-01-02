@@ -201,6 +201,16 @@ describe('SearchResults, endless', () => {
     expect(asked).toContainEqual(['searchPosts', 'other', 2])
   })
 
+  it('keeps the results when only the symbol before the search changes', async () => {
+    await more()
+    await wrapper.setProps({ search: '#find' })
+    await settle()
+    expect(shown()).toEqual(['p0', 'p1', 'p2', 'p3'])
+    expect(wrapper.vm.postCount).toBe(5)
+    await more()
+    expect(shown()).toEqual(ids('p', 5))
+  })
+
   describe('left for another tab and back while a page is on its way', () => {
     beforeEach(() => (hold = []))
 
@@ -272,8 +282,12 @@ describe('SearchResults, endless', () => {
       it('has the waiting ask start one earlier', async () => {
         hold.shift()()
         await settle()
+        // What may have moved up before that page, and then the page after it.
+        hold.shift()()
+        await settle()
         expect(asked).toEqual([
           ['searchPosts', 'find', 2],
+          ['searchPosts', 'find', 1],
           ['searchPosts', 'find', 3],
         ])
         hold.shift()()
@@ -292,6 +306,83 @@ describe('SearchResults, endless', () => {
         expect(shown()).toEqual(['p1', 'p2', 'p3'])
         warn.mockRestore()
       })
+    })
+  })
+
+  describe('removePost, when the server read the page on its way after the deletion', () => {
+    const asksAndRemoves = async (...removed) => {
+      hold = []
+      server.searchPosts = server.searchPosts.filter((id) => !removed.includes(id))
+      const $state = await more()
+      removed.forEach((id) => wrapper.vm.removePost({ id }))
+      return $state
+    }
+    const arrives = async () => {
+      hold.shift()()
+      await settle()
+    }
+
+    it('reads the post that moved up before that page', async () => {
+      server.searchPosts = ids('p', 9)
+      await asksAndRemoves('p0')
+      await arrives()
+      expect(shown()).toEqual(['p1', 'p3', 'p4'])
+      await arrives()
+      expect(shown().sort()).toEqual(['p1', 'p2', 'p3', 'p4'])
+      hold = null
+      await more()
+      await more()
+      await more()
+      expect(shown().sort()).toEqual(ids('p', 9).slice(1))
+    })
+
+    it('does so when that page was the last', async () => {
+      const $state = await asksAndRemoves('p0', 'p1')
+      await arrives()
+      expect($state.complete).toHaveBeenCalled()
+      await arrives()
+      expect(shown().sort()).toEqual(['p2', 'p3', 'p4'])
+      expect(wrapper.vm.lists.Post.hasMore).toBe(false)
+    })
+
+    it('reads further back when another post is deleted meanwhile', async () => {
+      server.searchPosts = ids('p', 9)
+      await asksAndRemoves('p0')
+      await arrives()
+      server.searchPosts.splice(0, 1)
+      wrapper.vm.removePost({ id: 'p1' })
+      await arrives()
+      await arrives()
+      expect(asked.map(([, , offset]) => offset)).toEqual([2, 1, 0])
+      hold = null
+      await more()
+      await more()
+      await more()
+      expect(shown().sort()).toEqual(ids('p', 9).slice(2))
+    })
+
+    it('leaves it to the next page when that fails', async () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      server.searchPosts = ids('p', 9)
+      await asksAndRemoves('p0')
+      await arrives()
+      hold.shift()(new Error('offline'))
+      await settle()
+      hold = null
+      await more()
+      expect(shown().sort()).toEqual(['p1', 'p2', 'p3', 'p4'])
+      warn.mockRestore()
+    })
+
+    it('reads nothing more for a search that is over', async () => {
+      await asksAndRemoves('p0')
+      await wrapper.setProps({ search: 'other' })
+      await settle()
+      asked = []
+      hold.splice(0).forEach((send) => send())
+      await settle()
+      expect(asked).toEqual([])
+      expect(wrapper.vm.lists.Post.offset).toBe(0)
     })
   })
 
