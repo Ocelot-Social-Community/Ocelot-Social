@@ -723,12 +723,10 @@ describe('CallParticipants', () => {
       })
     })
 
-    it('runs an entry of the menu and closes it', () => {
+    it('runs an entry of the menu', () => {
       wrapper = Wrapper()
-      const toggleMenu = jest.fn()
       const callback = jest.fn()
-      wrapper.vm.run({ callback }, toggleMenu)
-      expect(toggleMenu).toHaveBeenCalled()
+      wrapper.vm.run({ callback })
       expect(callback).toHaveBeenCalled()
     })
   })

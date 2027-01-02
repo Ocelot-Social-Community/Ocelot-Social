@@ -18,21 +18,13 @@
           </os-button>
         </slot>
       </template>
-      <template #content="{ toggleMenu }">
-        <div class="content-menu-popover">
-          <os-menu dropdown :routes="routes">
-            <template #menuitem="item">
-              <os-menu-item
-                :route="item.route"
-                :parents="item.parents"
-                @click.stop.prevent="openItem(item.route, toggleMenu)"
-              >
-                <os-icon :icon="item.route.icon" />
-                {{ item.route.label }}
-              </os-menu-item>
-            </template>
-          </os-menu>
-        </div>
+      <template #content>
+        <os-menu
+          class="content-menu-popover"
+          :routes="routes"
+          as="router-link"
+          @select="runEntry"
+        />
       </template>
     </os-dropdown>
     <confirm-modal
@@ -51,7 +43,7 @@
 </template>
 
 <script>
-import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import ReportModal from '~/components/Modal/ReportModal'
@@ -68,7 +60,6 @@ export default {
     OsButton,
     OsIcon,
     OsMenu,
-    OsMenuItem,
     ReportModal,
   },
   mixins: [PinnedPostsMixin, groupRights],
@@ -355,13 +346,9 @@ export default {
     },
   },
   methods: {
-    openItem(route, toggleMenu) {
-      if (route.callback) {
-        route.callback()
-      } else {
-        this.$router.push(route)
-      }
-      toggleMenu()
+    // An entry with a path is a link, which leads there by itself.
+    runEntry({ callback }) {
+      if (callback) callback()
     },
     openModal(dialog, modalDataName = null) {
       if (dialog === 'report') {
@@ -441,9 +428,3 @@ export default {
   },
 }
 </script>
-
-<style>
-.os-popover__inner .os-menu {
-  margin: calc(-1 * var(--space-xx-small)) calc(-1 * var(--space-small));
-}
-</style>

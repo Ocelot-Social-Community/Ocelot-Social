@@ -12,31 +12,6 @@ const stubs = {
   OsIcon: Stub('OsIcon'),
   OsSpinner: Stub('OsSpinner'),
   AvatarImage: Stub('AvatarImage'),
-  // The menu behind the three dots, opened: its trigger and its entries side by side.
-  OsDropdown: {
-    name: 'OsDropdown',
-    props: { strategy: String },
-    // Open and closed as the real one: the popover is there only while open.
-    data: () => ({ open: false }),
-    methods: {
-      toggle() {
-        this.open = !this.open
-      },
-    },
-    template:
-      '<div class="dropdown"><slot :toggleMenu="toggle" /><slot v-if="open" name="content" :toggleMenu="toggle" /></div>',
-  },
-  OsMenu: {
-    name: 'OsMenu',
-    props: ['routes'],
-    template:
-      '<div><template v-for="route in routes"><slot name="menuitem" :route="route" :parents="[]" /></template></div>',
-  },
-  OsMenuItem: {
-    name: 'OsMenuItem',
-    props: ['route', 'parents'],
-    template: '<button @click="$emit(\'click\', $event)"><slot /></button>',
-  },
 }
 
 const buildTrack = () => {
@@ -839,31 +814,11 @@ describe('VideoTile', () => {
         expect(document.activeElement).toBe(hide.element)
       })
 
-      // The real menu, closed, may stay there hidden, with the focus still in it.
-      it('from an entry of a menu that stays there hidden', async () => {
-        wrapper = mount(VideoTile, {
-          propsData: { tile: buildTile(), controls: true, canEnlarge: true },
-          localVue,
-          stubs: {
-            ...stubs,
-            OsDropdown: {
-              name: 'OsDropdown',
-              data: () => ({ open: false }),
-              methods: {
-                toggle() {
-                  this.open = !this.open
-                },
-              },
-              template:
-                '<div class="dropdown"><slot :toggleMenu="toggle" /><div v-show="open"><slot name="content" :toggleMenu="toggle" /></div></div>',
-            },
-          },
-          mocks: { $t: (k) => k },
-          attachTo: document.body,
-        })
+      it('from an entry of the menu, which closes', async () => {
+        mountIn()
         const trigger = wrapper.find('[data-test="video-tile-menu"]')
         await trigger.trigger('click')
-        const entry = wrapper.find('[data-test="video-tile-menu-hide-video"]')
+        const entry = wrapper.find('[data-test="video-tile-menu-hide-video"] .os-menu-item-link')
         entry.element.focus()
         await entry.trigger('click')
         await settle()
@@ -958,7 +913,7 @@ describe('VideoTile', () => {
         }
         wrapper = mount(Call, { localVue, stubs, mocks: { $t: (k) => k }, attachTo: document.body })
         await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
-        const entry = wrapper.find('[data-test="video-tile-menu-stop-sharing"]')
+        const entry = wrapper.find('[data-test="video-tile-menu-stop-sharing"] .os-menu-item-link')
         entry.element.focus()
         dropTestIds()
         await entry.trigger('click')
@@ -968,13 +923,17 @@ describe('VideoTile', () => {
         expect(document.activeElement).toBe(wrapper.find('.video-call__control--screen').element)
       })
 
-      it('not after a click that gave the focus to nothing', async () => {
+      // Safari gives the focus to no button that is clicked.
+      it('from an entry whose click gave the focus to nothing', async () => {
         mountIn()
-        await wrapper.find('[data-test="video-tile-menu"]').trigger('click')
+        const trigger = wrapper.find('[data-test="video-tile-menu"]')
+        await trigger.trigger('click')
         document.activeElement.blur()
-        await wrapper.find('[data-test="video-tile-menu-enlarge"]').trigger('click')
+        await wrapper
+          .find('[data-test="video-tile-menu-enlarge"] .os-menu-item-link')
+          .trigger('click')
         await settle()
-        expect(document.activeElement).toBe(document.body)
+        expect(document.activeElement).toBe(trigger.element)
       })
     })
 

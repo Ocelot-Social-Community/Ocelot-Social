@@ -33,12 +33,7 @@
                       </os-button>
                     </template>
                     <template #content>
-                      <div class="login-button-menu-popover">
-                        <nuxt-link class="login-link" :to="{ name: 'login' }">
-                          <os-icon :icon="icons.signIn" />
-                          {{ $t('login.login') }}
-                        </nuxt-link>
-                      </div>
+                      <os-menu :routes="loginRoutes" as="router-link" />
                     </template>
                   </os-dropdown>
                 </client-only>
@@ -59,7 +54,7 @@
 </template>
 
 <script>
-import { OsButton, OsDropdown, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import seo from '~/mixins/seo'
@@ -74,6 +69,7 @@ export default {
     Logo,
     LocaleSwitch,
     OsDropdown,
+    OsMenu,
     PageFooter,
   },
   mixins: [seo],
@@ -84,6 +80,9 @@ export default {
     ...mapGetters({
       isLoggedIn: 'auth/isLoggedIn',
     }),
+    loginRoutes() {
+      return [{ label: this.$t('login.login'), icon: this.icons.signIn, path: '/login' }]
+    },
   },
   methods: {
     redirectToRoot() {
@@ -114,18 +113,5 @@ export default {
 
 .login-button {
   color: var(--color-secondary);
-}
-
-.login-button-menu-popover {
-  padding-top: var(--space-x-small);
-  padding-bottom: var(--space-x-small);
-
-  .login-link {
-    color: var(--text-color-link);
-    padding-top: var(--space-xx-small);
-    &:hover {
-      color: var(--text-color-link-active);
-    }
-  }
 }
 </style>

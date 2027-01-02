@@ -43,20 +43,6 @@ describe('LocaleSwitch.vue', () => {
       current: () => {
         return { code: 'en' }
       },
-      routes: () => {
-        return [
-          {
-            name: 'English',
-            path: 'en',
-            flag: '🇬🇧',
-          },
-          {
-            name: 'Deutsch',
-            path: 'de',
-            flag: '🇩🇪',
-          },
-        ]
-      },
     }
     getters = {
       'auth/user': () => {
@@ -73,12 +59,9 @@ describe('LocaleSwitch.vue', () => {
   }
 
   describe('with current user', () => {
-    let toggleMenu
-
     beforeEach(async () => {
-      toggleMenu = jest.fn()
       wrapper = Wrapper()
-      await wrapper.vm.changeLanguage('de', toggleMenu)
+      await wrapper.vm.changeLanguage({ code: 'de' })
     })
 
     it("sets a user's locale", () => {
@@ -88,19 +71,15 @@ describe('LocaleSwitch.vue', () => {
     it("updates the user's locale in the database", () => {
       expect(mocks.$apollo.mutate).toHaveBeenCalledTimes(1)
     })
-
-    it('closes the menu', () => {
-      expect(toggleMenu).toHaveBeenCalled()
-    })
   })
 
   describe('when apollo mutation fails', () => {
     beforeEach(async () => {
       wrapper = Wrapper()
       // First call succeeds (consumes mockResolvedValueOnce)
-      await wrapper.vm.changeLanguage('de', jest.fn())
+      await wrapper.vm.changeLanguage({ code: 'de' })
       // Second call fails (consumes mockRejectedValueOnce)
-      await wrapper.vm.changeLanguage('en', jest.fn())
+      await wrapper.vm.changeLanguage({ code: 'en' })
     })
 
     it('shows an error toast', () => {
@@ -109,25 +88,39 @@ describe('LocaleSwitch.vue', () => {
   })
 
   describe('no current user', () => {
-    let toggleMenu
-
     beforeEach(async () => {
-      toggleMenu = jest.fn()
       getters = {
         'auth/user': () => {
           return null
         },
       }
       wrapper = Wrapper()
-      await wrapper.vm.changeLanguage('de', toggleMenu)
+      await wrapper.vm.changeLanguage({ code: 'de' })
     })
 
     it('does not send a UpdateUser mutation', () => {
       expect(mocks.$apollo.mutate).not.toHaveBeenCalled()
     })
+  })
 
-    it('still closes the menu', () => {
-      expect(toggleMenu).toHaveBeenCalled()
+  describe('the menu', () => {
+    const entry = (name) =>
+      wrapper.findAll('.os-menu-item-link').wrappers.find((link) => link.text() === name)
+
+    beforeEach(async () => {
+      wrapper = Wrapper()
+      await wrapper.find('button.locale-menu').trigger('click')
+    })
+
+    it('marks the current language', () => {
+      expect(entry('English').attributes('aria-current')).toBeTruthy()
+      expect(entry('Deutsch').attributes('aria-current')).toBeUndefined()
+    })
+
+    it('sets the chosen language and closes', async () => {
+      await entry('Deutsch').trigger('click')
+      expect(mocks.$i18n.set).toHaveBeenCalledWith('de')
+      expect(wrapper.find('button.locale-menu').attributes('aria-expanded')).toBe('false')
     })
   })
 })

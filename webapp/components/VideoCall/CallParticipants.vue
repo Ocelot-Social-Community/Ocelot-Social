@@ -386,18 +386,13 @@
               </template>
             </os-button>
           </template>
-          <template #content="{ toggleMenu }">
-            <os-menu dropdown :routes="actionsFor(person)">
+          <template #content>
+            <os-menu :routes="actionsFor(person)" @select="run">
               <template #menuitem="item">
                 <os-menu-item
                   :route="item.route"
-                  :parents="item.parents"
                   :data-test="'call-participant-action-' + item.route.name"
-                  @click.stop.prevent="run(item.route, toggleMenu)"
-                >
-                  <os-icon :icon="item.route.icon" />
-                  {{ item.route.label }}
-                </os-menu-item>
+                />
               </template>
             </os-menu>
           </template>
@@ -1126,8 +1121,7 @@ export default {
       this.removing = person
       this.dialog = 'remove'
     },
-    run(action, toggleMenu) {
-      toggleMenu()
+    run(action) {
       action.callback()
     },
     async mutate(mutation, variables, { toolbar = false } = {}) {
