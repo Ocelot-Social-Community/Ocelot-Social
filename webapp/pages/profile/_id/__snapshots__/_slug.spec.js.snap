@@ -410,10 +410,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               role="tablist"
             >
               <button
+                aria-controls="profile-panel"
                 aria-selected="true"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="post"
                 data-test="post-tab"
+                id="profile-panel-tab-post"
                 role="tab"
                 tabindex="0"
                 type="button"
@@ -444,10 +446,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="comment"
                 data-test="comment-tab"
+                id="profile-panel-tab-comment"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -478,10 +482,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="shout"
                 data-test="shout-tab"
+                id="profile-panel-tab-shout"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -515,151 +521,157 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           </div>
         </div>
          
-        <!---->
-         
         <div
-          class="ds-grid"
-          style="grid-auto-rows: 2px; row-gap: 2px;"
+          aria-labelledby="profile-panel-tab-post"
+          id="profile-panel"
+          role="tabpanel"
         >
+          <!---->
+           
           <div
-            style="grid-row-end: span 4; grid-column: 1 / -1;"
+            class="ds-grid"
+            style="grid-auto-rows: 2px; row-gap: 2px;"
           >
             <div
-              style="text-align: center; padding: 48px 0px;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-          </div>
-        </div>
-         
-        <client-only-stub>
-          <div
-            class="infinite-loading-container post-list-more"
-            data-v-644ea9c9=""
-          >
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="display: none;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                data-v-644ea9c9=""
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No results :(
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No more data :)
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              style="grid-row-end: span 4; grid-column: 1 / -1;"
             >
               <div
-                class="post-list-more__error"
-                data-test="post-list-more-error"
-                data-v-644ea9c9=""
+                style="text-align: center; padding: 48px 0px;"
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  role="status"
                 >
-                  <p
-                    class="ds-text"
+                  <svg
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
+                    xmlns="http://www.w3.org/2000/svg"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
                     />
-                     
-                    <br />
-                     
-                    <span
-                      class="ds-text-softer hc-empty-message"
-                    >
-                      
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
-        postList.retry
-      
-                  </span>
-                </button>
+                  </svg>
+                </span>
               </div>
             </div>
           </div>
-        </client-only-stub>
+           
+          <client-only-stub>
+            <div
+              class="infinite-loading-container post-list-more"
+              data-v-644ea9c9=""
+            >
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="display: none;"
+              >
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  data-v-644ea9c9=""
+                  role="status"
+                >
+                  <svg
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
+                    />
+                  </svg>
+                </span>
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No results :(
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No more data :)
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                <div
+                  class="post-list-more__error"
+                  data-test="post-list-more-error"
+                  data-v-644ea9c9=""
+                >
+                  <div
+                    class="hc-empty ds-space-centered ds-my-large"
+                  >
+                    <p
+                      class="ds-text"
+                    >
+                      <img
+                        alt=""
+                        class="hc-empty-icon"
+                        src="/img/empty/docs.svg"
+                        style="margin-bottom: 5px;"
+                        width="80"
+                      />
+                       
+                      <br />
+                       
+                      <span
+                        class="ds-text-softer hc-empty-message"
+                      >
+                        
+        postList.loadMoreFailed
+      
+                      </span>
+                    </p>
+                  </div>
+                   
+                  <!---->
+                   
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
+                  >
+                    <span
+                      class="inline-flex items-center"
+                    >
+                      
+        postList.retry
+      
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </client-only-stub>
+        </div>
       </div>
     </div>
      
@@ -1117,10 +1129,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
               role="tablist"
             >
               <button
+                aria-controls="profile-panel"
                 aria-selected="true"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="post"
                 data-test="post-tab"
+                id="profile-panel-tab-post"
                 role="tab"
                 tabindex="0"
                 type="button"
@@ -1151,10 +1165,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="comment"
                 data-test="comment-tab"
+                id="profile-panel-tab-comment"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -1185,10 +1201,12 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="shout"
                 data-test="shout-tab"
+                id="profile-panel-tab-shout"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -1222,151 +1240,157 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           </div>
         </div>
          
-        <!---->
-         
         <div
-          class="ds-grid"
-          style="grid-auto-rows: 2px; row-gap: 2px;"
+          aria-labelledby="profile-panel-tab-post"
+          id="profile-panel"
+          role="tabpanel"
         >
+          <!---->
+           
           <div
-            style="grid-row-end: span 4; grid-column: 1 / -1;"
+            class="ds-grid"
+            style="grid-auto-rows: 2px; row-gap: 2px;"
           >
             <div
-              style="text-align: center; padding: 48px 0px;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-          </div>
-        </div>
-         
-        <client-only-stub>
-          <div
-            class="infinite-loading-container post-list-more"
-            data-v-644ea9c9=""
-          >
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="display: none;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                data-v-644ea9c9=""
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No results :(
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No more data :)
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              style="grid-row-end: span 4; grid-column: 1 / -1;"
             >
               <div
-                class="post-list-more__error"
-                data-test="post-list-more-error"
-                data-v-644ea9c9=""
+                style="text-align: center; padding: 48px 0px;"
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  role="status"
                 >
-                  <p
-                    class="ds-text"
+                  <svg
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
+                    xmlns="http://www.w3.org/2000/svg"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
                     />
-                     
-                    <br />
-                     
-                    <span
-                      class="ds-text-softer hc-empty-message"
-                    >
-                      
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
-        postList.retry
-      
-                  </span>
-                </button>
+                  </svg>
+                </span>
               </div>
             </div>
           </div>
-        </client-only-stub>
+           
+          <client-only-stub>
+            <div
+              class="infinite-loading-container post-list-more"
+              data-v-644ea9c9=""
+            >
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="display: none;"
+              >
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  data-v-644ea9c9=""
+                  role="status"
+                >
+                  <svg
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
+                    />
+                  </svg>
+                </span>
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No results :(
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No more data :)
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                <div
+                  class="post-list-more__error"
+                  data-test="post-list-more-error"
+                  data-v-644ea9c9=""
+                >
+                  <div
+                    class="hc-empty ds-space-centered ds-my-large"
+                  >
+                    <p
+                      class="ds-text"
+                    >
+                      <img
+                        alt=""
+                        class="hc-empty-icon"
+                        src="/img/empty/docs.svg"
+                        style="margin-bottom: 5px;"
+                        width="80"
+                      />
+                       
+                      <br />
+                       
+                      <span
+                        class="ds-text-softer hc-empty-message"
+                      >
+                        
+        postList.loadMoreFailed
+      
+                      </span>
+                    </p>
+                  </div>
+                   
+                  <!---->
+                   
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
+                  >
+                    <span
+                      class="inline-flex items-center"
+                    >
+                      
+        postList.retry
+      
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </client-only-stub>
+        </div>
       </div>
     </div>
      
@@ -1726,10 +1750,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               role="tablist"
             >
               <button
+                aria-controls="profile-panel"
                 aria-selected="true"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="post"
                 data-test="post-tab"
+                id="profile-panel-tab-post"
                 role="tab"
                 tabindex="0"
                 type="button"
@@ -1760,10 +1786,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="comment"
                 data-test="comment-tab"
+                id="profile-panel-tab-comment"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -1794,10 +1822,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="shout"
                 data-test="shout-tab"
+                id="profile-panel-tab-shout"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -1832,184 +1862,190 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         </div>
          
         <div
-          class="profile-post-add-button-container"
+          aria-labelledby="profile-panel-tab-post"
+          id="profile-panel"
+          role="tabpanel"
         >
-          <nuxt-link-stub
-            aria-describedby="os-tooltip-13"
-            aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
-            data-appearance="filled"
-            data-variant="primary"
-            to="[object Object]"
+          <div
+            class="profile-post-add-button-container"
           >
-            <span
-              class="inline-flex items-center"
+            <nuxt-link-stub
+              aria-describedby="os-tooltip-13"
+              aria-label="contribution.newPost"
+              class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
+              data-appearance="filled"
+              data-variant="primary"
+              to="[object Object]"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
+                class="inline-flex items-center"
               >
                 <span
-                  aria-hidden="true"
-                  class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                  class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                  >
+                    <svg
+                      fill="currentColor"
+                      viewBox="0 0 32 32"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M15 5h2v10h10v2h-10v10h-2v-10h-10v-2h10v-10z"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </span>
+            </nuxt-link-stub>
+          </div>
+           
+          <div
+            class="ds-grid"
+            style="grid-auto-rows: 2px; row-gap: 2px;"
+          >
+            <div
+              style="grid-row-end: span 4; grid-column: 1 / -1;"
+            >
+              <div
+                style="text-align: center; padding: 48px 0px;"
+              >
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  role="status"
                 >
                   <svg
-                    fill="currentColor"
-                    viewBox="0 0 32 32"
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
                     xmlns="http://www.w3.org/2000/svg"
                   >
-                    <path
-                      d="M15 5h2v10h10v2h-10v10h-2v-10h-10v-2h10v-10z"
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
                     />
                   </svg>
                 </span>
-              </span>
-            </span>
-          </nuxt-link-stub>
-        </div>
-         
-        <div
-          class="ds-grid"
-          style="grid-auto-rows: 2px; row-gap: 2px;"
-        >
-          <div
-            style="grid-row-end: span 4; grid-column: 1 / -1;"
-          >
-            <div
-              style="text-align: center; padding: 48px 0px;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-          </div>
-        </div>
-         
-        <client-only-stub>
-          <div
-            class="infinite-loading-container post-list-more"
-            data-v-644ea9c9=""
-          >
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="display: none;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                data-v-644ea9c9=""
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No results :(
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No more data :)
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              <div
-                class="post-list-more__error"
-                data-test="post-list-more-error"
-                data-v-644ea9c9=""
-              >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
-                >
-                  <p
-                    class="ds-text"
-                  >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
-                    <span
-                      class="ds-text-softer hc-empty-message"
-                    >
-                      
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
-        postList.retry
-      
-                  </span>
-                </button>
               </div>
             </div>
           </div>
-        </client-only-stub>
+           
+          <client-only-stub>
+            <div
+              class="infinite-loading-container post-list-more"
+              data-v-644ea9c9=""
+            >
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="display: none;"
+              >
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  data-v-644ea9c9=""
+                  role="status"
+                >
+                  <svg
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
+                    />
+                  </svg>
+                </span>
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No results :(
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No more data :)
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                <div
+                  class="post-list-more__error"
+                  data-test="post-list-more-error"
+                  data-v-644ea9c9=""
+                >
+                  <div
+                    class="hc-empty ds-space-centered ds-my-large"
+                  >
+                    <p
+                      class="ds-text"
+                    >
+                      <img
+                        alt=""
+                        class="hc-empty-icon"
+                        src="/img/empty/docs.svg"
+                        style="margin-bottom: 5px;"
+                        width="80"
+                      />
+                       
+                      <br />
+                       
+                      <span
+                        class="ds-text-softer hc-empty-message"
+                      >
+                        
+        postList.loadMoreFailed
+      
+                      </span>
+                    </p>
+                  </div>
+                   
+                  <!---->
+                   
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
+                  >
+                    <span
+                      class="inline-flex items-center"
+                    >
+                      
+        postList.retry
+      
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </client-only-stub>
+        </div>
       </div>
     </div>
      
@@ -2413,10 +2449,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
               role="tablist"
             >
               <button
+                aria-controls="profile-panel"
                 aria-selected="true"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="post"
                 data-test="post-tab"
+                id="profile-panel-tab-post"
                 role="tab"
                 tabindex="0"
                 type="button"
@@ -2447,10 +2485,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="comment"
                 data-test="comment-tab"
+                id="profile-panel-tab-comment"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -2481,10 +2521,12 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
                 </div>
               </button>
               <button
+                aria-controls="profile-panel"
                 aria-selected="false"
                 class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
                 data-os-tab-value="shout"
                 data-test="shout-tab"
+                id="profile-panel-tab-shout"
                 role="tab"
                 tabindex="-1"
                 type="button"
@@ -2519,184 +2561,190 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
         </div>
          
         <div
-          class="profile-post-add-button-container"
+          aria-labelledby="profile-panel-tab-post"
+          id="profile-panel"
+          role="tabpanel"
         >
-          <nuxt-link-stub
-            aria-describedby="os-tooltip-12"
-            aria-label="contribution.newPost"
-            class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
-            data-appearance="filled"
-            data-variant="primary"
-            to="[object Object]"
+          <div
+            class="profile-post-add-button-container"
           >
-            <span
-              class="inline-flex items-center"
+            <nuxt-link-stub
+              aria-describedby="os-tooltip-12"
+              aria-label="contribution.newPost"
+              class="profile-post-add-button os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] inset-ring inset-ring-black/5 disabled:bg-[var(--color-disabled)] disabled:text-[var(--color-disabled-contrast)] disabled:border-[var(--color-disabled)] disabled:inset-ring-transparent disabled:hover:bg-[var(--color-disabled)] disabled:hover:text-[var(--color-disabled-contrast)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-[var(--color-disabled)] disabled:active:text-[var(--color-disabled-contrast)] disabled:active:border-[var(--color-disabled)] min-w-9 text-base/tight text-center align-middle bg-[var(--color-primary-fill,var(--color-primary))] text-[var(--color-primary-contrast)] border-[var(--color-primary-fill,var(--color-primary))] hover:bg-[var(--color-primary-hover)] hover:border-[var(--color-primary-hover)] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)] rounded-full p-0 h-9 min-h-0 w-9 profile-post-add-button"
+              data-appearance="filled"
+              data-variant="primary"
+              to="[object Object]"
             >
               <span
-                class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
+                class="inline-flex items-center"
               >
                 <span
-                  aria-hidden="true"
-                  class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                  class="os-button__icon inline-flex items-center shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current text-base"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="os-icon inline-flex items-center align-bottom shrink-0 h-[1.2em] [&>svg]:h-full [&>svg]:w-auto [&>svg]:fill-current"
+                  >
+                    <svg
+                      fill="currentColor"
+                      viewBox="0 0 32 32"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M15 5h2v10h10v2h-10v10h-2v-10h-10v-2h10v-10z"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </span>
+            </nuxt-link-stub>
+          </div>
+           
+          <div
+            class="ds-grid"
+            style="grid-auto-rows: 2px; row-gap: 2px;"
+          >
+            <div
+              style="grid-row-end: span 4; grid-column: 1 / -1;"
+            >
+              <div
+                style="text-align: center; padding: 48px 0px;"
+              >
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  role="status"
                 >
                   <svg
-                    fill="currentColor"
-                    viewBox="0 0 32 32"
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
                     xmlns="http://www.w3.org/2000/svg"
                   >
-                    <path
-                      d="M15 5h2v10h10v2h-10v10h-2v-10h-10v-2h10v-10z"
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
                     />
                   </svg>
                 </span>
-              </span>
-            </span>
-          </nuxt-link-stub>
-        </div>
-         
-        <div
-          class="ds-grid"
-          style="grid-auto-rows: 2px; row-gap: 2px;"
-        >
-          <div
-            style="grid-row-end: span 4; grid-column: 1 / -1;"
-          >
-            <div
-              style="text-align: center; padding: 48px 0px;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-          </div>
-        </div>
-         
-        <client-only-stub>
-          <div
-            class="infinite-loading-container post-list-more"
-            data-v-644ea9c9=""
-          >
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="display: none;"
-            >
-              <span
-                aria-label="client-only.loading"
-                class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
-                data-v-644ea9c9=""
-                role="status"
-              >
-                <svg
-                  style="width: 100%; height: 100%; overflow: hidden;"
-                  viewBox="0 0 50 50"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    cx="25"
-                    cy="25"
-                    fill="none"
-                    r="20"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="4"
-                    style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
-                  />
-                </svg>
-              </span>
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No results :(
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              No more data :)
-            </div>
-             
-            <div
-              class="infinite-status-prompt"
-              data-v-644ea9c9=""
-              style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
-            >
-              <div
-                class="post-list-more__error"
-                data-test="post-list-more-error"
-                data-v-644ea9c9=""
-              >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
-                >
-                  <p
-                    class="ds-text"
-                  >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
-                    <span
-                      class="ds-text-softer hc-empty-message"
-                    >
-                      
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
-        postList.retry
-      
-                  </span>
-                </button>
               </div>
             </div>
           </div>
-        </client-only-stub>
+           
+          <client-only-stub>
+            <div
+              class="infinite-loading-container post-list-more"
+              data-v-644ea9c9=""
+            >
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="display: none;"
+              >
+                <span
+                  aria-label="client-only.loading"
+                  class="os-spinner inline-flex shrink-0 h-[2em] w-[2em]"
+                  data-v-644ea9c9=""
+                  role="status"
+                >
+                  <svg
+                    style="width: 100%; height: 100%; overflow: hidden;"
+                    viewBox="0 0 50 50"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <circle
+                      cx="25"
+                      cy="25"
+                      fill="none"
+                      r="20"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-width="4"
+                      style="transform-origin: 25px 25px; animation: os-spinner-rotate 16s linear infinite,os-spinner-dash 1.5s ease-in-out infinite;"
+                    />
+                  </svg>
+                </span>
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No results :(
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                No more data :)
+              </div>
+               
+              <div
+                class="infinite-status-prompt"
+                data-v-644ea9c9=""
+                style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
+              >
+                <div
+                  class="post-list-more__error"
+                  data-test="post-list-more-error"
+                  data-v-644ea9c9=""
+                >
+                  <div
+                    class="hc-empty ds-space-centered ds-my-large"
+                  >
+                    <p
+                      class="ds-text"
+                    >
+                      <img
+                        alt=""
+                        class="hc-empty-icon"
+                        src="/img/empty/docs.svg"
+                        style="margin-bottom: 5px;"
+                        width="80"
+                      />
+                       
+                      <br />
+                       
+                      <span
+                        class="ds-text-softer hc-empty-message"
+                      >
+                        
+        postList.loadMoreFailed
+      
+                      </span>
+                    </p>
+                  </div>
+                   
+                  <!---->
+                   
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
+                  >
+                    <span
+                      class="inline-flex items-center"
+                    >
+                      
+        postList.retry
+      
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </client-only-stub>
+        </div>
       </div>
     </div>
      

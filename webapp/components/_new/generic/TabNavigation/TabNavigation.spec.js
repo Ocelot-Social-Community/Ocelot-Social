@@ -40,6 +40,7 @@ describe('TabNavigation', () => {
       ],
       activeTab: 'Post',
       ariaLabel: 'Choose kind of results',
+      panelId: 'results-panel',
     }
     wrapper = Wrapper()
   })
@@ -53,6 +54,20 @@ describe('TabNavigation', () => {
       const list = wrapper.find('[role="tablist"]')
       expect(list.attributes('aria-label')).toBe('Choose kind of results')
       expect(list.findAll('[role="tab"]')).toHaveLength(3)
+    })
+
+    it('names each tab after the panel it controls', () => {
+      const tabs = wrapper.findAll('[role="tab"]').wrappers
+      expect(tabs.map((tab) => tab.attributes('id'))).toEqual([
+        'results-panel-tab-Post',
+        'results-panel-tab-User',
+        'results-panel-tab-Hashtag',
+      ])
+      expect(tabs.map((tab) => tab.attributes('aria-controls'))).toEqual([
+        'results-panel',
+        'results-panel',
+        'results-panel',
+      ])
     })
 
     describe('displays', () => {

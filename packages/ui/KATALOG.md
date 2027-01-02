@@ -479,6 +479,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-12-31 | Claude | **OsTabs** | packages/ui OsTabs: groß (`lg`, Titel und Zähler wie TabNavigation) und kompakt (`sm`, Symbol, Titel und runder Zähler wie CallChatTabs; der Titel weicht, wenn sein Tab zu schmal ist), `v-model`, Tooltip und Beschreibung je Tab, ausgegraute Tabs per Pfeiltaste erreichbar, aber nicht zu öffnen. TabNavigation und CallChatTabs folgen in eigenen PRs |
 | 2027-01-01 | Claude | **TabNavigation auf OsTabs** | Suche, Gruppenliste und Profil: Tastatur nach WAI-ARIA, Name je Leiste (`search.tabsLabel`, `group.tabsLabel`, `profile.tabsLabel`), Titel vom Server, Zahlen zählen im Browser hoch; Test-Selektoren `<typ>-tab` am Tab-Knopf, Zustand über `aria-selected`/`aria-disabled` |
 | 2027-01-01 | Claude | **OsAvatar** | packages/ui OsAvatar (Bild, Initialen, Anonym-Icon; Größen auf der Tailwind-Skala); `utils/avatarProps.js` bildet das Profil auf die Props ab, `AvatarImage` gelöscht |
+| 2027-01-01 | Claude | **TabNavigation: Tab-Panels** | jeder Tab steuert per `aria-controls` das `tabpanel` seiner Seite (`panelId`), das Panel nennt sich nach dem offenen Tab (`aria-labelledby`); es ist immer da, auch ohne Treffer, und umfasst alles unter den Tabs, die Plus-Knöpfe eingeschlossen |
 
 ---
 

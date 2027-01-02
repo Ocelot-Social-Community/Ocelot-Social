@@ -1604,6 +1604,7 @@
     }
   },
   "postList": {
+    "loadMoreEntriesFailed": "Impossibile caricare altre voci.",
     "loadMoreFailed": "Impossibile caricare altri contributi.",
     "retry": "Riprova"
   },

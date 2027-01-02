@@ -1,4 +1,13 @@
+import get from 'lodash/get'
 import unionBy from 'lodash/unionBy'
+
+// `pageKey` says where an answer has its page: 'Post', or 'searchPosts.posts' for one inside an
+// object with more in it. That goes into the list as the new answer has it (a count, say).
+const withPage = (answer, pageKey, page) => {
+  const [key, ...rest] = pageKey.split('.')
+  const inner = rest.length ? withPage(get(answer, key), rest.join('.'), page) : page
+  return { ...answer, [key]: inner }
+}
 
 // `generation` is the list the page was asked for (see fetchMorePage): a page of a list started
 // anew meanwhile has nothing to say about the new one, neither its end nor its posts.
@@ -6,16 +15,18 @@ export default function UpdateQuery(component, { $state, pageKey, generation }) 
   if (!pageKey) throw new Error('No key given for the graphql query { data } object')
   return (previousResult, { fetchMoreResult }) => {
     if (generation !== undefined && component.listGeneration !== generation) return previousResult
-    const oldData = (previousResult && previousResult[pageKey]) || []
-    const newData = (fetchMoreResult && fetchMoreResult[pageKey]) || []
+    const oldData = get(previousResult, pageKey) || []
+    const newData = get(fetchMoreResult, pageKey) || []
     if (newData.length < component.pageSize) {
       component.hasMore = false
       $state.complete()
     }
-    const result = {}
-    result[pageKey] = unionBy(oldData, newData, (item) => item.id)
     $state.loaded()
-    return result
+    return withPage(
+      fetchMoreResult || previousResult,
+      pageKey,
+      unionBy(oldData, newData, (item) => item.id),
+    )
   }
 }
 
@@ -44,7 +55,14 @@ const endOfList = (component, $state) => {
 //
 // A list started anew meanwhile (`listGeneration`, counted up by the page's reset) is another
 // list, even at the same offset: an old failure neither rewinds it nor reaches its loader.
-export function fetchMorePage(component, query, { variables, $state, pageKey }) {
+//
+// `offset` is the component's offset for this page, when the query's variables have another one or
+// call it something else.
+export function fetchMorePage(
+  component,
+  query,
+  { variables, offset = variables.offset, $state, pageKey },
+) {
   const generation = component.listGeneration
   const pager = query && (query.observer || query)
   const request =
@@ -60,7 +78,7 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
   return request.catch((error) => {
     if (component._isDestroyed || component.listGeneration !== generation) return
     // The next try asks for this page again.
-    if (component.offset === variables.offset) component.offset -= component.pageSize
+    if (component.offset === offset) component.offset -= component.pageSize
     // eslint-disable-next-line no-console
     console.warn('Loading the next page failed:', error)
     // The error goes along, so the list can say what went wrong.
@@ -126,7 +144,7 @@ export function refetchFirstPage(component, query, pageKey) {
     ({ data }) => {
       if (!done()) return undefined
       noteFirstPage(component, { data, loading: false }, pageKey)
-      return (data && data[pageKey]) || undefined
+      return get(data, pageKey) || undefined
     },
     // A failed first page reaches the query's error hook, and with it noteFirstPageFailed.
     () => {
@@ -164,7 +182,7 @@ const takeHeldAsk = (component) => {
 export function noteFirstPage(component, { data, loading }, pageKey) {
   // While refetchFirstPage waits, an answer is not yet the first page asked for: it goes by that.
   if (refetching(component)) return
-  const page = data && data[pageKey]
+  const page = get(data, pageKey)
   if (!loading && page && page.length < component.pageSize) component.hasMore = false
   // vue-apollo also calls result() after a failed request, with no data (networkStatus 8): that is
   // no first page, and taken for one, the next page was read with the first one missing.

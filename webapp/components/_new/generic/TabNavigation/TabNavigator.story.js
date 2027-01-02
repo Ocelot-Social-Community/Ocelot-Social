@@ -6,6 +6,7 @@ import MasonryGrid from '~/components/MasonryGrid/MasonryGrid'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem'
 import PostTeaser from '~/components/PostTeaser/PostTeaser'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
+import { tabId } from '~/components/_new/generic/TabNavigation/tabIds'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import GroupTeaser from '~/components/Group/GroupTeaser'
 import HcHashtag from '~/components/Hashtag/Hashtag'
@@ -155,6 +156,7 @@ storiesOf('TabNavigator', module)
       },
     },
     methods: {
+      tabId,
       switchTab(tabType) {
         if (this.activeTab !== tabType) {
           this.activeTab = tabType
@@ -169,64 +171,73 @@ storiesOf('TabNavigator', module)
           :tabs="tabOptions"
           :activeTab="activeTab"
           :aria-label="$t('search.tabsLabel')"
+          panel-id="search-results-panel"
           @switch-tab="switchTab"
         />
 
-        <!-- search results -->
-        <template v-if="!(!activeResourceCount || searchCount === 0)">
-          <!-- posts -->
-          <masonry-grid v-if="activeTab === 'Post'">
-            <masonry-grid-item
-              v-for="post in activeResources"
-              :key="post.id"
-              :imageAspectRatio="post.image && post.image.aspectRatio"
+        <!-- what the open tab shows, named by it, or as the search results while none is open -->
+        <div
+          id="search-results-panel"
+          role="tabpanel"
+          :aria-labelledby="activeTab ? tabId('search-results-panel', activeTab) : null"
+          :aria-label="activeTab ? null : $t('search.title')"
+        >
+          <!-- search results -->
+          <template v-if="!(!activeResourceCount || searchCount === 0)">
+            <!-- posts -->
+            <masonry-grid v-if="activeTab === 'Post'">
+              <masonry-grid-item
+                v-for="post in activeResources"
+                :key="post.id"
+                :imageAspectRatio="post.image && post.image.aspectRatio"
+              >
+                <post-teaser
+                  :post="post"
+                  :width="{ base: '100%', md: '100%', xl: '50%' }"
+                  @removePostFromList="posts = removePostFromList(post, posts)"
+                  @pinPost="pinPost(post, refetchPostList)"
+                  @unpinPost="unpinPost(post, refetchPostList)"
+                />
+              </masonry-grid-item>
+            </masonry-grid>
+            <!-- users -->
+            <div
+              v-if="activeTab === 'User'"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-small); padding-top: var(--space-small);"
             >
-              <post-teaser
-                :post="post"
-                :width="{ base: '100%', md: '100%', xl: '50%' }"
-                @removePostFromList="posts = removePostFromList(post, posts)"
-                @pinPost="pinPost(post, refetchPostList)"
-                @unpinPost="unpinPost(post, refetchPostList)"
-              />
-            </masonry-grid-item>
-          </masonry-grid>
-          <!-- users -->
-          <div
-            v-if="activeTab === 'User'"
-            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-small); padding-top: var(--space-small);"
-          >
-            <div v-for="user in activeResources" :key="user.id">
-              <os-card>
-                <user-avatar :user="user" />
-              </os-card>
+              <div v-for="user in activeResources" :key="user.id">
+                <os-card>
+                  <user-avatar :user="user" />
+                </os-card>
+              </div>
             </div>
-          </div>
-          <!-- groups -->
-          <div
-            v-if="activeTab === 'Group'"
-            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-small); padding-top: var(--space-small);"
-          >
-            <div v-for="group in activeResources" :key="group.id">
-              <group-teaser :group="group" />
+            <!-- groups -->
+            <div
+              v-if="activeTab === 'Group'"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-small); padding-top: var(--space-small);"
+            >
+              <div v-for="group in activeResources" :key="group.id">
+                <group-teaser :group="group" />
+              </div>
             </div>
-          </div>
-          <!-- hashtags -->
-          <div
-            v-if="activeTab === 'Hashtag'"
-            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-small); padding-top: var(--space-small);"
-          >
-            <div v-for="hashtag in activeResources" :key="hashtag.id">
-              <os-card>
-                <hc-hashtag :id="hashtag.id" />
-              </os-card>
+            <!-- hashtags -->
+            <div
+              v-if="activeTab === 'Hashtag'"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-small); padding-top: var(--space-small);"
+            >
+              <div v-for="hashtag in activeResources" :key="hashtag.id">
+                <os-card>
+                  <hc-hashtag :id="hashtag.id" />
+                </os-card>
+              </div>
             </div>
-          </div>
-        </template>
+          </template>
 
-        <!-- no results -->
-        <div v-else>
-          <div class="ds-mb-large ds-space-centered">
-            <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+          <!-- no results -->
+          <div v-else>
+            <div class="ds-mb-large ds-space-centered">
+              <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+            </div>
           </div>
         </div>
       </div>

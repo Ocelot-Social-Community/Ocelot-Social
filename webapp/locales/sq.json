@@ -1604,6 +1604,7 @@
     }
   },
   "postList": {
+    "loadMoreEntriesFailed": "Nuk u ngarkuan dot më shumë zëra.",
     "loadMoreFailed": "Nuk u ngarkuan dot më shumë kontribute.",
     "retry": "Provo përsëri"
   },

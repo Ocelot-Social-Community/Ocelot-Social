@@ -83,6 +83,23 @@ describe('UpdateQuery', () => {
       })
     })
 
+    describe('given the page inside an object with more in it', () => {
+      beforeEach(() => (pageKey = 'searchPosts.posts'))
+
+      it('merges the page, and takes the rest from the new answer', () => {
+        const before = { searchPosts: { postCount: 2, posts: [{ id: 1 }] } }
+        const answer = { searchPosts: { postCount: 3, posts: [{ id: 2 }] } }
+        expect(updateQuery()(before, { fetchMoreResult: answer })).toEqual({
+          searchPosts: { postCount: 3, posts: [{ id: 1 }, { id: 2 }] },
+        })
+      })
+
+      it('keeps what was there when there is no new answer', () => {
+        const before = { searchPosts: { postCount: 2, posts: [{ id: 1 }] } }
+        expect(updateQuery()(before, {})).toEqual(before)
+      })
+    })
+
     describe('given one array is undefined', () => {
       describe('does not crash', () => {
         it('neither if the previous data was undefined', () => {
@@ -266,6 +283,16 @@ describe('fetchMorePage', () => {
         // The next try asks for offset 12 again, not for the page after it.
         expect(component.offset).toBe(6)
         expect(warn).toHaveBeenCalledWith('Loading the next page failed:', expect.any(Error))
+      })
+
+      it('goes back a page by the offset it is told, whatever the variables say', async () => {
+        await fetchMorePage(component, failing(), {
+          variables: { postsOffset: 11 },
+          offset: 12,
+          $state,
+          pageKey: 'Post',
+        })
+        expect(component.offset).toBe(6)
       })
 
       it('leaves the offset of a list started anew meanwhile alone', async () => {

@@ -375,6 +375,17 @@ describe('ProfileSlug', () => {
           expect(button.classList.contains('permission-denied')).toBe(false)
         })
 
+        it('sits in the panel of the open tab, with the posts', () => {
+          wrapper = Wrapper(true, user)
+          const panel = wrapper.container.querySelector('#profile-panel')
+          expect(panel.getAttribute('role')).toBe('tabpanel')
+          const tab = wrapper.container.querySelector(`#${panel.getAttribute('aria-labelledby')}`)
+          expect(tab.getAttribute('aria-selected')).toBe('true')
+          expect(tab.getAttribute('aria-controls')).toBe('profile-panel')
+          expect(panel.contains(addButton())).toBe(true)
+          expect(panel.querySelector('.ds-grid')).not.toBeNull()
+        })
+
         it('renders a denied, non-link button when post.create is denied', () => {
           mocks.$can = () => false
           wrapper = Wrapper(true, user)

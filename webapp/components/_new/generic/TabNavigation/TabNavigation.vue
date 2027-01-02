@@ -17,9 +17,12 @@
 <script>
 import { OsCard, OsTabs } from '@ocelot-social/ui'
 
+import { tabId } from './tabIds'
+
 // The large tabs of a page, on OsTabs: keyboard as the WAI-ARIA tabs pattern (one tab stop, the
 // arrow keys and Home/End), a disabled tab reached but not opened. The sticky card around them is
-// the page's layout and stays here.
+// the page's layout and stays here. What the open tab shows is the page's: a `tabpanel` with the
+// id `panelId`, named by the open tab (`tabId(panelId, activeTab)` from `./tabIds`).
 export default {
   components: {
     OsCard,
@@ -40,6 +43,11 @@ export default {
       type: String,
       required: true,
     },
+    // The id of the page's `tabpanel` below the row, which every tab controls
+    panelId: {
+      type: String,
+      required: true,
+    },
   },
   computed: {
     options() {
@@ -48,7 +56,11 @@ export default {
         label: tab.title,
         count: tab.count,
         disabled: tab.disabled,
-        attrs: { 'data-test': `${tab.type}-tab` },
+        attrs: {
+          id: tabId(this.panelId, tab.type),
+          'aria-controls': this.panelId,
+          'data-test': `${tab.type}-tab`,
+        },
       }))
     },
   },

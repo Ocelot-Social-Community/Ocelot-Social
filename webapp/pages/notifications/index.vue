@@ -23,31 +23,40 @@
       </os-button>
     </div>
     <div class="ds-mb-large"></div>
+    <!-- No "no notifications" while the first ones are on their way. -->
     <notifications-table
+      v-if="hasNotifications || !hasMore"
       @markNotificationAsRead="markNotificationAsRead"
       @toggleNotificationRead="toggleNotificationRead"
       :notifications="notifications"
       :show-read-toggle="true"
     />
-
-    <div class="ds-flex notifications-footer">
-      <div style="flex: 0 0 auto; align-self: center">
-        <pagination-buttons
-          :hasNext="hasNext"
-          :hasPrevious="hasPrevious"
-          @back="back"
-          @next="next"
-        />
-      </div>
-    </div>
+    <client-only>
+      <post-list-more
+        v-if="hasMore"
+        :key="listGeneration"
+        spinner-class="ds-mt-large"
+        :message="$t('postList.loadMoreEntriesFailed')"
+        @infinite="showMoreNotifications"
+      />
+    </client-only>
   </os-card>
 </template>
 
 <script>
+import gql from 'graphql-tag'
 import { OsButton, OsCard } from '@ocelot-social/ui'
 import NotificationsTable from '~/components/NotificationsTable/NotificationsTable'
 import DropdownFilter from '~/components/DropdownFilter/DropdownFilter'
-import PaginationButtons from '~/components/_new/generic/PaginationButtons/PaginationButtons'
+import PostListMore from '~/components/PostList/PostListMore'
+import {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+  refetchFirstPage,
+} from '~/components/utils/UpdateQuery'
+import { currentEntry, recallPosition, rememberPosition } from '~/utils/listPosition'
 import {
   notificationQuery,
   markAsReadMutation,
@@ -55,30 +64,51 @@ import {
   markAllAsReadMutation,
 } from '~/graphql/User'
 
+const readState = gql`
+  fragment readState on NOTIFIED {
+    read
+  }
+`
+
 export default {
   components: {
     OsCard,
     OsButton,
     DropdownFilter,
     NotificationsTable,
-    PaginationButtons,
+    PostListMore,
   },
   data() {
     const pageSize = 12
+    // Back from a notification, the list starts as far as it was read, in one request.
+    const position = recallPosition(this)
+    const first = position ? Math.max(position.loaded, pageSize) : pageSize
     return {
-      offset: 0,
       notifications: [],
-      notificationRead: null,
+      notificationRead: position ? position.read : null,
       pageSize,
-      first: pageSize,
-      hasNext: false,
-      selected: this.$t('notifications.filterLabel.all'),
+      first,
+      // Of the last page that is there.
+      offset: first - pageSize,
+      hasMore: true,
+      // Counted up whenever the list starts anew: its loader and its pages belong to one list.
+      listGeneration: 0,
+      // Where to scroll to once the first notifications are there.
+      scrollTo: position ? position.scrollY : null,
     }
   },
+  mounted() {
+    this.historyEntry = currentEntry()
+  },
+  beforeRouteLeave(to, from, next) {
+    rememberPosition(this.historyEntry, {
+      read: this.notificationRead,
+      loaded: this.notifications.length,
+      scrollY: window.pageYOffset,
+    })
+    next()
+  },
   computed: {
-    hasPrevious() {
-      return this.offset > 0
-    },
     filterOptions() {
       return [
         { label: this.$t('notifications.filterLabel.all'), value: null },
@@ -86,8 +116,17 @@ export default {
         { label: this.$t('notifications.filterLabel.unread'), value: false },
       ]
     },
+    selected() {
+      return this.filterOptions.find(({ value }) => value === this.notificationRead).label
+    },
     hasNotifications() {
-      return this.notifications.length
+      return this.notifications.length > 0
+    },
+    // Read or unread meanwhile, a notification stays in a filtered list, so the change can be
+    // undone. The server no longer counts it there: its pages start that much earlier.
+    noLongerMatching() {
+      if (this.notificationRead === null) return 0
+      return this.notifications.filter(({ read }) => read !== this.notificationRead).length
     },
     unreadNotificationsCount() {
       const result = this.notifications.reduce((count, notification) => {
@@ -98,18 +137,75 @@ export default {
   },
   methods: {
     filter(option) {
+      // The same again changes no variable of the query, which then would not fill the list.
+      if (option.value === this.notificationRead) return
       this.notificationRead = option.value
-      this.selected = option.label
-      // A filtered list starts on its first page: kept at page 2+, the query asks for an offset
-      // the filtered list may not reach, and update() then keeps the unfiltered page (#9673).
-      this.offset = 0
-      this.$apollo.queries.notifications.refresh()
+      this.first = this.pageSize
+      this.resetList()
+    },
+    resetList() {
+      this.listGeneration += 1
+      this.offset = this.first - this.pageSize
+      this.notifications = []
+      this.hasMore = true
+      this.scrollTo = null
+    },
+    // The list from its start again. Its answer takes its place here too, as one the same as what
+    // the cache had reaches no update().
+    async refetchList() {
+      this.resetList()
+      const generation = this.listGeneration
+      const query = this.$apollo.queries.notifications
+      const page = await refetchFirstPage(this, query, 'notifications')
+      if (this.listGeneration !== generation) return
+      if (page && !this.hasNotifications) this.notifications = page
+    },
+    showMoreNotifications($state) {
+      const { notifications: query } = this.$apollo.queries
+      const retry = () => this.showMoreNotifications($state)
+      if (deferUntilFirstPage(this, query, { retry, $state, pageKey: 'notifications' })) return
+      this.offset += this.pageSize
+      fetchMorePage(this, query, {
+        variables: {
+          ...this.listVariables(),
+          first: this.pageSize,
+          offset: this.offset - this.noLongerMatching,
+        },
+        offset: this.offset,
+        $state,
+        pageKey: 'notifications',
+      })
+    },
+    listVariables() {
+      return { read: this.notificationRead, orderBy: 'updatedAt_desc' }
+    },
+    async restoreScroll() {
+      if (this.scrollTo === null) return
+      const top = this.scrollTo
+      this.scrollTo = null
+      await this.$nextTick()
+      window.scrollTo(0, top)
+    },
+    // A group can have several notifications (someone joined, a role changed). Marking it changes
+    // them all, but the server answers with one: the others in the list are updated here.
+    updateReadState(resourceId, read) {
+      return (cache) =>
+        this.notifications
+          .filter(({ from }) => from.id === resourceId)
+          .forEach(({ id }) =>
+            cache.writeFragment({
+              id: `NOTIFIED:${id}`,
+              fragment: readState,
+              data: { __typename: 'NOTIFIED', read },
+            }),
+          )
     },
     async markNotificationAsRead(notificationSourceId) {
       try {
         await this.$apollo.mutate({
           mutation: markAsReadMutation(this.$i18n),
           variables: { id: notificationSourceId },
+          update: this.updateReadState(notificationSourceId, true),
         })
       } catch (error) {
         this.$toastBackendError(error)
@@ -120,19 +216,20 @@ export default {
         await this.$apollo.mutate({
           mutation: read ? markAsUnreadMutation(this.$i18n) : markAsReadMutation(this.$i18n),
           variables: { id: resourceId },
-          // Refetch all active `Notifications` queries: this list (respects its
-          // current filter) and the header dropdown (read:false, drives the counter).
-          refetchQueries: ['Notifications'],
+          update: this.updateReadState(resourceId, !read),
+          // The header dropdown, which also drives the counter: a notification unread again is
+          // not in its list yet. Not this list: asked again, it would shrink to its first page,
+          // and it has the change already, from the answer of the mutation.
+          refetchQueries: [
+            {
+              query: notificationQuery(this.$i18n),
+              variables: { read: false, orderBy: 'updatedAt_desc' },
+            },
+          ],
         })
       } catch (error) {
         this.$toastBackendError(error)
       }
-    },
-    back() {
-      this.offset = Math.max(this.offset - this.pageSize, 0)
-    },
-    next() {
-      this.offset += this.pageSize
     },
     async markAllAsRead() {
       if (!this.hasNotifications) {
@@ -143,7 +240,7 @@ export default {
         await this.$apollo.mutate({
           mutation: markAllAsReadMutation(this.$i18n),
         })
-        this.$apollo.queries.notifications.refresh()
+        await this.refetchList()
       } catch (error) {
         this.$toastBackendError(error)
       }
@@ -155,24 +252,18 @@ export default {
         return notificationQuery(this.$i18n)
       },
       variables() {
-        const { first, offset } = this
-        return {
-          read: this.notificationRead,
-          orderBy: 'updatedAt_desc',
-          first,
-          offset,
-        }
+        return { ...this.listVariables(), first: this.first, offset: 0 }
       },
       update({ notifications }) {
-        if (!notifications) return []
-        this.hasNext = notifications.length >= this.pageSize
-        if (notifications.length <= 0 && this.offset > 0) return this.notifications // edge case, avoid a blank page
-        return notifications.map((notification, index) =>
-          Object.assign({}, notification, { index: this.offset + index }),
-        )
+        return notifications || []
+      },
+      result(result) {
+        noteFirstPage(this, result, 'notifications')
+        if (!result.loading && result.data) this.restoreScroll()
       },
       fetchPolicy: 'cache-and-network',
       error(error) {
+        noteFirstPageFailed(this, error)
         this.$toastBackendError(error)
       },
     },
@@ -193,9 +284,5 @@ export default {
 
 .notifications-header-button {
   text-align: right;
-}
-.notifications-footer {
-  margin-top: 1.5rem;
-  justify-content: space-evenly;
 }
 </style>
