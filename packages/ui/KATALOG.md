@@ -480,6 +480,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2027-01-01 | Claude | **TabNavigation auf OsTabs** | Suche, Gruppenliste und Profil: Tastatur nach WAI-ARIA, Name je Leiste (`search.tabsLabel`, `group.tabsLabel`, `profile.tabsLabel`), Titel vom Server, Zahlen zählen im Browser hoch; Test-Selektoren `<typ>-tab` am Tab-Knopf, Zustand über `aria-selected`/`aria-disabled` |
 | 2027-01-01 | Claude | **OsAvatar** | packages/ui OsAvatar (Bild, Initialen, Anonym-Icon; Größen auf der Tailwind-Skala); `AvatarImage` bildet nur noch das Profil auf die Props ab (`utils/avatarProps.js`) |
 | 2027-01-01 | Claude | **TabNavigation: Tab-Panels** | jeder Tab steuert per `aria-controls` das `tabpanel` seiner Seite (`panelId`), das Panel nennt sich nach dem offenen Tab (`aria-labelledby`); es ist immer da, auch ohne Treffer, und umfasst alles unter den Tabs, die Plus-Knöpfe eingeschlossen |
+| 2027-01-02 | Claude | **OsEmptyState** | packages/ui OsEmptyState (Bild per `src` oder inline im Slot `image`, Meldung, Aktionen im Default-Slot, `appearance="outline"` für den gestrichelten Rahmen); die Bilder bleiben Dateien der Webapp. `Empty` und `ds-placeholder` folgen in einem eigenen PR |
 
 ---
 

@@ -31,6 +31,13 @@ export {
   type BadgeVariant,
   type BadgeVariants,
 } from './OsBadge'
+export {
+  OsEmptyState,
+  emptyStateVariants,
+  type EmptyStateAppearance,
+  type EmptyStateSize,
+  type EmptyStateVariants,
+} from './OsEmptyState'
 export { OsNumber, numberVariants, type NumberVariants } from './OsNumber'
 export { OsModal, modalPanelVariants, type ModalPanelVariants, type ModalSize } from './OsModal'
 export { OsConfirmDialog, type ConfirmDialogVariant } from './OsConfirmDialog'
