@@ -23,6 +23,11 @@ FROM base AS build
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# Storybook's ocelot.social scheme reads the webapp's tokens and fonts as ../../webapp, which from /app
+# is /webapp. They come from a build context of their own, named `webapp`:
+#   docker build --build-context webapp=../../webapp --target production .
+COPY --from=webapp assets/css /webapp/assets/css
+COPY --from=webapp static/fonts /webapp/static/fonts
 RUN npm run storybook:build
 
 FROM nginx:alpine AS production

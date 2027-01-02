@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+
 import type { StorybookConfig } from '@storybook/vue3-vite'
 
 const config: StorybookConfig = {
@@ -27,6 +29,22 @@ const config: StorybookConfig = {
     if (viteConfig.build) {
       delete viteConfig.build.lib
       delete viteConfig.build.rollupOptions
+    }
+
+    // The webapp's tokens and fonts of the ocelot.social scheme (see colour-schemes.ts) lie outside
+    // this package; the development server hands out only what is allowed here.
+    const repo = resolve(import.meta.dirname, '../../..')
+    viteConfig.server = {
+      ...viteConfig.server,
+      fs: {
+        ...viteConfig.server?.fs,
+        allow: [
+          ...(viteConfig.server?.fs?.allow ?? []),
+          resolve(import.meta.dirname, '..'),
+          resolve(repo, 'webapp/assets/css'),
+          resolve(repo, 'webapp/static/fonts'),
+        ],
+      },
     }
 
     return viteConfig

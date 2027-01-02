@@ -1,0 +1,39 @@
+/* What a colour scheme of the toolbar needs beside its tokens, see colour-schemes.ts. */
+
+/* Lato, the font of ocelot.social, from the webapp's own files (webapp/assets/css/resets.css). The */
+/* browser loads it only when a story uses it. */
+@font-face {
+  font-family: LatoWeb;
+  src: url('../../../webapp/static/fonts/Lato-Regular.1f440a46.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: LatoWeb;
+  src: url('../../../webapp/static/fonts/Lato-Italic.a6774e2c.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: LatoWeb;
+  src: url('../../../webapp/static/fonts/Lato-Bold.1e239003.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+}
+
+@font-face {
+  font-family: LatoWeb;
+  src: url('../../../webapp/static/fonts/Lato-BoldItalic.4ef02877.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 600;
+}
+
+:root[data-colour-scheme='ocelot'] {
+  font-family: var(--font-family-text, sans-serif);
+
+  /* The webapp does not set these two: the components' own fallbacks show */
+  --os-ribbon-pinned-bg: initial;
+  --os-ribbon-pinned-bg-shadow: initial;
+}
