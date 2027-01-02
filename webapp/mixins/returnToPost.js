@@ -1,3 +1,4 @@
+import maxBy from 'lodash/maxBy'
 import {
   currentEntry,
   recallLeft,
@@ -68,14 +69,22 @@ export default {
     postElement(id) {
       return this.postElements().find(({ dataset }) => dataset.postId === id)
     },
-    // The post that is opened, or else the first one on the screen.
+    // The first post that starts on the screen or below it — or, within the last ones, where none
+    // does, the one that starts lowest.
+    postAt(scrollY) {
+      const elements = this.postElements()
+      return (
+        elements.find((element) => pageTop(element) >= scrollY) ||
+        maxBy(elements, (element) => pageTop(element))
+      )
+    },
+    // The post that is opened, or else the one the screen is at.
     positionFor(to) {
       const scrollY = window.pageYOffset
       const opened = to.name === 'post-id-slug' ? this.postElement(to.params.id) : undefined
       // Left from its very top, the list is to start with what is new.
       if (!opened && !scrollY) return null
-      const element =
-        opened || this.postElements().find((candidate) => pageTop(candidate) >= scrollY)
+      const element = opened || this.postAt(scrollY)
       if (!element) return null
       const { postId } = element.dataset
       const index = this.posts.findIndex(({ id }) => id === postId)

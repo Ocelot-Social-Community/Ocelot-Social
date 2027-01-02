@@ -244,6 +244,18 @@ describe('the feed, left and come back to', () => {
     expect(marked()).toEqual([])
   })
 
+  it('left from within its last post, is at the same height of it', async () => {
+    scrollY = 20 + 35 * HEIGHT + 30
+    leave({ name: 'settings', params: {} })
+    scrollY = 0
+    await comeBack()
+    await settle()
+    laidOut()
+    await settle()
+    expect(topOf('p35')).toBe(-30)
+    expect(marked()).toEqual([])
+  })
+
   it('left from its top for another page, starts with what is new', async () => {
     scrollY = 0
     leave({ name: 'settings', params: {} })
