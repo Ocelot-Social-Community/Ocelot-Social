@@ -1604,6 +1604,7 @@
     }
   },
   "postList": {
+    "loadMoreEntriesFailed": "Er konden geen verdere items worden geladen.",
     "loadMoreFailed": "Er konden geen verdere bijdragen worden geladen.",
     "retry": "Opnieuw proberen"
   },
