@@ -137,6 +137,7 @@ Generic components, into `@ocelot-social/ui`:
 - [ ] OsTabs replaces `TabNavigation` and the tabs of `CallChatTabs`
   - [x] OsTabs in the library: large (`size="lg"`, title and count) and compact (`size="sm"`, symbol, title and round count; the title gives way when its tab is too narrow), `v-model`, arrow keys, Home and End
   - [x] TabNavigation on OsTabs (search, group list, profile); stays a thin webapp wrapper for the sticky header
+    - [x] Each tab controls its page's `tabpanel` (`panelId`, tab ids from `tabIds.js`); the panel is always there and holds everything below the tabs, the create buttons included
   - [ ] CallChatTabs on OsTabs
 - [ ] OsProgressBar replaces `ProgressBar`
 - [ ] OsAlert replaces `ConflictBanner`, `VideoCall/CallNotice` and the hand-built notices

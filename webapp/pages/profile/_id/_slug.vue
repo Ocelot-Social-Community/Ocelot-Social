@@ -195,76 +195,88 @@
           :activeTab="tabActive"
           :aria-label="$t('profile.tabsLabel')"
           class="ds-mb-large"
+          panel-id="profile-panel"
           @switch-tab="handleTab"
         />
 
-        <div v-if="myProfile" class="profile-post-add-button-container">
-          <os-button
-            :as="$can('post.create') ? 'nuxt-link' : 'button'"
-            :to="{ name: 'post-create-type' }"
-            :class="{ 'permission-denied': !$can('post.create') }"
-            :aria-disabled="!$can('post.create')"
-            v-os-tooltip="{
-              content: $can('post.create')
-                ? $t('contribution.newPost')
-                : $t('permissions.deniedHint'),
-              placement: 'left',
-            }"
-            class="profile-post-add-button"
-            variant="primary"
-            appearance="filled"
-            circle
-            :aria-label="$t('contribution.newPost')"
-          >
-            <template #icon>
-              <os-icon :icon="icons.plus" />
-            </template>
-          </os-button>
-        </div>
-
-        <masonry-grid>
-          <template v-if="posts && posts.length">
-            <masonry-grid-item
-              v-for="post in posts"
-              :key="post.id"
-              :imageAspectRatio="post.image && post.image.aspectRatio"
+        <!-- what the open tab shows -->
+        <div
+          id="profile-panel"
+          role="tabpanel"
+          :aria-labelledby="tabId('profile-panel', tabActive)"
+        >
+          <div v-if="myProfile" class="profile-post-add-button-container">
+            <os-button
+              :as="$can('post.create') ? 'nuxt-link' : 'button'"
+              :to="{ name: 'post-create-type' }"
+              :class="{ 'permission-denied': !$can('post.create') }"
+              :aria-disabled="!$can('post.create')"
+              v-os-tooltip="{
+                content: $can('post.create')
+                  ? $t('contribution.newPost')
+                  : $t('permissions.deniedHint'),
+                placement: 'left',
+              }"
+              class="profile-post-add-button"
+              variant="primary"
+              appearance="filled"
+              circle
+              :aria-label="$t('contribution.newPost')"
             >
-              <post-teaser
-                :post="post"
-                :width="{ base: '100%', md: '100%', xl: '50%' }"
-                @removePostFromList="postRemoved(post)"
-                @pinPost="pinPost(post, refetchPostList)"
-                @unpinPost="unpinPost(post, refetchPostList)"
-                @pinGroupPost="pinGroupPost(post, refetchPostList)"
-                @unpinGroupPost="unpinGroupPost(post, refetchPostList)"
-                @pushPost="pushPost(post, refetchPostList)"
-                @unpushPost="unpushPost(post, refetchPostList)"
-                @toggleObservePost="
-                  (postId, value) => toggleObservePost(postId, value, refetchPostList)
-                "
-              />
-            </masonry-grid-item>
-          </template>
-          <!-- Not loaded yet — not "any query of this page is loading": the server has every
-               result when it renders, while on the client other queries can still be running
-               when it hydrates, and a spinner where the server rendered "no posts" made Vue
-               throw the whole page away (#6442). -->
-          <template v-else-if="posts === null">
-            <div style="grid-row-end: span 4; grid-column: 1 / -1">
-              <div style="text-align: center; padding: 48px 0">
-                <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
+              <template #icon>
+                <os-icon :icon="icons.plus" />
+              </template>
+            </os-button>
+          </div>
+
+          <masonry-grid>
+            <template v-if="posts && posts.length">
+              <masonry-grid-item
+                v-for="post in posts"
+                :key="post.id"
+                :imageAspectRatio="post.image && post.image.aspectRatio"
+              >
+                <post-teaser
+                  :post="post"
+                  :width="{ base: '100%', md: '100%', xl: '50%' }"
+                  @removePostFromList="postRemoved(post)"
+                  @pinPost="pinPost(post, refetchPostList)"
+                  @unpinPost="unpinPost(post, refetchPostList)"
+                  @pinGroupPost="pinGroupPost(post, refetchPostList)"
+                  @unpinGroupPost="unpinGroupPost(post, refetchPostList)"
+                  @pushPost="pushPost(post, refetchPostList)"
+                  @unpushPost="unpushPost(post, refetchPostList)"
+                  @toggleObservePost="
+                    (postId, value) => toggleObservePost(postId, value, refetchPostList)
+                  "
+                />
+              </masonry-grid-item>
+            </template>
+            <!-- Not loaded yet — not "any query of this page is loading": the server has every
+                 result when it renders, while on the client other queries can still be running
+                 when it hydrates, and a spinner where the server rendered "no posts" made Vue
+                 throw the whole page away (#6442). -->
+            <template v-else-if="posts === null">
+              <div style="grid-row-end: span 4; grid-column: 1 / -1">
+                <div style="text-align: center; padding: 48px 0">
+                  <os-spinner size="lg" :aria-label="$t('client-only.loading')" />
+                </div>
               </div>
-            </div>
-          </template>
-          <template v-else>
-            <div style="grid-row-end: span 4; grid-column: 1 / -1">
-              <hc-empty margin="xx-large" icon="file" />
-            </div>
-          </template>
-        </masonry-grid>
-        <client-only>
-          <post-list-more :key="listGeneration" v-if="hasMore" @infinite="showMoreContributions" />
-        </client-only>
+            </template>
+            <template v-else>
+              <div style="grid-row-end: span 4; grid-column: 1 / -1">
+                <hc-empty margin="xx-large" icon="file" />
+              </div>
+            </template>
+          </masonry-grid>
+          <client-only>
+            <post-list-more
+              :key="listGeneration"
+              v-if="hasMore"
+              @infinite="showMoreContributions"
+            />
+          </client-only>
+        </div>
       </div>
     </div>
 
@@ -339,6 +351,7 @@ import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import MasonryGrid from '~/components/MasonryGrid/MasonryGrid.vue'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem.vue'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
+import { tabId } from '~/components/_new/generic/TabNavigation/tabIds'
 import { profilePagePosts } from '~/graphql/PostQuery'
 import { roomUnreadQuery, roomUpdated } from '~/graphql/Rooms'
 import { profileUserQuery, updateUserMutation } from '~/graphql/User'
@@ -535,6 +548,7 @@ export default {
     },
   },
   methods: {
+    tabId,
     ...mapMutations({
       showChat: 'chat/SET_OPEN_CHAT',
       setCurrentUserPartial: 'auth/SET_USER_PARTIAL',

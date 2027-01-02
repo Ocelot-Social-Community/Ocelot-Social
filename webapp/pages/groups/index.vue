@@ -5,11 +5,18 @@
         :tabs="tabOptions"
         :activeTab="tabActive"
         :aria-label="$t('group.tabsLabel')"
+        panel-id="groups-panel"
         @switch-tab="handleTab"
       />
     </div>
     <div class="ds-my-large"></div>
-    <div class="ds-mb-large">
+    <!-- what the open tab shows -->
+    <div
+      id="groups-panel"
+      role="tabpanel"
+      :aria-labelledby="tabId('groups-panel', tabActive)"
+      class="ds-mb-large"
+    >
       <!-- create group -->
       <div class="ds-mb-large ds-space-centered">
         <os-button
@@ -58,6 +65,7 @@ import { iconRegistry } from '~/utils/iconRegistry'
 import GroupList from '~/components/Group/GroupList'
 import { groupQuery, groupCountQuery } from '~/graphql/groups.js'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
+import { tabId } from '~/components/_new/generic/TabNavigation/tabIds'
 import PostListMore from '~/components/PostList/PostListMore'
 import {
   deferUntilFirstPage,
@@ -102,6 +110,7 @@ export default {
     }
   },
   methods: {
+    tabId,
     // Another tab is another list, which the query reads by its changed variables.
     handleTab(tab) {
       if (this.tabActive !== tab) {

@@ -68,6 +68,18 @@ describe('SearchResults', () => {
         it('renders hc-empty component', () => {
           expect(wrapper.find('.hc-empty').exists()).toBe(true)
         })
+
+        it('keeps the tab panel, so that the tabs control something', () => {
+          expect(wrapper.find('#search-results-panel[role="tabpanel"] .hc-empty').exists()).toBe(
+            true,
+          )
+        })
+
+        it('names the panel as the search results, as no tab is open', () => {
+          const panel = wrapper.find('#search-results-panel')
+          expect(panel.attributes('aria-labelledby')).toBeUndefined()
+          expect(panel.attributes('aria-label')).toBe('search.title')
+        })
       })
 
       describe('result contains 25 posts, 8 users and 0 hashtags', () => {
@@ -119,6 +131,16 @@ describe('SearchResults', () => {
 
         it('has hashtag tab disabled', () => {
           expect(wrapper.find('[data-test="Hashtag-tab"]').attributes('aria-disabled')).toBe('true')
+        })
+
+        it('shows the results in the panel the post tab names', () => {
+          const panel = wrapper.find('#search-results-panel')
+          expect(panel.attributes('aria-labelledby')).toBe('search-results-panel-tab-Post')
+          expect(panel.attributes('aria-label')).toBeUndefined()
+          expect(wrapper.find('#search-results-panel-tab-Post').attributes('aria-controls')).toBe(
+            'search-results-panel',
+          )
+          expect(panel.findAll('.post-teaser')).toHaveLength(12)
         })
 
         it('displays 12 (pageSize) posts', () => {

@@ -16,77 +16,87 @@
         :tabs="tabOptions"
         :activeTab="activeTab"
         :aria-label="$t('search.tabsLabel')"
+        panel-id="search-results-panel"
         @switch-tab="switchTab"
       />
 
-      <!-- search results -->
-      <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">
-        <!-- posts -->
-        <masonry-grid v-if="activeTab === 'Post'">
-          <masonry-grid-item
-            v-for="post in activeResources"
-            :key="post.id"
-            :imageAspectRatio="post.image && post.image.aspectRatio"
-          >
-            <post-teaser
-              :post="post"
-              :width="{ base: '100%', md: '100%', xl: '50%' }"
-              :showGroupPinned="true"
-              @removePostFromList="removePost(post)"
-              @pinPost="pinPost(post, refetchPostList)"
-              @unpinPost="unpinPost(post, refetchPostList)"
-              @pinGroupPost="pinGroupPost(post, refetchPostList)"
-              @unpinGroupPost="unpinGroupPost(post, refetchPostList)"
-              @pushPost="pushPost(post, refetchPostList)"
-              @unpushPost="unpushPost(post, refetchPostList)"
-              @toggleObservePost="
-                (postId, value) => toggleObservePost(postId, value, refetchPostList)
-              "
+      <!-- what the open tab shows: always there, so that the tabs never control nothing; named by
+           the open tab, or as the search results while none is open (nothing found) -->
+      <div
+        id="search-results-panel"
+        role="tabpanel"
+        :aria-labelledby="activeTab ? tabId('search-results-panel', activeTab) : null"
+        :aria-label="activeTab ? null : $t('search.title')"
+      >
+        <!-- search results -->
+        <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">
+          <!-- posts -->
+          <masonry-grid v-if="activeTab === 'Post'">
+            <masonry-grid-item
+              v-for="post in activeResources"
+              :key="post.id"
+              :imageAspectRatio="post.image && post.image.aspectRatio"
+            >
+              <post-teaser
+                :post="post"
+                :width="{ base: '100%', md: '100%', xl: '50%' }"
+                :showGroupPinned="true"
+                @removePostFromList="removePost(post)"
+                @pinPost="pinPost(post, refetchPostList)"
+                @unpinPost="unpinPost(post, refetchPostList)"
+                @pinGroupPost="pinGroupPost(post, refetchPostList)"
+                @unpinGroupPost="unpinGroupPost(post, refetchPostList)"
+                @pushPost="pushPost(post, refetchPostList)"
+                @unpushPost="unpushPost(post, refetchPostList)"
+                @toggleObservePost="
+                  (postId, value) => toggleObservePost(postId, value, refetchPostList)
+                "
+              />
+            </masonry-grid-item>
+          </masonry-grid>
+          <!-- users -->
+          <div v-if="activeTab === 'User'" class="search-results-list">
+            <div v-for="user in activeResources" :key="user.id" class="search-results-list__item">
+              <os-card>
+                <user-avatar :user="user" />
+              </os-card>
+            </div>
+          </div>
+          <!-- groups -->
+          <div v-if="activeTab === 'Group'" class="search-results-list">
+            <div v-for="group in activeResources" :key="group.id" class="search-results-list__item">
+              <group-teaser :group="{ ...group, name: group.groupName }" />
+            </div>
+          </div>
+          <!-- hashtags -->
+          <div v-if="activeTab === 'Hashtag'" class="search-results-list">
+            <div
+              v-for="hashtag in activeResources"
+              :key="hashtag.id"
+              class="search-results-list__item"
+            >
+              <os-card>
+                <hc-hashtag :id="hashtag.id" />
+              </os-card>
+            </div>
+          </div>
+
+          <client-only>
+            <post-list-more
+              v-if="activeList.hasMore"
+              :key="`${activeTab}-${activeList.listGeneration}`"
+              spinner-class="ds-mt-large"
+              :message="$t('postList.loadMoreEntriesFailed')"
+              @infinite="showMore(activeTab, $event)"
             />
-          </masonry-grid-item>
-        </masonry-grid>
-        <!-- users -->
-        <div v-if="activeTab === 'User'" class="search-results-list">
-          <div v-for="user in activeResources" :key="user.id" class="search-results-list__item">
-            <os-card>
-              <user-avatar :user="user" />
-            </os-card>
-          </div>
-        </div>
-        <!-- groups -->
-        <div v-if="activeTab === 'Group'" class="search-results-list">
-          <div v-for="group in activeResources" :key="group.id" class="search-results-list__item">
-            <group-teaser :group="{ ...group, name: group.groupName }" />
-          </div>
-        </div>
-        <!-- hashtags -->
-        <div v-if="activeTab === 'Hashtag'" class="search-results-list">
-          <div
-            v-for="hashtag in activeResources"
-            :key="hashtag.id"
-            class="search-results-list__item"
-          >
-            <os-card>
-              <hc-hashtag :id="hashtag.id" />
-            </os-card>
-          </div>
+          </client-only>
         </div>
 
-        <client-only>
-          <post-list-more
-            v-if="activeList.hasMore"
-            :key="`${activeTab}-${activeList.listGeneration}`"
-            spinner-class="ds-mt-large"
-            :message="$t('postList.loadMoreEntriesFailed')"
-            @infinite="showMore(activeTab, $event)"
-          />
-        </client-only>
-      </div>
-
-      <!-- no results -->
-      <div v-else class="search-results-empty">
-        <div class="ds-space-centered">
-          <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+        <!-- no results -->
+        <div v-else class="search-results-empty">
+          <div class="ds-space-centered">
+            <hc-empty icon="tasks" :message="$t('search.no-results', { search })" />
+          </div>
         </div>
       </div>
     </div>
@@ -102,6 +112,7 @@ import MasonryGrid from '~/components/MasonryGrid/MasonryGrid'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem'
 import PostTeaser from '~/components/PostTeaser/PostTeaser'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
+import { tabId } from '~/components/_new/generic/TabNavigation/tabIds'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import GroupTeaser from '~/components/Group/GroupTeaser'
 import PostListMore from '~/components/PostList/PostListMore'
@@ -262,6 +273,7 @@ export default {
     },
   },
   methods: {
+    tabId,
     switchTab(tabType) {
       if (this.activeTab !== tabType) {
         this.activeTab = tabType
