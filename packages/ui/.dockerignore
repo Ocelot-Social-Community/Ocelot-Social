@@ -1,0 +1,9 @@
+# The image installs and builds its own. Copied in, a local node_modules replaces what `npm ci`
+# installed, file permissions included: Storybook's own scripts then were not readable for nginx,
+# and the page stayed white.
+**/node_modules
+**/dist
+**/coverage
+storybook-static
+test-results
+playwright-report
