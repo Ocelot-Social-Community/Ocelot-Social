@@ -39,4 +39,25 @@ test.describe('OsMenuItem visual regression', () => {
 
     await checkA11y(page)
   })
+
+  test('variants', async ({ page }) => {
+    await page.goto(`${STORY_URL}--variants&viewMode=story`)
+    const root = page.locator(STORY_ROOT)
+    await root.waitFor()
+    await waitForFonts(page)
+
+    await expect(root).toHaveScreenshot('menuitem-variants.png')
+
+    await checkA11y(page)
+  })
+
+  test('variants, hovered', async ({ page }) => {
+    await page.goto(`${STORY_URL}--variants&viewMode=story`)
+    const root = page.locator(STORY_ROOT)
+    await root.waitFor()
+    await waitForFonts(page)
+    await root.locator('.os-menu-item-link', { hasText: 'Log out' }).hover()
+
+    await expect(root).toHaveScreenshot('menuitem-variants-hover.png')
+  })
 })

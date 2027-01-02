@@ -35,10 +35,24 @@ export { OsNumber, numberVariants, type NumberVariants } from './OsNumber'
 export { OsModal, modalPanelVariants, type ModalPanelVariants, type ModalSize } from './OsModal'
 export { OsConfirmDialog, type ConfirmDialogVariant } from './OsConfirmDialog'
 export { OsDrawer, drawerPanelVariants, type DrawerSide, type DrawerVariants } from './OsDrawer'
-export { OsMenu, OsMenuItem, menuItemVariants, type MenuItemVariants } from './OsMenu'
+export {
+  OsMenu,
+  OsMenuItem,
+  menuItemVariants,
+  type MenuItemVariant,
+  type MenuItemVariants,
+} from './OsMenu'
 export { OsValidationHint } from './OsValidationHint'
 export { OsToggleGroup, type ToggleGroupActivation, type ToggleGroupOption } from './OsToggleGroup'
 export { OsFieldset } from './OsFieldset'
+export {
+  OsTabs,
+  titleFits,
+  TITLE_LEAST_EM,
+  type TabMeasure,
+  type TabsOption,
+  type TabsSize,
+} from './OsTabs'
 export {
   OsTooltip,
   vOsTooltip,

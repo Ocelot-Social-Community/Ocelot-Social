@@ -165,7 +165,12 @@ storiesOf('TabNavigator', module)
       <div id="search-results" class="search-results">
         <!-- tabs — a sibling of the results grid, not an item inside it (it was previously placed
              inside masonry-grid, where the masonry algorithm treated it as just another brick) -->
-        <tab-navigation :tabs="tabOptions" :activeTab="activeTab" @switch-tab="switchTab" />
+        <tab-navigation
+          :tabs="tabOptions"
+          :activeTab="activeTab"
+          :aria-label="$t('search.tabsLabel')"
+          @switch-tab="switchTab"
+        />
 
         <!-- search results -->
         <template v-if="!(!activeResourceCount || searchCount === 0)">
