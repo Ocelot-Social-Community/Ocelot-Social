@@ -4,6 +4,15 @@ ui: &ui
   - '.github/workflows/ui-*.yml'
   - 'packages/ui/**/*'
 
+# What can break the STORYBOOK of the ui package, which ui-storybook.yml and ui-docker.yml build and
+# ui-visual.yml tests (colourSchemes.visual.spec.ts): its ocelot.social colour scheme reads the webapp's tokens and fonts (.storybook/colour-schemes.*). Kept
+# apart from `ui`, which the webapp and maintenance pipelines inherit.
+ui-storybook: &ui-storybook
+  - '.github/file-filters.yml'
+  - *ui
+  - 'webapp/assets/css/{root-tokens,ocelot-ui-variables}.css'
+  - 'webapp/static/fonts/Lato-*'
+
 # What OTHER packages consume. `backend` and `webapp` reference this, meaning "the branding package
 # changed, so the thing that depends on it may break". Keep it to the package itself — anything added
 # here is inherited by those heavy pipelines.

@@ -242,6 +242,9 @@ services:
     volumes:
       - ./packages/ui:/app
       - /app/node_modules
+      # The webapp's tokens and fonts for the ocelot.social scheme: ../../webapp, seen from /app
+      - ./webapp/assets/css:/webapp/assets/css:ro
+      - ./webapp/static/fonts:/webapp/static/fonts:ro
 
   # Documentation site on http://localhost:8080 — the VuePress handbook with the
   # embedded GraphQL API reference at /api, built once (multi-stage) and served
