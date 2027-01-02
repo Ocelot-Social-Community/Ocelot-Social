@@ -60,6 +60,15 @@ describe('MasonryGrid', () => {
     expect(wrapper.vm.measuring).toBe(false)
   })
 
+  it('says when every item is in its place, once for recalculations overtaking each other', async () => {
+    await Vue.nextTick()
+    await Vue.nextTick()
+    await Vue.nextTick()
+    const before = (wrapper.emitted('layout') || []).length
+    await Promise.all([wrapper.vm.batchRecalculate(), wrapper.vm.batchRecalculate()])
+    expect(wrapper.emitted('layout')).toHaveLength(before + 1)
+  })
+
   it('recalculates when child count changes in updated()', async () => {
     const Parent = {
       template: '<MasonryGrid><GridChild v-for="n in count" :key="n" /></MasonryGrid>',

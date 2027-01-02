@@ -279,7 +279,7 @@ describe('PostIndex', () => {
     })
 
     it('derives variables from the final filters, page size and ordering (pinned first)', () => {
-      const ctx = { finalFilters: { categoryId: 'cat1' }, pageSize: 12, orderBy: 'sortDate_desc' }
+      const ctx = { finalFilters: { categoryId: 'cat1' }, first: 12, orderBy: 'sortDate_desc' }
       expect(apollo.Post.variables.call(ctx)).toEqual({
         filter: { categoryId: 'cat1' },
         first: 12,

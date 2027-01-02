@@ -128,6 +128,7 @@
         !showDonations ? 'grid-margin-top' : '',
         !isMobile && !singleColumn && posts.length <= 2 ? 'grid-column-helper' : '',
       ]"
+      @layout="returnToPost"
     >
       <!-- skeleton placeholders while loading -->
       <template v-if="$apollo.loading && posts.length === 0">
@@ -150,6 +151,8 @@
         <masonry-grid-item
           v-for="post in posts"
           :key="post.id"
+          :data-post-id="post.id"
+          :class="{ 'returned-to': post.id === returnedTo }"
           :imageAspectRatio="post.image && post.image.aspectRatio"
         >
           <post-teaser
@@ -196,6 +199,7 @@ import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import postListActions from '~/mixins/postListActions'
 import mobile from '~/mixins/mobile'
+import returnToPost from '~/mixins/returnToPost'
 import DonationInfo from '~/components/DonationInfo/DonationInfo.vue'
 import HashtagsFilter from '~/components/HashtagsFilter/HashtagsFilter.vue'
 import HcEmpty from '~/components/Empty/Empty'
@@ -219,6 +223,37 @@ import PostListMore from '~/components/PostList/PostListMore'
 import FilterMenuComponent from '~/components/FilterMenu/FilterMenuComponent'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 
+const PAGE_SIZE = 12
+
+const feedFilter = (postsFilter, hashtag) =>
+  hashtag ? { ...postsFilter, tags_some: { id: hashtag } } : postsFilter
+
+const feedVariables = (filter, orderBy, first) => ({
+  filter,
+  first,
+  orderBy: ['pinned_asc', orderBy],
+  offset: 0,
+})
+
+// What the cache has of the feed as it was left, under its `first` then, is the first page of the
+// one come back to: shown at once, while the server is asked.
+const keepFeed = (client, { filter, orderBy, from, to }) => {
+  if (from === to) return
+  const query = filterPosts()
+  try {
+    const { Post } = client.readQuery({ query, variables: feedVariables(filter, orderBy, from) })
+    client.writeQuery({
+      query,
+      variables: feedVariables(filter, orderBy, to),
+      data: { Post: Post.slice(0, to) },
+    })
+  } catch {
+    // Not in the cache any more: the answer of the server it is.
+  }
+}
+
+const feedKey = (filter, orderBy) => JSON.stringify([filter, orderBy])
+
 export default {
   components: {
     DonationInfo,
@@ -236,10 +271,20 @@ export default {
     HeaderButton,
     LayoutToggle,
   },
-  mixins: [postListActions, mobile(), GetCategories],
+  mixins: [postListActions, mobile(), GetCategories, returnToPost],
   data() {
     const { hashtag = null } = this.$route.query
+    // Back from a post, the feed starts as far as it was read, in one request.
+    const filter = feedFilter(this.$store.getters['posts/filter'], hashtag)
+    const orderBy = this.$store.getters['posts/orderBy']
+    const returnPosition = this.recallReturn(feedKey(filter, orderBy))
+    const first = returnPosition ? returnPosition.loaded : PAGE_SIZE
+    if (returnPosition) {
+      const { first: from } = returnPosition
+      keepFeed(this.$apollo.getClient(), { filter, orderBy, from, to: first })
+    }
     return {
+      returnPosition,
       hideByScroll: false,
       prevScrollpos: 0,
       showFilter: false,
@@ -251,11 +296,12 @@ export default {
       // What refetchPostList waits for, while it does: its first page, with a spinner meanwhile.
       refetchingPosts: null,
       hasMore: true,
-      // initialize your apollo data
-      offset: 0,
+      // How many posts the query itself reads, and the offset of the last page that is there.
+      first,
+      offset: first - PAGE_SIZE,
       // Counted up whenever the list starts anew: its loader and its pages belong to one list.
       listGeneration: 0,
-      pageSize: 12,
+      pageSize: PAGE_SIZE,
       hashtag,
       singleColumn: false,
     }
@@ -274,14 +320,7 @@ export default {
       return this.showFilter ? this.icons.angleUp : this.icons.angleDown
     },
     finalFilters() {
-      let filter = this.postsFilter
-      if (this.hashtag) {
-        filter = {
-          ...filter,
-          tags_some: { id: this.hashtag },
-        }
-      }
-      return filter
+      return feedFilter(this.postsFilter, this.hashtag)
     },
     hasResults() {
       return this.$apollo.loading || (this.posts && this.posts.length > 0)
@@ -293,9 +332,11 @@ export default {
   watch: {
     '$route.query.hashtag'(value) {
       this.hashtag = value || null
+      this.first = this.pageSize
       this.resetPostList()
     },
     postsFilter() {
+      this.first = this.pageSize
       this.resetPostList()
     },
   },
@@ -311,7 +352,8 @@ export default {
     } catch (e) {
       // localStorage not available
     }
-    if (this.categoryId) {
+    // Come back to, the feed has the category already.
+    if (this.categoryId && !this.returnPosition) {
       this.resetCategories()
       this.toggleCategory(this.categoryId)
     }
@@ -386,11 +428,15 @@ export default {
     },
     resetPostList() {
       this.listGeneration += 1
-      this.offset = 0
+      this.offset = this.first - this.pageSize
       this.posts = []
       this.hasMore = true
       // A refetch still on its way is for the list before: no spinner over the new one.
       this.refetchingPosts = null
+      this.endReturn()
+    },
+    listKey() {
+      return feedKey(this.finalFilters, this.orderBy)
     },
     // Started anew, the list is empty until its first page is there: a spinner meanwhile, not
     // "no posts". The answer takes its place here too, as one the same as what the cache had
@@ -425,12 +471,7 @@ export default {
         return filterPosts()
       },
       variables() {
-        return {
-          filter: this.finalFilters,
-          first: this.pageSize,
-          orderBy: ['pinned_asc', this.orderBy],
-          offset: 0,
-        }
+        return feedVariables(this.finalFilters, this.orderBy, this.first)
       },
       update({ Post }) {
         // Keep `posts` an array even on a null/partial Apollo response — the
@@ -451,6 +492,21 @@ export default {
 </script>
 
 <style>
+/*  The post one comes back from: a ring that fades, as a linked comment has (CommentCard). */
+.returned-to .post-teaser > .os-card {
+  animation: returned-to 3s ease-in;
+}
+
+@keyframes returned-to {
+  0%,
+  30% {
+    outline: 3px solid var(--color-primary);
+  }
+  100% {
+    outline: 3px solid transparent;
+  }
+}
+
 .hide-filter {
   display: none;
 }
