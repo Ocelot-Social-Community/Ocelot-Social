@@ -40,15 +40,14 @@
       </div>
     </nuxt-link>
     <div v-else-if="showContent" class="unavailable-state">
-      <empty icon="alert" :message="$t('map.eventPopover.unavailable')" />
+      <os-empty-state src="/img/empty/alert.svg" :message="$t('map.eventPopover.unavailable')" />
     </div>
   </div>
 </template>
 
 <script>
-import { OsRibbon, OsSpinner } from '@ocelot-social/ui'
+import { OsEmptyState, OsRibbon, OsSpinner } from '@ocelot-social/ui'
 import DateTimeRange from '~/components/DateTimeRange/DateTimeRange'
-import Empty from '~/components/Empty/Empty'
 import LocationTeaser from '~/components/LocationTeaser/LocationTeaser'
 import ResponsiveImage from '~/components/ResponsiveImage/ResponsiveImage'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
@@ -57,8 +56,8 @@ import { postTeaserQuery } from '~/graphql/PostQuery'
 export default {
   name: 'MapEventPopover',
   components: {
+    OsEmptyState,
     DateTimeRange,
-    Empty,
     LocationTeaser,
     OsRibbon,
     OsSpinner,

@@ -690,7 +690,7 @@ describe('GroupProfileSlug', () => {
     // The post grid only: other parts of the page have spinners and empty states of their own.
     const postGrid = () => wrapper.container.querySelector('.ds-grid')
     const spinner = () => postGrid().querySelector('.os-spinner')
-    const empty = () => postGrid().querySelector('.hc-empty')
+    const empty = () => postGrid().querySelector('.os-empty-state')
 
     beforeEach(() => {
       currentUserMock.mockReturnValue(peterLustig)

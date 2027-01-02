@@ -51,8 +51,8 @@ describe('NotificationsTable.vue', () => {
     })
 
     describe('no notifications', () => {
-      it('renders HcEmpty component', () => {
-        expect(wrapper.find('.hc-empty').exists()).toBe(true)
+      it('renders OsEmptyState', () => {
+        expect(wrapper.find('.os-empty-state').exists()).toBe(true)
       })
     })
 

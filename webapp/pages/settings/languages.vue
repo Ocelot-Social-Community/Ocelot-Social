@@ -1,20 +1,19 @@
 <template>
   <os-card>
     <h2 class="title">{{ $t('settings.languages.name') }}</h2>
-    <hc-empty icon="tasks" message="Coming Soon…" />
+    <os-empty-state src="/img/empty/tasks.svg" message="Coming Soon…" />
   </os-card>
 </template>
 
 <script>
-import { OsCard } from '@ocelot-social/ui'
-import HcEmpty from '~/components/Empty/Empty'
+import { OsCard, OsEmptyState } from '@ocelot-social/ui'
 import scrollToContent from './scroll-to-content.js'
 
 export default {
   mixins: [scrollToContent],
   components: {
+    OsEmptyState,
     OsCard,
-    HcEmpty,
   },
 }
 </script>

@@ -510,33 +510,19 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
             class="location-picker-map"
             style="height: 307px;"
           >
-            <div>
-              <div
-                class="hc-empty ds-space-centered ds-my-small"
+            <div
+              class="os-empty-state flex flex-col items-center justify-center text-center py-4"
+            >
+              <img
+                alt=""
+                class="os-empty-state__image w-20"
+                src="/img/empty/alert.svg"
+              />
+              <p
+                class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
               >
-                <p
-                  class="ds-text"
-                >
-                  <img
-                    alt=""
-                    class="hc-empty-icon"
-                    src="/img/empty/alert.svg"
-                    style="margin-bottom: 5px;"
-                    width="80"
-                  />
-                   
-                  <br />
-                   
-                  <span
-                    class="ds-text-softer hc-empty-message"
-                  >
-                    
-        map.alertMessage
-      
-                  </span>
-                </p>
-              </div>
-               
+                map.alertMessage
+              </p>
             </div>
           </div>
         </div>
@@ -775,52 +761,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1164,33 +1136,19 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
             class="location-picker-map"
             style="height: 307px;"
           >
-            <div>
-              <div
-                class="hc-empty ds-space-centered ds-my-small"
+            <div
+              class="os-empty-state flex flex-col items-center justify-center text-center py-4"
+            >
+              <img
+                alt=""
+                class="os-empty-state__image w-20"
+                src="/img/empty/alert.svg"
+              />
+              <p
+                class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
               >
-                <p
-                  class="ds-text"
-                >
-                  <img
-                    alt=""
-                    class="hc-empty-icon"
-                    src="/img/empty/alert.svg"
-                    style="margin-bottom: 5px;"
-                    width="80"
-                  />
-                   
-                  <br />
-                   
-                  <span
-                    class="ds-text-softer hc-empty-message"
-                  >
-                    
-        map.alertMessage
-      
-                  </span>
-                </p>
-              </div>
-               
+                map.alertMessage
+              </p>
             </div>
           </div>
         </div>
@@ -1393,52 +1351,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1802,33 +1746,19 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
             class="location-picker-map"
             style="height: 307px;"
           >
-            <div>
-              <div
-                class="hc-empty ds-space-centered ds-my-small"
+            <div
+              class="os-empty-state flex flex-col items-center justify-center text-center py-4"
+            >
+              <img
+                alt=""
+                class="os-empty-state__image w-20"
+                src="/img/empty/alert.svg"
+              />
+              <p
+                class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
               >
-                <p
-                  class="ds-text"
-                >
-                  <img
-                    alt=""
-                    class="hc-empty-icon"
-                    src="/img/empty/alert.svg"
-                    style="margin-bottom: 5px;"
-                    width="80"
-                  />
-                   
-                  <br />
-                   
-                  <span
-                    class="ds-text-softer hc-empty-message"
-                  >
-                    
-        map.alertMessage
-      
-                  </span>
-                </p>
-              </div>
-               
+                map.alertMessage
+              </p>
             </div>
           </div>
         </div>
@@ -2031,52 +1961,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2569,33 +2485,19 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
             class="location-picker-map"
             style="height: 307px;"
           >
-            <div>
-              <div
-                class="hc-empty ds-space-centered ds-my-small"
+            <div
+              class="os-empty-state flex flex-col items-center justify-center text-center py-4"
+            >
+              <img
+                alt=""
+                class="os-empty-state__image w-20"
+                src="/img/empty/alert.svg"
+              />
+              <p
+                class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
               >
-                <p
-                  class="ds-text"
-                >
-                  <img
-                    alt=""
-                    class="hc-empty-icon"
-                    src="/img/empty/alert.svg"
-                    style="margin-bottom: 5px;"
-                    width="80"
-                  />
-                   
-                  <br />
-                   
-                  <span
-                    class="ds-text-softer hc-empty-message"
-                  >
-                    
-        map.alertMessage
-      
-                  </span>
-                </p>
-              </div>
-               
+                map.alertMessage
+              </p>
             </div>
           </div>
         </div>
@@ -2834,52 +2736,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -3529,52 +3417,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -4039,52 +3913,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -4569,52 +4429,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -5236,52 +5082,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -5801,33 +5633,19 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
             class="location-picker-map"
             style="height: 307px;"
           >
-            <div>
-              <div
-                class="hc-empty ds-space-centered ds-my-small"
+            <div
+              class="os-empty-state flex flex-col items-center justify-center text-center py-4"
+            >
+              <img
+                alt=""
+                class="os-empty-state__image w-20"
+                src="/img/empty/alert.svg"
+              />
+              <p
+                class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
               >
-                <p
-                  class="ds-text"
-                >
-                  <img
-                    alt=""
-                    class="hc-empty-icon"
-                    src="/img/empty/alert.svg"
-                    style="margin-bottom: 5px;"
-                    width="80"
-                  />
-                   
-                  <br />
-                   
-                  <span
-                    class="ds-text-softer hc-empty-message"
-                  >
-                    
-        map.alertMessage
-      
-                  </span>
-                </p>
-              </div>
-               
+                map.alertMessage
+              </p>
             </div>
           </div>
         </div>
@@ -6072,52 +5890,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -6621,33 +6425,19 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
             class="location-picker-map"
             style="height: 307px;"
           >
-            <div>
-              <div
-                class="hc-empty ds-space-centered ds-my-small"
+            <div
+              class="os-empty-state flex flex-col items-center justify-center text-center py-4"
+            >
+              <img
+                alt=""
+                class="os-empty-state__image w-20"
+                src="/img/empty/alert.svg"
+              />
+              <p
+                class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
               >
-                <p
-                  class="ds-text"
-                >
-                  <img
-                    alt=""
-                    class="hc-empty-icon"
-                    src="/img/empty/alert.svg"
-                    style="margin-bottom: 5px;"
-                    width="80"
-                  />
-                   
-                  <br />
-                   
-                  <span
-                    class="ds-text-softer hc-empty-message"
-                  >
-                    
-        map.alertMessage
-      
-                  </span>
-                </p>
-              </div>
-               
+                map.alertMessage
+              </p>
             </div>
           </div>
         </div>
@@ -6892,52 +6682,38 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
               style="color: rgb(102, 102, 102); font-size: 14px; padding: 10px 0px; display: none;"
             >
               <div
-                class="post-list-more__error"
+                class="post-list-more__error os-empty-state flex flex-col items-center justify-center text-center py-8"
                 data-test="post-list-more-error"
                 data-v-644ea9c9=""
               >
-                <div
-                  class="hc-empty ds-space-centered ds-my-large"
+                <img
+                  alt=""
+                  class="os-empty-state__image w-20"
+                  src="/img/empty/docs.svg"
+                />
+                <p
+                  class="os-empty-state__message m-0 text-[var(--text-color-soft,inherit)] mt-4"
                 >
-                  <p
-                    class="ds-text"
+                  postList.loadMoreFailed
+                </p>
+                <div
+                  class="os-empty-state__more mt-4"
+                >
+                  <button
+                    class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
+                    data-appearance="outline"
+                    data-variant="primary"
+                    type="button"
                   >
-                    <img
-                      alt=""
-                      class="hc-empty-icon"
-                      src="/img/empty/docs.svg"
-                      style="margin-bottom: 5px;"
-                      width="80"
-                    />
-                     
-                    <br />
-                     
                     <span
-                      class="ds-text-softer hc-empty-message"
+                      class="inline-flex items-center"
                     >
                       
-        postList.loadMoreFailed
-      
-                    </span>
-                  </p>
-                </div>
-                 
-                <!---->
-                 
-                <button
-                  class="os-button inline-flex items-center justify-center [white-space-collapse:collapse] relative appearance-none font-semibold tracking-wider rounded-sm transition-colors duration-80 ease-out cursor-pointer select-none border border-solid focus-visible:outline-1 disabled:pointer-events-none disabled:cursor-default focus-visible:outline-dashed focus-visible:outline-[var(--color-primary)] bg-transparent shadow-none disabled:border-[var(--color-disabled)] disabled:text-[var(--color-disabled)] disabled:hover:bg-transparent disabled:hover:text-[var(--color-disabled)] disabled:hover:border-[var(--color-disabled)] disabled:active:bg-transparent disabled:active:text-[var(--color-disabled)] disabled:active:border-[var(--color-disabled)] h-fit min-h-9 min-w-9 px-4 py-1 text-base/tight text-center align-middle border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary-fill,var(--color-primary))] hover:text-[var(--color-primary-contrast)] active:bg-[var(--color-primary-active)] active:border-[var(--color-primary-active)] active:text-[var(--color-primary-contrast)]"
-                  data-appearance="outline"
-                  data-variant="primary"
-                  type="button"
-                >
-                  <span
-                    class="inline-flex items-center"
-                  >
-                    
         postList.retry
       
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

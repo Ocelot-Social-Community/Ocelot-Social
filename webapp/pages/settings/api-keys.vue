@@ -155,9 +155,7 @@
           </tbody>
         </table>
       </div>
-      <div v-else class="ds-placeholder">
-        {{ $t('settings.api-keys.list.empty') }}
-      </div>
+      <os-empty-state v-else appearance="outline" :message="$t('settings.api-keys.list.empty')" />
 
       <!-- Revoked keys (collapsible) -->
       <div v-if="revokedKeys.length" class="revoked-section">
@@ -248,7 +246,7 @@
 </template>
 
 <script>
-import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsButton, OsCard, OsEmptyState, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import OcelotInput from '~/components/OcelotInput/OcelotInput'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
@@ -268,6 +266,7 @@ export default {
   middleware: ['apiKeysEnabled'],
   mixins: [scrollToContent, confirmLeaveIfUnsavedChanges, blockReloadWhileUnsaved],
   components: {
+    OsEmptyState,
     OsButton,
     OsCard,
     OsIcon,

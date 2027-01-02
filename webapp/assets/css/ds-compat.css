@@ -298,23 +298,6 @@
   padding: var(--space-large) 0;
 }
 
-/*  Restored to the original styleguide definition (soft-grey block with dashed */
-/*  border, used as a visual frame around "empty-state" card sections like the */
-/*  comments placeholder). Earlier during the styleguide removal this was */
-/*  rewritten to just italic text-center, losing the frame. */
-.ds-placeholder {
-  padding: var(--space-base);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--background-color-softer);
-  border: var(--border-size-base) dashed var(--border-color-base);
-
-  @media (--vp-tablet-up) {
-    padding: var(--space-x-large) 0;
-  }
-}
-
 /*  ========================================================== */
 /*  Typography: Heading */
 /*  ========================================================== */

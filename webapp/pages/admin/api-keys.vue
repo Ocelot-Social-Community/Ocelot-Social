@@ -77,7 +77,7 @@
               <!-- Expanded: keys for this user -->
               <tr v-if="expandedUserId === entry.user.id" :key="entry.user.id + '-detail'">
                 <td :colspan="7" class="detail-cell">
-                  <div v-if="detailLoading" class="ds-placeholder">
+                  <div v-if="detailLoading" class="ds-space-centered ds-my-small">
                     <os-spinner :aria-label="$t('client-only.loading')" />
                   </div>
                   <template v-else-if="userKeys">
@@ -181,14 +181,14 @@
       </div>
       <pagination-buttons :hasNext="hasNext" :hasPrevious="hasPrevious" @next="next" @back="back" />
     </template>
-    <div v-else class="ds-placeholder">{{ $t('admin.api-keys.empty') }}</div>
+    <os-empty-state v-else appearance="outline" :message="$t('admin.api-keys.empty')" />
 
     <confirm-modal v-if="showModal" :modalData="modalData" @close="showModal = false" />
   </os-card>
 </template>
 
 <script>
-import { OsButton, OsCard, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsButton, OsCard, OsEmptyState, OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import PaginationButtons from '~/components/_new/generic/PaginationButtons/PaginationButtons'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
@@ -203,6 +203,7 @@ import {
 
 export default {
   components: {
+    OsEmptyState,
     OsButton,
     OsCard,
     OsIcon,

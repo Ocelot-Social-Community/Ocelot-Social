@@ -1,18 +1,22 @@
 <template>
   <div class="ds-mb-large ds-space-centered">
-    <hc-empty icon="events" :message="$t('components.registration.signup.unavailable')" />
+    <os-empty-state
+      size="md"
+      src="/img/empty/events.svg"
+      :message="$t('components.registration.signup.unavailable')"
+    />
     <slot></slot>
     <div class="ds-my-xxx-small"></div>
   </div>
 </template>
 
 <script>
-import HcEmpty from '~/components/Empty/Empty'
+import { OsEmptyState } from '@ocelot-social/ui'
 
 export default {
   name: 'RegistrationSlideNoPublic',
   components: {
-    HcEmpty,
+    OsEmptyState,
   },
   props: {
     sliderData: { type: Object, required: true },

@@ -26,16 +26,16 @@
       <report-row :key="report.id" :report="report" @confirm-report="$emit('confirm', report)" />
     </template>
   </table>
-  <hc-empty v-else icon="alert" :message="$t('moderation.reports.empty')" />
+  <os-empty-state v-else src="/img/empty/alert.svg" :message="$t('moderation.reports.empty')" />
 </template>
 
 <script>
-import HcEmpty from '~/components/Empty/Empty'
+import { OsEmptyState } from '@ocelot-social/ui'
 import ReportRow from '~/components/features/ReportRow/ReportRow'
 
 export default {
   components: {
-    HcEmpty,
+    OsEmptyState,
     ReportRow,
   },
   props: {

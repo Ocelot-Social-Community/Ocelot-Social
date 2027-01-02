@@ -8,44 +8,51 @@
          is the same for every failure; what tells them apart is their cause, and the icon: no
          connection, or anything else. -->
     <template #spinner>
-      <hc-empty
+      <os-empty-state
         v-if="retrying"
         class="post-list-more__error"
-        margin="large"
-        :icon="failure.icon"
+        size="md"
+        src="/img/empty/docs.svg"
         :message="failedMessage"
       >
+        <template #image>
+          <offline-icon v-if="failure.offline" width="116" />
+        </template>
         <p v-if="failure.cause" class="ds-text ds-text-soft ds-text-size-small">
           {{ failure.cause }}
         </p>
         <os-button variant="primary" appearance="outline" loading>
           {{ $t('postList.retry') }}
         </os-button>
-      </hc-empty>
+      </os-empty-state>
       <os-spinner v-else size="lg" :class="spinnerClass" :aria-label="$t('client-only.loading')" />
     </template>
     <template #error="{ trigger }">
-      <hc-empty
+      <os-empty-state
         class="post-list-more__error"
         data-test="post-list-more-error"
-        margin="large"
-        :icon="failure.icon"
+        size="md"
+        src="/img/empty/docs.svg"
         :message="failedMessage"
       >
+        <template #image>
+          <offline-icon v-if="failure.offline" width="116" />
+        </template>
         <p v-if="failure.cause" class="ds-text ds-text-soft ds-text-size-small">
           {{ failure.cause }}
         </p>
         <os-button variant="primary" appearance="outline" @click="retry(trigger)">
           {{ $t('postList.retry') }}
         </os-button>
-      </hc-empty>
+      </os-empty-state>
     </template>
   </infinite-loading>
 </template>
 
 <script>
-import { OsButton, OsSpinner } from '@ocelot-social/ui'
-import HcEmpty from '~/components/Empty/Empty'
+import { OsButton, OsEmptyState, OsSpinner } from '@ocelot-social/ui'
+// Imported, to be inline: without a connection, an image could not be loaded either.
+import OfflineIcon from '~/static/img/empty/offline.svg'
 
 // How long a try again shows itself busy at least: offline it fails at once, and a button that
 // is busy for a few milliseconds looks as if the click did nothing.
@@ -53,13 +60,13 @@ export const MIN_RETRY_MS = 600
 
 export default {
   name: 'PostListMore',
-  components: { HcEmpty, OsButton, OsSpinner },
+  components: { OfflineIcon, OsButton, OsEmptyState, OsSpinner },
   props: {
     spinnerClass: { type: String, default: null },
     // What failed to load, for a list of something else than posts.
     message: { type: String, default: null },
   },
-  data: () => ({ retrying: false, failure: { icon: 'docs', cause: null } }),
+  data: () => ({ retrying: false, failure: { offline: false, cause: null } }),
   computed: {
     failedMessage() {
       return this.message || this.$t('postList.loadMoreFailed')
@@ -75,7 +82,7 @@ export default {
       const startedAt = Date.now()
       const settled = () => {
         this.retrying = false
-        this.failure = { icon: 'docs', cause: null }
+        this.failure = { offline: false, cause: null }
       }
       const failed = (error) => {
         this.retrying = false
@@ -107,7 +114,7 @@ export default {
     failureOf(error) {
       const fromBackend = error && (error.networkError || error.graphQLErrors?.length)
       return {
-        icon: error?.networkError ? 'offline' : 'docs',
+        offline: Boolean(error?.networkError),
         cause: fromBackend ? this.$backendError(error) : null,
       }
     },
@@ -131,16 +138,10 @@ export default {
   font-size: inherit !important;
 }
 
-.post-list-more__error {
+.post-list-more__error .os-empty-state__more {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-x-small);
-  margin-bottom: var(--space-large);
-  text-align: center;
-}
-
-.post-list-more__error .hc-empty {
-  margin-bottom: 0;
 }
 </style>

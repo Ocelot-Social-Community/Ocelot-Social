@@ -326,7 +326,7 @@
           </template>
           <template v-else>
             <div style="grid-row-end: span 4; grid-column: 1 / -1">
-              <empty margin="xx-large" icon="file" data-test="icon-empty" />
+              <os-empty-state size="xl" src="/img/empty/file.svg" data-test="icon-empty" />
             </div>
           </template>
         </masonry-grid>
@@ -344,6 +344,7 @@ import {
   OsButton,
   OsCard,
   OsCounterIcon,
+  OsEmptyState,
   OsIcon,
   OsNumber,
   OsSpinner,
@@ -377,7 +378,6 @@ import PostListMore from '~/components/PostList/PostListMore'
 import postListActions from '~/mixins/postListActions'
 import AvatarUploader from '~/components/Uploader/AvatarUploader'
 import Category from '~/components/Category'
-import Empty from '~/components/Empty/Empty'
 import GroupContentMenu from '~/components/ContentMenu/GroupContentMenu'
 import GroupDescription from '~/components/Group/GroupDescription'
 import GroupElevation from '~/components/Group/GroupElevation'
@@ -406,6 +406,7 @@ import groupRights from '~/mixins/groupRights'
 
 export default {
   components: {
+    OsEmptyState,
     OsBadge,
     PostListMore,
     OsCard,
@@ -416,7 +417,6 @@ export default {
     OsSpinner,
     AvatarUploader,
     Category,
-    Empty,
     GroupContentMenu,
     GroupDescription,
     GroupElevation,

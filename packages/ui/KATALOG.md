@@ -214,7 +214,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 45 | Editor | `Editor/Editor.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon; Bindung: `defaultExtensions` → Embed-Abfrage (`$apollo`) und `EmbedComponent` (Apollo, Store) |
 | 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
-| 48 | Empty | `Empty/Empty.vue` | 📦 `ui` | → OsEmptyState |
+| 48 | ~~Empty~~ | gelöscht | ✅ UI-Library | → OsEmptyState |
 | 49 | EnterNonce | `EnterNonce/EnterNonce.vue` | 📦 `ui/ocelot` | `$t` → Props, Mixins → Composables; Auth, Submit → OsButton |
 | 50 | EventsByFilter | `FilterMenu/EventsByFilter.vue` | 🏠 Bleibt Webapp | Bindung: Store |
 | 51 | Favicon | `SocialMedia/Favicon.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
@@ -421,7 +421,7 @@ Generisch, nach `@ocelot-social/ui`:
 - OsAvatar ← AvatarImage
 - OsInput ← OcelotInput, ShowPassword; OsCombobox ← OcelotSelect
 - OsPagination ← PaginationButtons; OsTabs ← CallChatTabs (TabNavigation ist umgestellt, CallChatTabs folgt)
-- OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
+- OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; ~~OsEmptyState ← Empty~~ ✅
 - OsSkeleton ← PostTeaserSkeleton; OsMasonryGrid ← MasonryGrid, MasonryGridItem
 - OsImage ← ResponsiveImage; OsDateTime ← DateTime (DateTimeRange bleibt Ocelot-spezifisch)
 - GroupStateCard als generische auswählbare Karte
@@ -480,7 +480,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2027-01-01 | Claude | **TabNavigation auf OsTabs** | Suche, Gruppenliste und Profil: Tastatur nach WAI-ARIA, Name je Leiste (`search.tabsLabel`, `group.tabsLabel`, `profile.tabsLabel`), Titel vom Server, Zahlen zählen im Browser hoch; Test-Selektoren `<typ>-tab` am Tab-Knopf, Zustand über `aria-selected`/`aria-disabled` |
 | 2027-01-01 | Claude | **OsAvatar** | packages/ui OsAvatar (Bild, Initialen, Anonym-Icon; Größen auf der Tailwind-Skala); `AvatarImage` bildet nur noch das Profil auf die Props ab (`utils/avatarProps.js`) |
 | 2027-01-01 | Claude | **TabNavigation: Tab-Panels** | jeder Tab steuert per `aria-controls` das `tabpanel` seiner Seite (`panelId`), das Panel nennt sich nach dem offenen Tab (`aria-labelledby`); es ist immer da, auch ohne Treffer, und umfasst alles unter den Tabs, die Plus-Knöpfe eingeschlossen |
-| 2027-01-02 | Claude | **OsEmptyState** | packages/ui OsEmptyState (Bild per `src` oder inline im Slot `image`, Meldung, Aktionen im Default-Slot, `appearance="outline"` für den gestrichelten Rahmen); die Bilder bleiben Dateien der Webapp. `Empty` und `ds-placeholder` folgen in einem eigenen PR |
+| 2027-01-02 | Claude | **OsEmptyState** | packages/ui OsEmptyState (Bild per `src` oder inline im Slot `image`, Meldung, Aktionen im Default-Slot, `appearance="outline"` für den gestrichelten Rahmen); die Bilder bleiben Dateien der Webapp. in der Webapp umgesetzt, `Empty` und `ds-placeholder` gelöscht |
 
 ---
 

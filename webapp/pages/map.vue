@@ -4,7 +4,11 @@
     <client-only v-if="!isEmpty($env.MAPBOX_TOKEN) && !mapboxBlocked">
       <!-- No WebGL, no map: a word instead. mapbox-gl's own "Failed to initialize WebGL" was an
            unhandled rejection that ended the rendering of the page. -->
-      <empty v-if="!mapDrawable" icon="alert" :message="$t('map.unavailable')" />
+      <os-empty-state
+        v-if="!mapDrawable"
+        src="/img/empty/alert.svg"
+        :message="$t('map.unavailable')"
+      />
       <mgl-map
         v-else
         :mapbox-gl="drawableMapboxgl"
@@ -83,13 +87,13 @@
         </div>
       </mgl-map>
     </client-only>
-    <empty
+    <os-empty-state
       v-else-if="mapboxBlocked"
       class="map-blocked-notice"
-      icon="alert"
+      src="/img/empty/alert.svg"
       :message="mapboxBlockedMessage"
     />
-    <empty v-else icon="alert" :message="$t('map.alertMessage')" />
+    <os-empty-state v-else src="/img/empty/alert.svg" :message="$t('map.alertMessage')" />
   </div>
 </template>
 
@@ -102,7 +106,7 @@ import { mapboxLocale } from '~/utils/mapboxLocale'
 import MapboxGeocoder from '@mapbox/mapbox-gl-geocoder'
 import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css'
 import { mapGetters } from 'vuex'
-import { OsIcon, tooltipsFromTitles } from '@ocelot-social/ui'
+import { OsEmptyState, OsIcon, tooltipsFromTitles } from '@ocelot-social/ui'
 import { setMapboxLocale } from '@ocelot-social/ui/ocelot'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { isEventPast } from '~/utils/eventDate'
@@ -114,7 +118,6 @@ import { queryLocations } from '~/graphql/location'
 import { backendErrorCode } from '~/plugins/backend-error'
 import mapboxBlocked from '~/mixins/mapboxBlocked'
 import mobile from '~/mixins/mobile'
-import Empty from '~/components/Empty/Empty'
 import UserAvatarPopover from '~/components/UserAvatar/UserAvatarPopover'
 import GroupAvatarPopover from '~/components/GroupAvatar/GroupAvatarPopover'
 import MapEventPopover from '~/components/Map/MapEventPopover'
@@ -160,7 +163,7 @@ export default {
   name: 'Map',
   mixins: [mapboxBlocked, mobile(maxMobileWidth)],
   components: {
-    Empty,
+    OsEmptyState,
     OsIcon,
   },
   head() {
@@ -1591,7 +1594,7 @@ export default {
   justify-content: center;
 }
 
-.map-blocked-notice .hc-empty-message {
+.map-blocked-notice .os-empty-state__message {
   display: inline-block;
   max-width: 28em;
 }

@@ -10,5 +10,5 @@ defineStep('my notifications page lists no notification', () => {
   })
   cy.visit('/notifications')
   cy.wait('@notificationsList').its('response.body.data.notifications').should('have.length', 0)
-  cy.get('.hc-empty-message').should('contain', "you don't have any notifications")
+  cy.get('.os-empty-state__message').should('contain', "you don't have any notifications")
 })

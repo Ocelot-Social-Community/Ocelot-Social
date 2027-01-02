@@ -52,14 +52,17 @@
         {{ $t('user-avatar.popover.open-profile') }}
       </os-button>
     </template>
-    <empty v-else-if="querySettled" icon="alert" :message="$t('user-avatar.popover.unavailable')" />
+    <os-empty-state
+      v-else-if="querySettled"
+      src="/img/empty/alert.svg"
+      :message="$t('user-avatar.popover.unavailable')"
+    />
   </component>
 </template>
 
 <script>
-import { OsButton, OsNumber } from '@ocelot-social/ui'
+import { OsButton, OsEmptyState, OsNumber } from '@ocelot-social/ui'
 import Badges from '~/components/Badges.vue'
-import Empty from '~/components/Empty/Empty'
 import LocationInfo from '~/components/LocationInfo/LocationInfo.vue'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
 import { userTeaserQuery } from '~/graphql/User.js'
@@ -67,8 +70,8 @@ import { userTeaserQuery } from '~/graphql/User.js'
 export default {
   name: 'UserAvatarPopover',
   components: {
+    OsEmptyState,
     Badges,
-    Empty,
     LocationInfo,
     OsButton,
     OsNumber,

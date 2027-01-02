@@ -22,6 +22,19 @@ becomes `.profile-page-avatar.os-avatar--no-image .os-avatar__initials`.
 The tokens `--size-avatar-small`, `--size-avatar-medium` and `--size-avatar-large` no longer size
 the avatars. `--size-avatar-base` only sets the height of the header of chat rooms and calls.
 
+## Branding: empty lists and placeholders have new classes — **action required** for brands that style them
+
+They are `OsEmptyState` of `@ocelot-social/ui` now. Replace in the brand's own CSS (`branding.css`):
+
+| Old                 | New                        |
+| ------------------- | -------------------------- |
+| `.hc-empty`         | `.os-empty-state`          |
+| `.hc-empty-icon`    | `.os-empty-state__image`   |
+| `.hc-empty-message` | `.os-empty-state__message` |
+| `.ds-placeholder`   | `.os-empty-state`          |
+
+The pictures are still the files in `/img/empty/`.
+
 ## `PRODUCTION_DB_CLEAN_ALLOW` is `DB_WIPE_ALLOWED`, and it is off unless set — **action required** on staging
 
 `db:reset`, `db:reset:withmigrations` and `db:seed` wipe the database only where
