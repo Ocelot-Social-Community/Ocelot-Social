@@ -96,6 +96,8 @@ export default {
         scrollY,
         // The pages up to the post and one more, for what is beside and below it, and for posts
         // that are new by then and push it down.
+        // Pushed down by more than that, it is not searched for, as it could be gone as well: the
+        // list then comes back to the same height, with no post marked.
         first: this.first,
         loaded: (Math.floor(index / this.pageSize) + 2) * this.pageSize,
       }

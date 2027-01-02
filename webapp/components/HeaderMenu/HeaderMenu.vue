@@ -652,6 +652,8 @@ export default {
       return this.LOGOS.LOGO_HEADER_CLICK.internalPath?.to.name === 'index'
     },
     // From a post, the logo leads back to it in the feed, if it was opened there (returnToPost).
+    // Always to the plain feed, as everywhere: for a post opened in the feed of a hashtag, which is
+    // another list, it starts at the top. The back button leads back into that one.
     logoReturns() {
       return this.logoLeadsToFeed && this.$route.name === 'post-id-slug'
     },
