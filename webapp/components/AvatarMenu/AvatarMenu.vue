@@ -11,10 +11,9 @@
         "
         @click.prevent="toggleMenu"
       >
-        <avatar-image
-          :profile="user"
-          size="small"
-          :showProfileNameTitle="false"
+        <os-avatar
+          v-bind="avatarProps(user, { title: false })"
+          size="sm"
           v-os-tooltip="{
             content: $t('header.avatarMenu.button.tooltip'),
             placement: 'bottom-start',
@@ -71,10 +70,10 @@
 </template>
 
 <script>
-import { OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsAvatar, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import networkRoleLabel from '~/mixins/networkRoleLabel'
 
 export default {
@@ -83,7 +82,7 @@ export default {
     OsIcon,
     OsMenu,
     OsMenuItem,
-    AvatarImage,
+    OsAvatar,
   },
   mixins: [networkRoleLabel],
   props: {
@@ -171,6 +170,7 @@ export default {
     this.icons = iconRegistry
   },
   methods: {
+    avatarProps,
     matcher(url, route) {
       if (url.indexOf('/profile') === 0) {
         // do only match own profile
@@ -192,7 +192,7 @@ export default {
   align-items: center;
   padding-left: var(--space-xx-small);
 
-  > .avatar-image {
+  > .os-avatar {
     margin-right: var(--space-xx-small);
   }
 }

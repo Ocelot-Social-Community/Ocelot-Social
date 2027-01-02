@@ -46,7 +46,7 @@
           {{ $t('videoCall.youAreSharingScreen') }}
         </span>
       </template>
-      <avatar-image v-else :profile="tile.profile" :size="avatarSize" loading="eager" />
+      <os-avatar v-else v-bind="avatarProps(tile.profile)" :size="avatarSize" loading="eager" />
       <button
         v-os-tooltip="{ content: $t('videoCall.tile.showVideo'), placement: 'top' }"
         type="button"
@@ -75,12 +75,12 @@
     <div v-else-if="!hasVideo" class="video-tile__fallback">
       <!-- Tiles outside the minimized window's primary slot are display:none,
            where a lazy image never gets fetched — load avatars eagerly. -->
-      <avatar-image :profile="tile.profile" :size="avatarSize" loading="eager" />
-      <span v-if="tile.isLocal && avatarSize !== 'small'" class="video-tile__fallback-text">
+      <os-avatar v-bind="avatarProps(tile.profile)" :size="avatarSize" loading="eager" />
+      <span v-if="tile.isLocal && avatarSize !== 'sm'" class="video-tile__fallback-text">
         {{ $t('videoCall.prejoin.cameraDisabled') }}
       </span>
       <span
-        v-else-if="cameraHidden && avatarSize !== 'small'"
+        v-else-if="cameraHidden && avatarSize !== 'sm'"
         class="video-tile__fallback-text"
         data-test="video-tile-camera-hidden"
       >
@@ -101,11 +101,11 @@
     >
       <!-- Named by the text beside it; a small tile shows none, so the spinner names itself -->
       <os-spinner
-        :size="avatarSize === 'small' ? 'lg' : '2xl'"
-        :aria-hidden="avatarSize === 'small' ? null : 'true'"
+        :size="avatarSize === 'sm' ? 'lg' : '2xl'"
+        :aria-hidden="avatarSize === 'sm' ? null : 'true'"
         :aria-label="$t('videoCall.prejoin.cameraStarting')"
       />
-      <span v-if="avatarSize !== 'small'" class="video-tile__starting-text">
+      <span v-if="avatarSize !== 'sm'" class="video-tile__starting-text">
         {{ $t('videoCall.prejoin.cameraStarting') }}
       </span>
     </div>
@@ -118,10 +118,10 @@
     >
       <os-spinner
         size="sm"
-        :aria-hidden="avatarSize === 'small' ? null : 'true'"
+        :aria-hidden="avatarSize === 'sm' ? null : 'true'"
         :aria-label="$t('videoCall.prejoin.micStarting')"
       />
-      <span v-if="avatarSize !== 'small'">
+      <span v-if="avatarSize !== 'sm'">
         {{ $t('videoCall.prejoin.micStarting') }}
       </span>
     </div>
@@ -257,9 +257,17 @@
 </template>
 
 <script>
-import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem, OsSpinner } from '@ocelot-social/ui'
+import {
+  OsAvatar,
+  OsButton,
+  OsDropdown,
+  OsIcon,
+  OsMenu,
+  OsMenuItem,
+  OsSpinner,
+} from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 
 // The button that comes in the place of one that goes with its own action.
 const COUNTERPART = {
@@ -269,7 +277,7 @@ const COUNTERPART = {
 
 export default {
   name: 'VideoTile',
-  components: { AvatarImage, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem, OsSpinner },
+  components: { OsAvatar, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem, OsSpinner },
   props: {
     tile: {
       type: Object,
@@ -342,12 +350,10 @@ export default {
       default: false,
     },
     avatarSize: {
-      // Forwarded to AvatarImage. 'small' renders the round avatar at the
-      // round 40-ish px size, 'large' at the much larger one. Pass 'small'
-      // for tightly-packed thumbnails so the avatar doesn't get squished.
+      // The size of the OsAvatar: 'sm' for tightly-packed thumbnails so the avatar doesn't get squished.
       type: String,
-      default: 'large',
-      validator: (value) => !value || /^(small|large)$/.test(value),
+      default: 'xl',
+      validator: (value) => !value || /^(sm|xl)$/.test(value),
     },
   },
   emits: ['select', 'enlarge', 'shrink', 'toggle-video', 'toggle-mirror', 'switch-off'],
@@ -557,6 +563,7 @@ export default {
     this.detachAll()
   },
   methods: {
+    avatarProps,
     // The eye went with the video it showed again: the keyboard's focus goes on within the tile.
     keepFocusAfterEye() {
       this.handFocusOn()
@@ -856,7 +863,7 @@ export default {
 
   /*  Don't let the flex column squish the avatar into an oval when the tile is */
   /*  narrower than the avatar's intrinsic size (thumbnail strip in spotlight). */
-  > .avatar-image {
+  > .os-avatar {
     flex-shrink: 0;
   }
 }

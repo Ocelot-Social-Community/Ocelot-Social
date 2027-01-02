@@ -1,9 +1,16 @@
 /**
  * What OsAvatar shows for a user or a group of the API. Without a `name` it stands for someone
  * anonymous, so that is decided here and not in the library.
+ *
+ *   <os-avatar v-bind="avatarProps(user)" />
+ *
+ * A picture has the name as its title, initials have none. `title: false` leaves it out, where a
+ * popover or a tooltip says who it is.
  */
-export function avatarProps(profile) {
-  return { name: avatarName(profile), ...pictureOf(profile) }
+export function avatarProps(profile, { title = true } = {}) {
+  const name = avatarName(profile)
+  const picture = pictureOf(profile)
+  return { name, ...picture, ...(title && name && picture.src ? { title: name } : {}) }
 }
 
 function avatarName(profile) {

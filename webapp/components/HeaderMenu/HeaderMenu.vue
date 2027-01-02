@@ -255,7 +255,7 @@
               @keydown.enter.prevent="mobileAvatarMenuOpen = !mobileAvatarMenuOpen"
               @keydown.space.prevent="mobileAvatarMenuOpen = !mobileAvatarMenuOpen"
             >
-              <avatar-image :profile="user" size="small" class="mobile-avatar" />
+              <os-avatar v-bind="avatarProps(user)" size="sm" class="mobile-avatar" />
               <div class="mobile-user-details">
                 <b>{{ userName }}</b>
                 <span v-if="user.roleName && user.roleName !== 'user'" class="mobile-user-role">
@@ -573,7 +573,7 @@
 </template>
 
 <script>
-import { OsButton, OsDropdown, OsIcon, lockBodyScroll } from '@ocelot-social/ui'
+import { OsAvatar, OsButton, OsDropdown, OsIcon, lockBodyScroll } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import find from 'lodash/find'
@@ -597,7 +597,7 @@ import NotificationMenu from '~/components/NotificationMenu/NotificationMenu'
 import links from '~/constants/links.js'
 import metadata from '~/constants/metadata.js'
 import PageParamsLink from '~/components/_new/features/PageParamsLink/PageParamsLink.vue'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
 import localeUpdate from '~/mixins/localeUpdate.js'
 
@@ -618,7 +618,7 @@ export default {
     Logo,
     NotificationMenu,
     PageParamsLink,
-    AvatarImage,
+    OsAvatar,
     SearchField,
   },
   data() {
@@ -743,6 +743,7 @@ export default {
     this.throttledMouseMove = throttle(this.handleMouseMove, 100)
   },
   methods: {
+    avatarProps,
     handleScroll() {
       if (this.toggleMobileMenu) return
       const currentScrollPos = window.pageYOffset
@@ -1071,7 +1072,7 @@ export default {
     border-bottom: 1px solid var(--border-color-softest);
   }
 
-  .mobile-avatar.avatar-image {
+  .mobile-avatar.os-avatar {
     width: 42px;
     height: 42px;
   }

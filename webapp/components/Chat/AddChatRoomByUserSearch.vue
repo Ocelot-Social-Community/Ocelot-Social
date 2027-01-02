@@ -40,7 +40,7 @@
       >
         <template #option="{ option }">
           <div class="chat-search-result-item">
-            <avatar-image :profile="option" size="small" />
+            <os-avatar v-bind="avatarProps(option)" size="sm" />
             <div class="chat-search-result-info">
               <span class="chat-search-result-name">
                 <os-icon
@@ -69,11 +69,11 @@
 </template>
 
 <script>
-import { OsButton, OsIcon, OsBadge } from '@ocelot-social/ui'
+import { OsAvatar, OsBadge, OsButton, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { isEmpty } from 'lodash'
 import { searchChatTargets } from '~/graphql/Search.js'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import OcelotSelect from '~/components/OcelotSelect/OcelotSelect.vue'
 
 export default {
@@ -82,7 +82,7 @@ export default {
     OsButton,
     OsIcon,
     OsBadge,
-    AvatarImage,
+    OsAvatar,
     OcelotSelect,
   },
   data() {
@@ -105,6 +105,7 @@ export default {
     this.icons = iconRegistry
   },
   methods: {
+    avatarProps,
     onBlur() {
       clearTimeout(this.blurTimeout)
       this.blurTimeout = setTimeout(() => {

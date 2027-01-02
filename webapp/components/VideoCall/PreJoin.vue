@@ -17,7 +17,7 @@
           aria-hidden="true"
           data-test="prejoin-camera-starting"
         />
-        <avatar-image v-else :profile="currentUser" size="large" class="prejoin__avatar" />
+        <os-avatar v-else v-bind="avatarProps(currentUser)" size="xl" class="prejoin__avatar" />
         <span class="prejoin__placeholder-text">
           {{ placeholderText }}
         </span>
@@ -133,9 +133,9 @@
 
 <script>
 import { mapGetters } from 'vuex'
-import { OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
+import { OsAvatar, OsButton, OsIcon, OsSpinner } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import DeviceSelectors from './DeviceSelectors.vue'
 import { deviceErrorMessage, deviceErrorReason } from './deviceError'
 import {
@@ -147,7 +147,7 @@ import {
 
 export default {
   name: 'PreJoin',
-  components: { OsButton, OsIcon, OsSpinner, AvatarImage, DeviceSelectors },
+  components: { OsButton, OsIcon, OsSpinner, OsAvatar, DeviceSelectors },
   data() {
     return {
       // As the call will show one's own camera (its tile switches it).
@@ -239,6 +239,7 @@ export default {
     }
   },
   methods: {
+    avatarProps,
     async initDevices() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         this.cameraStatus = 'unsupported'

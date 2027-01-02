@@ -7,7 +7,7 @@
   >
     <template v-if="user">
       <div class="user-header">
-        <avatar-image :profile="user" class="popover-avatar" />
+        <os-avatar v-bind="avatarProps(user)" size="lg" />
         <div class="user-names">
           <span class="user-name">{{ user.name }}</span>
           <span class="user-slug ds-text-soft">@{{ user.slug }}</span>
@@ -57,11 +57,11 @@
 </template>
 
 <script>
-import { OsButton, OsNumber } from '@ocelot-social/ui'
+import { OsAvatar, OsButton, OsNumber } from '@ocelot-social/ui'
 import Badges from '~/components/Badges.vue'
 import Empty from '~/components/Empty/Empty'
 import LocationInfo from '~/components/LocationInfo/LocationInfo.vue'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import { userTeaserQuery } from '~/graphql/User.js'
 
 export default {
@@ -72,7 +72,7 @@ export default {
     LocationInfo,
     OsButton,
     OsNumber,
-    AvatarImage,
+    OsAvatar,
   },
   props: {
     userId: { type: String, required: true },
@@ -127,6 +127,7 @@ export default {
       },
     },
   },
+  methods: { avatarProps },
 }
 </script>
 
@@ -211,11 +212,5 @@ export default {
 
 .open-link {
   margin-top: var(--space-x-small);
-}
-
-.popover-avatar {
-  width: 64px;
-  height: 64px;
-  font-size: 1.5rem;
 }
 </style>

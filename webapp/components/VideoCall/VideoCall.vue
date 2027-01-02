@@ -2959,13 +2959,13 @@ export default {
     tileAvatarSize(tile) {
       // Spotlight thumbnails are too short for the large avatar — it gets
       // visually squished into an oval. Use the small avatar there instead.
-      if (this.spotlightTile && tile.key !== this.spotlightTile.key) return 'small'
+      if (this.spotlightTile && tile.key !== this.spotlightTile.key) return 'sm'
       // Same reasoning for any cramped cell: a 3x3 grid on a phone, or the
       // parked window, leaves nowhere near enough room for the 114px avatar.
       const { width, height } = this.cellSize
-      if (height && height < LARGE_AVATAR_MIN_CELL_HEIGHT) return 'small'
-      if (width && width < LARGE_AVATAR_MIN_CELL_WIDTH) return 'small'
-      return 'large'
+      if (height && height < LARGE_AVATAR_MIN_CELL_HEIGHT) return 'sm'
+      if (width && width < LARGE_AVATAR_MIN_CELL_WIDTH) return 'sm'
+      return 'xl'
     },
     deviceTooltip(label, details) {
       // Names the device(s) behind a button on hover — below the button's own
@@ -3530,7 +3530,7 @@ export default {
           id: (meta && meta.userId) || participant.identity,
           slug: meta && typeof meta.slug === 'string' ? meta.slug : null,
           name: participant.name || participant.identity,
-          // ResponsiveImage (used by AvatarImage) expects url + responsive
+          // avatarProps (for OsAvatar) expects url + responsive
           // variants. We only have one URL from the metadata — reuse it for
           // every variant so the srcset stays valid; the browser will load
           // the available image regardless of the requested size.

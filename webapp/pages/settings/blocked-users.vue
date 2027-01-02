@@ -45,7 +45,7 @@
                     params: { id: user.id, slug: user.slug },
                   }"
                 >
-                  <avatar-image :profile="user" size="small" />
+                  <os-avatar v-bind="avatarProps(user)" size="sm" />
                 </nuxt-link>
               </td>
               <td class="ds-table-col">
@@ -101,10 +101,10 @@
 </template>
 
 <script>
-import { OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsAvatar, OsButton, OsCard, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { blockedUsers, unblockUser } from '~/graphql/settings/BlockedUsers'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import scrollToContent from './scroll-to-content.js'
 
 export default {
@@ -113,7 +113,7 @@ export default {
     OsButton,
     OsCard,
     OsIcon,
-    AvatarImage,
+    OsAvatar,
   },
   created() {
     this.icons = iconRegistry
@@ -128,6 +128,7 @@ export default {
     blockedUsers: { query: blockedUsers, fetchPolicy: 'cache-and-network' },
   },
   methods: {
+    avatarProps,
     async unblockUser(user) {
       this.unblockingUserId = user.id
       try {

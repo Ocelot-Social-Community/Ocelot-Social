@@ -90,10 +90,10 @@
         :to="roomHeaderLink"
         class="chat-header-profile-link"
       >
-        <avatar-image
+        <os-avatar
           v-if="selectedRoom"
-          :profile="selectedRoomProfile"
-          size="small"
+          v-bind="avatarProps(selectedRoomProfile)"
+          size="sm"
           class="vac-avatar-profile vac-avatar-profile--header"
         />
       </component>
@@ -121,8 +121,8 @@
     </div>
 
     <div v-for="room in rooms" :slot="'room-list-avatar_' + room.id" :key="room.id">
-      <avatar-image
-        :profile="room.isGroupRoom ? room.groupProfile : room.userProfile"
+      <os-avatar
+        v-bind="avatarProps(room.isGroupRoom ? room.groupProfile : room.userProfile)"
         class="vac-avatar-profile"
       />
     </div>
@@ -131,11 +131,11 @@
     <os-icon slot="search-icon" :icon="icons.filter" class="chat-rooms-filter-icon" />
 
     <template v-for="msg in messages">
-      <avatar-image
+      <os-avatar
         v-if="msg.avatar"
         :slot="'message-avatar_' + msg._id"
         :key="'avatar-' + msg._id"
-        :profile="messageUserProfile(msg.senderId)"
+        v-bind="avatarProps(messageUserProfile(msg.senderId))"
         class="vac-message-avatar"
         style="align-self: flex-end; margin: 0 0 2px; cursor: pointer"
         @click.native="navigateToUserProfile(msg.senderId)"
@@ -145,9 +145,9 @@
 </template>
 
 <script>
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsAvatar, OsButton, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import RoomTitleLink from '~/components/_new/generic/RoomTitleLink/RoomTitleLink'
 import locales from '~/locales/index.js'
 import {
@@ -224,7 +224,7 @@ const EMOJI_LOAD_TIMEOUT = 5000
 
 export default {
   name: 'Chat',
-  components: { OsButton, OsIcon, AvatarImage, RoomTitleLink },
+  components: { OsButton, OsIcon, OsAvatar, RoomTitleLink },
   props: {
     singleRoom: {
       type: Boolean,
@@ -640,6 +640,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     ...mapMutations({
       commitUnreadRoomCount: 'chat/UPDATE_ROOM_COUNT',
       dismissHint: 'chat/DISMISS_HINT',
@@ -1123,7 +1124,7 @@ export default {
         .vac-room-header .vac-avatar-profile--header { margin-right: 8px; }
         /* A scrollbar that floats over the messages (macOS): room for it, as the avatar of
            one's own messages reaches the right edge of the list; and above them, as the
-           avatars (AvatarImage, positioned, its content transformed) were drawn over it. Its
+           avatars (OsAvatar, positioned, its content transformed) were drawn over it. Its
            own stacking context puts the list's scrollbar above all that is in it. Both classes
            for the padding: the library's own (padding: 0 5px 5px) comes later in the shadow root.
            Thin, as Safari's is wider than the padding; still floating, unlike a scrollbar styled
@@ -2348,7 +2349,7 @@ export default {
       const fixedRoom = {
         ...room,
         isGroupRoom,
-        // Profile data for AvatarImage component
+        // Profile data for OsAvatar component
         groupProfile: isGroupRoom
           ? {
               id: room.group?.id,

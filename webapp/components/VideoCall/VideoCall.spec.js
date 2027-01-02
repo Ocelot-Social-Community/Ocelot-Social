@@ -554,33 +554,33 @@ describe('VideoCall', () => {
 
     it('returns small for non-spotlight tiles when a spotlight exists', () => {
       const ctx = { spotlightTile: { key: 'a' }, cellSize: roomy }
-      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('small')
+      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('sm')
     })
 
     it('returns large for the spotlight tile itself', () => {
       const ctx = { spotlightTile: { key: 'a' }, cellSize: roomy }
-      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'a' })).toBe('large')
+      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'a' })).toBe('xl')
     })
 
     it('returns large when no spotlight tile exists', () => {
       const ctx = { spotlightTile: null, cellSize: roomy }
-      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('large')
+      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('xl')
     })
 
     it('returns small in a cell too short for the large avatar', () => {
       const ctx = { spotlightTile: null, cellSize: { width: 640, height: 150 } }
-      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('small')
+      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('sm')
     })
 
     it('returns small in a cell too narrow for the large avatar', () => {
       const ctx = { spotlightTile: null, cellSize: { width: 120, height: 360 } }
-      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('small')
+      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('sm')
     })
 
     it('returns large while the stage is still unmeasured', () => {
       // No ResizeObserver / pre-paint: zero sizes must not be read as "tiny".
       const ctx = { spotlightTile: null, cellSize: { width: 0, height: 0 } }
-      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('large')
+      expect(VideoCall.methods.tileAvatarSize.call(ctx, { key: 'b' })).toBe('xl')
     })
   })
 
