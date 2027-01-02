@@ -13,6 +13,7 @@ localVue.directive('scrollTo', jest.fn())
 const stubs = {
   'client-only': true,
   'nuxt-link': true,
+  'post-list-more': true,
 }
 
 describe('SearchResults', () => {
@@ -153,112 +154,6 @@ describe('SearchResults', () => {
           await wrapper.vm.$nextTick()
           await expect(wrapper.findAll('.user-avatar')).toHaveLength(8)
         })
-
-        it('shows the pagination buttons for posts', () => {
-          expect(wrapper.find('.pagination-buttons').exists()).toBe(true)
-        })
-
-        it('shows no pagination buttons for users', async () => {
-          wrapper.find('[data-test="User-tab"]').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.pagination-buttons').exists()).toBe(false)
-        })
-
-        it('displays page 1 of 3 for the 25 posts', () => {
-          expect(wrapper.find('.pagination-pageCount').text().replace(/\s+/g, ' ')).toContain(
-            '1 / 3',
-          )
-        })
-
-        it('displays the next page button for the 25 posts', () => {
-          expect(wrapper.find('.next-button').exists()).toBe(true)
-        })
-
-        it('deactivates previous page button for the 25 posts', () => {
-          const previousButton = wrapper.find('[data-test="previous-button"]')
-          expect(previousButton.attributes().disabled).toEqual('disabled')
-        })
-
-        it('displays page 2 / 3 when next-button is clicked', async () => {
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.pagination-pageCount').text().replace(/\s+/g, ' ')).toContain(
-            '2 / 3',
-          )
-        })
-
-        it('sets apollo searchPosts offset to 12 when next-button is clicked', async () => {
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(
-            wrapper.vm.$options.apollo.searchPosts.variables.bind(wrapper.vm)(),
-          ).toMatchObject({ query: '', firstPosts: 12, postsOffset: 12 })
-        })
-
-        it('displays the next page button when next-button is clicked', async () => {
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.next-button').exists()).toBe(true)
-        })
-
-        it('displays the previous page button when next-button is clicked', async () => {
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.previous-button').exists()).toBe(true)
-        })
-
-        it('displays page 3 / 3 when next-button is clicked twice', async () => {
-          wrapper.find('.next-button').trigger('click')
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.pagination-pageCount').text().replace(/\s+/g, ' ')).toContain(
-            '3 / 3',
-          )
-        })
-
-        it('sets apollo searchPosts offset to 24 when next-button is clicked twice', async () => {
-          wrapper.find('.next-button').trigger('click')
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(
-            wrapper.vm.$options.apollo.searchPosts.variables.bind(wrapper.vm)(),
-          ).toMatchObject({ query: '', firstPosts: 12, postsOffset: 24 })
-        })
-
-        it('deactivates next page button when next-button is clicked twice', async () => {
-          const nextButton = wrapper.find('[data-test="next-button"]')
-          nextButton.trigger('click')
-          nextButton.trigger('click')
-          await wrapper.vm.$nextTick()
-          expect(nextButton.attributes().disabled).toEqual('disabled')
-        })
-
-        it('displays the previous page button when next-button is clicked twice', async () => {
-          wrapper.find('.next-button').trigger('click')
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.previous-button').exists()).toBe(true)
-        })
-
-        it('displays page 1 / 3 when previous-button is clicked after next-button', async () => {
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          wrapper.find('.previous-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(wrapper.find('.pagination-pageCount').text().replace(/\s+/g, ' ')).toContain(
-            '1 / 3',
-          )
-        })
-
-        it('sets apollo searchPosts offset to 0 when previous-button is clicked after next-button', async () => {
-          wrapper.find('.next-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          wrapper.find('.previous-button').trigger('click')
-          await wrapper.vm.$nextTick()
-          await expect(
-            wrapper.vm.$options.apollo.searchPosts.variables.bind(wrapper.vm)(),
-          ).toMatchObject({ query: '', firstPosts: 12, postsOffset: 0 })
-        })
       })
     })
   })
@@ -298,7 +193,7 @@ describe('SearchResults', () => {
       ['berlin', 'berlin'],
       ['', ''],
     ])('derives variables stripping the leading operator: %s -> %s', (search, expected) => {
-      const ctx = { search, firstGroups: 5, groupsOffset: 0 }
+      const ctx = { search, pageSize: 5, searchVariables: SearchResults.methods.searchVariables }
       expect(apollo.searchGroups.variables.call(ctx)).toEqual({
         query: expected,
         firstGroups: 5,

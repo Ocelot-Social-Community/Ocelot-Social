@@ -1,4 +1,13 @@
+import get from 'lodash/get'
 import unionBy from 'lodash/unionBy'
+
+// `pageKey` says where an answer has its page: 'Post', or 'searchPosts.posts' for one inside an
+// object with more in it. That goes into the list as the new answer has it (a count, say).
+const withPage = (answer, pageKey, page) => {
+  const [key, ...rest] = pageKey.split('.')
+  const inner = rest.length ? withPage(get(answer, key), rest.join('.'), page) : page
+  return { ...answer, [key]: inner }
+}
 
 // `generation` is the list the page was asked for (see fetchMorePage): a page of a list started
 // anew meanwhile has nothing to say about the new one, neither its end nor its posts.
@@ -6,16 +15,18 @@ export default function UpdateQuery(component, { $state, pageKey, generation }) 
   if (!pageKey) throw new Error('No key given for the graphql query { data } object')
   return (previousResult, { fetchMoreResult }) => {
     if (generation !== undefined && component.listGeneration !== generation) return previousResult
-    const oldData = (previousResult && previousResult[pageKey]) || []
-    const newData = (fetchMoreResult && fetchMoreResult[pageKey]) || []
+    const oldData = get(previousResult, pageKey) || []
+    const newData = get(fetchMoreResult, pageKey) || []
     if (newData.length < component.pageSize) {
       component.hasMore = false
       $state.complete()
     }
-    const result = {}
-    result[pageKey] = unionBy(oldData, newData, (item) => item.id)
     $state.loaded()
-    return result
+    return withPage(
+      fetchMoreResult || previousResult,
+      pageKey,
+      unionBy(oldData, newData, (item) => item.id),
+    )
   }
 }
 
@@ -133,7 +144,7 @@ export function refetchFirstPage(component, query, pageKey) {
     ({ data }) => {
       if (!done()) return undefined
       noteFirstPage(component, { data, loading: false }, pageKey)
-      return (data && data[pageKey]) || undefined
+      return get(data, pageKey) || undefined
     },
     // A failed first page reaches the query's error hook, and with it noteFirstPageFailed.
     () => {
@@ -171,7 +182,7 @@ const takeHeldAsk = (component) => {
 export function noteFirstPage(component, { data, loading }, pageKey) {
   // While refetchFirstPage waits, an answer is not yet the first page asked for: it goes by that.
   if (refetching(component)) return
-  const page = data && data[pageKey]
+  const page = get(data, pageKey)
   if (!loading && page && page.length < component.pageSize) component.hasMore = false
   // vue-apollo also calls result() after a failed request, with no data (networkStatus 8): that is
   // no first page, and taken for one, the next page was read with the first one missing.

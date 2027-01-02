@@ -21,21 +21,6 @@
 
       <!-- search results -->
       <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">
-        <!-- pagination buttons -->
-        <div v-if="activeResourceCount > pageSize" class="search-results-pagination">
-          <pagination-buttons
-            :hasNext="hasNext"
-            :showPageCounter="true"
-            :hasPrevious="hasPrevious"
-            :activePage="activePage"
-            :activeResourceCount="activeResourceCount"
-            :key="'Top'"
-            :pageSize="pageSize"
-            @back="previousResults"
-            @next="nextResults"
-          />
-        </div>
-
         <!-- posts -->
         <masonry-grid v-if="activeTab === 'Post'">
           <masonry-grid-item
@@ -47,7 +32,7 @@
               :post="post"
               :width="{ base: '100%', md: '100%', xl: '50%' }"
               :showGroupPinned="true"
-              @removePostFromList="posts = removePostFromList(post, posts)"
+              @removePostFromList="removePost(post)"
               @pinPost="pinPost(post, refetchPostList)"
               @unpinPost="unpinPost(post, refetchPostList)"
               @pinGroupPost="pinGroupPost(post, refetchPostList)"
@@ -87,21 +72,15 @@
           </div>
         </div>
 
-        <!-- pagination buttons -->
-        <div v-if="activeResourceCount > pageSize" class="search-results-pagination">
-          <pagination-buttons
-            :hasNext="hasNext"
-            :hasPrevious="hasPrevious"
-            :activePage="activePage"
-            :showPageCounter="true"
-            :activeResourceCount="activeResourceCount"
-            :key="'Bottom'"
-            :pageSize="pageSize"
-            :srollTo="'#search-results'"
-            @back="previousResults"
-            @next="nextResults"
+        <client-only>
+          <post-list-more
+            v-if="activeList.hasMore"
+            :key="`${activeTab}-${activeList.listGeneration}`"
+            spinner-class="ds-mt-large"
+            :message="$t('postList.loadMoreEntriesFailed')"
+            @infinite="showMore(activeTab, $event)"
           />
-        </div>
+        </client-only>
       </div>
 
       <!-- no results -->
@@ -125,8 +104,42 @@ import PostTeaser from '~/components/PostTeaser/PostTeaser'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
 import UserAvatar from '~/components/UserAvatar/UserAvatar'
 import GroupTeaser from '~/components/Group/GroupTeaser'
-import PaginationButtons from '~/components/_new/generic/PaginationButtons/PaginationButtons'
+import PostListMore from '~/components/PostList/PostListMore'
+import {
+  deferUntilFirstPage,
+  fetchMorePage,
+  noteFirstPage,
+  noteFirstPageFailed,
+  refetchFirstPage,
+} from '~/components/utils/UpdateQuery'
 import HcHashtag from '~/components/Hashtag/Hashtag'
+
+// The list of each tab: its query, where that has the page, and what it calls its variables.
+const LISTS = {
+  Post: { query: 'searchPosts', items: 'posts', first: 'firstPosts', offset: 'postsOffset' },
+  User: { query: 'searchUsers', items: 'users', first: 'firstUsers', offset: 'usersOffset' },
+  Group: { query: 'searchGroups', items: 'groups', first: 'firstGroups', offset: 'groupsOffset' },
+  Hashtag: {
+    query: 'searchHashtags',
+    items: 'hashtags',
+    first: 'firstHashtags',
+    offset: 'hashtagsOffset',
+  },
+}
+const TABS = Object.keys(LISTS)
+// The search without the symbol in front of it, which the server does not get.
+const searchText = (search) => (search || '').replace(/^([!@#&])/, '')
+const pageKey = (tab) => `${LISTS[tab].query}.${LISTS[tab].items}`
+
+// The hooks that tell a tab's list how its first page went.
+const firstPageHooks = (tab) => ({
+  result(result) {
+    noteFirstPage(this.lists[tab], result, pageKey(tab))
+  },
+  error(error) {
+    noteFirstPageFailed(this.lists[tab], error)
+  },
+})
 
 export default {
   name: 'SearchResults',
@@ -137,7 +150,7 @@ export default {
     MasonryGrid,
     MasonryGridItem,
     PostTeaser,
-    PaginationButtons,
+    PostListMore,
     UserAvatar,
     GroupTeaser,
     HcHashtag,
@@ -158,49 +171,44 @@ export default {
       users: [],
       groups: [],
       hashtags: [],
+      // Deleted here, see removePost.
+      removedPostIds: [],
 
       postCount: 0,
       userCount: 0,
       groupCount: 0,
       hashtagCount: 0,
 
-      postPage: 0,
-      userPage: 0,
-      groupPage: 0,
-      hashtagPage: 0,
+      // How far each tab's list is read: what UpdateQuery's helpers page through.
+      lists: Object.fromEntries(
+        TABS.map((tab) => [
+          tab,
+          { pageSize: this.pageSize, offset: 0, hasMore: true, listGeneration: 0, removed: 0 },
+        ]),
+      ),
 
       activeTab: null,
       tabManuallySet: false,
-
-      firstPosts: this.pageSize,
-      firstUsers: this.pageSize,
-      firstGroups: this.pageSize,
-      firstHashtags: this.pageSize,
-
-      postsOffset: 0,
-      usersOffset: 0,
-      groupsOffset: 0,
-      hashtagsOffset: 0,
     }
   },
   watch: {
-    search() {
+    search(search, previous) {
+      // The same for the server, the queries do not run again and would not fill emptied lists.
+      if (searchText(search) === searchText(previous) && !search === !previous) return
       this.activeTab = null
       this.tabManuallySet = false
-      this.clearPage()
-      this.postsOffset = 0
-      this.usersOffset = 0
-      this.groupsOffset = 0
-      this.hashtagsOffset = 0
+      TABS.forEach(this.resetList)
       this.postCount = 0
       this.userCount = 0
       this.groupCount = 0
       this.hashtagCount = 0
-      this.posts = []
-      this.users = []
-      this.groups = []
-      this.hashtags = []
     },
+  },
+  beforeDestroy() {
+    // A page still on its way has nowhere to go then (fetchMorePage).
+    TABS.forEach((tab) => {
+      this.lists[tab]._isDestroyed = true
+    })
   },
   computed: {
     activeResources() {
@@ -217,12 +225,8 @@ export default {
       if (this.activeTab === 'Hashtag') return this.hashtagCount
       return 0
     },
-    activePage() {
-      if (this.activeTab === 'Post') return this.postPage
-      if (this.activeTab === 'User') return this.userPage
-      if (this.activeTab === 'Group') return this.groupPage
-      if (this.activeTab === 'Hashtag') return this.hashtagPage
-      return 0
+    activeList() {
+      return this.lists[this.activeTab]
     },
     tabOptions() {
       const groupsEnabled = this.$policy.get('groupsEnabled') === true
@@ -253,81 +257,145 @@ export default {
         },
       ].filter(Boolean)
     },
-    hasPrevious() {
-      if (this.activeTab === 'Post') return this.postsOffset > 0
-      if (this.activeTab === 'User') return this.usersOffset > 0
-      if (this.activeTab === 'Group') return this.groupsOffset > 0
-      if (this.activeTab === 'Hashtag') return this.hashtagsOffset > 0
-      return false
-    },
-    hasNext() {
-      if (this.activeTab === 'Post') return (this.postPage + 1) * this.pageSize < this.postCount
-      if (this.activeTab === 'User') return (this.userPage + 1) * this.pageSize < this.userCount
-      if (this.activeTab === 'Group') return (this.groupPage + 1) * this.pageSize < this.groupCount
-      if (this.activeTab === 'Hashtag')
-        return (this.hashtagPage + 1) * this.pageSize < this.hashtagCount
-      return false
-    },
     searchCount() {
       return this.postCount + this.userCount + this.groupCount + this.hashtagCount
     },
   },
   methods: {
-    clearPage() {
-      this.postPage = 0
-      this.userPage = 0
-      this.groupPage = 0
-      this.hashtagPage = 0
-    },
     switchTab(tabType) {
       if (this.activeTab !== tabType) {
         this.activeTab = tabType
         this.tabManuallySet = true
       }
     },
-    previousResults() {
-      switch (this.activeTab) {
-        case 'Post':
-          this.postPage--
-          this.postsOffset = this.postPage * this.pageSize
-          break
-        case 'User':
-          this.userPage--
-          this.usersOffset = this.userPage * this.pageSize
-          break
-        case 'Group':
-          this.groupPage--
-          this.groupsOffset = this.groupPage * this.pageSize
-          break
-        case 'Hashtag':
-          this.hashtagPage--
-          this.hashtagsOffset = this.hashtagPage * this.pageSize
-          break
+    searchVariables(tab, offset = 0) {
+      return {
+        query: searchText(this.search),
+        [LISTS[tab].first]: this.pageSize,
+        // With many posts deleted, a list can count back to before its start.
+        [LISTS[tab].offset]: Math.max(0, offset),
       }
     },
-    nextResults() {
-      // scroll to top??
-      switch (this.activeTab) {
-        case 'Post':
-          this.postPage++
-          this.postsOffset += this.pageSize
-          break
-        case 'User':
-          this.userPage++
-          this.usersOffset += this.pageSize
-          break
-        case 'Group':
-          this.groupPage++
-          this.groupsOffset += this.pageSize
-          break
-        case 'Hashtag':
-          this.hashtagPage++
-          this.hashtagsOffset += this.pageSize
-          break
-      }
+    resetList(tab) {
+      const list = this.lists[tab]
+      list.listGeneration += 1
+      list.offset = 0
+      list.hasMore = true
+      list.removed = 0
+      this[LISTS[tab].items] = []
     },
-    refetchPostList() {
-      this.$apollo.queries.searchPosts.refetch()
+    async showMore(tab, $state) {
+      const list = this.lists[tab]
+      const query = this.$apollo.queries[LISTS[tab].query]
+      const retry = () => this.showMore(tab, $state)
+      if (deferUntilFirstPage(list, query, { retry, $state, pageKey: pageKey(tab) })) return
+      // Left for another tab and back while a page was on its way, the tab has a new loader: its
+      // ask waits for that page, so the pages arrive in their order.
+      if (list.nextPage) {
+        const generation = list.listGeneration
+        await list.nextPage
+        if (list.listGeneration !== generation) return
+        if (!list.hasMore) return $state.complete()
+        return retry()
+      }
+      list.offset += list.pageSize
+      list.nextPage = this.readPage(tab, query, $state)
+      await list.nextPage
+      list.nextPage = null
+    },
+    async readPage(tab, query, $state) {
+      const list = this.lists[tab]
+      const { offset, listGeneration } = list
+      const isCurrent = () => list.listGeneration === listGeneration
+      // The loader hears how the page went only when nothing is missing before it.
+      const answers = []
+      await fetchMorePage(list, query, {
+        variables: this.searchVariables(tab, offset),
+        offset,
+        $state: {
+          loaded: () => answers.push('loaded'),
+          complete: () => answers.push('complete'),
+          error: (error) => $state.error(error),
+        },
+        pageKey: pageKey(tab),
+      })
+      // Started anew, or failed and to be asked for again: there is no page to complete.
+      if (!isCurrent() || list.offset !== offset) return this.applyRemoved(list)
+      while (list.removed && isCurrent()) {
+        this.applyRemoved(list)
+        const error = await this.readMovedUp(tab, query, offset)
+        if (error) {
+          // The next try starts with them, also after what was the last page.
+          list.offset -= list.pageSize
+          list.hasMore = true
+          this.applyRemoved(list)
+          return $state.error(error)
+        }
+      }
+      answers.forEach((answer) => $state[answer]())
+    },
+    // Posts were deleted while the page at `pageOffset` was on its way. If the server read that page
+    // after the deletion, as many posts had moved up before it and are in no page: they are read
+    // here. If it read it before, these are posts the list has already. Settles with the error, if
+    // it fails.
+    async readMovedUp(tab, query, pageOffset) {
+      const list = this.lists[tab]
+      const { offset } = list
+      let failure = null
+      // Not the list itself: these few posts are no page, and say nothing about its end.
+      const posts = {
+        pageSize: 0,
+        get listGeneration() {
+          return list.listGeneration
+        },
+        get _isDestroyed() {
+          return list._isDestroyed
+        },
+      }
+      await fetchMorePage(posts, query, {
+        variables: {
+          ...this.searchVariables(tab, offset),
+          [LISTS[tab].first]: pageOffset - Math.max(0, offset),
+        },
+        $state: {
+          loaded: () => {},
+          complete: () => {},
+          error: (error) => {
+            failure = error
+          },
+        },
+        offset,
+        pageKey: pageKey(tab),
+      })
+      return failure
+    },
+    applyRemoved(list) {
+      list.offset -= list.removed
+      list.removed = 0
+    },
+    // A deleted post is still in the query's answer, which the next page is merged into: update()
+    // leaves it out. The server's list is one shorter, so the next page starts one earlier. With a
+    // page on its way, that page applies it when it settles (showMore): after a failed one went back
+    // by its own offset, and before an ask waiting for it goes on to the next page.
+    removePost(post) {
+      const list = this.lists.Post
+      this.removedPostIds.push(post.id)
+      this.posts = this.removePostFromList(post, this.posts)
+      list.removed += 1
+      if (!list.nextPage) this.applyRemoved(list)
+    },
+    // Started anew, the list is empty until its first page is there. The answer takes its place
+    // here too, as one the same as what the cache had reaches no update().
+    async refetchPostList() {
+      this.resetList('Post')
+      const { listGeneration } = this.lists.Post
+      const page = await refetchFirstPage(
+        this.lists.Post,
+        this.$apollo.queries.searchPosts,
+        pageKey('Post'),
+      )
+      if (this.lists.Post.listGeneration !== listGeneration) return
+      if (page && this.posts.length === 0) this.posts = page
     },
   },
   apollo: {
@@ -336,12 +404,7 @@ export default {
         return searchHashtags
       },
       variables() {
-        const { firstHashtags, hashtagsOffset, search } = this
-        return {
-          query: search.replace(/^([!@#&])/, ''),
-          firstHashtags,
-          hashtagsOffset,
-        }
+        return this.searchVariables('Hashtag')
       },
       skip() {
         return !this.search
@@ -359,6 +422,7 @@ export default {
         )
           this.activeTab = 'Hashtag'
       },
+      ...firstPageHooks('Hashtag'),
       fetchPolicy: 'cache-and-network',
     },
     searchUsers: {
@@ -366,12 +430,7 @@ export default {
         return searchUsers
       },
       variables() {
-        const { firstUsers, usersOffset, search } = this
-        return {
-          query: search.replace(/^([!@#&])/, ''),
-          firstUsers,
-          usersOffset,
-        }
+        return this.searchVariables('User')
       },
       skip() {
         return !this.search
@@ -383,6 +442,7 @@ export default {
         if (this.activeTab === null && this.postCount === 0 && this.userCount > 0)
           this.activeTab = 'User'
       },
+      ...firstPageHooks('User'),
       fetchPolicy: 'cache-and-network',
     },
     searchPosts: {
@@ -390,22 +450,18 @@ export default {
         return searchPosts
       },
       variables() {
-        const { firstPosts, postsOffset, search } = this
-        return {
-          query: search.replace(/^([!@#&])/, ''),
-          firstPosts,
-          postsOffset,
-        }
+        return this.searchVariables('Post')
       },
       skip() {
         return !this.search
       },
       update({ searchPosts }) {
         if (!searchPosts) return
-        this.posts = searchPosts.posts
+        this.posts = searchPosts.posts.filter(({ id }) => !this.removedPostIds.includes(id))
         this.postCount = searchPosts.postCount
         if (this.postCount > 0 && !this.tabManuallySet) this.activeTab = 'Post'
       },
+      ...firstPageHooks('Post'),
       fetchPolicy: 'cache-and-network',
     },
     searchGroups: {
@@ -413,12 +469,7 @@ export default {
         return searchGroups(this.$i18n)
       },
       variables() {
-        const { firstGroups, groupsOffset, search } = this
-        return {
-          query: search.replace(/^([!@#&])/, ''),
-          firstGroups,
-          groupsOffset,
-        }
+        return this.searchVariables('Group')
       },
       skip() {
         // With groups switched off the server refuses the query — and during server-side
@@ -437,6 +488,7 @@ export default {
         )
           this.activeTab = 'Group'
       },
+      ...firstPageHooks('Group'),
       fetchPolicy: 'cache-and-network',
     },
   },
@@ -506,16 +558,6 @@ export default {
 
 .search-results-empty {
   padding-top: var(--space-small);
-
-  @media (--vp-mobile) {
-    padding-top: var(--space-x-small);
-  }
-}
-
-.search-results-pagination {
-  padding-top: var(--space-small);
-  display: flex;
-  justify-content: center;
 
   @media (--vp-mobile) {
     padding-top: var(--space-x-small);

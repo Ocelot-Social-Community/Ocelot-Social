@@ -46,7 +46,7 @@ Feature: Search Results Page
     And I click on the "User" tab
     Then I should not see post results
 
-  Scenario: Pagination for many posts
+  Scenario: More posts are loaded while scrolling
     Given the following "posts" are in the database:
       | id  | title             | content        | authorId |
       | p3  | Find me post 3    | Some content 3 | narrator |
@@ -61,7 +61,6 @@ Feature: Search Results Page
       | p12 | Find me post 12   | Some content 12 | narrator |
       | p13 | Find me post 13   | Some content 13 | narrator |
     When I navigate to page "/search/search-results?search=Find"
-    Then I should see pagination buttons
-    And I should see page "Page 1 / 2"
-    When I click on the next page button
-    Then I should see page "Page 2 / 2"
+    Then I should see 12 post results
+    When I scroll to the end of the results
+    Then I should see 13 post results
