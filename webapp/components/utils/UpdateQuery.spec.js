@@ -83,6 +83,23 @@ describe('UpdateQuery', () => {
       })
     })
 
+    describe('given the page inside an object with more in it', () => {
+      beforeEach(() => (pageKey = 'searchPosts.posts'))
+
+      it('merges the page, and takes the rest from the new answer', () => {
+        const before = { searchPosts: { postCount: 2, posts: [{ id: 1 }] } }
+        const answer = { searchPosts: { postCount: 3, posts: [{ id: 2 }] } }
+        expect(updateQuery()(before, { fetchMoreResult: answer })).toEqual({
+          searchPosts: { postCount: 3, posts: [{ id: 1 }, { id: 2 }] },
+        })
+      })
+
+      it('keeps what was there when there is no new answer', () => {
+        const before = { searchPosts: { postCount: 2, posts: [{ id: 1 }] } }
+        expect(updateQuery()(before, {})).toEqual(before)
+      })
+    })
+
     describe('given one array is undefined', () => {
       describe('does not crash', () => {
         it('neither if the previous data was undefined', () => {

@@ -1215,6 +1215,7 @@
     },
     "save": "Crea nuovo gruppo",
     "slugPlaceholder": "orto-condiviso-trastevere",
+    "tabsLabel": "Scegli i gruppi",
     "teaser": {
       "notReadable": "Non puoi ancora aprire questo gruppo — la tua richiesta è in attesa",
       "openGroup": "Apri gruppo",
@@ -1642,6 +1643,7 @@
     },
     "shouted": "Gridato",
     "socialMedia": "Dove altro posso trovare",
+    "tabsLabel": "Scegli il contenuto",
     "userAnonym": "Anonimo"
   },
   "quotes": {
@@ -1723,6 +1725,7 @@
     "no-results": "Nessun risultato trovato per «{search}». Prova un altro termine di ricerca!",
     "page": "Pagina",
     "placeholder": "Ricerca",
+    "tabsLabel": "Scegli il tipo di risultati",
     "title": "Risultati della ricerca"
   },
   "settings": {

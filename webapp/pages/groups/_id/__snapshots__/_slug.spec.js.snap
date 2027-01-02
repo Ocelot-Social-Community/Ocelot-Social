@@ -31,19 +31,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
                 <div
                   class="dz-message"
                 >
-                  <div
-                    class="profile-page-avatar avatar-image --large --no-image"
+                  <span
+                    aria-label="School For Citizens"
+                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    role="img"
                   >
                     <span
-                      class="initials"
+                      aria-hidden="true"
+                      class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
                     >
                       SFC
                     </span>
-                     
-                    <!---->
-                     
-                    <!---->
-                  </div>
+                  </span>
                    
                   <div
                     class="avatar-attachments-upload-area"
@@ -849,19 +848,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="School For Citizens"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               SFC
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <!---->
@@ -1468,19 +1466,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="School For Citizens"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               SFC
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <!---->
@@ -2107,19 +2104,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a close
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="School For Citizens"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               SFC
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <div
@@ -2925,19 +2921,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
                 <div
                   class="dz-message"
                 >
-                  <div
-                    class="profile-page-avatar avatar-image --large --no-image"
+                  <span
+                    aria-label="Yoga Practice"
+                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    role="img"
                   >
                     <span
-                      class="initials"
+                      aria-hidden="true"
+                      class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
                     >
                       YP
                     </span>
-                     
-                    <!---->
-                     
-                    <!---->
-                  </div>
+                  </span>
                    
                   <div
                     class="avatar-attachments-upload-area"
@@ -3607,19 +3602,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="Yoga Practice"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               YP
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <!---->
@@ -4118,19 +4112,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="Yoga Practice"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               YP
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <!---->
@@ -4649,19 +4642,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a curre
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="Yoga Practice"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               YP
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <div
@@ -5331,19 +5323,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
                 <div
                   class="dz-message"
                 >
-                  <div
-                    class="profile-page-avatar avatar-image --large --no-image"
+                  <span
+                    aria-label="Investigative Journalism"
+                    class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+                    role="img"
                   >
                     <span
-                      class="initials"
+                      aria-hidden="true"
+                      class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
                     >
                       IJ
                     </span>
-                     
-                    <!---->
-                     
-                    <!---->
-                  </div>
+                  </span>
                    
                   <div
                     class="avatar-attachments-upload-area"
@@ -6166,19 +6157,18 @@ exports[`GroupProfileSlug given a puplic group – "yoga-practice" given a hidde
           class="os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6"
           style="position: relative; height: auto; overflow: visible;"
         >
-          <div
-            class="profile-page-avatar avatar-image --large --no-image"
+          <span
+            aria-label="Investigative Journalism"
+            class="avatar-image profile-page-avatar os-avatar os-avatar--no-image relative flex items-center justify-center shrink-0 overflow-hidden rounded-full text-[var(--color-primary-contrast)] size-30 text-3xl/none bg-[var(--color-primary-dark,var(--color-primary-active))]"
+            role="img"
           >
             <span
-              class="initials"
+              aria-hidden="true"
+              class="os-avatar__initials [text-box:trim-both_cap_alphabetic]"
             >
               IJ
             </span>
-             
-            <!---->
-             
-            <!---->
-          </div>
+          </span>
            
           <client-only-stub>
             <div

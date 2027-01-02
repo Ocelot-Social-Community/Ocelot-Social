@@ -77,6 +77,8 @@ Breaking, each in a small PR per component that also moves the webapp.
   - [x] Decision: `pressed` is a prop of its own and sets the look, too (filled or outline); `appearance` overrides it, for a button that toggles nothing
 - [x] OsMenu: `linkTag` replaced by `as`; OsCard: `as` takes components too
   - [x] Decision: `as` of OsMenu and OsMenuItem names the element of the links, the menu itself stays a `<nav>`
+- [x] OsMenuItem: `variant` colours an item by what it does (`warning`, `danger`), as OsButton's; also as the route's `variant`
+  - [x] Decision: text and icon take the colour and keep it on hover, where the line at the left edge comes in it: a darker shade would lose contrast in the dark theme. The colours are custom properties the menu's own rules read, so the variant never competes with them
 - [x] OsToggleGroup works with v-model
   - [x] Decision: `modelValue`/`update:modelValue` in Vue 2 as well, through the component option `model`, not `value`/`input`: one API for both; it replaces `value` and `select`
 - [x] OsRibbon: `text` renamed to `label`, and required, because the ribbon always shows it
@@ -125,11 +127,18 @@ Generic components, into `@ocelot-social/ui`:
 - [ ] OsDropdownMenu (trigger slot, items, `@select`, closes itself) replaces the six hand-built menus (LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants)
 - [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
+  - [x] OsAvatar exists, `AvatarImage` only maps the profile to its props
+    - [x] Decision: the sizes are on the Tailwind scale (36/48/68/120px, at the webapp's 15px root 33.75/45/63.75/112.5px), not the webapp's tokens `--size-avatar-*` (34/44/64/114px): they follow the user's font size, and no app has to define them
+  - [ ] The webapp uses OsAvatar directly, `AvatarImage` is deleted
 - [ ] OsInput replaces `OcelotInput`, including the password toggle of `ShowPassword`
 - [ ] OsCombobox (`@search`, `loading`, no-results text, option slot) replaces `OcelotSelect`, which is an async search in all four uses
 - [ ] OsSelect, a styled native `<select>`, replaces the 13 native selects and `ActionRadiusSelect`
 - [ ] OsPagination replaces `PaginationButtons`
-- [ ] OsTabs replaces `TabNavigation`
+- [ ] OsTabs replaces `TabNavigation` and the tabs of `CallChatTabs`
+  - [x] OsTabs in the library: large (`size="lg"`, title and count) and compact (`size="sm"`, symbol, title and round count; the title gives way when its tab is too narrow), `v-model`, arrow keys, Home and End
+  - [x] TabNavigation on OsTabs (search, group list, profile); stays a thin webapp wrapper for the sticky header
+    - [x] Each tab controls its page's `tabpanel` (`panelId`, tab ids from `tabIds.js`); the panel is always there and holds everything below the tabs, the create buttons included
+  - [ ] CallChatTabs on OsTabs
 - [ ] OsProgressBar replaces `ProgressBar`
 - [ ] OsAlert replaces `ConflictBanner`, `VideoCall/CallNotice` and the hand-built notices
 - [ ] OsEmptyState replaces `Empty` and the `ds-placeholder` texts

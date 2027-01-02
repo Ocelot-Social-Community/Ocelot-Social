@@ -1,11 +1,17 @@
 import { mount } from '@vue/test-utils'
 import groups from './index.vue'
+import PostListMore from '~/components/PostList/PostListMore'
 
 const localVue = global.localVue
 
 const stubs = {
   'nuxt-link': true,
-  'client-only': true,
+  'client-only': {
+    render(h) {
+      return h('div', this.$slots.default)
+    },
+  },
+  'post-list-more': true,
 }
 
 describe('groups', () => {
@@ -35,14 +41,21 @@ describe('groups', () => {
       expect(wrapper.element.tagName).toBe('DIV')
     })
 
-    // Not there yet: a spinner, not an empty list.
-    it('shows a spinner until its groups are there, then them', async () => {
-      expect(wrapper.find('.os-spinner').exists()).toBe(true)
-      expect(wrapper.find('.group-list').exists()).toBe(false)
+    it('shows what the open tab shows in a panel it names, the create button included', () => {
+      const panel = wrapper.find('[role="tabpanel"]')
+      expect(panel.attributes('id')).toBe('groups-panel')
+      const tab = wrapper.find(`#${panel.attributes('aria-labelledby')}`)
+      expect(tab.attributes('aria-selected')).toBe('true')
+      expect(tab.attributes('aria-controls')).toBe('groups-panel')
+      expect(panel.find('.group-add-button').exists()).toBe(true)
+    })
 
-      await wrapper.setData({ Group: [] })
-      expect(wrapper.find('.os-spinner').exists()).toBe(false)
+    it('has a loader below its groups, until there are no more', async () => {
       expect(wrapper.find('.group-list').exists()).toBe(true)
+      expect(wrapper.findComponent(PostListMore).exists()).toBe(true)
+
+      await wrapper.setData({ hasMore: false })
+      expect(wrapper.findComponent(PostListMore).exists()).toBe(false)
     })
   })
 })

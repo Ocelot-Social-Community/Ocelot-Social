@@ -1,40 +1,35 @@
 <template>
   <div class="tab-navigation">
     <os-card class="ds-tab-nav">
-      <ul class="Tabs">
-        <li
-          v-for="tab in tabs"
-          :key="tab.type"
-          :class="[
-            'Tabs__tab',
-            'pointer',
-            activeTab === tab.type && '--active',
-            tab.disabled && '--disabled',
-          ]"
-          :data-test="tab.type + '-tab'"
-        >
-          <a :data-test="tab.type + '-tab-click'" @click="switchTab(tab)">
-            <div class="ds-my-small">
-              <client-only :placeholder="$t('client-only.loading')">
-                <os-number :count="tab.count" :label="tab.title" :animated="true" />
-              </client-only>
-            </div>
-          </a>
-        </li>
-      </ul>
+      <!-- Rendered on the server too: the titles are there at once, the numbers count up from 0
+           once the page runs (OsNumber starts at 0 in both places, so hydrating finds the same). -->
+      <os-tabs
+        :options="options"
+        :model-value="activeTab"
+        :aria-label="ariaLabel"
+        animated
+        @update:modelValue="switchTab"
+      />
     </os-card>
   </div>
 </template>
 
 <script>
-import { OsCard, OsNumber } from '@ocelot-social/ui'
+import { OsCard, OsTabs } from '@ocelot-social/ui'
 
+import { tabId } from './tabIds'
+
+// The large tabs of a page, on OsTabs: keyboard as the WAI-ARIA tabs pattern (one tab stop, the
+// arrow keys and Home/End), a disabled tab reached but not opened. The sticky card around them is
+// the page's layout and stays here. What the open tab shows is the page's: a `tabpanel` with the
+// id `panelId`, named by the open tab (`tabId(panelId, activeTab)` from `./tabIds`).
 export default {
   components: {
     OsCard,
-    OsNumber,
+    OsTabs,
   },
   props: {
+    // `{ type, title, count, disabled }` each
     tabs: {
       type: Array,
       required: true,
@@ -43,52 +38,42 @@ export default {
       type: String,
       default: null,
     },
+    // What the row chooses, e.g. "Choose content": its accessible name
+    ariaLabel: {
+      type: String,
+      required: true,
+    },
+    // The id of the page's `tabpanel` below the row, which every tab controls
+    panelId: {
+      type: String,
+      required: true,
+    },
+  },
+  computed: {
+    options() {
+      return this.tabs.map((tab) => ({
+        value: tab.type,
+        label: tab.title,
+        count: tab.count,
+        disabled: tab.disabled,
+        attrs: {
+          id: tabId(this.panelId, tab.type),
+          'aria-controls': this.panelId,
+          'data-test': `${tab.type}-tab`,
+        },
+      }))
+    },
   },
   methods: {
-    switchTab(tab) {
-      if (!tab.disabled) {
-        this.$emit('switch-tab', tab.type)
-      }
+    // OsTabs opens no disabled tab, so each one here can be.
+    switchTab(type) {
+      this.$emit('switch-tab', type)
     },
   },
 }
 </script>
 
 <style>
-.pointer {
-  cursor: pointer;
-}
-
-.Tabs {
-  position: relative;
-  height: 100%;
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.Tabs__tab {
-  text-align: center;
-  height: 100%;
-  flex-grow: 1;
-
-  &:hover {
-    border-bottom: 2px solid var(--border-color-soft);
-  }
-
-  &.--active {
-    border-bottom: 2px solid var(--color-primary);
-  }
-  &.--disabled {
-    opacity: var(--opacity-disabled);
-    /* No hover line on a tab that cannot be chosen; but an active one keeps its own (an empty
-       profile shows Posts, disabled), also where a tap leaves :hover behind on touch screens. */
-    &:not(.--active):hover {
-      border-bottom: none;
-    }
-  }
-}
 .tab-navigation {
   position: sticky;
   top: calc(var(--header-height) + var(--call-dock-height));
@@ -101,18 +86,6 @@ export default {
 }
 .ds-tab-nav.os-card {
   padding: 0;
-
-  .ds-tab-nav-item {
-    &.ds-tab-nav-item-active {
-      border-bottom: 3px solid var(--color-primary);
-      &:first-child {
-        border-bottom-left-radius: var(--border-radius-x-large);
-      }
-      &:last-child {
-        border-bottom-right-radius: var(--border-radius-x-large);
-      }
-    }
-  }
 }
 @supports (container-type: scroll-state) {
   .tab-navigation {
