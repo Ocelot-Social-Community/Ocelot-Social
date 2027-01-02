@@ -55,6 +55,8 @@ ul.os-menu-list {
   border: none;
   border-left: 2px solid transparent;
   background: none;
+  /* A button brings the browser's own font. */
+  font-family: inherit;
   font-size: inherit;
   transition: color 80ms ease-out,
               background-color 80ms ease-out,
@@ -93,6 +95,11 @@ ul.os-menu-list {
 /* Dropdown variant — compact padding, hover with border accent */
 .os-menu--dropdown .os-menu-item-link {
   padding: 8px 12px;
+}
+
+/* In an OsDropdown: its entries reach from edge to edge, over the popover's padding. */
+.os-popover__inner .os-menu--dropdown {
+  margin: calc(-1 * var(--space-xx-small, 4px)) calc(-1 * var(--space-small, 16px));
 }
 
 .os-menu--dropdown .os-menu-item-link:hover {

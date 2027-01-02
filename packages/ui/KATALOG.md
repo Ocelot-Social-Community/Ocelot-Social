@@ -210,7 +210,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 40 | DeviceSettings | `VideoCall/DeviceSettings.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 41 | Dock | `Dock/Dock.vue` | 🏠 Bleibt Webapp | Bindung: Store; nutzt OsDrawer |
 | 42 | DonationInfo | `DonationInfo/DonationInfo.vue` | 📦 `ui/ocelot` | `$t` → Props, Konstanten → Props; Button → OsButton |
-| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | nutzt OsDropdown (#11742); → OsDropdownMenu |
+| 44 | DropdownFilter | `DropdownFilter/DropdownFilter.vue` | 📦 `ui` | nutzt OsDropdown (#11742) mit OsMenu |
 | 45 | Editor | `Editor/Editor.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon; Bindung: `defaultExtensions` → Embed-Abfrage (`$apollo`) und `EmbedComponent` (Apollo, Store) |
 | 46 | EmailDisplayAndVerify | `Registration/EmailDisplayAndVerify.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 47 | EmbedComponent | `Embed/EmbedComponent.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store; Buttons → OsButton |
@@ -480,6 +480,7 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2027-01-01 | Claude | **TabNavigation auf OsTabs** | Suche, Gruppenliste und Profil: Tastatur nach WAI-ARIA, Name je Leiste (`search.tabsLabel`, `group.tabsLabel`, `profile.tabsLabel`), Titel vom Server, Zahlen zählen im Browser hoch; Test-Selektoren `<typ>-tab` am Tab-Knopf, Zustand über `aria-selected`/`aria-disabled` |
 | 2027-01-01 | Claude | **OsAvatar** | packages/ui OsAvatar (Bild, Initialen, Anonym-Icon; Größen auf der Tailwind-Skala); `AvatarImage` bildet nur noch das Profil auf die Props ab (`utils/avatarProps.js`) |
 | 2027-01-01 | Claude | **TabNavigation: Tab-Panels** | jeder Tab steuert per `aria-controls` das `tabpanel` seiner Seite (`panelId`), das Panel nennt sich nach dem offenen Tab (`aria-labelledby`); es ist immer da, auch ohne Treffer, und umfasst alles unter den Tabs, die Plus-Knöpfe eingeschlossen |
+| 2027-01-02 | Claude | **OsMenu im OsDropdown** | statt eines eigenen OsDropdownMenu sind OsPopover, OsDropdown und OsMenu verbunden: Fokus, Pfeiltasten, Pos1/Ende, Tab, Schließen nach der Auswahl; `label` und `icon` je Eintrag, Einträge ohne Ziel sind Knöpfe, `select` (bisher `navigate`) meldet die Auswahl, ein Klick zählt einmal. Die Menüs der Webapp folgen |
 
 ---
 

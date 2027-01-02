@@ -88,7 +88,7 @@ Breaking, each in a small PR per component that also moves the webapp.
   - [x] Decision: OsConfirmDialog has two buttons, so its slots are `confirmIcon` and `cancelIcon`, named like the props
 - [ ] One event scheme: Escape is `'escape'` in OsModal and OsDrawer, OsActionButton passes the event, OsLocationMap emits camelCase
 - [ ] OsMenu styled with Tailwind, its styles in `src/styles/index.css` removed
-- [ ] A click on an OsMenuItem fires `click` and `navigate` once, without the caller stopping propagation
+- [x] A click on an OsMenuItem fires `click` and the menu's `select` (before: `navigate`) once, without the caller stopping propagation
 - [x] OsModal creates its title id without `Math.random()` (no hydration mismatch)
 - [ ] A link OsButton sets `aria-disabled`, OsMenuItem sets `aria-current`, OsNumber respects `prefers-reduced-motion`
 - [x] `eventProps()` exists once, the 99+ logic of OsBadge and OsCounterIcon once
@@ -124,7 +124,11 @@ Generic components, into `@ocelot-social/ui`:
 
 - [x] OsDropdown (positioning, click and hover mode) replaces `Dropdown` and the hover popovers (#11726, #11742)
   - [x] Decision: OsDropdown builds on `@floating-ui/dom`, through OsPopover (#11695), as OsTooltip does (#10613); not on floating-vue, which ships a different major version per Vue version
-- [ ] OsDropdownMenu (trigger slot, items, `@select`, closes itself) replaces the six hand-built menus (LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants)
+- [ ] One set for all menus: OsMenu on a page, OsMenu in an OsDropdown as a popup; no OsDropdownMenu
+  - [x] Decision: no component of its own. OsDropdown, OsPopover and OsMenu have all the parts, they only were not connected
+  - [x] An OsMenu in an OsDropdown is its menu: focus, arrow keys, Home and End, Tab, closes on a choice; entries have `label` and `icon`, one that leads nowhere is a button, `select` tells the choice once
+  - [ ] LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants, VideoTile and the login button of `layouts/basic.vue` use it without code of their own
+  - [ ] The lists of the mobile header menu (profile, pages, languages, "more") are OsMenus
 - [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)
   - [x] OsAvatar exists, `AvatarImage` only maps the profile to its props

@@ -9,12 +9,15 @@
     onBeforeUnmount,
     onDeactivated,
     onMounted,
+    provide,
     ref,
     watch,
   } from 'vue-demi'
 
   import { OsPopover } from '#src/components/OsPopover'
+  import { DROPDOWN_CONTEXT } from '#src/utils/dropdownContext'
   import { elementData } from '#src/utils/elementData'
+  import { triggerControl } from '#src/utils/triggerControl'
 
   import type {
     DropdownDelay,
@@ -47,6 +50,9 @@
    * With `trigger="hover"`, the pointer resting on the trigger or the keyboard's focus on it opens
    * it, and leaving closes it after the close delay unless the pointer or the focus moved onto the
    * content. For a part of the trigger only, bind `hoverListeners` there with `v-on` instead.
+   *
+   * An `OsMenu` in its content is its menu: opened by a click, it takes the focus, the arrow keys
+   * move in it, and choosing an entry closes the dropdown.
    *
    * Its content is wrapped in `.os-dropdown__content`, e.g. for `body:has(…)` while it is open.
    * The content slot is rendered only while it is open: a page of closed menus holds none of their
@@ -214,6 +220,25 @@
           openMenu()
         }
       }
+
+      // --- For an OsMenu in the content ---
+      const control = () => triggerControl(triggerElement)
+
+      function closeAndReturnFocus() {
+        const focused = document.activeElement
+        // On the body: Safari gives the focus to no link or button that is clicked.
+        if (focused === document.body || contentElement?.contains(focused)) {
+          control()?.focus({ preventScroll: true })
+        }
+        closeMenu()
+      }
+
+      provide(DROPDOWN_CONTEXT, {
+        content: () => contentElement,
+        control,
+        takesFocus: () => props.trigger === 'click',
+        closeAndReturnFocus,
+      })
 
       // --- Hover and focus ---
       // The keyboard's focus is on it, the trigger or the content: the pointer leaving must not

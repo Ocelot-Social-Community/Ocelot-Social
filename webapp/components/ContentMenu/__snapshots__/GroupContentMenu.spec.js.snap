@@ -4,18 +4,22 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
 <div
   class="group-menu-popover"
 >
-  <nav
+  <div
     class="os-menu os-menu--dropdown"
   >
     <ul
+      aria-label="group.contentMenu.menuButton"
       class="os-menu-list"
+      role="menu"
     >
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
-        <a
+        <button
           class="os-menu-item-link"
-          href="/"
+          role="menuitem"
+          type="button"
         >
           <span
             aria-hidden="true"
@@ -34,14 +38,16 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
           
               group.contentMenu.muteGroup
             
-        </a>
+        </button>
       </li>
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
-        <a
+        <button
           class="os-menu-item-link"
-          href="/"
+          role="menuitem"
+          type="button"
         >
           <span
             aria-hidden="true"
@@ -60,14 +66,16 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
           
               group.contentMenu.hideFromProfile
             
-        </a>
+        </button>
       </li>
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
         <a
           class="os-menu-item-link"
           href="/groups/edit/groupid"
+          role="menuitem"
         >
           <span
             aria-hidden="true"
@@ -90,10 +98,12 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
       </li>
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
         <a
           class="os-menu-item-link"
           href="/groups/edit/groupid/rights"
+          role="menuitem"
         >
           <span
             aria-hidden="true"
@@ -116,10 +126,12 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
       </li>
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
         <a
           class="os-menu-item-link"
           href="/groups/edit/groupid/invites"
+          role="menuitem"
         >
           <span
             aria-hidden="true"
@@ -141,7 +153,7 @@ exports[`GroupContentMenu renders as groupProfile when I am the owner 1`] = `
         </a>
       </li>
     </ul>
-  </nav>
+  </div>
 </div>
 `;
 
@@ -149,18 +161,22 @@ exports[`GroupContentMenu renders as groupProfile, muted 1`] = `
 <div
   class="group-menu-popover"
 >
-  <nav
+  <div
     class="os-menu os-menu--dropdown"
   >
     <ul
+      aria-label="group.contentMenu.menuButton"
       class="os-menu-list"
+      role="menu"
     >
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
-        <a
+        <button
           class="os-menu-item-link"
-          href="/"
+          role="menuitem"
+          type="button"
         >
           <span
             aria-hidden="true"
@@ -179,14 +195,16 @@ exports[`GroupContentMenu renders as groupProfile, muted 1`] = `
           
               group.contentMenu.unmuteGroup
             
-        </a>
+        </button>
       </li>
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
-        <a
+        <button
           class="os-menu-item-link"
-          href="/"
+          role="menuitem"
+          type="button"
         >
           <span
             aria-hidden="true"
@@ -205,10 +223,10 @@ exports[`GroupContentMenu renders as groupProfile, muted 1`] = `
           
               group.contentMenu.hideFromProfile
             
-        </a>
+        </button>
       </li>
     </ul>
-  </nav>
+  </div>
 </div>
 `;
 
@@ -216,18 +234,22 @@ exports[`GroupContentMenu renders as groupProfile, not muted 1`] = `
 <div
   class="group-menu-popover"
 >
-  <nav
+  <div
     class="os-menu os-menu--dropdown"
   >
     <ul
+      aria-label="group.contentMenu.menuButton"
       class="os-menu-list"
+      role="menu"
     >
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
-        <a
+        <button
           class="os-menu-item-link"
-          href="/"
+          role="menuitem"
+          type="button"
         >
           <span
             aria-hidden="true"
@@ -246,14 +268,16 @@ exports[`GroupContentMenu renders as groupProfile, not muted 1`] = `
           
               group.contentMenu.muteGroup
             
-        </a>
+        </button>
       </li>
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
-        <a
+        <button
           class="os-menu-item-link"
-          href="/"
+          role="menuitem"
+          type="button"
         >
           <span
             aria-hidden="true"
@@ -272,10 +296,10 @@ exports[`GroupContentMenu renders as groupProfile, not muted 1`] = `
           
               group.contentMenu.hideFromProfile
             
-        </a>
+        </button>
       </li>
     </ul>
-  </nav>
+  </div>
 </div>
 `;
 
@@ -283,18 +307,22 @@ exports[`GroupContentMenu renders as groupTeaser 1`] = `
 <div
   class="group-menu-popover"
 >
-  <nav
+  <div
     class="os-menu os-menu--dropdown"
   >
     <ul
+      aria-label="group.contentMenu.menuButton"
       class="os-menu-list"
+      role="menu"
     >
       <li
         class="os-menu-item os-menu-item-level-0"
+        role="none"
       >
         <a
           class="os-menu-item-link"
           href="/groups/groupid"
+          role="menuitem"
         >
           <span
             aria-hidden="true"
@@ -316,6 +344,6 @@ exports[`GroupContentMenu renders as groupTeaser 1`] = `
         </a>
       </li>
     </ul>
-  </nav>
+  </div>
 </div>
 `;

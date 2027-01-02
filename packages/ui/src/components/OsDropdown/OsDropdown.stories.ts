@@ -1,3 +1,8 @@
+import { ref } from 'vue'
+
+import { IconCheck, IconClose, IconEyeSlash, IconPlus } from '#src/components/OsIcon'
+import { OsMenu } from '#src/components/OsMenu'
+
 import OsDropdown from './OsDropdown.vue'
 
 import type { DropdownPlacement, DropdownTrigger } from './types'
@@ -14,8 +19,6 @@ type Story = StoryObj<typeof OsDropdown>
 
 const BUTTON_STYLE =
   'padding: 6px 12px; border: 1px solid #b1abba; border-radius: 4px; background: var(--background-color-base); color: inherit; font: inherit; cursor: pointer;'
-
-const LIST_STYLE = 'margin: 0; padding: 0; list-style: none; display: grid; gap: 8px;'
 
 /** Room around the trigger, so an open dropdown falls inside the screenshot. */
 const stage = (testId: string, body: string, style: string) => `
@@ -61,11 +64,26 @@ export const Playground: StoryObj<PlaygroundArgs> = {
   }),
 }
 
-/** A menu: its button toggles it; a choice, Esc or a click outside closes it. */
+/**
+ * A menu: an OsMenu in the content. It takes the focus, the arrow keys move in it, and a choice,
+ * Esc or a click outside closes the dropdown.
+ */
 export const Menu: Story = {
   render: () => ({
-    components: { OsDropdown },
-    setup: () => ({ style: BUTTON_STYLE, list: LIST_STYLE }),
+    components: { OsDropdown, OsMenu },
+    setup() {
+      const chosen = ref('')
+      const choose = (route: Record<string, unknown>) => {
+        chosen.value = route.label as string
+      }
+      const routes = [
+        { label: 'Approve', icon: IconCheck },
+        { label: 'Add', icon: IconPlus },
+        { label: 'Hide', icon: IconEyeSlash, variant: 'warning' },
+        { label: 'Delete', icon: IconClose, variant: 'danger' },
+      ]
+      return { style: BUTTON_STYLE, routes, chosen, choose }
+    },
     template: stage(
       'menu',
       `
@@ -73,12 +91,39 @@ export const Menu: Story = {
           <template #default="{ toggleMenu }">
             <button type="button" :style="style" @click="toggleMenu">Actions</button>
           </template>
-          <template #content="{ closeMenu }">
-            <ul :style="list">
-              <li><a href="#edit" @click="closeMenu()">Edit</a></li>
-              <li><a href="#share" @click="closeMenu()">Share</a></li>
-              <li><a href="#delete" @click="closeMenu()">Delete</a></li>
-            </ul>
+          <template #content>
+            <OsMenu :routes="routes" @select="choose" />
+          </template>
+        </OsDropdown>
+        <output>{{ chosen }}</output>
+      `,
+      'padding: 24px 24px 200px;',
+    ),
+  }),
+}
+
+/** A choice of one, the active entry marked: its `matcher` tells which. */
+export const Choice: Story = {
+  render: () => ({
+    components: { OsDropdown, OsMenu },
+    setup() {
+      const chosen = ref('Deutsch')
+      const routes = ['Deutsch', 'English', 'Français'].map((label) => ({ label }))
+      const choose = ({ label }: { label: string }) => {
+        chosen.value = label
+      }
+      const matcher = (_url: string, { label }: { label: string }) => label === chosen.value
+      return { style: BUTTON_STYLE, routes, chosen, choose, matcher }
+    },
+    template: stage(
+      'choice',
+      `
+        <OsDropdown placement="bottom-start" :offset="4">
+          <template #default="{ toggleMenu }">
+            <button type="button" :style="style" @click="toggleMenu">{{ chosen }}</button>
+          </template>
+          <template #content>
+            <OsMenu :routes="routes" :matcher="matcher" aria-label="Language" @select="choose" />
           </template>
         </OsDropdown>
       `,
