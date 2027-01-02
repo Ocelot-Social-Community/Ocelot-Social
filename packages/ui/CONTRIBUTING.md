@@ -213,6 +213,17 @@ library's `rem` sizes come out at 15/16 there.
 The dark values of Storybook's tokens are in `.storybook/storybook.css`. A story takes its own
 colours from tokens or from `light-dark()`, so that it is readable in both themes.
 
+### Colour schemes in Storybook
+
+Beside the theme, the toolbar switches the colour scheme: **Watercolour**, the default, and
+**ocelot.social**, each in light and dark. In the URL it is `&globals=colourScheme:ocelot`, with the
+theme `&globals=colourScheme:ocelot;theme:dark`. The visual tests render the default scheme.
+
+ocelot.social has no values here: `.storybook/colour-schemes.ts` reads the webapp's
+`root-tokens.css` and `ocelot-ui-variables.css`, and the font comes from `webapp/static/fonts`.
+Building Storybook therefore needs the `webapp/` folder beside `packages/`. Sizes differ from the
+webapp, whose root font size is 15px. Brands have their colours in repositories of their own, not here.
+
 ### Vue 2/3 Compatibility
 
 Always import from `vue-demi`, not `vue`:

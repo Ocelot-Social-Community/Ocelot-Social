@@ -12,7 +12,7 @@
     >
       <header class="header">
         <div class="header__meta">
-          <avatar-image :profile="group" size="medium" class="header__avatar" />
+          <os-avatar v-bind="avatarProps(group)" size="lg" class="header__avatar" />
           <div class="slug-location">
             <!-- group slug -->
             <div class="slug-item">
@@ -90,10 +90,10 @@
 </template>
 
 <script>
-import { OsBadge, OsCard, OsIcon } from '@ocelot-social/ui'
+import { OsAvatar, OsBadge, OsCard, OsIcon } from '@ocelot-social/ui'
 import { branding } from '@ocelot-social/branding'
 import { iconRegistry } from '~/utils/iconRegistry'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import Category from '~/components/Category'
 import GroupContentMenu from '~/components/ContentMenu/GroupContentMenu'
 import GetCategories from '~/mixins/getCategoriesMixin.js'
@@ -103,7 +103,7 @@ export default {
   name: 'GroupTeaser',
   mixins: [GetCategories, groupRights],
   components: {
-    AvatarImage,
+    OsAvatar,
     Category,
     GroupContentMenu,
     OsBadge,
@@ -124,6 +124,7 @@ export default {
     this.icons = iconRegistry
   },
   methods: {
+    avatarProps,
     guardNavigation(event) {
       if (event.target.closest('.content-menu')) {
         event.preventDefault()

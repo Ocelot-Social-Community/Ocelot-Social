@@ -1,7 +1,7 @@
 <template>
   <article :class="['active-video-call', { 'active-video-call--joined': joined }]">
     <nuxt-link :to="groupLink" class="active-video-call__group" data-test="call-group">
-      <avatar-image :profile="group" size="small" class="active-video-call__group-avatar" />
+      <os-avatar v-bind="avatarProps(group)" size="sm" class="active-video-call__group-avatar" />
       <span class="active-video-call__group-name">{{ group.name }}</span>
       <os-icon
         v-if="group.visibility !== 'public'"
@@ -20,7 +20,7 @@
           class="active-video-call__avatar"
           :title="participantTitle(user)"
         >
-          <avatar-image :profile="user" size="small" :show-profile-name-title="false" />
+          <os-avatar v-bind="avatarProps(user, { title: false })" size="sm" />
           <span v-if="user.isBlocked" class="active-video-call__blocked" data-test="call-blocked">
             <os-icon :icon="icons.ban" />
           </span>
@@ -62,15 +62,15 @@
 
 <script>
 import { mapGetters, mapMutations } from 'vuex'
-import { OsButton, OsIcon } from '@ocelot-social/ui'
+import { OsAvatar, OsButton, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 
 const MAX_AVATARS = 5
 
 export default {
   name: 'ActiveVideoCallCard',
-  components: { AvatarImage, OsButton, OsIcon },
+  components: { OsAvatar, OsButton, OsIcon },
   props: {
     call: { type: Object, required: true },
     // Whether the viewer is in this call right now.
@@ -100,6 +100,7 @@ export default {
     this.icons = iconRegistry
   },
   methods: {
+    avatarProps,
     ...mapMutations({ openVideoCall: 'videoCall/OPEN', closeVideoCall: 'videoCall/CLOSE' }),
     participantTitle(user) {
       return user.isBlocked

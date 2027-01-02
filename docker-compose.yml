@@ -89,6 +89,9 @@ services:
     image: ghcr.io/ocelot-social-community/ocelot-social/ui:${OCELOT_VERSION:-latest}
     build:
       context: ./packages/ui
+      # The webapp's tokens and fonts for Storybook's ocelot.social scheme, see the Dockerfile
+      additional_contexts:
+        webapp: ./webapp
       target: production
     ports:
       - 6006:6006

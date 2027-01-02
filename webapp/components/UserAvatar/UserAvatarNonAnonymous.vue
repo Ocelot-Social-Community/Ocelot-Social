@@ -22,7 +22,7 @@
         @close="closeMenu"
         data-test="avatarUserLink"
       >
-        <avatar-image :profile="user" size="small" :show-profile-name-title="false" />
+        <os-avatar v-bind="avatarProps(user, { title: false })" size="sm" />
       </user-avatar-helper>
       <div class="info flex-direction-column">
         <div :class="wide ? 'flex-direction-row' : 'flex-direction-column'">
@@ -84,14 +84,14 @@
 </template>
 
 <script>
-import { OsDropdown, OsIcon } from '@ocelot-social/ui'
+import { OsAvatar, OsDropdown, OsIcon } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 
 import { userTeaserQuery } from '~/graphql/User.js'
 import { groupTeaserQuery } from '~/graphql/groups'
 import DateTime from '~/components/DateTime'
 import GroupAvatarPopover from '~/components/GroupAvatar/GroupAvatarPopover'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import UserAvatarPopover from './UserAvatarPopover'
 import UserAvatarHelper from './UserAvatarHelper.vue'
 
@@ -102,7 +102,7 @@ export default {
     OsDropdown,
     GroupAvatarPopover,
     OsIcon,
-    AvatarImage,
+    OsAvatar,
     UserAvatarHelper,
     UserAvatarPopover,
   },
@@ -162,6 +162,7 @@ export default {
     }
   },
   methods: {
+    avatarProps,
     // Loaded before it opens, so it does not flicker: OsDropdown opens it once this is done,
     // and not at all if it failed or the pointer left meanwhile.
     prefetchUser() {

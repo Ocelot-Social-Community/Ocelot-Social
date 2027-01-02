@@ -4,7 +4,7 @@ import RoomHeader from './RoomHeader.vue'
 const localVue = global.localVue
 
 const stubs = {
-  AvatarImage: { props: ['profile', 'size'], template: '<i class="stub-avatar" />' },
+  OsAvatar: { props: ['name', 'size'], template: '<i class="stub-avatar" />' },
   RoomTitleLink: {
     props: ['name', 'to', 'showGroupIcon', 'ariaLabel'],
     template: '<span class="stub-title" @click="$emit(\'click\', $event)">{{ name }}</span>',
@@ -23,7 +23,7 @@ describe('RoomHeader', () => {
 
   it('shows whose room it is: avatar and name', () => {
     const wrapper = Wrapper()
-    expect(wrapper.findComponent(stubs.AvatarImage).props()).toEqual({ profile, size: 'small' })
+    expect(wrapper.findComponent(stubs.OsAvatar).props()).toEqual({ name: 'Yoga', size: 'sm' })
     expect(wrapper.find('.stub-title').text()).toBe('Yoga')
   })
 

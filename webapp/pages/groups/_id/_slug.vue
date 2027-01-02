@@ -15,9 +15,9 @@
             :profile="group"
             :updateMutation="updateGroupMutation"
           >
-            <avatar-image :profile="group" class="profile-page-avatar" size="large" />
+            <os-avatar v-bind="avatarProps(group)" class="profile-page-avatar" size="xl" />
           </avatar-uploader>
-          <avatar-image v-else :profile="group" class="profile-page-avatar" size="large" />
+          <os-avatar v-else v-bind="avatarProps(group)" class="profile-page-avatar" size="xl" />
           <!-- Menu -->
           <client-only>
             <!-- Shown to whoever finds something in it — a member, or a network admin acting in
@@ -340,6 +340,7 @@
 
 <script>
 import {
+  OsAvatar,
   OsBadge,
   OsButton,
   OsCard,
@@ -387,7 +388,7 @@ import LocationPickerMap from '~/components/Map/LocationPickerMap'
 import MasonryGrid from '~/components/MasonryGrid/MasonryGrid.vue'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem.vue'
 import PostTeaser from '~/components/PostTeaser/PostTeaser.vue'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import GroupPageMemberList from '~/components/features/ProfileList/GroupPageMemberList'
 import SortCategories from '~/mixins/sortCategoriesMixin.js'
 import { mapGetters, mapMutations } from 'vuex'
@@ -424,7 +425,7 @@ export default {
     LocationInfo,
     LocationPickerMap,
     PostTeaser,
-    AvatarImage,
+    OsAvatar,
     GroupPageMemberList,
     MasonryGrid,
     MasonryGridItem,
@@ -643,6 +644,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     /**
      * After picking the network rights up (or putting them down) everything on this page that
      * depends on them has to be asked again — the smart query is the source, and
@@ -1141,7 +1143,7 @@ export default {
   opacity: 0.8;
 }
 
-::v-deep .profile-page-avatar.avatar-image {
+::v-deep .profile-page-avatar.os-avatar {
   margin: auto;
   margin-top: -60px;
 }

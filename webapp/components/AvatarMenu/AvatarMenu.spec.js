@@ -48,8 +48,8 @@ describe('AvatarMenu.vue', () => {
       await wrapper.find('.avatar-menu-trigger').trigger('click')
     })
 
-    it('renders the AvatarImage component', () => {
-      expect(wrapper.find('.avatar-image').exists()).toBe(true)
+    it('renders the OsAvatar component', () => {
+      expect(wrapper.find('.os-avatar').exists()).toBe(true)
     })
 
     // The owner reads translated, like a group's owner; any other role keeps its title-cased name.

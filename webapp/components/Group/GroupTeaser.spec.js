@@ -110,13 +110,13 @@ describe('GroupTeaser', () => {
           w1024: 'http://localhost:8000/avatar-w1024.jpg',
         },
       })
-      const avatar = wrapper.find('.header .avatar-image')
+      const avatar = wrapper.find('.header .os-avatar')
       expect(avatar.find('img').attributes('src')).toBe('http://localhost:8000/avatar.jpg')
       expect(avatar.attributes('aria-label')).toBe('Yoga Practice')
     })
 
     it('falls back to the initials of the group name without an avatar', () => {
-      const avatar = wrapper.find('.header .avatar-image')
+      const avatar = wrapper.find('.header .os-avatar')
       expect(avatar.find('img').exists()).toBe(false)
       expect(avatar.find('.os-avatar__initials').text()).toBe('YP')
     })

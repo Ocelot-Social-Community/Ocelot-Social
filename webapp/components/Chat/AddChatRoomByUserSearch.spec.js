@@ -10,7 +10,7 @@ const stubs = {
   },
   'os-icon': { template: '<span />' },
   'os-badge': { template: '<span><slot /></span>' },
-  'avatar-image': { template: '<div />' },
+  'os-avatar': { template: '<div />' },
   'ocelot-select': {
     template:
       '<div class="ocelot-select"><slot /><slot name="option" :option="{ name: \'test\' }" /></div>',

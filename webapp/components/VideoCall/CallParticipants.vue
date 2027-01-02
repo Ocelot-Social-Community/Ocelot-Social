@@ -251,7 +251,7 @@
         :data-test="'call-participant-' + person.userId"
       >
         <span class="call-participants__avatar">
-          <avatar-image :profile="person.profile" size="small" loading="eager" />
+          <os-avatar v-bind="avatarProps(person.profile)" size="sm" loading="eager" />
         </span>
         <span class="call-participants__who">
           <span class="call-participants__name">{{ person.name }}</span>
@@ -496,10 +496,18 @@
 </template>
 
 <script>
-import { OsBadge, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import {
+  OsAvatar,
+  OsBadge,
+  OsButton,
+  OsDropdown,
+  OsIcon,
+  OsMenu,
+  OsMenuItem,
+} from '@ocelot-social/ui'
 import { mapGetters } from 'vuex'
 import { iconRegistry } from '~/utils/iconRegistry'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import {
   moderateVideoCallParticipantMutation,
   muteAllInVideoCallMutation,
@@ -530,7 +538,7 @@ export const ORDER_REST = 5000
 // which decides it again (backend: videoCallModeration.ts).
 export default {
   name: 'CallParticipants',
-  components: { AvatarImage, OsBadge, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem },
+  components: { OsAvatar, OsBadge, OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem },
   props: {
     // One entry per person: { userId, name, slug, profile, isMe, micOn, cameraOn,
     // screenSharing, speaking, devices }.
@@ -793,6 +801,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     trapFocus,
     isNamedModerator(userId) {
       return this.moderation.moderators.includes(userId)

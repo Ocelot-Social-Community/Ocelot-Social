@@ -13,9 +13,9 @@
             :updateMutation="updateUserMutation"
             @uploaded="avatarUploaded"
           >
-            <avatar-image :profile="user" class="profile-page-avatar" size="large" />
+            <os-avatar v-bind="avatarProps(user)" class="profile-page-avatar" size="xl" />
           </avatar-uploader>
-          <avatar-image v-else :profile="user" class="profile-page-avatar" size="large" />
+          <os-avatar v-else v-bind="avatarProps(user)" class="profile-page-avatar" size="xl" />
           <!-- Menu -->
           <client-only>
             <content-menu
@@ -326,11 +326,12 @@
 
 <script>
 import {
+  OsAvatar,
   OsButton,
   OsCard,
+  OsConfirmDialog,
   OsCounterIcon,
   OsIcon,
-  OsConfirmDialog,
   OsNumber,
   OsSpinner,
 } from '@ocelot-social/ui'
@@ -347,7 +348,7 @@ import GroupMemberList from '~/components/features/ProfileList/GroupMemberList'
 import HcEmpty from '~/components/Empty/Empty'
 import ContentMenu from '~/components/ContentMenu/ContentMenu'
 import AvatarUploader from '~/components/Uploader/AvatarUploader'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import MasonryGrid from '~/components/MasonryGrid/MasonryGrid.vue'
 import MasonryGridItem from '~/components/MasonryGrid/MasonryGridItem.vue'
 import TabNavigation from '~/components/_new/generic/TabNavigation/TabNavigation'
@@ -393,7 +394,7 @@ export default {
     PostTeaser,
     HcBadges,
     HcEmpty,
-    AvatarImage,
+    OsAvatar,
     ContentMenu,
     AvatarUploader,
     DateTime,
@@ -548,6 +549,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     tabId,
     ...mapMutations({
       showChat: 'chat/SET_OPEN_CHAT',
@@ -832,7 +834,7 @@ export default {
 .location-info-button:focus-visible {
   opacity: 0.8;
 }
-::v-deep .profile-page-avatar.avatar-image {
+::v-deep .profile-page-avatar.os-avatar {
   margin: auto;
   margin-top: -60px;
 }

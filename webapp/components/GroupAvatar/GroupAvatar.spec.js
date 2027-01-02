@@ -9,7 +9,7 @@ const stubs = {
       '<div><slot :toggleMenu="() => {}" :closeMenu="() => {}" :hoverListeners="{}" /></div>',
   },
   'user-avatar-helper': true,
-  'avatar-image': true,
+  'os-avatar': true,
   'group-avatar-popover': true,
 }
 

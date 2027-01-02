@@ -10,7 +10,7 @@
     </div>
     <template v-else-if="showContent && resolvedGroup">
       <div class="group-header">
-        <avatar-image :profile="resolvedGroup" class="popover-avatar" />
+        <os-avatar v-bind="avatarProps(resolvedGroup)" size="lg" />
         <div class="group-names">
           <span class="group-name">{{ resolvedGroup.name }}</span>
           <span class="group-slug ds-text-soft">&amp;{{ resolvedGroup.slug }}</span>
@@ -66,10 +66,10 @@
 </template>
 
 <script>
-import { OsBadge, OsButton, OsNumber, OsSpinner } from '@ocelot-social/ui'
+import { OsAvatar, OsBadge, OsButton, OsNumber, OsSpinner } from '@ocelot-social/ui'
 import Empty from '~/components/Empty/Empty'
 import LocationInfo from '~/components/LocationInfo/LocationInfo'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import { groupTeaserQuery } from '~/graphql/groups'
 import groupRights from '~/mixins/groupRights'
 
@@ -83,7 +83,7 @@ export default {
     OsButton,
     OsNumber,
     OsSpinner,
-    AvatarImage,
+    OsAvatar,
   },
   props: {
     group: { type: Object, default: null },
@@ -147,6 +147,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     onQuerySettled() {
       if (this.minSpinnerDone) {
         this.showContent = true
@@ -274,11 +275,5 @@ export default {
 
 .open-link {
   margin-top: var(--space-x-small);
-}
-
-.popover-avatar {
-  width: 64px;
-  height: 64px;
-  font-size: 1.5rem;
 }
 </style>

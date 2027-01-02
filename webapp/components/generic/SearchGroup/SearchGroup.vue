@@ -1,29 +1,31 @@
 <template>
   <section class="search-group">
-    <avatar-image :profile="profile" size="small" class="avatar" />
+    <os-avatar v-bind="avatarProps(profile)" size="sm" class="avatar" />
     <p class="label">{{ option.groupName | truncate(70) }}</p>
     <div class="metadata"></div>
   </section>
 </template>
 
 <script>
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { OsAvatar } from '@ocelot-social/ui'
+import { avatarProps } from '~/utils/avatarProps'
 
 export default {
   name: 'SearchGroup',
   components: {
-    AvatarImage,
+    OsAvatar,
   },
   props: {
     option: { type: Object, required: true },
   },
   computed: {
-    // The search fragment aliases the name to `groupName`; AvatarImage takes its initials and
+    // The search fragment aliases the name to `groupName`; OsAvatar takes its initials and
     // alt text from `name`.
     profile() {
       return { ...this.option, name: this.option.groupName }
     },
   },
+  methods: { avatarProps },
 }
 </script>
 

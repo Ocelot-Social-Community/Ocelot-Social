@@ -11,7 +11,7 @@ const Stub = (name) => ({ name, template: `<div class="${name.toLowerCase()}" />
 const stubs = {
   OsIcon: Stub('OsIcon'),
   OsSpinner: Stub('OsSpinner'),
-  AvatarImage: Stub('AvatarImage'),
+  OsAvatar: Stub('OsAvatar'),
   // The menu behind the three dots, opened: its trigger and its entries side by side.
   OsDropdown: {
     name: 'OsDropdown',
@@ -105,7 +105,7 @@ describe('VideoTile', () => {
     it('drops the wording on a tile too small for it, but still says it to screen readers', () => {
       const wrapper = factory({
         tile: buildTile({ isLocal: true }),
-        avatarSize: 'small',
+        avatarSize: 'sm',
         cameraStarting: true,
         micStarting: true,
       })
@@ -142,13 +142,13 @@ describe('VideoTile', () => {
 
     it('renders the avatar fallback when no video track is attached', () => {
       const wrapper = factory({ tile: buildTile() })
-      expect(wrapper.find('.avatarimage').exists()).toBe(true)
+      expect(wrapper.find('.osavatar').exists()).toBe(true)
     })
 
     it('shows the camera-disabled hint for the local user when large avatar', () => {
       const wrapper = factory({
         tile: buildTile({ isLocal: true }),
-        avatarSize: 'large',
+        avatarSize: 'xl',
       })
       expect(wrapper.html()).toContain('videoCall.prejoin.cameraDisabled')
     })
@@ -156,7 +156,7 @@ describe('VideoTile', () => {
     it('omits the camera-disabled hint when avatar is small', () => {
       const wrapper = factory({
         tile: buildTile({ isLocal: true }),
-        avatarSize: 'small',
+        avatarSize: 'sm',
       })
       expect(wrapper.html()).not.toContain('videoCall.prejoin.cameraDisabled')
     })
@@ -321,7 +321,7 @@ describe('VideoTile', () => {
       })
 
       it('leaves the hint to the sign on a small tile', () => {
-        const wrapper = hidden('choice', { avatarSize: 'small' })
+        const wrapper = hidden('choice', { avatarSize: 'sm' })
         expect(wrapper.find(HINT).exists()).toBe(false)
         expect(badge(wrapper).exists()).toBe(true)
       })
@@ -1044,7 +1044,7 @@ describe('VideoTile', () => {
         mocks: { $t },
       })
       expect($t).toHaveBeenCalledWith('videoCall.tile.videoHidden', { name: 'Alice' })
-      expect(wrapper.find(`${HIDDEN} .avatarimage`).exists()).toBe(true)
+      expect(wrapper.find(`${HIDDEN} .osavatar`).exists()).toBe(true)
       expect(wrapper.find('video').isVisible()).toBe(false)
     })
 

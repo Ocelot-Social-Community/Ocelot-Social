@@ -6,7 +6,7 @@
   -->
   <div :class="['room-header', { 'room-header--compact': compact }]">
     <div class="room-header__info">
-      <avatar-image :profile="profile" size="small" class="room-header__avatar" />
+      <os-avatar v-bind="avatarProps(profile)" size="sm" class="room-header__avatar" />
       <room-title-link
         :name="title"
         :to="to"
@@ -22,14 +22,15 @@
 </template>
 
 <script>
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { OsAvatar } from '@ocelot-social/ui'
+import { avatarProps } from '~/utils/avatarProps'
 import RoomTitleLink from '~/components/_new/generic/RoomTitleLink/RoomTitleLink'
 
 export default {
   name: 'RoomHeader',
-  components: { AvatarImage, RoomTitleLink },
+  components: { OsAvatar, RoomTitleLink },
   props: {
-    // Who the room belongs to, as AvatarImage takes it: `{ id, name, avatar }`.
+    // Who the room belongs to, as `avatarProps` takes it: `{ id, name, avatar }`.
     profile: { type: Object, default: null },
     title: { type: String, default: '' },
     // Where avatar's owner lives; a route object, a path, or null for no link.
@@ -40,6 +41,7 @@ export default {
     // Lower, with a smaller avatar, where every pixel goes to something else: the video call.
     compact: { type: Boolean, default: false },
   },
+  methods: { avatarProps },
 }
 </script>
 

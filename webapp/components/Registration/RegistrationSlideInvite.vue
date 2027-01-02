@@ -13,7 +13,7 @@
       {{ $t('components.registration.invite-code.form.description') }}
     </p>
     <div class="invitation-info" v-if="invitedBy">
-      <avatar-image :profile="invitedBy" size="small" />
+      <os-avatar v-bind="avatarProps(invitedBy)" size="sm" />
       <span v-if="invitedTo && invitedTo.visibility === 'hidden'">
         {{
           $t('components.registration.invite-code.invited-to-hidden-group', {
@@ -39,9 +39,10 @@
 </template>
 
 <script>
+import { OsAvatar } from '@ocelot-social/ui'
 import { branding } from '@ocelot-social/branding'
 import { validateInviteCode } from '~/graphql/InviteCode'
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { avatarProps } from '~/utils/avatarProps'
 import formValidation from '~/mixins/formValidation'
 import OcelotInput from '~/components/OcelotInput/OcelotInput.vue'
 
@@ -52,7 +53,7 @@ export default {
     sliderData: { type: Object, required: true },
   },
   components: {
-    AvatarImage,
+    OsAvatar,
     OcelotInput,
   },
   data() {
@@ -106,6 +107,7 @@ export default {
     },
   },
   methods: {
+    avatarProps,
     async sendValidation() {
       const { inviteCode } = this.formData
 

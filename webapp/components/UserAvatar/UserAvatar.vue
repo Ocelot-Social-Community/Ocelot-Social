@@ -1,6 +1,6 @@
 <template>
   <div class="user-avatar" v-if="displayAnonymous">
-    <avatar-image v-if="showAvatar" size="small" />
+    <os-avatar v-if="showAvatar" size="sm" />
     <span class="info anonymous">{{ $t('profile.userAnonym') }}</span>
   </div>
   <div v-else :class="[{ 'disabled-content': user.disabled }]" placement="top-start">
@@ -31,13 +31,13 @@
 </template>
 
 <script>
-import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
+import { OsAvatar } from '@ocelot-social/ui'
 import UserAvatarNonAnonymous from './UserAvatarNonAnonymous'
 
 export default {
   name: 'UserAvatar',
   components: {
-    AvatarImage,
+    OsAvatar,
     UserAvatarNonAnonymous,
   },
   props: {
@@ -85,7 +85,7 @@ export default {
     align-items: center;
   }
 
-  .avatar-image {
+  .os-avatar {
     flex-shrink: 0;
   }
 
