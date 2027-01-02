@@ -1,18 +1,24 @@
 <script lang="ts">
-  import { defineComponent, getCurrentInstance, h, isVue2 } from 'vue-demi'
+  import { defineComponent, getCurrentInstance, h, inject, isVue2 } from 'vue-demi'
 
+  import OsIcon from '#src/components/OsIcon/OsIcon.vue'
   import { cn } from '#src/utils'
+  import { DROPDOWN_CONTEXT } from '#src/utils/dropdownContext'
+  import { elementData } from '#src/utils/elementData'
 
+  import { defaultLabel } from './label'
   import { menuItemVariantClass } from './menu.variants'
 
   import type { MenuItemVariant } from './menu.variants'
   import type { Component, PropType } from 'vue-demi'
 
   /**
-   * Individual menu item used inside OsMenu.
+   * An entry of an OsMenu, by its `route`: `label` (or `name`), `icon`, `variant` and where it leads
+   * (`path`, or `name` with `params`). Leading nowhere, it is a button: an entry that does something.
+   *
    * Injects `$parentMenu` to access menu-level configuration.
    *
-   * @slot default - Custom item label content
+   * @slot default - The entry's content instead of its icon and its label
    * @event click - The item was clicked. Payload: the native event and the item's `route`
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
@@ -25,7 +31,7 @@
     },
     inheritAttrs: false,
     props: {
-      /** Route object with name, path, children, etc. */
+      /** The entry: `label` or `name`, `icon`, `variant`, `path` or `name` with `params`, `children` */
       route: {
         type: Object as PropType<Record<string, unknown>>,
         default: null,
@@ -43,7 +49,7 @@
         type: String as PropType<MenuItemVariant>,
         default: null,
       },
-      /** Element or component to render this item's link as; without it, the menu's `as` */
+      /** Element or component to render this item as; without it, the menu's `as`, or a button */
       as: {
         type: [String, Object, Function] as PropType<string | Component>,
         default: null,
@@ -53,6 +59,7 @@
     emits: ['click'],
     setup(props, { slots, attrs }) {
       const instance = /* v8 ignore next -- Vue 2 only */ isVue2 ? getCurrentInstance() : null
+      const dropdown = inject(DROPDOWN_CONTEXT, null)
 
       // We need access to component instance for inject, so use render in setup
       return () => {
@@ -68,10 +75,15 @@
 
         const resolvedAs = vm.resolvedAs as string | Component
         const matcherResult = vm.matcherResult as boolean
-        const isExact = vm.isExact as boolean
+        const exact = vm.isExact as boolean
+        const inPopup = !!dropdown && !!vm.$parentMenu
         const name = vm.name as string
         const level = vm.level as number
-        const bindings = vm.bindings as Record<string, unknown>
+        const bindings: Record<string, unknown> = {
+          ...(vm.bindings as Record<string, unknown>),
+          ...(inPopup ? { role: 'menuitem' } : {}),
+          ...(matcherResult ? { 'aria-current': resolvedAs === 'button' ? 'true' : 'page' } : {}),
+        }
         const hasSubmenu = vm.hasSubmenu as boolean
         const handleClick = vm.handleClick as (e: Event) => void
 
@@ -83,7 +95,14 @@
         )
 
         const defaultSlotContent = slots.default?.()
-        const linkChildren = defaultSlotContent || [name]
+        const { icon } = props.route
+        const ownContent = icon
+          ? [
+              h(OsIcon, /* v8 ignore next -- Vue 2 */ isVue2 ? { props: { icon } } : { icon }),
+              ` ${name}`,
+            ]
+          : [name]
+        const linkChildren = defaultSlotContent || ownContent
 
         let linkNode: ReturnType<typeof h>
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
@@ -92,9 +111,8 @@
             resolvedAs,
             {
               class: linkClass,
-              props: { ...bindings, exact: isExact },
+              props: { ...bindings, exact },
               attrs: bindings,
-              on: { click: handleClick },
               ref: 'link',
             },
             linkChildren,
@@ -106,8 +124,7 @@
             {
               class: linkClass,
               ...bindings,
-              exact: isExact,
-              onClick: handleClick,
+              ...(typeof resolvedAs === 'string' ? {} : { exact }),
               ref: 'link',
             },
             // A link component (NuxtLink, RouterLink) takes its content as a slot function.
@@ -131,7 +148,16 @@
             /* v8 ignore stop */
             return h(OsMenuItemSelf, { key: child.name as string, ...childProps })
           })
-          children.push(h('ul', { class: 'os-menu-item-submenu' }, submenuItems))
+          children.push(
+            h(
+              'ul',
+              elementData({
+                class: 'os-menu-item-submenu',
+                ...(inPopup ? { role: 'group', 'aria-label': name } : {}),
+              }),
+              submenuItems,
+            ),
+          )
         }
 
         // Build li wrapper
@@ -154,7 +180,7 @@
             {
               // Merged, not listed: the caller's utilities must win (see OsButton).
               class: cn(liClass, parentClass as string, parentDynClass as string),
-              attrs,
+              attrs: inPopup ? { role: 'none', ...attrs } : attrs,
               on: {
                 ...(listeners || {}),
                 click: handleClick,
@@ -170,7 +196,9 @@
           'li',
           {
             class: cn(liClass, (attrClass as string) || ''),
+            // On the item and not on its link, which is within: on both, a click would count twice.
             onClick: handleClick,
+            ...(inPopup ? { role: 'none' } : {}),
             ...restAttrs,
           },
           children,
@@ -182,6 +210,9 @@
         if (this.as) {
           return this.as
         }
+        if (!this.leadsSomewhere) {
+          return 'button'
+        }
         const menu = this.$parentMenu as Record<string, unknown> | null
         return (menu?.as as string | Component) || 'a'
       },
@@ -192,13 +223,19 @@
         const children = this.route?.children as unknown[] | undefined
         return Boolean(children && children.length)
       },
+      isNamedRoute(): boolean {
+        return Boolean(this.route?.name && this.route.params && !this.route.path)
+      },
+      leadsSomewhere(): boolean {
+        return this.isNamedRoute || Boolean(this.url)
+      },
       url(): string {
         const menu = this.$parentMenu as Record<string, unknown> | null
         const parser = menu?.urlParser as (
           r: Record<string, unknown>,
           p: Record<string, unknown>[],
         ) => string
-        return parser ? parser(this.route, this.parents) : (this.route?.path as string) || '/'
+        return parser ? parser(this.route, this.parents) : (this.route?.path as string) || ''
       },
       name(): string {
         const menu = this.$parentMenu as Record<string, unknown> | null
@@ -206,7 +243,7 @@
           r: Record<string, unknown>,
           p: Record<string, unknown>[],
         ) => string
-        return parser ? parser(this.route, this.parents) : (this.route?.name as string) || ''
+        return parser ? parser(this.route, this.parents) : defaultLabel(this.route)
       },
       isExact(): boolean {
         const menu = this.$parentMenu as Record<string, unknown> | null
@@ -225,27 +262,30 @@
       },
       bindings(): Record<string, unknown> {
         const tag = this.resolvedAs
-        if (tag === 'router-link' || tag === 'nuxt-link') {
-          // Support { name, params } objects for vue-router
-          if (this.route?.name && this.route?.params && !this.route?.path) {
-            return { to: { name: this.route.name, params: this.route.params } }
-          }
-          return { to: this.url }
+        if (tag === 'button') {
+          return { type: 'button' }
         }
         if (tag === 'a') {
           return { href: this.url }
         }
-        // Custom component — pass to
-        return { to: this.url }
+        // A link component: { name, params } for vue-router, or the url
+        const to = this.isNamedRoute
+          ? { name: this.route.name, params: this.route.params }
+          : this.url
+        return { to }
       },
     },
     methods: {
       handleClick(event: Event) {
+        // From an entry of its submenu: that one's click, not this one's.
+        if ((event.target as Element).closest('.os-menu-item') !== event.currentTarget) {
+          return
+        }
         // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
         this.$emit('click', event, this.route)
         const menu = this.$parentMenu as Record<string, unknown> | null
-        if (menu && typeof menu.handleNavigate === 'function') {
-          ;(menu.handleNavigate as () => void)()
+        if (menu && typeof menu.handleSelect === 'function') {
+          ;(menu.handleSelect as (route: unknown, event: Event) => void)(this.route, event)
         }
       },
     },

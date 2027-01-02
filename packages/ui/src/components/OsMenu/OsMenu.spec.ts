@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { IconCheck, OsIcon } from '#src/components/OsIcon'
+
 import OsMenu from './OsMenu.vue'
 import OsMenuItem from './OsMenuItem.vue'
 
@@ -70,12 +72,28 @@ describe('osMenu', () => {
     expect(wrapper.find('.os-menu-item-link').text()).toBe('Custom Name')
   })
 
-  it('default urlParser falls back to "/" when route has no path', () => {
+  it('renders an entry that leads nowhere as a button', () => {
     const wrapper = mount(OsMenu, {
-      props: { routes: [{ name: 'No Path' }] },
+      props: { routes: [{ name: 'Mute' }, { name: 'A', path: '/a' }] },
     })
+    const [mute, page] = wrapper.findAll('.os-menu-item-link')
 
-    expect(wrapper.find('.os-menu-item-link').attributes('href')).toBe('/')
+    expect(mute.element.tagName).toBe('BUTTON')
+    expect(mute.attributes('type')).toBe('button')
+    expect(mute.attributes('href')).toBeUndefined()
+    expect(page.element.tagName).toBe('A')
+  })
+
+  it('names an entry by its label, else by its name, with its icon before it', () => {
+    const wrapper = mount(OsMenu, {
+      props: { routes: [{ name: 'mute', label: 'Mute', icon: IconCheck }, { name: 'Edit' }] },
+    })
+    const [mute, edit] = wrapper.findAll('.os-menu-item-link')
+
+    expect(mute.text()).toBe('Mute')
+    expect(mute.findComponent(OsIcon).exists()).toBe(true)
+    expect(edit.text()).toBe('Edit')
+    expect(edit.findComponent(OsIcon).exists()).toBe(false)
   })
 
   it('default nameParser falls back to "" when route has no name', () => {
@@ -140,12 +158,13 @@ describe('osMenu', () => {
     expect(wrapper.find('nav').classes()).toStrictEqual(['os-menu', 'extra'])
   })
 
-  it('emits navigate on item click', async () => {
+  it('emits select with the route, once per click', async () => {
     const wrapper = mount(OsMenu, { props: { routes } })
 
     await wrapper.find('.os-menu-item-link').trigger('click')
 
-    expect(wrapper.emitted('navigate')?.length).toBeGreaterThan(0)
+    expect(wrapper.emitted('select')).toHaveLength(1)
+    expect(wrapper.emitted('select')?.[0]?.[0]).toStrictEqual(routes[0])
   })
 
   describe('keyboard accessibility', () => {
@@ -169,7 +188,7 @@ describe('osMenuItem', () => {
     nameParser: (route: Record<string, unknown>) => (route.name as string) || '',
     matcher: () => false,
     isExact: (url: string) => url === '/',
-    handleNavigate: () => {},
+    handleSelect: () => {},
   }
 
   it('renders an li with os-menu-item class', () => {
@@ -222,7 +241,7 @@ describe('osMenuItem', () => {
 
     const clicks = wrapper.emitted('click')
 
-    expect(clicks?.length).toBeGreaterThan(0)
+    expect(clicks).toHaveLength(1)
     expect(clicks?.[0]?.[1]).toStrictEqual(route)
   })
 
@@ -234,6 +253,29 @@ describe('osMenuItem', () => {
 
     expect(wrapper.find('.os-menu-item-submenu').exists()).toBe(true)
     expect(wrapper.findAll('.os-menu-item-submenu .os-menu-item')).toHaveLength(2)
+  })
+
+  it('tells a click in its submenu as that of the entry there, not as its own', async () => {
+    const wrapper = mount(OsMenu, { props: { routes: nestedRoutes } })
+
+    await wrapper.find('.os-menu-item-submenu .os-menu-item-link').trigger('click')
+
+    expect(wrapper.emitted('select')).toHaveLength(1)
+    expect(wrapper.emitted('select')?.[0]?.[0]).toStrictEqual(nestedRoutes[1].children?.[0])
+  })
+
+  it('marks the active entry for screen readers, a button not as a page', () => {
+    const wrapper = mount(OsMenu, {
+      props: {
+        routes: [{ name: 'A', path: '/a' }, { name: 'B' }, { name: 'C' }],
+        matcher: (_url, { name }) => name !== 'C',
+      },
+    })
+    const current = wrapper
+      .findAll('.os-menu-item-link')
+      .map((link) => link.attributes('aria-current'))
+
+    expect(current).toStrictEqual(['page', 'true', undefined])
   })
 
   it('renders default slot content', () => {
@@ -340,11 +382,11 @@ describe('osMenuItem', () => {
       expect(link.classes()).not.toContain('os-menu-item--active')
     })
 
-    it('falls back to "/" and an empty name', () => {
+    it('is a button with an empty name for an empty route', () => {
       const wrapper = mount(OsMenuItem, { props: { route: {} } })
       const link = wrapper.find('.os-menu-item-link')
 
-      expect(link.attributes('href')).toBe('/')
+      expect(link.element.tagName).toBe('BUTTON')
       expect(link.text()).toBe('')
     })
 

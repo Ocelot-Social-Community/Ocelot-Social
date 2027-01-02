@@ -13,6 +13,7 @@
   } from 'vue-demi'
 
   import { applyFloating, computeFloating, markInDialog } from '#src/utils/floating'
+  import { triggerControl } from '#src/utils/triggerControl'
 
   import type { PopoverPlacement, PopoverStrategy } from './types'
   import type { PropType } from 'vue-demi'
@@ -68,14 +69,6 @@
   interface ComponentProxy {
     $el?: unknown
   }
-
-  // What the keyboard reaches in the trigger: the control that opens the popover. Not one left out
-  // of the order of Tab or hidden from screen readers, e.g. a picture next to a name that leads to
-  // the same place: the name is the control.
-  const REACHED = ':not([tabindex="-1"]):not([aria-hidden="true"])'
-  const CONTROL = ['button', 'a[href]', '[role="button"]', '[tabindex]']
-    .map((selector) => selector + REACHED)
-    .join(', ')
 
   let lastId = 0
   // Closes the one popover that is open: opening another one closes it first.
@@ -151,7 +144,7 @@
         emit('update:open', false)
       }
 
-      const control = (): Element | null => trigger?.querySelector(CONTROL) ?? null
+      const control = () => triggerControl(trigger)
 
       function describeControl() {
         const element = control()
@@ -189,7 +182,7 @@
         event.stopPropagation()
         // The focus was in the popover, which is going: back to the control that opened it.
         if (content?.contains(document.activeElement)) {
-          ;(control() as HTMLElement | null)?.focus()
+          control()?.focus()
         }
         close()
       }

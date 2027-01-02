@@ -44,6 +44,8 @@ export default defineConfig({
     // Build CSS separately using Tailwind CLI
     {
       name: 'build-css',
+      // Not at the end of a Vitest run, which exits while this writes and leaves an empty file
+      apply: 'build',
       closeBundle: async () => {
         await execAsync('npx @tailwindcss/cli -i src/styles/index.css -o dist/style.css --minify')
         await writeFile(

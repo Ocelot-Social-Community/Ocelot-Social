@@ -1,14 +1,34 @@
 <script lang="ts">
-  import { defineComponent, getCurrentInstance, h, isVue2 } from 'vue-demi'
+  import {
+    defineComponent,
+    getCurrentInstance,
+    h,
+    inject,
+    isVue2,
+    onBeforeUnmount,
+    onMounted,
+  } from 'vue-demi'
 
   import { cn } from '#src/utils'
+  import { DROPDOWN_CONTEXT } from '#src/utils/dropdownContext'
+  import { elementData } from '#src/utils/elementData'
+  import { eventProps } from '#src/utils/eventProps'
 
+  import { defaultLabel } from './label'
+  import { useMenuKeyboard } from './menuKeyboard'
   import OsMenuItem from './OsMenuItem.vue'
 
+  import type { DropdownContext } from '#src/utils/dropdownContext'
   import type { Component, PropType } from 'vue-demi'
 
   /**
-   * Navigation menu component that renders a list of route items.
+   * A menu: a list of entries, each with a label, an optional icon, and a page it leads to or
+   * something it does (`select` tells which was chosen).
+   *
+   * On a page, it is its navigation (`<nav>`). In the content of an OsDropdown, it is the
+   * dropdown's menu: opened by a click, the focus goes to the entry that is active, or the first
+   * one. The arrow keys, Home and End move it, also across several menus in the same dropdown; Tab
+   * goes on from the button that opened it. Choosing an entry closes the dropdown.
    *
    * Use the `menuitem` scoped slot to customize how each item is rendered.
    * Pass `as` to control which element or component renders the links (e.g. `'nuxt-link'`).
@@ -17,8 +37,8 @@
    *
    * @slot default - Override entire menu content
    * @slot menuitem - Custom menu item template (scoped: { route, parents, name })
-   * @event navigate - An OsMenuItem was clicked, e.g. to close the dropdown around the menu. Anything else in a
-   *   slot does not fire it
+   * @event select - An entry was chosen. Payload: its `route` and the native event. Anything else in
+   *   a slot than an OsMenuItem does not fire it
    */
   // @vue/component -- vue-demi hides defineComponent from eslint-plugin-vue
   export default defineComponent({
@@ -29,14 +49,17 @@
         $parentMenu: this,
       }
     },
+    inject: {
+      $dropdown: { from: DROPDOWN_CONTEXT as symbol, default: null },
+    },
     inheritAttrs: false,
     props: {
-      /** Array of route objects to display */
+      /** The entries: `label` or `name`, `icon`, `variant`, `path` or `name` with `params`, `children` */
       routes: {
         type: Array as PropType<Record<string, unknown>[]>,
         default: null,
       },
-      /** Display as compact dropdown menu (smaller padding, hover border accent) */
+      /** The compact look of a menu in a dropdown; in an OsDropdown, it has that by itself */
       dropdown: {
         type: Boolean,
         default: false,
@@ -52,7 +75,7 @@
           (route: Record<string, unknown>, parents: Record<string, unknown>[]) => string
         >,
         default: (route: Record<string, unknown>) => {
-          return (route.path as string) || '/'
+          return (route.path as string) || ''
         },
       },
       /** Function to extract display name from a route */
@@ -60,9 +83,7 @@
         type: Function as PropType<
           (route: Record<string, unknown>, parents: Record<string, unknown>[]) => string
         >,
-        default: (route: Record<string, unknown>) => {
-          return (route.name as string) || ''
-        },
+        default: defaultLabel,
       },
       /** Custom matcher function for active state */
       matcher: {
@@ -75,11 +96,26 @@
         default: (url: string) => url === '/',
       },
     },
-    emits: ['navigate'],
+    // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
+    emits: ['select'],
     setup(props, { slots, attrs }) {
       const instance = /* v8 ignore next -- Vue 2 only */ isVue2 ? getCurrentInstance() : null
+      const dropdown = inject(DROPDOWN_CONTEXT, null)
+      const keyboard = dropdown ? useMenuKeyboard(dropdown) : null
+      if (keyboard) {
+        onMounted(keyboard.takeFocus)
+        onBeforeUnmount(keyboard.stop)
+      }
+
+      // As a popup, it is no navigation of the page, and its list is the menu.
+      const tag = dropdown ? 'div' : 'nav'
+      const listeners = keyboard ? eventProps({ keydown: keyboard.onKeydown }) : {}
+      // The name of the menu: the caller's, or else that of the button that opened it.
+      const listAttrs = (ariaLabel: unknown) =>
+        dropdown ? { role: 'menu', 'aria-label': ariaLabel || keyboard?.label() } : {}
 
       return () => {
+        const compact = props.dropdown || !!dropdown
         // Build menu items from routes
         let menuItems: unknown[] = []
 
@@ -107,7 +143,13 @@
         const listChildren = menuItems
           .flat(Infinity)
           .filter((item): item is ReturnType<typeof h> => item != null)
-        const list = h('ul', { class: 'os-menu-list' }, listChildren)
+        const { 'aria-label': ariaLabel, ...ownAttrs } = attrs as Record<string, unknown>
+        const rootAttrs = dropdown ? ownAttrs : attrs
+        const list = h(
+          'ul',
+          elementData({ class: 'os-menu-list', ...listAttrs(ariaLabel) }),
+          listChildren,
+        )
 
         /* v8 ignore start -- Vue 2 branch tested in webapp Jest tests */
         if (isVue2) {
@@ -120,40 +162,40 @@
           )?.data?.class
 
           return h(
-            'nav',
+            tag,
             {
               // Merged, not listed: the caller's utilities must win (see OsButton).
               class: cn(
                 'os-menu',
-                props.dropdown && 'os-menu--dropdown',
+                compact && 'os-menu--dropdown',
                 parentClass as string,
                 parentDynClass as string,
               ),
-              attrs,
+              attrs: rootAttrs,
+              ...listeners,
             },
             [list],
           )
         }
         /* v8 ignore stop */
 
-        const { class: attrClass, ...restAttrs } = attrs as Record<string, unknown>
+        const { class: attrClass, ...restAttrs } = rootAttrs as Record<string, unknown>
         return h(
-          'nav',
+          tag,
           {
-            class: cn(
-              'os-menu',
-              props.dropdown && 'os-menu--dropdown',
-              (attrClass as string) || '',
-            ),
+            class: cn('os-menu', compact && 'os-menu--dropdown', (attrClass as string) || ''),
             ...restAttrs,
+            ...listeners,
           },
           [list],
         )
       }
     },
     methods: {
-      handleNavigate() {
-        this.$emit('navigate')
+      handleSelect(route: Record<string, unknown>, event: Event) {
+        // eslint-disable-next-line vue/no-shadow-native-events -- declared in emits, so no native fallthrough (#11642)
+        this.$emit('select', route, event)
+        ;(this.$dropdown as DropdownContext | null)?.closeAndReturnFocus()
       },
     },
   })

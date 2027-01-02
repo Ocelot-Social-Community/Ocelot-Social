@@ -36,6 +36,55 @@ test.describe('OsDropdown keyboard accessibility', () => {
     await expect(trigger).toBeFocused()
   })
 
+  test('the arrow keys move in the menu, Enter chooses and closes it', async ({ page }) => {
+    const root = await open(page, `${STORY_URL}--menu`)
+    const trigger = root.getByRole('button', { name: 'Actions' })
+    const entry = (name: string) => page.getByRole('menuitem', { name })
+
+    await trigger.press('Enter')
+    await expect(entry('Approve')).toBeFocused()
+
+    await page.keyboard.press('ArrowDown')
+    await expect(entry('Add')).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(entry('Delete')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(entry('Approve')).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(entry('Delete')).toBeFocused()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+
+    await expect(page.locator(OPEN)).toHaveCount(0)
+    await expect(root.locator('output')).toHaveText('Add')
+    await expect(trigger).toBeFocused()
+  })
+
+  test('Tab leaves the menu and goes on from its button', async ({ page }) => {
+    const root = await open(page, `${STORY_URL}--menu`)
+    const trigger = root.getByRole('button', { name: 'Actions' })
+    await trigger.press('Enter')
+    await expect(page.getByRole('menuitem', { name: 'Approve' })).toBeFocused()
+
+    await page.keyboard.press('Shift+Tab')
+
+    await expect(page.locator(OPEN)).toHaveCount(0)
+    await expect(page.getByRole('menuitem')).toHaveCount(0)
+  })
+
+  test('a choice opens with the focus on the active entry', async ({ page }) => {
+    const root = await open(page, `${STORY_URL}--choice`)
+    await root.getByRole('button').press('Enter')
+    await expect(page.getByRole('menuitem', { name: 'Deutsch' })).toBeFocused()
+
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await root.getByRole('button', { name: 'Français' }).press('Enter')
+
+    await expect(page.getByRole('menuitem', { name: 'Français' })).toBeFocused()
+  })
+
   test("the keyboard's focus on a hover trigger shows the details, and Tab reaches them", async ({
     page,
   }) => {
@@ -92,6 +141,16 @@ test.describe('OsDropdown visual regression', () => {
     await expect(page.locator(OPEN)).toBeVisible()
 
     await expect(root.locator('[data-testid="menu"]')).toHaveScreenshot('menu.png')
+
+    await checkA11y(page, [POPOVER])
+  })
+
+  test('choice', async ({ page }) => {
+    const root = await open(page, `${STORY_URL}--choice`)
+    await root.getByRole('button').click()
+    await expect(page.getByRole('menuitem', { name: 'Deutsch' })).toBeFocused()
+
+    await expect(root.locator('[data-testid="choice"]')).toHaveScreenshot('choice.png')
 
     await checkA11y(page, [POPOVER])
   })
