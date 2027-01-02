@@ -107,8 +107,8 @@ describe('SearchResults, endless', () => {
           const data = answer(operation)
           const fail = failNext
           failNext = false
-          const send = () => {
-            if (fail) return observer.error(new Error('offline'))
+          const send = (error) => {
+            if (fail || error) return observer.error(error || new Error('offline'))
             observer.next({ data })
             observer.complete()
           }
@@ -252,11 +252,46 @@ describe('SearchResults, endless', () => {
     it('leaves the offset of another search alone', async () => {
       hold = []
       await more()
-      const removing = wrapper.vm.removePost({ id: 'p0' })
+      wrapper.vm.removePost({ id: 'p0' })
       await wrapper.setProps({ search: 'other' })
       hold.splice(0).forEach((send) => send())
-      await removing
+      await settle()
       expect(wrapper.vm.lists.Post.offset).toBe(0)
+    })
+
+    describe('while a page is on its way and another ask waits for it', () => {
+      beforeEach(async () => {
+        server.searchPosts = ids('p', 9)
+        hold = []
+        await more()
+        await more()
+        server.searchPosts.splice(0, 1)
+        wrapper.vm.removePost({ id: 'p0' })
+      })
+
+      it('has the waiting ask start one earlier', async () => {
+        hold.shift()()
+        await settle()
+        expect(asked).toEqual([
+          ['searchPosts', 'find', 2],
+          ['searchPosts', 'find', 3],
+        ])
+        hold.shift()()
+        await settle()
+        expect(shown()).toEqual(['p1', 'p2', 'p3', 'p4', 'p5'])
+      })
+
+      it('does so too when that page fails', async () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+        // Answered as failed: the request is asked for again, from one earlier.
+        hold.shift()(new Error('offline'))
+        await settle()
+        expect(asked[1]).toEqual(['searchPosts', 'find', 1])
+        hold.shift()()
+        await settle()
+        expect(shown()).toEqual(['p1', 'p2', 'p3'])
+        warn.mockRestore()
+      })
     })
   })
 

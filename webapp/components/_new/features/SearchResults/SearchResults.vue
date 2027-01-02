@@ -176,7 +176,7 @@ export default {
       lists: Object.fromEntries(
         TABS.map((tab) => [
           tab,
-          { pageSize: this.pageSize, offset: 0, hasMore: true, listGeneration: 0 },
+          { pageSize: this.pageSize, offset: 0, hasMore: true, listGeneration: 0, removed: 0 },
         ]),
       ),
 
@@ -271,6 +271,7 @@ export default {
       list.listGeneration += 1
       list.offset = 0
       list.hasMore = true
+      list.removed = 0
       this[LISTS[tab].items] = []
     },
     async showMore(tab, $state) {
@@ -293,20 +294,24 @@ export default {
         offset: list.offset,
         $state,
         pageKey: pageKey(tab),
-      })
+      }).then(() => this.applyRemoved(list))
       await list.nextPage
       list.nextPage = null
     },
+    applyRemoved(list) {
+      list.offset -= list.removed
+      list.removed = 0
+    },
     // A deleted post is still in the query's answer, which the next page is merged into: update()
-    // leaves it out. The server's list is one shorter, so the next page starts one earlier —
-    // told only once a page on its way is there, as a failed one goes back by its own offset.
-    async removePost(post) {
+    // leaves it out. The server's list is one shorter, so the next page starts one earlier. With a
+    // page on its way, that page applies it when it settles (showMore): after a failed one went back
+    // by its own offset, and before an ask waiting for it goes on to the next page.
+    removePost(post) {
       const list = this.lists.Post
-      const { listGeneration } = list
       this.removedPostIds.push(post.id)
       this.posts = this.removePostFromList(post, this.posts)
-      await list.nextPage
-      if (list.listGeneration === listGeneration) list.offset -= 1
+      list.removed += 1
+      if (!list.nextPage) this.applyRemoved(list)
     },
     // Started anew, the list is empty until its first page is there. The answer takes its place
     // here too, as one the same as what the cache had reaches no update().
