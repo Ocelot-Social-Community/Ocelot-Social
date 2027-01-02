@@ -12,7 +12,12 @@
       </div>
 
       <!-- tabs -->
-      <tab-navigation :tabs="tabOptions" :activeTab="activeTab" @switch-tab="switchTab" />
+      <tab-navigation
+        :tabs="tabOptions"
+        :activeTab="activeTab"
+        :aria-label="$t('search.tabsLabel')"
+        @switch-tab="switchTab"
+      />
 
       <!-- search results -->
       <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">

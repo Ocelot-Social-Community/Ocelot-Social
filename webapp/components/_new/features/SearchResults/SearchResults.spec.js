@@ -110,15 +110,15 @@ describe('SearchResults', () => {
         })
 
         it('has post tab as active tab', () => {
-          expect(wrapper.find('[data-test="Post-tab"]').classes('--active')).toBe(true)
+          expect(wrapper.find('[data-test="Post-tab"]').attributes('aria-selected')).toBe('true')
         })
 
         it('has user tab inactive', () => {
-          expect(wrapper.find('[data-test="User-tab"]').classes('--active')).toBe(false)
+          expect(wrapper.find('[data-test="User-tab"]').attributes('aria-selected')).toBe('false')
         })
 
         it('has hashtag tab disabled', () => {
-          expect(wrapper.find('[data-test="Hashtag-tab"]').classes('--disabled')).toBe(true)
+          expect(wrapper.find('[data-test="Hashtag-tab"]').attributes('aria-disabled')).toBe('true')
         })
 
         it('displays 12 (pageSize) posts', () => {
@@ -128,23 +128,29 @@ describe('SearchResults', () => {
         it('has post tab inactive after emitting switch-tab', async () => {
           wrapper.find('.tab-navigation').vm.$emit('switch-tab', 'User') // emits direct from tab component to search results
           await wrapper.vm.$nextTick()
-          await expect(wrapper.find('[data-test="Post-tab"]').classes('--active')).toBe(false)
+          await expect(wrapper.find('[data-test="Post-tab"]').attributes('aria-selected')).toBe(
+            'false',
+          )
         })
 
         it('has post tab inactive after clicking on user tab', async () => {
-          wrapper.find('[data-test="User-tab-click"]').trigger('click')
+          wrapper.find('[data-test="User-tab"]').trigger('click')
           await wrapper.vm.$nextTick()
-          await expect(wrapper.find('[data-test="Post-tab"]').classes('--active')).toBe(false)
+          await expect(wrapper.find('[data-test="Post-tab"]').attributes('aria-selected')).toBe(
+            'false',
+          )
         })
 
         it('has user tab active after clicking on user tab', async () => {
-          wrapper.find('[data-test="User-tab-click"]').trigger('click')
+          wrapper.find('[data-test="User-tab"]').trigger('click')
           await wrapper.vm.$nextTick()
-          await expect(wrapper.find('[data-test="User-tab"]').classes('--active')).toBe(true)
+          await expect(wrapper.find('[data-test="User-tab"]').attributes('aria-selected')).toBe(
+            'true',
+          )
         })
 
         it('displays 8 users after clicking on user tab', async () => {
-          wrapper.find('[data-test="User-tab-click"]').trigger('click')
+          wrapper.find('[data-test="User-tab"]').trigger('click')
           await wrapper.vm.$nextTick()
           await expect(wrapper.findAll('.user-avatar')).toHaveLength(8)
         })

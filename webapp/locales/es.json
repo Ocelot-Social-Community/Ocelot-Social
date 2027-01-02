@@ -1215,6 +1215,7 @@
     },
     "save": "Crear nuevo grupo",
     "slugPlaceholder": "huerto-comunitario-lavapies",
+    "tabsLabel": "Elegir grupos",
     "teaser": {
       "notReadable": "Todavía no puedes abrir este grupo — tu solicitud sigue pendiente",
       "openGroup": "Abrir grupo",
@@ -1642,6 +1643,7 @@
     },
     "shouted": "Recomendado",
     "socialMedia": "¿Dónde más puedo encontrar?",
+    "tabsLabel": "Elegir contenido",
     "userAnonym": "Anónimo"
   },
   "quotes": {
@@ -1723,6 +1725,7 @@
     "no-results": "No se encontraron resultados para «{search}». ¡Prueba con otro término de búsqueda!",
     "page": "Página",
     "placeholder": "Buscar",
+    "tabsLabel": "Elegir tipo de resultados",
     "title": "Resultados de búsqueda"
   },
   "settings": {

@@ -1215,6 +1215,7 @@
     },
     "save": "Utwórz nową grupę",
     "slugPlaceholder": "ogrod-spoleczny-praga",
+    "tabsLabel": "Wybierz grupy",
     "teaser": {
       "notReadable": "Nie możesz jeszcze otworzyć tej grupy — twoja prośba czeka na rozpatrzenie",
       "openGroup": "Otwórz grupę",
@@ -1642,6 +1643,7 @@
     },
     "shouted": "Krzyknij",
     "socialMedia": "Gdzie jeszcze mogę znaleźć",
+    "tabsLabel": "Wybierz treści",
     "userAnonym": "Anonimowy"
   },
   "quotes": {
@@ -1723,6 +1725,7 @@
     "no-results": "Nie znaleziono wyników dla „{search}”. Spróbuj innego wyszukiwania!",
     "page": "Strona",
     "placeholder": "Szukaj",
+    "tabsLabel": "Wybierz rodzaj wyników",
     "title": "Wyniki wyszukiwania"
   },
   "settings": {

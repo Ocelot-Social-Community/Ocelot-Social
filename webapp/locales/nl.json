@@ -1215,6 +1215,7 @@
     },
     "save": "Nieuwe groep aanmaken",
     "slugPlaceholder": "buurttuin-de-pijp",
+    "tabsLabel": "Groepen kiezen",
     "teaser": {
       "notReadable": "Je kunt deze groep nog niet openen — je aanvraag loopt nog",
       "openGroup": "Groep openen",
@@ -1642,6 +1643,7 @@
     },
     "shouted": "Geshout",
     "socialMedia": "Waar vind ik nog meer",
+    "tabsLabel": "Inhoud kiezen",
     "userAnonym": "Anoniem"
   },
   "quotes": {
@@ -1723,6 +1725,7 @@
     "no-results": "Geen resultaten gevonden voor “{search}”. Probeer een andere zoekterm!",
     "page": "Pagina",
     "placeholder": "Zoeken",
+    "tabsLabel": "Soort resultaten kiezen",
     "title": "Zoekresultaten"
   },
   "settings": {

@@ -1215,6 +1215,7 @@
     },
     "save": "Create new group",
     "slugPlaceholder": "riverside-community-garden",
+    "tabsLabel": "Choose groups",
     "teaser": {
       "notReadable": "You cannot open this group yet — your request is still pending",
       "openGroup": "Open group",
@@ -1642,6 +1643,7 @@
     },
     "shouted": "Shouted",
     "socialMedia": "Where else can I find",
+    "tabsLabel": "Choose content",
     "userAnonym": "Anonymous"
   },
   "quotes": {
@@ -1723,6 +1725,7 @@
     "no-results": "No results found for “{search}”. Try a different search term!",
     "page": "Page",
     "placeholder": "Search",
+    "tabsLabel": "Choose kind of results",
     "title": "Search Results"
   },
   "settings": {

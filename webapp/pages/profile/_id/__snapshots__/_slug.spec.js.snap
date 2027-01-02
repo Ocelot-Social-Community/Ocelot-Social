@@ -405,121 +405,114 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           <div
             class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
-            <ul
-              class="Tabs"
+            <div
+              aria-label="profile.tabsLabel"
+              class="os-tabs os-tabs--lg m-0 flex h-full p-0"
+              role="tablist"
             >
-              <li
-                class="Tabs__tab pointer --active"
+              <button
+                aria-selected="true"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="post"
                 data-test="post-tab"
+                role="tab"
+                tabindex="0"
+                type="button"
               >
-                <a
-                  data-test="post-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          6
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          common.post
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      6
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      common.post
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="comment"
                 data-test="comment-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="comment-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          8
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.commented
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      8
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.commented
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="shout"
                 data-test="shout-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="shout-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          7
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.shouted
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      7
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.shouted
+                    </span>
                   </div>
-                </a>
-              </li>
-            </ul>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
          
@@ -1120,121 +1113,114 @@ exports[`ProfileSlug given an authenticated user given another profile user and 
           <div
             class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
-            <ul
-              class="Tabs"
+            <div
+              aria-label="profile.tabsLabel"
+              class="os-tabs os-tabs--lg m-0 flex h-full p-0"
+              role="tablist"
             >
-              <li
-                class="Tabs__tab pointer --active"
+              <button
+                aria-selected="true"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="post"
                 data-test="post-tab"
+                role="tab"
+                tabindex="0"
+                type="button"
               >
-                <a
-                  data-test="post-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          6
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          common.post
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      6
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      common.post
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="comment"
                 data-test="comment-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="comment-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          8
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.commented
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      8
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.commented
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="shout"
                 data-test="shout-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="shout-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          7
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.shouted
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      7
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.shouted
+                    </span>
                   </div>
-                </a>
-              </li>
-            </ul>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
          
@@ -1737,121 +1723,114 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
           <div
             class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
-            <ul
-              class="Tabs"
+            <div
+              aria-label="profile.tabsLabel"
+              class="os-tabs os-tabs--lg m-0 flex h-full p-0"
+              role="tablist"
             >
-              <li
-                class="Tabs__tab pointer --active"
+              <button
+                aria-selected="true"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="post"
                 data-test="post-tab"
+                role="tab"
+                tabindex="0"
+                type="button"
               >
-                <a
-                  data-test="post-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          6
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          common.post
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      6
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      common.post
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="comment"
                 data-test="comment-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="comment-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          8
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.commented
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      8
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.commented
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="shout"
                 data-test="shout-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="shout-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          7
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.shouted
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      7
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.shouted
+                    </span>
                   </div>
-                </a>
-              </li>
-            </ul>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
          
@@ -2432,121 +2411,114 @@ exports[`ProfileSlug given an authenticated user given the logged in user as pro
           <div
             class="ds-tab-nav os-card relative rounded-md wrap-break-word bg-[var(--background-color-base,white)] shadow-[var(--box-shadow-card,0px_12px_26px_-4px_rgba(0,0,0,0.1))] p-6 ds-tab-nav"
           >
-            <ul
-              class="Tabs"
+            <div
+              aria-label="profile.tabsLabel"
+              class="os-tabs os-tabs--lg m-0 flex h-full p-0"
+              role="tablist"
             >
-              <li
-                class="Tabs__tab pointer --active"
+              <button
+                aria-selected="true"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-(--color-primary) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="post"
                 data-test="post-tab"
+                role="tab"
+                tabindex="0"
+                type="button"
               >
-                <a
-                  data-test="post-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          6
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          common.post
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      6
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      common.post
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="comment"
                 data-test="comment-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="comment-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          8
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.commented
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      8
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.commented
+                    </span>
                   </div>
-                </a>
-              </li>
-              <li
-                class="Tabs__tab pointer"
+                </div>
+              </button>
+              <button
+                aria-selected="false"
+                class="os-tabs__tab flex-1 cursor-pointer bg-transparent p-0 text-center text-inherit [font:inherit] border-0 border-b-2 border-solid border-transparent hover:border-(--border-color-soft) focus-visible:outline-1 focus-visible:-outline-offset-4 focus-visible:outline-current focus-visible:outline-dashed"
+                data-os-tab-value="shout"
                 data-test="shout-tab"
+                role="tab"
+                tabindex="-1"
+                type="button"
               >
-                <a
-                  data-test="shout-tab-click"
+                <div
+                  class="my-4"
                 >
                   <div
-                    class="ds-my-small"
+                    class="os-number flex flex-col items-center text-center text-(--color-primary) text-(--color-primary)"
                   >
-                    <client-only-stub
-                      placeholder="client-only.loading"
+                    <span
+                      class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
+                      style="min-width: 1ch;"
                     >
-                      <div
-                        class="os-number flex flex-col items-center text-center"
-                      >
-                        <span
-                          class="os-number-count font-bold text-2xl tabular-nums text-center inline-block"
-                          style="min-width: 1ch;"
-                        >
-                          0
-                        </span>
-                        <span
-                          class="sr-only"
-                        >
-                          7
-                        </span>
-                        <span
-                          class="os-number-label text-xs text-[var(--color-text-soft)]"
-                        >
-                          profile.shouted
-                        </span>
-                      </div>
-                    </client-only-stub>
+                      0
+                    </span>
+                    <span
+                      class="sr-only"
+                    >
+                      7
+                    </span>
+                    <span
+                      class="os-number-label text-xs text-[var(--color-text-soft)]"
+                    >
+                      profile.shouted
+                    </span>
                   </div>
-                </a>
-              </li>
-            </ul>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
          

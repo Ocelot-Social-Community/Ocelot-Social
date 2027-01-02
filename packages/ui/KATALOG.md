@@ -158,9 +158,9 @@ Die Maintenance-App ist jetzt ein eigenständiges Nuxt 4-Projekt unter `maintena
 > keine 🏠-Einordnung beruht nur auf einem Kommentar.
 
 ### Status-Legende
-- 📦 `ui` — generische Komponente für `@ocelot-social/ui` (17)
+- 📦 `ui` — generische Komponente für `@ocelot-social/ui` (16)
 - 📦 `ui/ocelot` — Ocelot-spezifisch, in den Entry Point `@ocelot-social/ui/ocelot` (61)
-- 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (72)
+- 🏠 Bleibt Webapp — starke Bindung, Zweck ist die Bindung oder schwere Abhängigkeit (73)
 
 Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 
@@ -180,7 +180,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 10 | Badges | `Badges.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 11 | BadgeSelection | `BadgeSelection.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 12 | BadgesSection | `_new/features/Admin/Badges/BadgesSection.vue` | 📦 `ui/ocelot` | `$t` → Props |
-| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp | Bindung: Store |
+| 13 | CallChatTabs | `VideoCall/CallChatTabs.vue` | 🏠 Bleibt Webapp | Bindung: Store; Tabs → OsTabs (`size="sm"`) |
 | 14 | CallChatToolbar | `VideoCall/CallChatToolbar.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 15 | CallNotice | `VideoCall/CallNotice.vue` | 📦 `ui` | → OsAlert |
 | 16 | CallParticipants | `VideoCall/CallParticipants.vue` | 🏠 Bleibt Webapp | Bindung: Apollo/GraphQL, Store |
@@ -308,7 +308,7 @@ Die Aufgaben dazu stehen in [PLAN.md](./PLAN.md) unter „Library candidates“.
 | 139 | SocialMediaListItem | `_new/features/SocialMedia/SocialMediaListItem.vue` | 📦 `ui/ocelot` | ohne App-Bindung |
 | 140 | Strength | `Password/Strength.vue` | 📦 `ui/ocelot` | `$t` → Props |
 | 141 | SuggestionList | `Editor/SuggestionList.vue` | 🏠 Bleibt Webapp | Schwere Abhängigkeit: tiptap, die Library bleibt (vorerst) frei davon |
-| 142 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 📦 `ui` | → OsTabs; `$t` → Props |
+| 142 | TabNavigation | `_new/generic/TabNavigation/TabNavigation.vue` | 🏠 Bleibt Webapp | dünne Hülle um OsTabs (`lg`) für die klebende Karte; Name der Leiste per `ariaLabel` |
 | 143 | ThemeSwitch | `ThemeSwitch/ThemeSwitch.vue` | 📦 `ui/ocelot` | `$t` → Props, Persistenz → Events |
 | 144 | UserAvatar | `UserAvatar/UserAvatar.vue` | 📦 `ui/ocelot` | Grenze: `UserAvatarNonAnonymous` (Webapp) als Slot; `$t` → Props, Rechte → Props |
 | 145 | UserAvatarHelper | `UserAvatar/UserAvatarHelper.vue` | 📦 `ui/ocelot` | Links → `as`, Mixins → Composables |
@@ -420,7 +420,7 @@ Generisch, nach `@ocelot-social/ui`:
 - OsDropdown ← Dropdown, DropdownFilter
 - OsAvatar ← AvatarImage
 - OsInput ← OcelotInput, ShowPassword; OsCombobox ← OcelotSelect
-- OsPagination ← PaginationButtons; OsTabs ← TabNavigation
+- OsPagination ← PaginationButtons; OsTabs ← CallChatTabs (TabNavigation ist umgestellt, CallChatTabs folgt)
 - OsProgressBar ← ProgressBar; OsAlert ← ConflictBanner, CallNotice; OsEmptyState ← Empty
 - OsSkeleton ← PostTeaserSkeleton; OsMasonryGrid ← MasonryGrid, MasonryGridItem
 - OsImage ← ResponsiveImage; OsDateTime ← DateTime (DateTimeRange bleibt Ocelot-spezifisch)
@@ -476,6 +476,8 @@ SuggestionList und ContentViewer; die Library soll frei von schweren Abhängigke
 | 2026-10-15 | Claude | **OsConfirmDialog (#10283)** | packages/ui OsConfirmDialog (i18n-frei) auf OsModal; ConfirmModal → Adapter, ReportModal → `size="lg"`. Status-Widerspruch korrigiert: ConfirmModal/ReportModal/Modal standen in den Tabellen als ausstehend, DeleteUserModal/DisableModal/ReleaseModal als migriert statt gelöscht |
 | 2026-12-11 | Claude | **OsFieldset** | packages/ui OsFieldset (natives `<fieldset>`/`<legend>`, schlicht oder `framed`); ReportModal, PermissionMatrix, GroupRightsSimple und admin/policy nutzen sie statt eigener fieldset-Styles, ImageActions die gerahmte. Überschriften der schlichten Gruppen einheitlich (klein, grau, Großbuchstaben) |
 | 2026-12-30 | Claude | **OsTooltip, OsPopover, OsDropdown nachgetragen** | auf `@floating-ui/dom` (#10613, #11695, #11726); Menüs und Avatar-Popover der Webapp auf OsDropdown, `Dropdown.vue` gelöscht (#11742), v-tooltip entfernt (#11745). Tooltip- und Popover-CSS aus `index.css` in Tailwind-Klassen |
+| 2026-12-31 | Claude | **OsTabs** | packages/ui OsTabs: groß (`lg`, Titel und Zähler wie TabNavigation) und kompakt (`sm`, Symbol, Titel und runder Zähler wie CallChatTabs; der Titel weicht, wenn sein Tab zu schmal ist), `v-model`, Tooltip und Beschreibung je Tab, ausgegraute Tabs per Pfeiltaste erreichbar, aber nicht zu öffnen. TabNavigation und CallChatTabs folgen in eigenen PRs |
+| 2027-01-01 | Claude | **TabNavigation auf OsTabs** | Suche, Gruppenliste und Profil: Tastatur nach WAI-ARIA, Name je Leiste (`search.tabsLabel`, `group.tabsLabel`, `profile.tabsLabel`), Titel vom Server, Zahlen zählen im Browser hoch; Test-Selektoren `<typ>-tab` am Tab-Knopf, Zustand über `aria-selected`/`aria-disabled` |
 
 ---
 
