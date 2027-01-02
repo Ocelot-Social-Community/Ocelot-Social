@@ -3,6 +3,7 @@ export { ICON_SIZES } from './icon.variants'
 export {
   IconCheck,
   IconClose,
+  IconEyeSlash,
   IconPlus,
   IconQuestionCircle,
   IconWarning,

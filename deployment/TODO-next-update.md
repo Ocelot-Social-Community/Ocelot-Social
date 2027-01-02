@@ -2,6 +2,26 @@
 
 When you introduce a new version and branding and deploy it on your network, you need to consider the following changes and actions:
 
+## Branding: the avatar has new classes — **action required** for brands that style it
+
+Avatars are `OsAvatar` of `@ocelot-social/ui` now. A brand's rule on an old class no longer matches,
+and nothing reports it. Replace in the brand's own CSS (`branding.css`):
+
+| Old                                 | New                                   |
+| ----------------------------------- | ------------------------------------- |
+| `.avatar-image`                     | `.os-avatar`                          |
+| `.avatar-image.--no-image`          | `.os-avatar.os-avatar--no-image`      |
+| `.avatar-image .initials`           | `.os-avatar__initials`                |
+| `.avatar-image .image`              | `.os-avatar__image`                   |
+| `.avatar-image > .os-icon`          | `.os-avatar__icon > .os-icon`         |
+| `.--small`, `.--medium`, `.--large` | no class; the sizes are the library's |
+
+Keep the other classes of a selector: `.profile-page-avatar.avatar-image.--no-image .initials`
+becomes `.profile-page-avatar.os-avatar--no-image .os-avatar__initials`.
+
+The tokens `--size-avatar-small`, `--size-avatar-medium` and `--size-avatar-large` no longer size
+the avatars. `--size-avatar-base` only sets the height of the header of chat rooms and calls.
+
 ## `PRODUCTION_DB_CLEAN_ALLOW` is `DB_WIPE_ALLOWED`, and it is off unless set — **action required** on staging
 
 `db:reset`, `db:reset:withmigrations` and `db:seed` wipe the database only where
@@ -170,7 +190,7 @@ the same second. There is no undo.
   `templates/backend/persistent-volume-claim.yaml` into it.
 
 **What this does and does not buy you:** no more `ReadWriteOnce` lock, a late-starting Neo4j is
-waited out silently, and a pod stuck in `Init` no longer has to be deleted by hand before the *next*
+waited out silently, and a pod stuck in `Init` no longer has to be deleted by hand before the _next_
 rollout can start — a new rollout creates a new ReplicaSet and terminates the stuck pod along with
 the old one, where the StatefulSet's `OrderedReady` waited for it to become `Ready` forever. The
 rollout it is stuck in still counts as unfinished until `progressDeadlineSeconds` runs out. It is
@@ -348,6 +368,7 @@ Notes:
 - The backend's HTTP surface under `/api/*` is unchanged; it was reachable the same way through the
   proxy. This exposes nothing new.
 - Rollback is deleting the `/api` path from the ingress: the webapp proxy then takes over again.
+
 ## Network policy: registration & feature flags moved to runtime config
 
 The following flags are now part of the **runtime network policy** (bucket B): they
@@ -387,7 +408,7 @@ defaults `true`/`false`/`true`) or in the admin UI, and drop them from your
 ### Backend and Kubernetes Config `DBMS_DEFAULT_DATABASE`
 
 - We have the new option to configure the default name of the Neo4j database to be used for operations and commands in environment variables (`.env`, `docker-compose.yml` or `values.yaml`).
-For more details see  [deployment-values.md](deployment-values.md):
+  For more details see [deployment-values.md](deployment-values.md):
 
 ```yaml
 DBMS_DEFAULT_DATABASE: "graph.db"
@@ -408,13 +429,13 @@ The default value is `neo4j` if it is not set.
 
 ## Version >= 2.7.0 with 'ocelotDockerVersionTag' 2.7.0-470
 
-- You have to rename all `.js` files  to `.ts` in `branding/constants`
+- You have to rename all `.js` files to `.ts` in `branding/constants`
 
 ## Version >= 2.4.0 with 'ocelotDockerVersionTag' 2.4.0-298
 
 - You have to set `SHOW_CONTENT_FILTER_HEADER_MENU` and `SHOW_CONTENT_FILTER_MASONRY_GRID` in `branding/constants/filter.js` originally in main code file `webapp/constants/filter.js` to your preferred values.
 
-### Main Code PR –  feat(webapp): map #5843
+### Main Code PR – feat(webapp): map #5843
 
 - Create your own [Mapbox](https://mapbox.com/) account at [https://mapbox.com/](https://mapbox.com/) for your organization to get your own Mapbox token.
 - You have to add the `MAPBOX_TOKEN` from the `deployment/kubernetes/values.template.yaml` to your `deployment/kubernetes/values.yaml` and set it to your own Mapbox token.

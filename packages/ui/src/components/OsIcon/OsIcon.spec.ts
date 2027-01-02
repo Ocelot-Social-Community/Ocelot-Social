@@ -176,6 +176,7 @@ describe('osIcon', () => {
       expect(Object.keys(SYSTEM_ICONS)).toStrictEqual([
         'check',
         'close',
+        'eyeSlash',
         'plus',
         'questionCircle',
         'warning',

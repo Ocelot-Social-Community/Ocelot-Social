@@ -44,7 +44,14 @@ const endOfList = (component, $state) => {
 //
 // A list started anew meanwhile (`listGeneration`, counted up by the page's reset) is another
 // list, even at the same offset: an old failure neither rewinds it nor reaches its loader.
-export function fetchMorePage(component, query, { variables, $state, pageKey }) {
+//
+// `offset` is the component's offset for this page, when the query's variables have another one or
+// call it something else.
+export function fetchMorePage(
+  component,
+  query,
+  { variables, offset = variables.offset, $state, pageKey },
+) {
   const generation = component.listGeneration
   const pager = query && (query.observer || query)
   const request =
@@ -60,7 +67,7 @@ export function fetchMorePage(component, query, { variables, $state, pageKey }) 
   return request.catch((error) => {
     if (component._isDestroyed || component.listGeneration !== generation) return
     // The next try asks for this page again.
-    if (component.offset === variables.offset) component.offset -= component.pageSize
+    if (component.offset === offset) component.offset -= component.pageSize
     // eslint-disable-next-line no-console
     console.warn('Loading the next page failed:', error)
     // The error goes along, so the list can say what went wrong.

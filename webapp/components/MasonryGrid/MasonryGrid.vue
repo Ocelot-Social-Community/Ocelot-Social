@@ -87,6 +87,10 @@ export default {
 
       // Switch back to fixed row grid
       this.measuring = false
+
+      await this.$nextTick()
+      // Every item is in its place now: whoever scrolls to one can do so.
+      if (id === this._recalcId) this.$emit('layout')
     },
   },
 }

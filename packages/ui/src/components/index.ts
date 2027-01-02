@@ -13,12 +13,14 @@ export {
   ICON_SIZES,
   IconCheck,
   IconClose,
+  IconEyeSlash,
   IconPlus,
   IconQuestionCircle,
   IconWarning,
   SYSTEM_ICONS,
   type SystemIconName,
 } from './OsIcon'
+export { OsAvatar, avatarVariants, type AvatarSize, type AvatarVariants } from './OsAvatar'
 export { OsSpinner, SPINNER_SIZES } from './OsSpinner'
 export { OsCard } from './OsCard'
 export {

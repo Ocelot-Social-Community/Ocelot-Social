@@ -1,11 +1,17 @@
 import { mount } from '@vue/test-utils'
 import groups from './index.vue'
+import PostListMore from '~/components/PostList/PostListMore'
 
 const localVue = global.localVue
 
 const stubs = {
   'nuxt-link': true,
-  'client-only': true,
+  'client-only': {
+    render(h) {
+      return h('div', this.$slots.default)
+    },
+  },
+  'post-list-more': true,
 }
 
 describe('groups', () => {
@@ -44,14 +50,12 @@ describe('groups', () => {
       expect(panel.find('.group-add-button').exists()).toBe(true)
     })
 
-    // Not there yet: a spinner, not an empty list.
-    it('shows a spinner until its groups are there, then them', async () => {
-      expect(wrapper.find('.os-spinner').exists()).toBe(true)
-      expect(wrapper.find('.group-list').exists()).toBe(false)
-
-      await wrapper.setData({ Group: [] })
-      expect(wrapper.find('.os-spinner').exists()).toBe(false)
+    it('has a loader below its groups, until there are no more', async () => {
       expect(wrapper.find('.group-list').exists()).toBe(true)
+      expect(wrapper.findComponent(PostListMore).exists()).toBe(true)
+
+      await wrapper.setData({ hasMore: false })
+      expect(wrapper.findComponent(PostListMore).exists()).toBe(false)
     })
   })
 })
