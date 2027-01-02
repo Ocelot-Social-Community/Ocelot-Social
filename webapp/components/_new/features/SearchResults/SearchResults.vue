@@ -272,7 +272,8 @@ export default {
       return {
         query: searchText(this.search),
         [LISTS[tab].first]: this.pageSize,
-        [LISTS[tab].offset]: offset,
+        // With many posts deleted, a list can count back to before its start.
+        [LISTS[tab].offset]: Math.max(0, offset),
       }
     },
     resetList(tab) {
@@ -354,7 +355,7 @@ export default {
       await fetchMorePage(posts, query, {
         variables: {
           ...this.searchVariables(tab, offset),
-          [LISTS[tab].first]: pageOffset - offset,
+          [LISTS[tab].first]: pageOffset - Math.max(0, offset),
         },
         $state: {
           loaded: () => {},

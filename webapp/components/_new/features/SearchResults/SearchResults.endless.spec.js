@@ -362,6 +362,25 @@ describe('SearchResults, endless', () => {
       expect(shown().sort()).toEqual(ids('p', 9).slice(2))
     })
 
+    it('never asks from before the start, however many are deleted', async () => {
+      server.searchPosts = ids('p', 9)
+      await asksAndRemoves('p0')
+      await arrives()
+      server.searchPosts = server.searchPosts.filter((id) => !['p1', 'p3'].includes(id))
+      wrapper.vm.removePost({ id: 'p1' })
+      wrapper.vm.removePost({ id: 'p3' })
+      await arrives()
+      await arrives()
+      expect(asked.map(([, , offset]) => offset)).toEqual([2, 1, 0])
+      hold = null
+      await more()
+      await more()
+      await more()
+      await more()
+      expect(Math.min(...asked.map(([, , offset]) => offset))).toBe(0)
+      expect(shown().sort()).toEqual(['p2', 'p4', 'p5', 'p6', 'p7', 'p8'])
+    })
+
     it('leaves it to the next page when that fails', async () => {
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
       server.searchPosts = ids('p', 9)
