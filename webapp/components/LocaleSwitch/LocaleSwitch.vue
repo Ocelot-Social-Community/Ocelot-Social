@@ -19,26 +19,20 @@
           </template>
         </os-button>
       </template>
-      <template #content="{ toggleMenu }">
-        <os-menu dropdown class="locale-menu-popover" :matcher="matcher" :routes="routes">
-          <template #menuitem="item">
-            <os-menu-item
-              class="locale-menu-item"
-              :route="item.route"
-              :parents="item.parents"
-              @click.stop.prevent="changeLanguage(item.route.path, toggleMenu)"
-            >
-              {{ item.route.name }}
-            </os-menu-item>
-          </template>
-        </os-menu>
+      <template #content>
+        <os-menu
+          class="locale-menu-popover"
+          :matcher="matcher"
+          :routes="routes"
+          @select="changeLanguage"
+        />
       </template>
     </os-dropdown>
   </client-only>
 </template>
 
 <script>
-import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import find from 'lodash/find'
 import orderBy from 'lodash/orderBy'
@@ -52,7 +46,6 @@ export default {
     OsButton,
     OsIcon,
     OsMenu,
-    OsMenuItem,
   },
   props: {
     placement: { type: String, default: 'bottom-start' },
@@ -68,43 +61,20 @@ export default {
       return find(this.locales, { code: this.$i18n.locale() })
     },
     routes() {
-      return this.locales.map((locale) => ({
-        name: locale.name,
-        path: locale.code,
-        flag: locale.flag,
-      }))
+      return this.locales.map(({ name, code }) => ({ name, code }))
     },
   },
   created() {
     this.icons = iconRegistry
   },
   methods: {
-    changeLanguage(locale, toggleMenu) {
-      this.$i18n.set(locale)
+    changeLanguage({ code }) {
+      this.$i18n.set(code)
       this.updateUserLocale()
-      toggleMenu()
     },
-    matcher(locale) {
-      return locale === this.$i18n.locale()
+    matcher(_url, { code }) {
+      return code === this.$i18n.locale()
     },
   },
 }
 </script>
-
-<style>
-nav.locale-menu-popover {
-  margin-left: calc(-1 * var(--space-small));
-  margin-right: calc(-1 * var(--space-small));
-
-  a {
-    padding: var(--space-x-small) var(--space-small);
-    padding-right: var(--space-base);
-  }
-}
-
-.locale-flag {
-  margin-right: var(--space-xx-small);
-  font-size: 1.2em;
-  line-height: 1;
-}
-</style>

@@ -43,7 +43,7 @@ describe('DropdownFilter.vue', () => {
         wrapper = Wrapper()
         await wrapper.find('.dropdown-filter').trigger('click')
         allLink = wrapper
-          .findAll('.dropdown-menu-item')
+          .findAll('.os-menu-item')
           .at(propsData.filterOptions.findIndex((option) => option.label === 'All'))
       })
 
@@ -53,14 +53,14 @@ describe('DropdownFilter.vue', () => {
 
       it('displays a link for Read', () => {
         const readLink = wrapper
-          .findAll('.dropdown-menu-item')
+          .findAll('.os-menu-item')
           .at(propsData.filterOptions.findIndex((option) => option.label === 'Read'))
         expect(readLink.text()).toEqual('Read')
       })
 
       it('displays a link for Unread', () => {
         const unreadLink = wrapper
-          .findAll('.dropdown-menu-item')
+          .findAll('.os-menu-item')
           .at(propsData.filterOptions.findIndex((option) => option.label === 'Unread'))
         expect(unreadLink.text()).toEqual('Unread')
       })

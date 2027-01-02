@@ -20,28 +20,15 @@
           </os-button>
         </slot>
       </template>
-      <template #content="{ toggleMenu }">
-        <div class="group-menu-popover">
-          <os-menu dropdown :routes="routes">
-            <template #menuitem="item">
-              <os-menu-item
-                :route="item.route"
-                :parents="item.parents"
-                @click.stop.prevent="openItem(item.route, toggleMenu)"
-              >
-                <os-icon :icon="item.route.icon" />
-                {{ item.route.label }}
-              </os-menu-item>
-            </template>
-          </os-menu>
-        </div>
+      <template #content>
+        <os-menu class="group-menu-popover" :routes="routes" as="router-link" @select="runEntry" />
       </template>
     </os-dropdown>
   </div>
 </template>
 
 <script>
-import { OsButton, OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsButton, OsDropdown, OsIcon, OsMenu } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { setGroupMembershipVisibilityMutation } from '~/graphql/UserGroups'
 import groupRights from '~/mixins/groupRights'
@@ -54,7 +41,6 @@ export default {
     OsButton,
     OsIcon,
     OsMenu,
-    OsMenuItem,
   },
   props: {
     usage: {
@@ -167,13 +153,9 @@ export default {
     },
   },
   methods: {
-    openItem(route, toggleMenu) {
-      if (route.callback) {
-        route.callback()
-      } else {
-        this.$router.push(route)
-      }
-      toggleMenu()
+    // An entry with a path is a link, which leads there by itself.
+    runEntry({ callback }) {
+      if (callback) callback()
     },
     async toggleProfileVisibility(showOnProfile) {
       try {
@@ -191,9 +173,3 @@ export default {
   },
 }
 </script>
-
-<style>
-.os-popover__inner .os-menu {
-  margin: calc(-1 * var(--space-xx-small)) calc(-1 * var(--space-small));
-}
-</style>

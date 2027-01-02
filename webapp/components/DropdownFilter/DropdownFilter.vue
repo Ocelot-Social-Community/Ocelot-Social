@@ -13,24 +13,13 @@
         <os-icon class="dropdown-arrow" :icon="icons.angleDown" />
       </a>
     </template>
-    <template #content="{ toggleMenu }">
-      <os-menu dropdown class="dropdown-menu-popover" :routes="filterOptions">
-        <template #menuitem="item">
-          <os-menu-item
-            class="dropdown-menu-item"
-            :route="item.route"
-            :parents="item.parents"
-            @click.stop.prevent="filter(item.route, toggleMenu)"
-          >
-            {{ item.route.label }}
-          </os-menu-item>
-        </template>
-      </os-menu>
+    <template #content>
+      <os-menu :matcher="isSelected" :routes="filterOptions" @select="$emit('filter', $event)" />
     </template>
   </os-dropdown>
 </template>
 <script>
-import { OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsDropdown, OsIcon, OsMenu } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 
 export default {
@@ -38,7 +27,6 @@ export default {
     OsDropdown,
     OsIcon,
     OsMenu,
-    OsMenuItem,
   },
   setup() {
     return { icons: iconRegistry }
@@ -48,9 +36,8 @@ export default {
     filterOptions: { type: Array, default: () => [] },
   },
   methods: {
-    filter(option, toggleMenu) {
-      this.$emit('filter', option)
-      toggleMenu()
+    isSelected(_url, { label }) {
+      return label === this.selected
     },
   },
 }
@@ -66,22 +53,6 @@ export default {
 
   > .label {
     margin: 0 var(--space-xx-small);
-  }
-}
-
-.dropdown-menu {
-  user-select: none;
-  display: flex;
-  align-items: center;
-  height: 100%;
-  padding: var(--space-xx-small);
-  color: var(--text-color-soft);
-}
-
-.dropdown-menu-popover {
-  a {
-    padding: var(--space-x-small) var(--space-small);
-    padding-right: var(--space-base);
   }
 }
 </style>

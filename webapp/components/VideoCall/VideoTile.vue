@@ -236,18 +236,10 @@
             </os-button>
           </span>
         </template>
-        <template #content="{ toggleMenu }">
-          <os-menu class="video-tile__menu-popover" dropdown :routes="actions">
+        <template #content>
+          <os-menu class="video-tile__menu-popover" :routes="actions" @select="runFromMenu">
             <template #menuitem="item">
-              <os-menu-item
-                :route="item.route"
-                :parents="item.parents"
-                :data-test="'video-tile-menu-' + item.route.name"
-                @click.stop.prevent="runFromMenu(item.route, toggleMenu)"
-              >
-                <os-icon :icon="item.route.icon" />
-                {{ item.route.label }}
-              </os-menu-item>
+              <os-menu-item :route="item.route" :data-test="'video-tile-menu-' + item.route.name" />
             </template>
           </os-menu>
         </template>
@@ -603,12 +595,10 @@ export default {
       action.callback()
       if (held) this.$nextTick(() => this.keepFocusInTile([COUNTERPART[action.name]]))
     },
-    // The menu lies outside the tile, under <body>, and closes with its entry: the focus goes back
-    // to the three dots that opened it. Not after a click that gave no entry the focus, nor from
-    // whatever holds it outside the menu.
-    runFromMenu(action, toggleMenu) {
+    // The menu gives the focus back to the three dots that opened it. The action may take those
+    // away, though: then it goes on within the tile. Not from whatever holds it outside the menu.
+    runFromMenu(action) {
       const held = !!document.activeElement?.closest?.('.video-tile__menu-popover')
-      toggleMenu()
       action.callback()
       if (held) this.$nextTick(() => this.keepFocusInTile(['.video-tile__menu-trigger']))
     },

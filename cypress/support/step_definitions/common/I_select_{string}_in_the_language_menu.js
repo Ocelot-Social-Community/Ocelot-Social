@@ -6,6 +6,6 @@ defineStep('I select {string} in the language menu', language => {
     cy.get('.locale-menu:visible')
       .first()
       .click()
-    cy.contains('.locale-menu-popover a', language)
+    cy.contains('.locale-menu-popover .os-menu-item-link', language)
       .click()
 })

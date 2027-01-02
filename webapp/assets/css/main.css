@@ -109,13 +109,8 @@ hr {
 [class$='menu-trigger'] {
   user-select: none;
 }
-[class$='menu-popover'] {
+[class*='menu-popover'] {
   display: inline-block;
-
-  nav {
-    margin-left: -17px;
-    margin-right: -15px;
-  }
 }
 
 #overlay {
@@ -214,9 +209,11 @@ body:has(.os-popover__content[data-open] .os-dropdown__content) {
   }
 }
 
-[class$='menu-popover'] {
+[class*='menu-popover'] {
   min-width: 130px;
+}
 
+.notifications-menu-popover {
   button {
     display: flex;
     align-content: center;

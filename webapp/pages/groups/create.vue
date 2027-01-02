@@ -6,11 +6,7 @@
     <div class="ds-my-large"></div>
     <div class="ds-flex ds-flex-gap-base group-create-layout">
       <div class="group-create-layout__sidebar">
-        <os-menu :routes="routes" as="router-link">
-          <os-menu-item slot="menuitem" slot-scope="item" :route="item.route">
-            {{ item.route.name }}
-          </os-menu-item>
-        </os-menu>
+        <os-menu :routes="routes" as="router-link" />
       </div>
       <div class="group-create-layout__main">
         <os-card>
@@ -29,7 +25,7 @@
 </template>
 
 <script>
-import { OsCard, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsCard, OsMenu } from '@ocelot-social/ui'
 import ConfirmModal from '~/components/Modal/ConfirmModal'
 import GroupForm from '~/components/Group/GroupForm'
 import { createGroupMutation } from '~/graphql/groups.js'
@@ -43,7 +39,6 @@ export default {
   components: {
     OsCard,
     OsMenu,
-    OsMenuItem,
     ConfirmModal,
     GroupForm,
   },

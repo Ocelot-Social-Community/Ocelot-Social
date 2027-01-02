@@ -127,7 +127,7 @@ Generic components, into `@ocelot-social/ui`:
 - [ ] One set for all menus: OsMenu on a page, OsMenu in an OsDropdown as a popup; no OsDropdownMenu
   - [x] Decision: no component of its own. OsDropdown, OsPopover and OsMenu have all the parts, they only were not connected
   - [x] An OsMenu in an OsDropdown is its menu: focus, arrow keys, Home and End, Tab, closes on a choice; entries have `label` and `icon`, one that leads nowhere is a button, `select` tells the choice once
-  - [ ] LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants, VideoTile and the login button of `layouts/basic.vue` use it without code of their own
+  - [x] LocaleSwitch, DropdownFilter, AvatarMenu, ContentMenu, GroupContentMenu, CallParticipants, VideoTile and the login button of `layouts/basic.vue` use it without code of their own
   - [ ] The lists of the mobile header menu (profile, pages, languages, "more") are OsMenus
 - [ ] OsTable (column definitions, a slot per cell, an empty slot) replaces the 15 `ds-table` tables
 - [ ] OsAvatar replaces `AvatarImage` (formerly ProfileAvatar)

@@ -23,7 +23,7 @@
         <os-icon class="dropdown-arrow" :icon="icons.angleDown" />
       </a>
     </template>
-    <template #content="{ closeMenu }">
+    <template #content>
       <div class="avatar-menu-popover">
         {{ $t('login.hello') }}
         <b>{{ userName }}</b>
@@ -33,45 +33,28 @@
           </p>
         </template>
         <hr />
-        <os-menu dropdown :routes="routes" :matcher="matcher" as="router-link">
-          <template #menuitem="item">
-            <os-menu-item
-              :route="item.route"
-              :parents="item.parents"
-              @click.native="
-                closeMenu(false)
-                $emit('toggle-Mobile-Menu-view')
-              "
-            >
-              <os-icon :icon="item.route.icon" />
-              {{ item.route.name }}
-            </os-menu-item>
-          </template>
-        </os-menu>
+        <os-menu
+          :aria-label="$t('header.avatarMenu.button.tooltip')"
+          :routes="routes"
+          :matcher="matcher"
+          as="router-link"
+          @select="$emit('toggle-Mobile-Menu-view')"
+        />
         <hr />
         <!-- Its own menu below the line, in the danger colour: it ends the session. -->
-        <os-menu dropdown :routes="logoutRoutes" as="router-link">
-          <template #menuitem="item">
-            <os-menu-item
-              :route="item.route"
-              :parents="item.parents"
-              @click.native="
-                closeMenu(false)
-                $emit('toggle-Mobile-Menu-view')
-              "
-            >
-              <os-icon :icon="item.route.icon" />
-              {{ item.route.name }}
-            </os-menu-item>
-          </template>
-        </os-menu>
+        <os-menu
+          :aria-label="$t('header.avatarMenu.button.tooltip')"
+          :routes="logoutRoutes"
+          as="router-link"
+          @select="$emit('toggle-Mobile-Menu-view')"
+        />
       </div>
     </template>
   </os-dropdown>
 </template>
 
 <script>
-import { OsDropdown, OsIcon, OsMenu, OsMenuItem } from '@ocelot-social/ui'
+import { OsDropdown, OsIcon, OsMenu } from '@ocelot-social/ui'
 import { iconRegistry } from '~/utils/iconRegistry'
 import { mapGetters } from 'vuex'
 import AvatarImage from '~/components/_new/generic/AvatarImage/AvatarImage'
@@ -82,7 +65,6 @@ export default {
     OsDropdown,
     OsIcon,
     OsMenu,
-    OsMenuItem,
     AvatarImage,
   },
   mixins: [networkRoleLabel],
