@@ -36,3 +36,25 @@ export const InDropdown: StoryObj = {
     `,
   }),
 }
+
+// An item's colour by what it does: `warning` touches others and can be undone, `danger` ends
+// something. Without a variant, the menu's own colours.
+const variantRoutes = [
+  { name: 'Pin', path: '/pin' },
+  { name: 'Mute everyone', path: '/mute', variant: 'warning' },
+  { name: 'Log out', path: '/logout', variant: 'danger' },
+]
+
+export const Variants: StoryObj = {
+  render: () => ({
+    components: { OsMenu },
+    setup() {
+      return { routes: variantRoutes }
+    },
+    template: `
+      <div style="width: 200px; background: var(--background-color-base, white); border: 1px solid light-dark(#ddd, #3a3740); border-radius: 4px; padding: 4px 0;">
+        <OsMenu dropdown :routes="routes" />
+      </div>
+    `,
+  }),
+}

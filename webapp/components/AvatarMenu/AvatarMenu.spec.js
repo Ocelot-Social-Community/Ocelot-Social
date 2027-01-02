@@ -138,9 +138,18 @@ describe('AvatarMenu.vue', () => {
           expect(settingsLink.exists()).toBe(true)
         })
 
-        it('displays a total of 6 links', () => {
+        // Logging out included, in a menu of its own below the line.
+        it('displays a total of 7 links', () => {
           const allLinks = wrapper.findAll('.os-menu-item')
-          expect(allLinks).toHaveLength(6)
+          expect(allLinks).toHaveLength(7)
+        })
+
+        it('displays logging out last, in the danger colour', () => {
+          const links = wrapper.findAll('.os-menu-item-link')
+          const logout = links.at(links.length - 1)
+          expect(logout.attributes('to')).toBe('/logout')
+          expect(logout.text()).toBe('login.logout')
+          expect(logout.classes()).toContain('[--os-menu-item-color:var(--color-danger)]')
         })
 
         describe('when the groups feature is disabled', () => {
@@ -152,7 +161,7 @@ describe('AvatarMenu.vue', () => {
 
           it('hides the groups link (one fewer)', () => {
             expect(wrapper.vm.routes.some((route) => route.path === '/groups')).toBe(false)
-            expect(wrapper.findAll('.os-menu-item')).toHaveLength(5)
+            expect(wrapper.findAll('.os-menu-item')).toHaveLength(6)
           })
         })
       })
@@ -177,9 +186,9 @@ describe('AvatarMenu.vue', () => {
           expect(moderationLink.exists()).toBe(true)
         })
 
-        it('displays a total of 7 links', () => {
+        it('displays a total of 8 links', () => {
           const allLinks = wrapper.findAll('.os-menu-item')
-          expect(allLinks).toHaveLength(7)
+          expect(allLinks).toHaveLength(8)
         })
       })
 
@@ -203,9 +212,9 @@ describe('AvatarMenu.vue', () => {
           expect(adminLink.exists()).toBe(true)
         })
 
-        it('displays a total of 8 links', () => {
+        it('displays a total of 9 links', () => {
           const allLinks = wrapper.findAll('.os-menu-item')
-          expect(allLinks).toHaveLength(8)
+          expect(allLinks).toHaveLength(9)
         })
       })
 
