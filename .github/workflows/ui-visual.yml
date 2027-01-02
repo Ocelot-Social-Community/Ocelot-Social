@@ -50,7 +50,7 @@ jobs:
       pull-requests: read
       actions: read
     outputs:
-      ui: ${{ steps.changes.outputs.ui }}
+      ui-storybook: ${{ steps.changes.outputs.ui-storybook }}
       playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - name: Checkout
@@ -83,7 +83,7 @@ jobs:
 
   visual:
     name: Visual Regression
-    if: needs.files-changed.outputs.ui == 'true'
+    if: needs.files-changed.outputs.ui-storybook == 'true'
     needs: files-changed
     runs-on: ubuntu-latest
     # --user 1001 is the runner's uid, which owns the mounted workspace; --ipc=host gives Chromium

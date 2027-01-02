@@ -4,8 +4,8 @@ ui: &ui
   - '.github/workflows/ui-*.yml'
   - 'packages/ui/**/*'
 
-# What can break the STORYBOOK of the ui package, which ui-storybook.yml and ui-docker.yml build: its
-# ocelot.social colour scheme reads the webapp's tokens and fonts (.storybook/colour-schemes.*). Kept
+# What can break the STORYBOOK of the ui package, which ui-storybook.yml and ui-docker.yml build and
+# ui-visual.yml tests (colourSchemes.visual.spec.ts): its ocelot.social colour scheme reads the webapp's tokens and fonts (.storybook/colour-schemes.*). Kept
 # apart from `ui`, which the webapp and maintenance pipelines inherit.
 ui-storybook: &ui-storybook
   - '.github/file-filters.yml'
