@@ -175,11 +175,12 @@ storiesOf('TabNavigator', module)
           @switch-tab="switchTab"
         />
 
-        <!-- what the open tab shows, named by it -->
+        <!-- what the open tab shows, named by it, or as the search results while none is open -->
         <div
           id="search-results-panel"
           role="tabpanel"
           :aria-labelledby="activeTab ? tabId('search-results-panel', activeTab) : null"
+          :aria-label="activeTab ? null : $t('search.title')"
         >
           <!-- search results -->
           <template v-if="!(!activeResourceCount || searchCount === 0)">

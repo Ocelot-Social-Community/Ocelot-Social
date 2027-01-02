@@ -20,11 +20,13 @@
         @switch-tab="switchTab"
       />
 
-      <!-- what the open tab shows: always there, so that the tabs never control nothing -->
+      <!-- what the open tab shows: always there, so that the tabs never control nothing; named by
+           the open tab, or as the search results while none is open (nothing found) -->
       <div
         id="search-results-panel"
         role="tabpanel"
         :aria-labelledby="activeTab ? tabId('search-results-panel', activeTab) : null"
+        :aria-label="activeTab ? null : $t('search.title')"
       >
         <!-- search results -->
         <div v-if="!(!activeResourceCount || searchCount === 0)" class="search-results-body">

@@ -73,6 +73,12 @@ describe('SearchResults', () => {
             true,
           )
         })
+
+        it('names the panel as the search results, as no tab is open', () => {
+          const panel = wrapper.find('#search-results-panel')
+          expect(panel.attributes('aria-labelledby')).toBeUndefined()
+          expect(panel.attributes('aria-label')).toBe('search.title')
+        })
       })
 
       describe('result contains 25 posts, 8 users and 0 hashtags', () => {
@@ -129,6 +135,7 @@ describe('SearchResults', () => {
         it('shows the results in the panel the post tab names', () => {
           const panel = wrapper.find('#search-results-panel')
           expect(panel.attributes('aria-labelledby')).toBe('search-results-panel-tab-Post')
+          expect(panel.attributes('aria-label')).toBeUndefined()
           expect(wrapper.find('#search-results-panel-tab-Post').attributes('aria-controls')).toBe(
             'search-results-panel',
           )
