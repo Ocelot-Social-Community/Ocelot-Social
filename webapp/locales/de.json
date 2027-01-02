@@ -1215,6 +1215,7 @@
     },
     "save": "Neue Gruppe anlegen",
     "slugPlaceholder": "gemeinschaftsgarten-kreuzberg",
+    "tabsLabel": "Gruppen auswählen",
     "teaser": {
       "notReadable": "Diese Gruppe kannst du noch nicht öffnen — deine Anfrage läuft noch",
       "openGroup": "Gruppe öffnen",
@@ -1641,6 +1642,7 @@
     },
     "shouted": "Empfohlen",
     "socialMedia": "Wo sonst finde ich",
+    "tabsLabel": "Inhalte auswählen",
     "userAnonym": "Anonymus"
   },
   "quotes": {
@@ -1722,6 +1724,7 @@
     "no-results": "Keine Ergebnisse für „{search}“ gefunden. Versuch' es mit einem anderen Begriff!",
     "page": "Seite",
     "placeholder": "Suchen",
+    "tabsLabel": "Art der Ergebnisse auswählen",
     "title": "Suchergebnisse"
   },
   "settings": {

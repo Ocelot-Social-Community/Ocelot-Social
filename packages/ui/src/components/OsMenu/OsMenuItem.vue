@@ -3,6 +3,9 @@
 
   import { cn } from '#src/utils'
 
+  import { menuItemVariantClass } from './menu.variants'
+
+  import type { MenuItemVariant } from './menu.variants'
   import type { Component, PropType } from 'vue-demi'
 
   /**
@@ -31,6 +34,14 @@
       parents: {
         type: Array as PropType<Record<string, unknown>[]>,
         default: () => [],
+      },
+      /**
+       * Colour by what the item does: `warning` touches others and can be undone, `danger` ends
+       * something. Without it, the route's `variant`, else `default`.
+       */
+      variant: {
+        type: String as PropType<MenuItemVariant>,
+        default: null,
       },
       /** Element or component to render this item's link as; without it, the menu's `as` */
       as: {
@@ -65,7 +76,11 @@
         const handleClick = vm.handleClick as (e: Event) => void
 
         // Build link element
-        const linkClass = cn('os-menu-item-link', matcherResult && 'os-menu-item--active')
+        const linkClass = cn(
+          'os-menu-item-link',
+          matcherResult && 'os-menu-item--active',
+          menuItemVariantClass(vm.resolvedVariant),
+        )
 
         const defaultSlotContent = slots.default?.()
         const linkChildren = defaultSlotContent || [name]
@@ -169,6 +184,9 @@
         }
         const menu = this.$parentMenu as Record<string, unknown> | null
         return (menu?.as as string | Component) || 'a'
+      },
+      resolvedVariant(): unknown {
+        return this.variant || this.route?.variant
       },
       hasSubmenu(): boolean {
         const children = this.route?.children as unknown[] | undefined

@@ -464,14 +464,15 @@ describe('ProfileSlug', () => {
       // #11420: without posts, the profile opened on the disabled posts tab, which could not be
       // chosen again once left.
       describe('the tab it opens on', () => {
-        const activeTab = () => wrapper.container.querySelector('.Tabs__tab.--active')
+        const activeTab = () =>
+          wrapper.container.querySelector('[role="tab"][aria-selected="true"]')
 
         it('is the first one with content when there are no posts', () => {
           wrapper = Wrapper(true, {
             User: [{ ...user.User[0], contributionsCount: 0, commentedCount: 0, shoutedCount: 1 }],
           })
           expect(activeTab().dataset.test).toBe('shout-tab')
-          expect(activeTab().classList).not.toContain('--disabled')
+          expect(activeTab().getAttribute('aria-disabled')).toBeNull()
         })
 
         it('is the posts when there are any', () => {

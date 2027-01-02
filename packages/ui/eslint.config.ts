@@ -40,6 +40,10 @@ const ARBITRARY_CLASSES = [
   // tooltip and popover fade in and out, visibility with them, at CSS's default `ease`
   String.raw`transition-\[opacity,visibility\]`,
   String.raw`ease-\[ease\]`,
+  // a button takes the text's font (buttons do not inherit it), but not by the `font` shorthand,
+  // which would reset a weight set beside it: family and line height one by one
+  String.raw`font-\[inherit\]`,
+  String.raw`leading-\[inherit\]`,
 ]
 
 const NO_APP = {
@@ -74,6 +78,13 @@ export default [
   // Storybook files
   // eslint-disable-next-line import-x/no-named-as-default-member -- flat config access pattern
   ...storybookPlugin.configs['flat/recommended'],
+  {
+    // What ships in dist: no `??=`, `||=`, `&&=`. The webapp's Babel leaves them as they are, and
+    // Nuxt 2's webpack cannot read them, so its build fails (#11768).
+    files: ['src/**/*.ts', 'src/**/*.vue'],
+    ignores: ['**/*.spec.ts', '**/*.stories.ts'],
+    rules: { 'logical-assignment-operators': ['error', 'never'] },
+  },
   {
     // Library components, both entry points. They are render functions (`h()`), so template-based
     // rules (vuejs-accessibility, vue/no-bare-strings-in-template) have nothing to inspect; the

@@ -274,6 +274,61 @@ describe('osMenuItem', () => {
     expect(wrapper.find('.os-menu-item-link').element.tagName).toBe('SPAN')
   })
 
+  describe('variant', () => {
+    const linkOf = (props: Record<string, unknown>) =>
+      mount(OsMenuItem, {
+        props: { route: { name: 'Leave', path: '/leave' }, ...props },
+        global: { provide: { $parentMenu: parentMenu } },
+      }).find('.os-menu-item-link')
+
+    it('keeps the menu colours without one', () => {
+      const classes = linkOf({}).classes()
+
+      expect(classes.some((name) => name.startsWith('[--os-menu-item'))).toBe(false)
+    })
+
+    it('colours a warning in the warning colour, on hover as well', () => {
+      const classes = linkOf({ variant: 'warning' }).classes()
+
+      expect(classes).toContain('[--os-menu-item-color:var(--color-warning)]')
+      expect(classes).toContain('[--os-menu-item-hover-color:var(--color-warning)]')
+    })
+
+    it('colours a danger in the danger colour, on hover as well', () => {
+      const classes = linkOf({ variant: 'danger' }).classes()
+
+      expect(classes).toContain('[--os-menu-item-color:var(--color-danger)]')
+      expect(classes).toContain('[--os-menu-item-hover-color:var(--color-danger)]')
+    })
+
+    it("takes the route's variant, and its own before it", () => {
+      const route = { name: 'Leave', path: '/leave', variant: 'danger' }
+
+      expect(linkOf({ route }).classes()).toContain('[--os-menu-item-color:var(--color-danger)]')
+      expect(linkOf({ route, variant: 'warning' }).classes()).toContain(
+        '[--os-menu-item-color:var(--color-warning)]',
+      )
+    })
+
+    it('ignores a variant it does not know', () => {
+      const classes = linkOf({
+        route: { name: 'Leave', path: '/leave', variant: 'purple' },
+      }).classes()
+
+      expect(classes.some((name) => name.startsWith('[--os-menu-item'))).toBe(false)
+    })
+
+    it('colours the items of a menu by their routes', () => {
+      const wrapper = mount(OsMenu, {
+        props: { routes: [routes[0], { name: 'Log out', path: '/logout', variant: 'danger' }] },
+      })
+      const links = wrapper.findAll('.os-menu-item-link')
+
+      expect(links[0].classes()).not.toContain('[--os-menu-item-color:var(--color-danger)]')
+      expect(links[1].classes()).toContain('[--os-menu-item-color:var(--color-danger)]')
+    })
+  })
+
   describe('without a parent menu', () => {
     it('renders a link to the route path, named after the route', () => {
       const wrapper = mount(OsMenuItem, { props: { route: { name: 'Test', path: '/test' } } })
